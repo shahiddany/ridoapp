@@ -28,6 +28,7 @@ import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { WhatsAppOtpModal } from '@/components/WhatsAppOtpModal';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
 import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
+import { useAuthConnectivity, AuthBottomFeedback } from '@/components/AuthConnectivityGate';
 import {
   registerNewUser,
   setActiveUser,
@@ -218,6 +219,13 @@ function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { isConnected, justRestored, checkingConnection, markNetworkFailure, recheckNow } = useAuthConnectivity();
+
+  useEffect(() => {
+    if (justRestored) {
+      setError(null);
+    }
+  }, [justRestored]);
 
   const ROLE_BADGES: Record<OperationalRole, Record<SupportedLang, string>> = {
     CUSTOMER: { en: 'Customer', ur: 'کسٹمر', ar: 'عميل', de: 'Kunde' },
@@ -311,6 +319,11 @@ function RegisterForm() {
     setError(null);
     setNotice(null);
 
+    if (!isConnected || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      markNetworkFailure();
+      return;
+    }
+
     const activeRole: OperationalRole = accountType === 'customer' ? 'CUSTOMER' : partnerRole;
 
     if (!fullName.trim()) {
@@ -385,6 +398,8 @@ function RegisterForm() {
     }
 
     // 1. Synchronously persist user to Neon PostgreSQL database first
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
     try {
       const apiRes = await fetch('/api/auth/register', {
         method: 'POST',
@@ -399,7 +414,9 @@ function RegisterForm() {
           city: registrationCity,
           businessName: businessName.trim() || undefined,
         }),
+        signal: controller.signal,
       });
+      clearTimeout(timeoutId);
       const apiData = await apiRes.json().catch(() => null);
       if (!apiRes.ok || !apiData?.success) {
         setError(apiData?.error || 'Registration failed. An account with this phone number is already registered.');
@@ -471,8 +488,9 @@ function RegisterForm() {
 
       router.replace(dest);
     } catch (e: any) {
+      clearTimeout(timeoutId);
       console.warn('Neon DB registration call error:', e);
-      setError(e?.message || 'Database connection error. Please try again.');
+      markNetworkFailure();
     } finally {
       setLoading(false);
     }
@@ -519,7 +537,7 @@ function RegisterForm() {
           <div className="space-y-1">
             <Link href="/" className="inline-flex items-center gap-2 text-white">
               <span className="w-7 h-7 rounded-lg bg-white text-[#0B6B4F] flex items-center justify-center font-heading font-extrabold text-sm shadow-xs">
-                S
+                R
               </span>
               <span className="font-heading font-extrabold text-base tracking-tight">Rido</span>
             </Link>
@@ -543,21 +561,6 @@ function RegisterForm() {
           onSubmit={handleRegister}
           className="w-full max-w-[640px] bg-white border border-[#E6ECE8] rounded-[28px] p-5 sm:p-8 flex flex-col gap-5 sm:gap-6 shadow-[0_12px_32px_rgba(16,24,40,0.08)]"
         >
-
-          {error && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {notice && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{notice}</span>
-            </div>
-          )}
-
           {/* STEP 1: CHOOSE ACCOUNT TYPE (Uber/Careem 2-Option Switcher) */}
           <section className="flex flex-col gap-3.5">
             <div className="flex items-center justify-between">
@@ -1120,27 +1123,38 @@ function RegisterForm() {
                 </span>
               </label>
 
-              {/* Submit CTA */}
-              <button
-                type="submit"
-                disabled={loading || Boolean(phoneRegisteredError)}
-                className="w-full h-12 sm:h-14 px-6 rounded-xl sm:rounded-2xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-black text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-[0.99] mt-3 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <span>
-                  {loading
-                    ? 'Processing...'
-                    : accountType === 'customer'
-                    ? 'Create Customer Account'
-                    : partnerRole === 'LISTER'
-                    ? 'Register as Rent Vehicle Partner'
-                    : partnerRole === 'DRIVER'
-                    ? 'Register as Captain / Driver'
-                    : partnerRole === 'PICK_DROP'
-                    ? 'Register as Pick & Drop Partner'
-                    : 'Register as Logistics & Shifting Partner'}
-                </span>
-                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-              </button>
+              {/* Bottom Error / Notice / Internet Status & Submit CTA (hides button when disconnected) */}
+              <div className="mt-1">
+                <AuthBottomFeedback
+                  error={error}
+                  notice={notice}
+                  isConnected={isConnected}
+                  justRestored={justRestored}
+                  checkingConnection={checkingConnection}
+                  onRetryConnection={recheckNow}
+                >
+                  <button
+                    type="submit"
+                    disabled={loading || Boolean(phoneRegisteredError)}
+                    className="w-full h-12 sm:h-14 px-6 rounded-xl sm:rounded-2xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-black text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span>
+                      {loading
+                        ? 'Processing...'
+                        : accountType === 'customer'
+                        ? 'Create Customer Account'
+                        : partnerRole === 'LISTER'
+                        ? 'Register as Rent Vehicle Partner'
+                        : partnerRole === 'DRIVER'
+                        ? 'Register as Captain / Driver'
+                        : partnerRole === 'PICK_DROP'
+                        ? 'Register as Pick & Drop Partner'
+                        : 'Register as Logistics & Shifting Partner'}
+                    </span>
+                    <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                  </button>
+                </AuthBottomFeedback>
+              </div>
             </section>
           ) : (
             <div className="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500 font-semibold">

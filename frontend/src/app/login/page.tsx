@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -8,7 +8,6 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  AlertCircle,
   Car,
   Users,
   Bus,
@@ -21,6 +20,7 @@ import { authenticateUser, getUserDashboardPath, setActiveUser, RegisteredUser }
 import { executePendingWishlistIfAny, syncWishlistFromServer } from '@/data/wishlist';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
 import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
+import { useAuthConnectivity, AuthBottomFeedback } from '@/components/AuthConnectivityGate';
 
 type SupportedLang = 'en' | 'ur' | 'ar' | 'de';
 
@@ -35,6 +35,13 @@ function LoginContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { isConnected, justRestored, checkingConnection, markNetworkFailure, recheckNow } = useAuthConnectivity();
+
+  useEffect(() => {
+    if (justRestored) {
+      setError(null);
+    }
+  }, [justRestored]);
 
   const T: Record<string, Record<SupportedLang, string>> = {
     signIn: { en: 'Sign in', ur: 'سائن اِن', ar: 'تسجيل الدخول', de: 'Anmelden' },
@@ -54,6 +61,11 @@ function LoginContent() {
     e.preventDefault();
     setError(null);
 
+    if (!isConnected || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      markNetworkFailure();
+      return;
+    }
+
     const cleanId = identifier.trim();
     if (!cleanId) {
       setError('Please enter your phone number or email.');
@@ -62,13 +74,18 @@ function LoginContent() {
 
     setLoading(true);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
+
     try {
       // 1. Attempt server-side login against Neon PostgreSQL 16
       const apiRes = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: cleanId, password }),
+        signal: controller.signal,
       });
+      clearTimeout(timeoutId);
 
       const data = await apiRes.json().catch(() => null);
 
@@ -141,12 +158,11 @@ function LoginContent() {
         return;
       }
     } catch (apiErr) {
-      console.warn('Neon DB login API call error, falling back to local auth:', apiErr);
-      if (!cleanId.startsWith('usr-demo-')) {
-        setError('Unable to reach the authentication service. Please check your connection and try again.');
-        setLoading(false);
-        return;
-      }
+      clearTimeout(timeoutId);
+      console.warn('Neon DB login API call error:', apiErr);
+      markNetworkFailure();
+      setLoading(false);
+      return;
     }
 
     // 2. Offline / Local fallback (e.g. for demo users or offline mode)
@@ -219,7 +235,7 @@ function LoginContent() {
         <div className="max-w-[460px] mx-auto px-4 pt-5 pb-2 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 text-[#101828]">
             <span className="w-9 h-9 rounded-xl bg-[#0B6B4F] text-white flex items-center justify-center font-heading font-extrabold text-base shadow-xs">
-              S
+              R
             </span>
             <span className="font-heading font-extrabold text-xl tracking-tight">Rido</span>
           </Link>
@@ -284,13 +300,6 @@ function LoginContent() {
             </Link>
           </div>
 
-          {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
           {/* Identifier Field */}
           <label className="flex flex-col gap-1.5">
             <div className="flex justify-between items-baseline text-xs font-bold text-[#344054]">
@@ -345,19 +354,28 @@ function LoginContent() {
             </Link>
           </div>
 
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full h-12 sm:h-13 px-6 rounded-2xl bg-[#0B6B4F] hover:bg-[#08513C] disabled:opacity-70 text-white font-heading font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-[0.99]"
+          {/* Bottom Error / Internet Status & Submit Button (hides button when disconnected) */}
+          <AuthBottomFeedback
+            error={error}
+            isConnected={isConnected}
+            justRestored={justRestored}
+            checkingConnection={checkingConnection}
+            onRetryConnection={recheckNow}
           >
-            <span>{loading ? 'Signing in...' : T.signIn.en}</span>
-            {lang !== 'en' && !loading && <span className="font-normal opacity-90">· {T.signIn[lang]}</span>}
-            <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 sm:h-13 px-6 rounded-2xl bg-[#0B6B4F] hover:bg-[#08513C] disabled:opacity-70 text-white font-heading font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-[0.99]"
+            >
+              <span>{loading ? 'Signing in...' : T.signIn.en}</span>
+              {lang !== 'en' && !loading && <span className="font-normal opacity-90">· {T.signIn[lang]}</span>}
+              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+          </AuthBottomFeedback>
         </form>
 
-        {/* Separate Quick Testing Accounts Card (All 5 Portals + Super Admin + Staff Agents preserved) */}
+        {/* Separate Quick Testing Accounts Card (hidden when internet is disconnected) */}
+        {isConnected && (
         <section className="w-full max-w-[440px] rounded-[24px] border border-dashed border-[#D0D5DD] bg-white/80 p-4 sm:p-5 space-y-2.5">
           <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#667085] uppercase">
             <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
@@ -441,6 +459,7 @@ function LoginContent() {
             </button>
           </div>
         </section>
+        )}
       </main>
     </div>
   );

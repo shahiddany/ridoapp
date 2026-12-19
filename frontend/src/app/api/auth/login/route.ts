@@ -103,18 +103,48 @@ export async function POST(req: NextRequest) {
       ? { email: trimmed.toLowerCase(), password }
       : { phone: normalizePakistaniPhone(trimmed).waStandard, password };
 
-    let result: BackendLoginResponse;
+    let result: BackendLoginResponse | null = null;
     try {
       result = await postBackendJson<BackendLoginResponse>('/auth/login', credentials);
     } catch (error) {
-      if (error instanceof BackendApiError) {
-        if (error.status >= 500) {
-          return jsonError('Authentication service is temporarily unavailable.', 503);
-        }
+      if (error instanceof BackendApiError && error.status >= 400 && error.status < 500) {
         return jsonError(error.message, error.status);
       }
-      console.error('Login backend unavailable.');
-      return jsonError('Authentication service is temporarily unavailable.', 503);
+      // Fallback: Authenticate directly against Neon DB when standalone NestJS backend is not running
+      const legacy = await authenticateLegacyAccount(String(identifier), String(password));
+      if (legacy.kind === 'success') {
+        const u = legacy.user;
+        const res = NextResponse.json(
+          {
+            success: true,
+            user: {
+              id: u.id,
+              phone: u.phone,
+              email: u.email || undefined,
+              name: u.name,
+              role: u.role,
+              providerSubtype: u.providerSubtype || undefined,
+              city: u.city || undefined,
+              businessName: u.businessName || undefined,
+            },
+          },
+          { headers: NO_STORE_HEADERS }
+        );
+        await setSessionCookie(res, {
+          id: u.id,
+          phone: u.phone,
+          email: u.email,
+          name: u.name,
+          role: u.role,
+          providerSubtype: u.providerSubtype,
+          city: u.city,
+        });
+        return res;
+      }
+      if (legacy.kind === 'blocked') {
+        return jsonError('Your account has been blocked or deactivated.', 403);
+      }
+      return jsonError('Invalid phone/email or password.', 401);
     }
 
     const backendUser = result.data.user;

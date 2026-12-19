@@ -3,6 +3,8 @@ import { BackendApiError, postBackendJson } from '@/lib/backendApi';
 import { setSessionCookie, SessionRole } from '@/lib/session';
 import { setBackendTokenCookie } from '@/lib/backendStaffSession';
 import { ensureLegacyUserRow } from '@/lib/legacyUserMirror';
+import { getNeonSqlClient } from '@/lib/db';
+import { hashPasswordV2 } from '@/lib/passwordServer';
 import { logAuditEvent } from '@/lib/auditLogServer';
 import { checkRateLimit, getClientIp, rateLimitExceededResponse } from '@/lib/rateLimit';
 import {
@@ -132,14 +134,49 @@ export async function POST(req: NextRequest) {
         },
       });
     } catch (error) {
-      if (error instanceof BackendApiError) {
-        if (error.status >= 500) {
-          return jsonError('Registration service is temporarily unavailable.', 503);
-        }
+      if (error instanceof BackendApiError && error.status >= 400 && error.status < 500) {
         return jsonError(error.message, error.status);
       }
-      console.error('Registration backend unavailable.');
-      return jsonError('Registration service is temporarily unavailable.', 503);
+      // Fallback: Register directly in Neon DB when standalone NestJS backend is not running
+      const sql = getNeonSqlClient();
+      const existing = await sql`
+        SELECT id FROM users
+        WHERE (phone = ${normPhone.waStandard} OR (${cleanEmail}::text IS NOT NULL AND LOWER(email::text) = LOWER(${cleanEmail})))
+          AND deleted_at IS NULL
+        LIMIT 1;
+      `;
+      if (existing.length > 0) {
+        return jsonError('An account with this phone number or email already exists.', 409);
+      }
+      const passwordHash = hashPasswordV2(String(password));
+      const inserted = await sql`
+        INSERT INTO users (phone, email, password_hash, full_name, business_name, role, provider_subtype, city, country_code, kyc_status, created_at, updated_at)
+        VALUES (
+          ${normPhone.waStandard},
+          ${cleanEmail},
+          ${passwordHash},
+          ${cleanName},
+          ${cleanBusiness},
+          ${cleanRole}::user_role_enum,
+          ${cleanSubtype}::provider_subtype_enum,
+          ${cleanCity},
+          'PK',
+          'UNVERIFIED'::kyc_status_enum,
+          NOW(),
+          NOW()
+        )
+        RETURNING id, phone, email;
+      `;
+      backendResponse = {
+        success: true,
+        data: {
+          user: {
+            id: String(inserted[0].id),
+            phone: String(inserted[0].phone),
+            email: inserted[0].email ? String(inserted[0].email) : null,
+          },
+        },
+      };
     }
 
     const userId = backendResponse.data.user.id;

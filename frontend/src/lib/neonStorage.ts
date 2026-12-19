@@ -1,5 +1,5 @@
 /**
- * SafarPK Neon Object Storage Client Utility
+ * Rido Neon Object Storage Client Utility
  * S3-compatible storage integrated with Lakebase Postgres branching
  * 
  * Configured per Neon Object Storage best practices:

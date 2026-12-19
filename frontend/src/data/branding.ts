@@ -3,14 +3,16 @@ export interface SiteBranding {
   desktopLogoUrl: string; // Base64 data URL or external URL
   mobileLogoUrl: string;  // Base64 data URL or external URL
   splashLogoUrl: string;  // Base64 data URL or external URL for Mobile Splash Screen
+  faviconUrl: string;     // Base64 data URL or external URL for Browser Favicon / App Icon
   updatedAt: string;
 }
 
 export const DEFAULT_BRANDING: SiteBranding = {
-  portalName: 'SafarPK',
+  portalName: 'Rido',
   desktopLogoUrl: '',
   mobileLogoUrl: '',
   splashLogoUrl: '',
+  faviconUrl: '',
   updatedAt: new Date().toISOString(),
 };
 
@@ -29,6 +31,7 @@ export function getSiteBranding(): SiteBranding {
       desktopLogoUrl: parsed.desktopLogoUrl || '',
       mobileLogoUrl: parsed.mobileLogoUrl || '',
       splashLogoUrl: parsed.splashLogoUrl || '',
+      faviconUrl: parsed.faviconUrl || '',
       updatedAt: parsed.updatedAt || new Date().toISOString(),
     };
   } catch {

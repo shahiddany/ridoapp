@@ -94,7 +94,7 @@ export default function VerifyPage() {
               </h2>
             </div>
             <p className="text-sm text-[#475467] leading-relaxed">
-              Our partner support team records your profile within 24 hours. You will receive the outcome in your SafarPK inbox and on WhatsApp. Registered hosts receive a &ldquo;Direct Host&rdquo; profile badge on their listings.
+              Our partner support team records your profile within 24 hours. You will receive the outcome in your Rido inbox and on WhatsApp. Registered hosts receive a &ldquo;Direct Host&rdquo; profile badge on their listings.
             </p>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="px-3 py-1 rounded-full bg-white border border-[#FEDF89] text-[#8A4B00] text-xs font-bold">

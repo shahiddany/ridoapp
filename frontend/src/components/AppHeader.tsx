@@ -370,7 +370,7 @@ export function AppHeader({
             {branding.desktopLogoUrl ? (
               <img
                 src={branding.desktopLogoUrl}
-                alt={branding.portalName || 'SafarPK'}
+                alt={branding.portalName || 'Rido'}
                 className="h-9 w-auto max-w-[200px] object-contain transition-transform duration-200 group-hover:scale-102"
               />
             ) : (
@@ -379,11 +379,11 @@ export function AppHeader({
                   className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-white flex items-center justify-center font-extrabold text-base sm:text-lg shadow-sm transition-transform duration-200 group-hover:scale-105 shrink-0"
                   style={{ backgroundColor: accentColor }}
                 >
-                  S
+                  {(branding.portalName || 'Rido').charAt(0).toUpperCase()}
                 </span>
                 <div className="flex flex-col shrink-0">
                   <span className="font-heading font-black text-lg sm:text-[22px] tracking-tight text-[#101828] leading-none shrink-0 whitespace-nowrap">
-                    {selectedCountry.code === 'PK' ? (branding.portalName || 'SafarPK') : 'Safar'}
+                    {branding.portalName || 'Rido'}
                   </span>
                   <span className="text-[9px] font-bold text-slate-400 tracking-wider uppercase mt-0.5 hidden xl:block">
                     Mobility Portal
@@ -714,13 +714,13 @@ export function AppHeader({
           {branding.mobileLogoUrl ? (
             <img
               src={branding.mobileLogoUrl}
-              alt={branding.portalName || 'SafarPK'}
+              alt={branding.portalName || 'Rido'}
               className="h-8 max-h-8 w-auto max-w-[140px] object-contain"
             />
           ) : branding.desktopLogoUrl ? (
             <img
               src={branding.desktopLogoUrl}
-              alt={branding.portalName || 'SafarPK'}
+              alt={branding.portalName || 'Rido'}
               className="h-8 max-h-8 w-auto max-w-[140px] object-contain"
             />
           ) : (
@@ -729,10 +729,10 @@ export function AppHeader({
                 className="w-7 h-7 rounded-xl text-white flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0"
                 style={{ backgroundColor: accentColor }}
               >
-                S
+                {(branding.portalName || 'Rido').charAt(0).toUpperCase()}
               </span>
               <span className="font-heading font-black text-lg tracking-tight text-[#101828] leading-none whitespace-nowrap">
-                {selectedCountry.code === 'PK' ? (branding.portalName || 'SafarPK') : 'Safar'}
+                {branding.portalName || 'Rido'}
               </span>
             </div>
           )}
@@ -807,7 +807,7 @@ export function AppHeader({
             Congratulations! You Got 7 Days Free!
           </h3>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            You have unlocked a complimentary <strong>7-Day Free Trial</strong> on SafarPK. Activate it now on the subscription page to start publishing your listings for Rs. 0!
+            You have unlocked a complimentary <strong>7-Day Free Trial</strong> on Rido. Activate it now on the subscription page to start publishing your listings for Rs. 0!
           </p>
           <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
             <Link
@@ -1054,13 +1054,13 @@ export function MobileNavigationDrawer({
             {branding.mobileLogoUrl ? (
               <img
                 src={branding.mobileLogoUrl}
-                alt={branding.portalName || 'SafarPK'}
+                alt={branding.portalName || 'Rido'}
                 className="h-7 w-auto max-w-[130px] object-contain"
               />
             ) : branding.desktopLogoUrl ? (
               <img
                 src={branding.desktopLogoUrl}
-                alt={branding.portalName || 'SafarPK'}
+                alt={branding.portalName || 'Rido'}
                 className="h-7 w-auto max-w-[130px] object-contain"
               />
             ) : (
@@ -1069,10 +1069,10 @@ export function MobileNavigationDrawer({
                   className="w-7 h-7 rounded-lg text-white flex items-center justify-center font-extrabold text-xs shadow-xs"
                   style={{ backgroundColor: accentColor }}
                 >
-                  S
+                  {(branding.portalName || 'Rido').charAt(0).toUpperCase()}
                 </span>
                 <span className="font-heading font-black text-base text-[#101828]">
-                  {branding.portalName || 'SafarPK'}
+                  {branding.portalName || 'Rido'}
                 </span>
               </div>
             )}
@@ -1153,7 +1153,7 @@ export function MobileNavigationDrawer({
           ) : (
             <div className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-md space-y-2.5">
               <div>
-                <p className="font-extrabold text-sm text-white">Join {branding.portalName || 'SafarPK'}</p>
+                <p className="font-extrabold text-sm text-white">Join {branding.portalName || 'Rido'}</p>
                 <p className="text-[11px] text-slate-300">Book rides, list vehicles, or earn as a driver</p>
               </div>
               <div className="grid grid-cols-2 gap-2">

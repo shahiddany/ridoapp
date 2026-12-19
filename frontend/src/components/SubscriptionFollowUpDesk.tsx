@@ -872,7 +872,7 @@ export function SubscriptionFollowUpDesk({
                       {rawPhone && (
                         <a
                           href={`https://wa.me/${rawPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                            `Assalam-o-Alaikum ${lead.full_name || 'Partner'}! This is ${agentName} from SafarPK. We noticed you registered${lead.listing_count > 0 ? ` and posted "${lead.latest_listing_title}"` : ''} — let us help you activate your partner subscription!`
+                            `Assalam-o-Alaikum ${lead.full_name || 'Partner'}! This is ${agentName} from Rido. We noticed you registered${lead.listing_count > 0 ? ` and posted "${lead.latest_listing_title}"` : ''} — let us help you activate your partner subscription!`
                           )}`}
                           target="_blank"
                           rel="noreferrer"

@@ -17,15 +17,27 @@ import {
   getSiteBranding,
   saveSiteBranding,
   resetSiteBranding,
+  DEFAULT_BRANDING,
   SiteBranding,
 } from '@/data/branding';
 
 export function AdminBrandingTab() {
   const [brandingState, setBrandingState] = useState<SiteBranding>(getSiteBranding());
   const [brandingSaveMsg, setBrandingSaveMsg] = useState<string | null>(null);
+  const [savingDb, setSavingDb] = useState(false);
 
   useEffect(() => {
     setBrandingState(getSiteBranding());
+    fetch(`/api/settings?t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const sb = data?.settings?.siteBranding;
+        if (sb && typeof sb === 'object') {
+          const merged = saveSiteBranding(sb);
+          setBrandingState(merged);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleDesktopFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -73,17 +85,58 @@ export function AdminBrandingTab() {
     }
   };
 
-  const handleSave = () => {
-    saveSiteBranding(brandingState);
-    setBrandingSaveMsg('✓ Logos & Branding successfully saved and applied live across all pages!');
-    setTimeout(() => setBrandingSaveMsg(null), 5000);
+  const handleFaviconFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const base64 = event.target?.result as string;
+        setBrandingState((prev) => ({
+          ...prev,
+          faviconUrl: base64,
+        }));
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
-  const handleReset = () => {
-    if (confirm('Are you sure you want to restore the default SafarPK logo and branding?')) {
+  const handleSave = async () => {
+    setSavingDb(true);
+    saveSiteBranding(brandingState);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ siteBranding: brandingState }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setBrandingSaveMsg('✓ Logos, Favicon & Brand Name saved to Neon DB and applied live!');
+      } else {
+        setBrandingSaveMsg(`⚠️ Saved locally, DB error: ${data?.error || res.status}`);
+      }
+    } catch {
+      setBrandingSaveMsg('⚠️ Saved locally (network error saving to DB).');
+    } finally {
+      setSavingDb(false);
+      setTimeout(() => setBrandingSaveMsg(null), 5000);
+    }
+  };
+
+  const handleReset = async () => {
+    if (confirm('Are you sure you want to restore the default Rido logo and branding?')) {
       const def = resetSiteBranding();
       setBrandingState(def);
-      setBrandingSaveMsg('✓ Branding reset to system defaults!');
+      try {
+        await fetch('/api/settings', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ siteBranding: DEFAULT_BRANDING }),
+        });
+      } catch {}
+      setBrandingSaveMsg('✓ Branding reset to Rido defaults in DB!');
       setTimeout(() => setBrandingSaveMsg(null), 4000);
     }
   };
@@ -108,8 +161,8 @@ export function AdminBrandingTab() {
         )}
       </div>
 
-      {/* Grid: 3 Logo Cards (Desktop, Mobile, Splash Screen) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      {/* Grid: 4 Logo Cards (Desktop, Mobile, Splash Screen, Favicon) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
         {/* 1. Desktop Logo Card */}
         <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
@@ -155,7 +208,7 @@ export function AdminBrandingTab() {
                       S
                     </span>
                     <span className="font-heading font-black text-base text-[#101828]">
-                      {brandingState.portalName || 'SafarPK'}
+                      {brandingState.portalName || 'Rido'}
                     </span>
                   </div>
                 )}
@@ -261,7 +314,7 @@ export function AdminBrandingTab() {
                         S
                       </span>
                       <span className="font-heading font-black text-sm text-[#101828]">
-                        {brandingState.portalName || 'SafarPK'}
+                        {brandingState.portalName || 'Rido'}
                       </span>
                     </div>
                   )}
@@ -363,10 +416,10 @@ export function AdminBrandingTab() {
                 ) : (
                   <div className="flex items-center gap-1.5">
                     <span className="w-6 h-6 rounded-lg bg-[#0B6B4F] text-white flex items-center justify-center font-extrabold text-xs">
-                      S
+                      {(brandingState.portalName || 'Rido').charAt(0).toUpperCase()}
                     </span>
                     <span className="font-heading font-black text-sm text-[#101828]">
-                      {brandingState.portalName || 'SafarPK'}
+                      {brandingState.portalName || 'Rido'}
                     </span>
                   </div>
                 )}
@@ -416,6 +469,85 @@ export function AdminBrandingTab() {
             </div>
           </div>
         </div>
+
+        {/* 4. Browser Favicon / App Icon Card */}
+        <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+              <div className="flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-sky-400" />
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                  FAVICON / ICON
+                </span>
+              </div>
+              <span className="text-[10px] font-mono text-slate-400">64×64 / 192×192</span>
+            </div>
+
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              Shown in browser tabs, bookmarks, and mobile home screen shortcut icon. Square PNG or SVG works best.
+            </p>
+
+            {/* Preview Box */}
+            <div className="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-center min-h-[70px]">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">
+                {brandingState.faviconUrl ? (
+                  <img
+                    src={brandingState.faviconUrl}
+                    alt="Favicon Preview"
+                    className="w-5 h-5 rounded object-contain"
+                  />
+                ) : (
+                  <span className="w-5 h-5 rounded bg-[#0B6B4F] text-white flex items-center justify-center font-black text-[10px]">
+                    {(brandingState.portalName || 'Rido').charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="text-[11px] font-bold text-slate-700 truncate max-w-[110px]">
+                  {brandingState.portalName || 'Rido'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-2 border-t border-slate-800/60">
+            <label className="flex py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs items-center justify-center gap-2 cursor-pointer transition border border-slate-700">
+              <Upload className="w-3.5 h-3.5 text-slate-300" />
+              <span>Choose Favicon / Icon</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleFaviconFileChange}
+              />
+            </label>
+
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                placeholder="Or direct icon URL..."
+                value={brandingState.faviconUrl || ''}
+                onChange={(e) =>
+                  setBrandingState((prev) => ({
+                    ...prev,
+                    faviconUrl: e.target.value,
+                  }))
+                }
+                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white text-[11px] font-mono focus:border-sky-500 focus:outline-none"
+              />
+              {brandingState.faviconUrl && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBrandingState((prev) => ({ ...prev, faviconUrl: '' }))
+                  }
+                  className="p-1.5 rounded-xl bg-slate-900 text-rose-400 hover:bg-rose-950/60 border border-rose-900/40 cursor-pointer"
+                  title="Remove"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Portal Name & Global Settings */}
@@ -437,7 +569,7 @@ export function AdminBrandingTab() {
                 portalName: e.target.value,
               }))
             }
-            placeholder="e.g. SafarPK"
+            placeholder="e.g. Rido"
             className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-bold text-sm focus:border-amber-500 focus:outline-none"
           />
         </div>
@@ -457,10 +589,11 @@ export function AdminBrandingTab() {
         <button
           type="button"
           onClick={handleSave}
-          className="w-full sm:w-auto py-3 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 cursor-pointer transition active:scale-98"
+          disabled={savingDb}
+          className="w-full sm:w-auto py-3 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-extrabold text-xs shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 cursor-pointer transition active:scale-98"
         >
           <Save className="w-4 h-4" />
-          <span>Save & Apply Logos Live</span>
+          <span>{savingDb ? 'Saving to Database...' : 'Save & Apply Logos Live'}</span>
         </button>
       </div>
     </div>

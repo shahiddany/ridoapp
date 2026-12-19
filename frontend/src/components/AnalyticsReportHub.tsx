@@ -432,7 +432,7 @@ export function AnalyticsReportHub({
                 📊 Subscription ROI Audit: Direct WhatsApp &amp; Call Handoffs
               </span>
               <p className="text-[11px] text-amber-900/90 mt-0.5">
-                Customers moving from SafarPK Chat to Direct WhatsApp ({dbAnalytics.totals.whatsappClicks || 0}) or Call ({dbAnalytics.totals.callClicks || 0}) negotiate off-platform — proving real leads delivered even when on-platform bookings ({dbAnalytics.totals.bookingRequests || 0}) stay unconfirmed.
+                Customers moving from Rido Chat to Direct WhatsApp ({dbAnalytics.totals.whatsappClicks || 0}) or Call ({dbAnalytics.totals.callClicks || 0}) negotiate off-platform — proving real leads delivered even when on-platform bookings ({dbAnalytics.totals.bookingRequests || 0}) stay unconfirmed.
               </p>
             </div>
             <div className="px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-center shrink-0">

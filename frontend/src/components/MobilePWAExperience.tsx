@@ -146,9 +146,9 @@ export function MobilePWAExperience() {
             </div>
 
             <div>
-              <h3 className="font-extrabold text-base text-slate-900">Install Safar on iPhone & iPad</h3>
+              <h3 className="font-extrabold text-base text-slate-900">Install Rido on iPhone & iPad</h3>
               <p className="text-xs text-slate-600 mt-1">
-                Install Safar directly to your home screen for quick offline access:
+                Install Rido directly to your home screen for quick offline access:
               </p>
             </div>
 
@@ -217,7 +217,7 @@ export function MobilePWAExperience() {
             </div>
 
             <div>
-              <h3 className="font-extrabold text-base text-slate-900">Install SafarPK on Your Phone</h3>
+              <h3 className="font-extrabold text-base text-slate-900">Install Rido on Your Phone</h3>
               <p className="text-xs text-slate-600 mt-1">
                 Install as a lightweight app on your home screen for instant booking & offline browsing:
               </p>
@@ -280,9 +280,9 @@ export function MobilePWAExperience() {
             </div>
 
             <div>
-              <h3 className="font-extrabold text-base text-slate-900">Install SafarPK Desktop App</h3>
+              <h3 className="font-extrabold text-base text-slate-900">Install Rido Desktop App</h3>
               <p className="text-xs text-slate-600 mt-1">
-                Click the <strong>Install</strong> icon in the address bar (top right of browser) to add SafarPK to your desktop.
+                Click the <strong>Install</strong> icon in the address bar (top right of browser) to add Rido to your desktop.
               </p>
             </div>
 

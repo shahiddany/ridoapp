@@ -6,7 +6,7 @@ import { initOfflineDataCache } from '@/data/offlineCache';
 import { syncSubscriptionExpiries } from '@/data/userAuth';
 
 /**
- * In-Header Pull-To-Refresh Experience with animated SafarPK race car.
+ * In-Header Pull-To-Refresh Experience with animated Rido race car.
  * - Sits in-flow directly inside any page header (under the mobile top bar).
  * - Naturally pushes down all page content below it when pulled (zero overlap).
  * - Matches the exact native reference UI (media_1795265297693_09b71881.jpg).
@@ -252,7 +252,7 @@ export function MobilePullToRefresh() {
             <rect x="8" y="130" width="11" height="26" rx="4" fill="#0F172A" />
             <rect x="81" y="130" width="11" height="26" rx="4" fill="#0F172A" />
 
-            {/* Aerodynamic Sports Car Body in SafarPK Emerald */}
+            {/* Aerodynamic Sports Car Body in Rido Emerald */}
             <path
               d="M 28 15 L 72 15 C 80 20, 86 40, 86 65 L 88 120 C 88 150, 82 165, 74 170 L 26 170 C 18 165, 12 150, 12 120 L 14 65 C 14 40, 20 20, 28 15 Z"
               fill="#0B6B4F"

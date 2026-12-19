@@ -274,7 +274,7 @@ export async function POST(req: NextRequest) {
         resourceId: String(msg.conversationId).slice(0, 120),
       });
       return jsonError(
-        `Your message was blocked because it contains code or scripts, which SafarPK does not allow. Messaging is suspended for ${CHAT_SUSPENSION_HOURS} hours.`,
+        `Your message was blocked because it contains code or scripts, which Rido does not allow. Messaging is suspended for ${CHAT_SUSPENSION_HOURS} hours.`,
         403,
         { code: 'CHAT_SUSPENDED' }
       );

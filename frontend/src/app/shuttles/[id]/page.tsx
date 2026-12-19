@@ -68,7 +68,7 @@ export default function ShuttleDetailPage() {
             const drops = Array.isArray(s.dropoff_stops) ? s.dropoff_stops : [];
             setDbShuttle({
               id: s.id,
-              op: s.operator || s.operator_name || 'SafarPK Shuttle',
+              op: s.operator || s.operator_name || 'Rido Shuttle',
               city: s.city || 'Karachi',
               from: parts[0] || pickups[0] || s.city || 'Main Hub',
               to: parts[1] || drops[0] || 'City Center',
@@ -224,7 +224,7 @@ export default function ShuttleDetailPage() {
       notes: `Direct WhatsApp inquiry for shuttle ${shuttle.from} ➔ ${shuttle.to}`,
     });
 
-    const text = `Assalam-o-Alaikum ${shuttle.op},\n\nI am contacting you from SafarPK regarding your Pick & Drop commuter shuttle:\n• Route: ${shuttle.from} ➔ ${shuttle.to}\n• Passenger: ${passengerCategory} (${passengerGender})\n• Desired Stop: ${pickupStop || 'Along route'}\n• Timings: Morning ${shuttle.pick} | Return ${shuttle.back}\n• Vehicle: ${shuttle.van}\n• Monthly Seat Fare: ${shuttle.fare}\n\nAre seats still vacant for this month? Please share stop details.`;
+    const text = `Assalam-o-Alaikum ${shuttle.op},\n\nI am contacting you from Rido regarding your Pick & Drop commuter shuttle:\n• Route: ${shuttle.from} ➔ ${shuttle.to}\n• Passenger: ${passengerCategory} (${passengerGender})\n• Desired Stop: ${pickupStop || 'Along route'}\n• Timings: Morning ${shuttle.pick} | Return ${shuttle.back}\n• Vehicle: ${shuttle.van}\n• Monthly Seat Fare: ${shuttle.fare}\n\nAre seats still vacant for this month? Please share stop details.`;
     const waUrl = getWhatsAppTargetUrl(shuttle.whatsapp || shuttle.phone, text);
     window.open(waUrl, '_blank');
   };
@@ -516,7 +516,7 @@ export default function ShuttleDetailPage() {
             type="button"
             onClick={handleDirectChat}
             className="h-11 px-4 bg-white hover:bg-slate-50 text-teal-900 border border-teal-300 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition active:scale-[0.99] cursor-pointer shrink-0"
-            title="Chat directly on SafarPK"
+            title="Chat directly on Rido"
           >
             <MessageSquare className="w-4 h-4 text-teal-700 fill-teal-100 shrink-0" />
             <span>Chat</span>
@@ -805,7 +805,7 @@ export default function ShuttleDetailPage() {
               {policiesOpen && (
                 <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 text-xs text-slate-600 leading-relaxed space-y-2 animate-in fade-in">
                   <p>
-                    <strong>Notice:</strong> SafarPK connects passengers directly with local shuttle fleet operators.
+                    <strong>Notice:</strong> Rido connects passengers directly with local shuttle fleet operators.
                   </p>
                   <p>
                     Confirm pickup landmarks, attendant presence, and monthly payment terms directly with the operator before booking.

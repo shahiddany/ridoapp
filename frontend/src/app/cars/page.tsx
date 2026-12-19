@@ -480,7 +480,7 @@ function CarsDirectoryContent() {
               const isSaved = savedCarIds.includes(car.id);
               const cleanPhone = (car.phone || '').replace(/[^0-9]/g, '');
               const waMessage = encodeURIComponent(
-                `Hello ${car.owner}, I found your ${car.name} (${car.city}) on SafarPK. Is it available for rent?`
+                `Hello ${car.owner}, I found your ${car.name} (${car.city}) on Rido. Is it available for rent?`
               );
 
               return (
@@ -605,7 +605,7 @@ export default function CarsDirectoryPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-white flex items-center justify-center text-xs font-bold text-slate-400">
-          Loading SafarPK Cars Directory...
+          Loading Rido Cars Directory...
         </div>
       }
     >

@@ -109,7 +109,7 @@ export default function ShuttlesPage() {
             const drops = Array.isArray(s.dropoff_stops) ? s.dropoff_stops : [];
             return {
               id: s.id,
-              op: s.operator || s.operator_name || 'SafarPK Shuttle',
+              op: s.operator || s.operator_name || 'Rido Shuttle',
               city: s.city || 'Karachi',
               from: parts[0] || pickups[0] || s.city || 'Main Hub',
               to: parts[1] || drops[0] || 'City Center',
@@ -237,9 +237,9 @@ export default function ShuttlesPage() {
     });
     recordClickEvent(shuttle.id, 'WHATSAPP');
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const routeUrl = `${origin}/shuttles/${shuttle.id}`;
-    const rawMsg = `Hi, I would like to reserve a monthly seat with ${shuttle.op} on SafarPK: Route: ${shuttle.from} to ${shuttle.to} (${shuttle.city}) Vehicle: ${shuttle.van} Monthly Fare: Rs. ${(shuttle.fareNum || shuttle.fare).toLocaleString()}/month Route Details: ${routeUrl}`;
+    const rawMsg = `Hi, I would like to reserve a monthly seat with ${shuttle.op} on Rido: Route: ${shuttle.from} to ${shuttle.to} (${shuttle.city}) Vehicle: ${shuttle.van} Monthly Fare: Rs. ${(shuttle.fareNum || shuttle.fare).toLocaleString()}/month Route Details: ${routeUrl}`;
     window.open(getWhatsAppTargetUrl(shuttle.whatsapp || shuttle.phone, rawMsg), '_blank');
   };
 
@@ -788,7 +788,7 @@ export default function ShuttlesPage() {
         </div>
 
         <p className="text-[13px] text-[#667085]">
-          SafarPK connects you with registered local commuter van operators. Monthly fee agreements, specific stop timings, and seat allocations are confirmed directly with the operator.
+          Rido connects you with registered local commuter van operators. Monthly fee agreements, specific stop timings, and seat allocations are confirmed directly with the operator.
         </p>
       </main>
 

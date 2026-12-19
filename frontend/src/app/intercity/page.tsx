@@ -35,6 +35,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { MobileNavBar } from '@/components/MobileNavBar';
 import { BillingHistoryManager } from '@/components/BillingHistoryManager';
 import { SubscriptionExtensionCelebration } from '@/components/SubscriptionExtensionCelebration';
+import { InAppUserGuide } from '@/components/InAppUserGuide';
 import {
   CITY_RIDES_DATA,
   CityRideItem,
@@ -123,7 +124,7 @@ function IntercityPortalContent() {
   const [currentTab, setCurrentTab] = useState<'routes' | 'inquiries' | 'fleet' | 'billing'>('routes');
   const [customRides, setCustomRides] = useState<CityRideItem[]>([]);
   const [featuredQuotaLimit, setFeaturedQuotaLimit] = useState<number>(0);
-  const [inquiries, setInquiries] = useState<PassengerInquiry[]>(DEFAULT_INQUIRIES);
+  const [inquiries, setInquiries] = useState<PassengerInquiry[]>([]);
   const [isNewRouteModalOpen, setIsNewRouteModalOpen] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
 
@@ -289,7 +290,7 @@ function IntercityPortalContent() {
 
     saveCustomCityRide(newRoute);
     setIsNewRouteModalOpen(false);
-    showNotificationBanner(`Route from ${fromCity} to ${toCity} has been published live on SafarPK!`);
+    showNotificationBanner(`Route from ${fromCity} to ${toCity} has been published live on Rido!`);
   };
 
   const handleDeleteRoute = (id: string, name: string) => {
@@ -312,7 +313,7 @@ function IntercityPortalContent() {
   const tabs = [
     { id: 'routes', label: 'Published Routes', icon: Navigation, count: uniqueRoutes.length },
     { id: 'inquiries', label: 'Passenger Requests', icon: Users, count: inquiries.filter((i) => i.status === 'PENDING').length },
-    { id: 'fleet', label: 'Highway Fleet', icon: Car, count: DEFAULT_HIGHWAY_FLEET.length },
+    { id: 'fleet', label: 'Highway Fleet', icon: Car, count: uniqueRoutes.length },
     { id: 'billing', label: 'Subscription & Pass', icon: CreditCard, count: undefined },
   ];
 
@@ -411,7 +412,10 @@ function IntercityPortalContent() {
 
       {/* Main Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1">
-        <SubscriptionExtensionCelebration />
+        <InAppUserGuide role="CITY_TO_CITY" />
+        <div className="mt-4">
+          <SubscriptionExtensionCelebration />
+        </div>
         {/* Navigation Tabs (Mobile Select & Desktop Pills) */}
         <div className="mb-6">
           {/* Mobile Select (Compact UI/UX) */}
@@ -526,7 +530,7 @@ function IntercityPortalContent() {
                         </div>
                         <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                          Live on SafarPK
+                          Live on Rido
                         </span>
                       </div>
 
@@ -625,7 +629,7 @@ function IntercityPortalContent() {
                         })()}
                         <a
                           href={`https://wa.me/${route.whatsapp}?text=${encodeURIComponent(
-                            `Assalam o Alaikum, inquiring about ${route.fromCity} to ${route.toCity} ride on SafarPK.`
+                            `Assalam o Alaikum, inquiring about ${route.fromCity} to ${route.toCity} ride on Rido.`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -713,7 +717,7 @@ function IntercityPortalContent() {
                     </a>
                     <a
                       href={`https://wa.me/${inq.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                        `Assalam o Alaikum ${inq.passengerName}, regarding your seat request for ${inq.route} on SafarPK.`
+                        `Assalam o Alaikum ${inq.passengerName}, regarding your seat request for ${inq.route} on Rido.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -741,42 +745,44 @@ function IntercityPortalContent() {
               </div>
             </div>
 
+            {uniqueRoutes.length === 0 ? (
+              <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 text-xs text-slate-500">
+                No highway fleet vehicles published yet. Add a route to assign your vehicle.
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {DEFAULT_HIGHWAY_FLEET.map((vehicle) => (
+              {uniqueRoutes.map((vehicle) => (
                 <div key={vehicle.id} className="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="font-extrabold text-slate-900 text-base">{vehicle.model}</h3>
+                      <h3 className="font-extrabold text-slate-900 text-base">{vehicle.car}</h3>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Registration: <span className="font-mono font-bold text-slate-700">{vehicle.reg}</span>
+                        Operator: <span className="font-mono font-bold text-slate-700">{vehicle.op}</span>
                       </p>
                     </div>
                     <span className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-black uppercase">
-                      Motorway Ready
+                      Live Route
                     </span>
                   </div>
 
                   <div className="space-y-1.5 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <div className="flex justify-between py-0.5">
-                      <span className="text-slate-500">M-Tag Motorway Pass:</span>
-                      <span className="font-bold text-teal-700">{vehicle.mTagStatus}</span>
+                      <span className="text-slate-500">Seats Available:</span>
+                      <span className="font-bold text-teal-700">{vehicle.availableSeats ?? 0} / {vehicle.totalSeats ?? 4}</span>
                     </div>
                     <div className="flex justify-between py-0.5">
-                      <span className="text-slate-500">Air Conditioning:</span>
-                      <span className="font-bold text-slate-800">{vehicle.acStatus}</span>
-                    </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-slate-500">Police & Safety:</span>
-                      <span className="font-bold text-emerald-700">{vehicle.fitness}</span>
+                      <span className="text-slate-500">Schedule:</span>
+                      <span className="font-bold text-slate-800">{vehicle.departureTime || vehicle.time}</span>
                     </div>
                     <div className="flex justify-between py-0.5">
                       <span className="text-slate-500">Active Route:</span>
-                      <span className="font-bold text-slate-900">{vehicle.assignedRoute}</span>
+                      <span className="font-bold text-slate-900">{vehicle.fromCity} ➔ {vehicle.toCity}</span>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
+            )}
           </div>
         )}
 
@@ -804,7 +810,7 @@ function IntercityPortalContent() {
                 </div>
                 <div>
                   <h3 className="font-heading font-extrabold text-lg text-slate-900">Post New Intercity Route</h3>
-                  <p className="text-xs text-slate-500">Publish your motorway or carpool route on SafarPK</p>
+                  <p className="text-xs text-slate-500">Publish your motorway or carpool route on Rido</p>
                 </div>
               </div>
               <button

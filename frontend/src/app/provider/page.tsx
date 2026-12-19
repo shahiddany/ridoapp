@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ListerAutoReplyPanel } from '@/components/ListerAutoReplyPanel';
+import { InAppUserGuide } from '@/components/InAppUserGuide';
 import { resolveAllowedPartnerCities, persistPartnerCustomCity } from '@/data/countries';
 import {
   Bus,
@@ -398,6 +399,7 @@ export default function ServiceProviderDashboardPage() {
 
   // Active Authenticated Provider
   const [currentUser, setCurrentUser] = useState<RegisteredUser | null>(null);
+  const [isLoadingSubscription, setIsLoadingSubscription] = useState(true);
 
   // Provider In-App Customer Chats State
   const [providerConversations, setProviderConversations] = useState<ChatConversation[]>([]);
@@ -500,7 +502,8 @@ export default function ServiceProviderDashboardPage() {
             }
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setIsLoadingSubscription(false));
       if (user.businessName) setCompanyName(user.businessName);
       if (user.name) setManagerName(user.name);
       if (user.phone) setContactPhone(user.phone);
@@ -523,7 +526,8 @@ export default function ServiceProviderDashboardPage() {
             }
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setIsLoadingSubscription(false));
       const services = getApprovedServicesForUser(user);
       if (services.includes('PICK_AND_DROP') && !services.includes('HOME_SHIFTING')) {
         setProviderMode('PICK_AND_DROP');
@@ -558,11 +562,6 @@ export default function ServiceProviderDashboardPage() {
             setCommercialFleet(parsed);
             if (parsed.length > 0) setSelectedCalcVehicleId(parsed[0].id);
           }
-        } else if (isDemo) {
-          const initFleet = isShuttleOnly ? DEFAULT_SUBHAN_FLEET : DEFAULT_ALMAKKA_FLEET;
-          setCommercialFleet(initFleet);
-          setSelectedCalcVehicleId(initFleet[0].id);
-          localStorage.setItem(`safarpk_provider_fleet_${userKey}`, JSON.stringify(initFleet));
         } else {
           setCommercialFleet([]);
         }
@@ -574,10 +573,6 @@ export default function ServiceProviderDashboardPage() {
         if (savedDrivers) {
           const parsed = JSON.parse(savedDrivers);
           if (Array.isArray(parsed)) setDriverTeam(parsed);
-        } else if (isDemo) {
-          const initDrivers = isShuttleOnly ? DEFAULT_SUBHAN_DRIVERS : DEFAULT_ALMAKKA_DRIVERS;
-          setDriverTeam(initDrivers);
-          localStorage.setItem(`safarpk_provider_drivers_${userKey}`, JSON.stringify(initDrivers));
         } else {
           setDriverTeam([]);
         }
@@ -589,10 +584,6 @@ export default function ServiceProviderDashboardPage() {
         if (savedQuotes) {
           const parsed = JSON.parse(savedQuotes);
           if (Array.isArray(parsed)) setQuoteRequests(parsed);
-        } else if (isDemo) {
-          const initQuotes = isShuttleOnly ? [] : DEFAULT_ALMAKKA_QUOTES;
-          setQuoteRequests(initQuotes);
-          localStorage.setItem(`safarpk_provider_quotes_${userKey}`, JSON.stringify(initQuotes));
         } else {
           setQuoteRequests([]);
         }
@@ -604,10 +595,6 @@ export default function ServiceProviderDashboardPage() {
         if (savedRoutes) {
           const parsed = JSON.parse(savedRoutes);
           if (Array.isArray(parsed)) setRoutes(parsed);
-        } else if (isDemo) {
-          const initRoutes = isShuttleOnly ? DEFAULT_SUBHAN_ROUTES : [];
-          setRoutes(initRoutes);
-          localStorage.setItem(`safarpk_provider_routes_${userKey}`, JSON.stringify(initRoutes));
         } else {
           setRoutes([]);
         }
@@ -745,11 +732,11 @@ export default function ServiceProviderDashboardPage() {
   });
   const [ratesSavedNotice, setRatesSavedNotice] = useState<string | null>(null);
 
-  // Dynamic Fleet, Drivers, Quotes & Routes States (Initialized with Defaults)
-  const [commercialFleet, setCommercialFleet] = useState<any[]>(DEFAULT_ALMAKKA_FLEET);
-  const [driverTeam, setDriverTeam] = useState<any[]>(DEFAULT_ALMAKKA_DRIVERS);
-  const [quoteRequests, setQuoteRequests] = useState<any[]>(DEFAULT_ALMAKKA_QUOTES);
-  const [routes, setRoutes] = useState<any[]>(DEFAULT_SUBHAN_ROUTES);
+  // Dynamic Fleet, Drivers, Quotes & Routes States (Zero dummy initializers)
+  const [commercialFleet, setCommercialFleet] = useState<any[]>([]);
+  const [driverTeam, setDriverTeam] = useState<any[]>([]);
+  const [quoteRequests, setQuoteRequests] = useState<any[]>([]);
+  const [routes, setRoutes] = useState<any[]>([]);
 
   // Storage Persistence Helpers for Account-Level Isolation
   const getUserKey = () => {
@@ -1248,7 +1235,7 @@ export default function ServiceProviderDashboardPage() {
               >
                 S
               </div>
-              <span className="font-extrabold text-xl text-slate-900 tracking-tight">SafarPK</span>
+              <span className="font-extrabold text-xl text-slate-900 tracking-tight">Rido</span>
             </Link>
             <span
               className={`hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full border ${
@@ -1506,6 +1493,7 @@ export default function ServiceProviderDashboardPage() {
 
         {/* Canvas */}
         <main className="lg:col-span-3 space-y-6">
+          <InAppUserGuide role="PROVIDER" />
           <SubscriptionExtensionCelebration />
           {saveNotice && (
             <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-emerald-900 text-xs font-bold flex items-center justify-between shadow-2xs">
@@ -1515,7 +1503,7 @@ export default function ServiceProviderDashboardPage() {
           )}
 
           {/* PROVIDER SUBSCRIPTION PROMOTIONAL BANNER */}
-          {currentUser && (!currentUser.subscription || currentUser.subscription.status === 'UNSUBSCRIBED') && (
+          {!isLoadingSubscription && currentUser && (!currentUser.subscription || currentUser.subscription.status === 'UNSUBSCRIBED') && (
             <div className="p-4 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/10 border-2 border-orange-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#C2410C] text-white flex items-center justify-center shrink-0 shadow-sm font-bold text-lg">
@@ -1590,7 +1578,7 @@ export default function ServiceProviderDashboardPage() {
                     </span>
                   </div>
                   <p className="text-[11px] text-emerald-800 mt-0.5">
-                    {currentUser.subscription.freePromoReason || 'SafarPK Provider Promotion: Free subscription granted to publish routes and receive direct corporate leads.'}
+                    {currentUser.subscription.freePromoReason || 'Rido Provider Promotion: Free subscription granted to publish routes and receive direct corporate leads.'}
                     {currentUser.subscription.validUntil && ` Valid until ${new Date(currentUser.subscription.validUntil).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })}.`}
                   </p>
                 </div>

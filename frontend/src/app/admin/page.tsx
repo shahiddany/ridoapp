@@ -65,6 +65,7 @@ import { SubscriptionFollowUpDesk } from '@/components/SubscriptionFollowUpDesk'
 import { SlipVerifyModal } from '@/components/SlipVerifyModal';
 import { AdminBrandingTab } from '@/components/AdminBrandingTab';
 import { AdminSystemControlTab } from '@/components/AdminSystemControlTab';
+import { InAppUserGuide } from '@/components/InAppUserGuide';
 import {
   getAllCountryDocRules,
   getDocRulesForCountry,
@@ -350,7 +351,7 @@ export default function SuperAdminDashboardPage() {
       setAdminNotice(okMsg);
       if (extendNotifyWhatsApp && user.phone) {
         const text = encodeURIComponent(
-          `Assalam-o-Alaikum ${user.full_name || user.name},\nYour SafarPK subscription plan has been extended by ${days} days (${reason}). Thank you for partnering with SafarPK!`
+          `Assalam-o-Alaikum ${user.full_name || user.name},\nYour Rido subscription plan has been extended by ${days} days (${reason}). Thank you for partnering with Rido!`
         );
         if (typeof window !== 'undefined') {
           window.open(`https://wa.me/${normalizeWhatsAppPhone(user.phone)}?text=${text}`, '_blank');
@@ -808,6 +809,88 @@ export default function SuperAdminDashboardPage() {
           if (Array.isArray(d.vehicles)) setDbOverviewVehicles(d.vehicles);
           if (Array.isArray(d.leads)) setDbOverviewLeads(d.leads);
           if (Array.isArray(d.promoCodes) && d.promoCodes.length > 0) setDbPromos(d.promoCodes);
+
+          const liveListings: any[] = [];
+          const usersById = new Map<string, any>(
+            Array.isArray(d.users) ? d.users.map((u: any) => [String(u.id), u]) : []
+          );
+          if (Array.isArray(d.vehicles)) {
+            for (const v of d.vehicles) {
+              const owner = usersById.get(String(v.owner_id));
+              liveListings.push({
+                id: String(v.id),
+                ref: `VEH-${String(v.id).slice(0, 6).toUpperCase()}`,
+                title: v.title || 'Vehicle Listing',
+                city: v.city || 'Pakistan',
+                rate: Number(v.daily_rate_pkr || 0),
+                status: v.approval_status === 'APPROVED' && !v.is_paused ? 'LIVE' : (v.is_paused ? 'PAUSED' : (v.approval_status || 'PENDING')),
+                lister: owner?.business_name || owner?.full_name || 'Fleet Partner',
+                category: 'CAR_RENTAL',
+                transmission: v.category || 'Car Rental',
+              });
+            }
+          }
+          if (Array.isArray(d.drivers)) {
+            for (const dr of d.drivers) {
+              liveListings.push({
+                id: String(dr.id),
+                ref: `DRV-${String(dr.id).slice(0, 6).toUpperCase()}`,
+                title: dr.full_name || 'Chauffeur Profile',
+                city: dr.city || 'Pakistan',
+                rate: Number(dr.daily_12h_rate_pkr || 0),
+                status: dr.is_paused ? 'PAUSED' : 'LIVE',
+                lister: dr.full_name || 'Chauffeur',
+                category: 'DRIVER',
+                transmission: dr.duty_status || 'Available',
+              });
+            }
+          }
+          if (Array.isArray(d.shuttles)) {
+            for (const sh of d.shuttles) {
+              liveListings.push({
+                id: String(sh.id),
+                ref: `SHU-${String(sh.id).slice(0, 6).toUpperCase()}`,
+                title: sh.route_name || 'Shuttle Route',
+                city: sh.city || 'Pakistan',
+                rate: Number(sh.monthly_fare_pkr || 0),
+                status: sh.is_active === false ? 'PAUSED' : 'LIVE',
+                lister: 'Shuttle Operator',
+                category: 'PICK_AND_DROP',
+                transmission: `${sh.available_seats ?? 0} Seats`,
+              });
+            }
+          }
+          if (Array.isArray(d.movers)) {
+            for (const mv of d.movers) {
+              liveListings.push({
+                id: String(mv.id),
+                ref: `MOV-${String(mv.id).slice(0, 6).toUpperCase()}`,
+                title: mv.company_name || 'Mover Listing',
+                city: mv.city || 'Pakistan',
+                rate: Number(mv.base_rate_pkr || 0),
+                status: mv.is_paused ? 'PAUSED' : 'LIVE',
+                lister: mv.company_name || 'Mover Partner',
+                category: 'GOODS_TRANSPORT',
+                transmission: 'Cargo & Shifting',
+              });
+            }
+          }
+          if (Array.isArray(d.intercity)) {
+            for (const ic of d.intercity) {
+              liveListings.push({
+                id: String(ic.id),
+                ref: `C2C-${String(ic.id).slice(0, 6).toUpperCase()}`,
+                title: `${ic.origin_city} → ${ic.destination_city}`,
+                city: ic.origin_city || 'Pakistan',
+                rate: Number(ic.per_seat_fare_pkr || 0),
+                status: ic.is_paused ? 'PAUSED' : 'LIVE',
+                lister: ic.vehicle_type || 'Intercity Operator',
+                category: 'CITY_TO_CITY',
+                transmission: `${ic.available_seats ?? 0} Seats`,
+              });
+            }
+          }
+          setListings(liveListings);
         }
       })
       .catch(() => {});
@@ -1059,7 +1142,7 @@ export default function SuperAdminDashboardPage() {
   const [mvCity, setMvCity] = useState('Lahore');
   const [mvRole, setMvRole] = useState<'LISTER' | 'DRIVER' | 'PROVIDER'>('LISTER');
   const [mvProviderSubtype, setMvProviderSubtype] = useState<'COMMERCIAL_CARGO' | 'PICK_AND_DROP'>('COMMERCIAL_CARGO');
-  const [mvPassword, setMvPassword] = useState('Safar@2026');
+  const [mvPassword, setMvPassword] = useState('Rido@2026');
   const [mvPlanId, setMvPlanId] = useState('p-2');
   const [mvPlanName, setMvPlanName] = useState('Professional Fleet Hub (15 Vehicles)');
   const [mvQuota, setMvQuota] = useState(15);
@@ -1248,14 +1331,14 @@ export default function SuperAdminDashboardPage() {
         const cleanPhone = normalizeWhatsAppPhone(grantFreeModalUser.phone);
         const msg = encodeURIComponent(
           `Salam ${grantFreeModalUser.name}!\n\n` +
-          `🎉 Mubarak! Super Admin has granted you a *100% FREE Promotional Subscription* on SafarPK!\n\n` +
+          `🎉 Mubarak! Super Admin has granted you a *100% FREE Promotional Subscription* on Rido!\n\n` +
           `• Plan: ${freePlanName}\n` +
           `• Quota: ${freeQuota} Listing(s) Allowed\n` +
           `• Original Price: PKR ${freeOriginalPrice.toLocaleString()}\n` +
           `• Discount Applied: 100% Promotional Waiver\n` +
           `• Amount Paid: PKR 0 (Confirmed Paid in Ledger)\n` +
           `• Validity Until: ${res.expiryDate}\n\n` +
-          `Your listings can now be reviewed and published LIVE on SafarPK. Visit your dashboard to manage your fleet & requests.`
+          `Your listings can now be reviewed and published LIVE on Rido. Visit your dashboard to manage your fleet & requests.`
         );
         window.open(`https://wa.me/${cleanPhone}?text=${msg}`, '_blank');
       }
@@ -1334,7 +1417,7 @@ export default function SuperAdminDashboardPage() {
       setMvBusinessName('');
       setMvPhone('');
       setMvEmail('');
-      setMvPassword('Safar@2026');
+      setMvPassword('Rido@2026');
       setMvPaymentRef('');
       setMvNotes('');
     }
@@ -1550,6 +1633,7 @@ export default function SuperAdminDashboardPage() {
     allowedPromoCodes: [] as string[],
     featuredQuota: 0,
     featuredDurationDays: 30,
+    audience: 'ALL' as 'ALL' | 'NEW_USERS' | 'EXISTING_SUBSCRIBERS',
     maxListings: 5,
     featuresText: 'Direct Booking Leads, Priority Search Placement, Verified Badge',
     isActive: true,
@@ -1676,6 +1760,7 @@ export default function SuperAdminDashboardPage() {
       allowedPromoCodes: Array.isArray(p.allowed_promo_codes) ? p.allowed_promo_codes : [],
       featuredQuota: Number(p.featured_quota ?? 0),
       featuredDurationDays: Number(p.featured_duration_days ?? 30),
+      audience: (p.audience || 'ALL') as 'ALL' | 'NEW_USERS' | 'EXISTING_SUBSCRIBERS',
       maxListings: Number(p.max_listings_quota ?? 1),
       features: Array.isArray(p.features) ? p.features : [],
       isActive: p.is_active !== false,
@@ -1721,7 +1806,7 @@ export default function SuperAdminDashboardPage() {
           setPromoMessage(promo.message || promoMessage);
           setPromoEnabled(promo.enabled ?? true);
           setPromoStyle(promo.style || 'MARQUEE_TICKER');
-          setPromoBadge(promo.badge || '🔥 SafarPK Launch Announcement');
+          setPromoBadge(promo.badge || '🔥 Rido Launch Announcement');
         }
         const savedPolicies = data?.settings?.platformPolicies;
         if (savedPolicies && typeof savedPolicies === 'object') setPolicies((prev) => ({ ...prev, ...savedPolicies }));
@@ -1777,6 +1862,7 @@ export default function SuperAdminDashboardPage() {
           allowedPromoCodes: Array.isArray((editingPlan as any).allowedPromoCodes) ? (editingPlan as any).allowedPromoCodes : [],
           featuredQuota: Number((editingPlan as any).featuredQuota ?? 0),
           featuredDurationDays: Number((editingPlan as any).featuredDurationDays ?? 30),
+          audience: (editingPlan as any).audience || 'ALL',
         }),
       }).catch(() => {});
     }
@@ -1857,6 +1943,7 @@ export default function SuperAdminDashboardPage() {
           allowedPromoCodes: newPlanForm.allowedPromoCodes || [],
           featuredQuota: Number(newPlanForm.featuredQuota || 0),
           featuredDurationDays: Number(newPlanForm.featuredDurationDays || 30),
+          audience: newPlanForm.audience || 'ALL',
         }),
       });
       const data = await res.json().catch(() => null);
@@ -1920,6 +2007,7 @@ export default function SuperAdminDashboardPage() {
       allowedPromoCodes: [],
       featuredQuota: 0,
       featuredDurationDays: 30,
+      audience: 'ALL',
       maxListings: 5,
       featuresText: 'Direct Booking Leads, Priority Search Placement, Verified Badge',
       isActive: true,
@@ -2068,7 +2156,7 @@ export default function SuperAdminDashboardPage() {
   // =========================================================================
   // 3. SITE-WIDE PROMOTIONAL ANNOUNCEMENT & MARQUEE TICKER SYSTEM
   // =========================================================================
-  const [promoHeading, setPromoHeading] = useState('🔥 Welcome to SafarPK: Direct Mobility & Transport Marketplace');
+  const [promoHeading, setPromoHeading] = useState('🔥 Welcome to Rido: Direct Mobility & Transport Marketplace');
   const [promoMessage, setPromoMessage] = useState('Direct connections for vehicle rentals, passenger shuttles, and home shifting across Islamabad, Rawalpindi, Lahore, and nationwide.');
   const [promoEnabled, setPromoEnabled] = useState(true);
   const [promoStyle, setPromoStyle] = useState<'MARQUEE_TICKER' | 'POPUP_MODAL' | 'BANNER_STRIP'>('MARQUEE_TICKER');
@@ -2105,8 +2193,8 @@ export default function SuperAdminDashboardPage() {
   // 4. LEGAL TERMS & MULTI-POLICY EDITOR (DEPLOYABLE NATIONWIDE)
   // =========================================================================
   const defaultPolicies = {
-    generalTerms: 'SafarPK operates solely as an online technology directory and connecting marketplace. Users must comply with applicable road safety laws and contract terms established directly between customer and provider.',
-    zeroLiability: 'SafarPK maintains STRICT ZERO LIABILITY for cash transactions, advance token deposits, vehicle mechanical condition, road accidents, or security deposits. All monetary exchanges occur privately between client and provider.',
+    generalTerms: 'Rido operates solely as an online technology directory and connecting marketplace. Users must comply with applicable road safety laws and contract terms established directly between customer and provider.',
+    zeroLiability: 'Rido maintains STRICT ZERO LIABILITY for cash transactions, advance token deposits, vehicle mechanical condition, road accidents, or security deposits. All monetary exchanges occur privately between client and provider.',
     mutualPrivacy: 'As per Government of Pakistan Electronic Transactions Ordinance (ETO 2002) and PECA regulations, user CNIC numbers and driving licenses are encrypted. Verified documents are revealed EXCLUSIVELY to the counterparty (Customer <-> Vehicle Owner) upon confirmed booking to ensure security and prevent identity fraud.',
     providerRules: 'All vehicle listers, commercial shuttle operators, and shifting vendors must maintain valid Excise Registration Smart Cards, fitness certificates, and authorized commercial permits. Providing forged documents results in instant permanent blacklist.',
   };
@@ -2328,10 +2416,10 @@ export default function SuperAdminDashboardPage() {
   ];
 
   const getMergedAgentsList = () => {
-    if (typeof window === 'undefined') return DEFAULT_AGENTS_SEED;
+    if (typeof window === 'undefined') return [];
     try {
       const reg = getAllRegisteredUsers().filter((u) => u.role === 'AGENT');
-      const regMapped = reg.map((r) => ({
+      return reg.map((r) => ({
         id: r.id,
         name: r.name,
         staffId: r.employeeId || r.staffId || `AG-${r.id.slice(-3)}`,
@@ -2355,20 +2443,12 @@ export default function SuperAdminDashboardPage() {
         },
         rawUser: r,
       }));
-      const staffIds = new Set(regMapped.map((a) => a.staffId));
-      const combined: any[] = [...regMapped];
-      for (const def of DEFAULT_AGENTS_SEED) {
-        if (!staffIds.has(def.staffId)) {
-          combined.push(def);
-        }
-      }
-      return combined;
     } catch {
-      return DEFAULT_AGENTS_SEED;
+      return [];
     }
   };
 
-  const [agents, setAgents] = useState<any[]>(DEFAULT_AGENTS_SEED);
+  const [agents, setAgents] = useState<any[]>([]);
 
   useEffect(() => {
     setAgents(getMergedAgentsList());
@@ -2446,7 +2526,7 @@ export default function SuperAdminDashboardPage() {
         canViewUnmaskedData: false,
       },
     });
-    setAdminNotice(`✓ SafarPK Staff Agent ${newAgentForm.name} (${newAgentForm.staffId}) created. Agent can now log in.`);
+    setAdminNotice(`✓ Rido Staff Agent ${newAgentForm.name} (${newAgentForm.staffId}) created. Agent can now log in.`);
     setTimeout(() => setAdminNotice(null), 4000);
   };
 
@@ -2632,7 +2712,7 @@ export default function SuperAdminDashboardPage() {
             </span>
             <div className="min-w-0">
               <span className="font-extrabold text-sm text-white block leading-tight truncate">
-                SafarPK Admin
+                Rido Admin
               </span>
               <span className="text-[11px] font-bold text-[#F5B547] block leading-none">
                 SUPER ADMIN
@@ -2656,12 +2736,13 @@ export default function SuperAdminDashboardPage() {
             >
               🧹 Demo
             </button>
-            <Link
-              href="/admin/console"
-              className="text-[11px] font-bold px-2 py-1 rounded-lg text-slate-200 bg-slate-800 border border-slate-700"
+            <button
+              type="button"
+              onClick={() => setActiveTab('overview')}
+              className="text-[11px] font-bold px-2 py-1 rounded-lg text-slate-200 bg-slate-800 border border-slate-700 cursor-pointer"
             >
               Console
-            </Link>
+            </button>
             <Link
               href="/"
               className="text-[11px] font-bold px-2 py-1 rounded-lg text-slate-300 bg-slate-800 border border-slate-700"
@@ -2698,12 +2779,13 @@ export default function SuperAdminDashboardPage() {
               </span>
             )}
           </button>
-          <Link
-            href="/admin/console"
-            className="py-1.5 rounded-lg text-slate-300 hover:text-white transition flex items-center justify-center"
+          <button
+            type="button"
+            onClick={() => setActiveTab('overview')}
+            className="py-1.5 rounded-lg text-slate-300 hover:text-white transition flex items-center justify-center cursor-pointer"
           >
             All modules
-          </Link>
+          </button>
         </div>
 
         {/* Swipeable Sub-tab Pills */}
@@ -2756,7 +2838,7 @@ export default function SuperAdminDashboardPage() {
               S
             </span>
             <span className="font-extrabold text-xl text-white tracking-tight">
-              SafarPK
+              Rido
             </span>
           </div>
 
@@ -2764,32 +2846,34 @@ export default function SuperAdminDashboardPage() {
             SUPER ADMIN
           </span>
 
-          {/* Hub Direct Links */}
+          {/* Unified Super Admin Quick Switcher */}
           <div className="p-2 rounded-xl bg-white/5 border border-white/5 flex flex-col gap-1 mb-2">
-            <Link
-              href="/admin/console"
-              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:text-white hover:bg-white/10 transition"
+            <button
+              type="button"
+              onClick={() => setActiveTab('overview')}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer w-full text-left"
             >
               <span className="flex items-center gap-2">
                 <span className="text-sm">🗂️</span>
-                <span>All Modules Console</span>
+                <span>Unified Control Hub</span>
               </span>
               <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#0B6B4F] text-white font-bold">
                 Hub
               </span>
-            </Link>
-            <Link
-              href="/admin/agents"
-              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:text-white hover:bg-white/10 transition"
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('agents')}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer w-full text-left"
             >
               <span className="flex items-center gap-2">
                 <span className="text-sm">👥</span>
-                <span>Staff & Agents Portal</span>
+                <span>Staff & Agents RBAC</span>
               </span>
               <span className="px-1.5 py-0.5 rounded text-[10px] bg-white/10 text-slate-300 font-bold">
-                {agents.length}
+                {dbAgents.length || agents.length}
               </span>
-            </Link>
+            </button>
           </div>
 
           {/* Navigation Links */}
@@ -2980,6 +3064,7 @@ export default function SuperAdminDashboardPage() {
 
         {/* Main Canvas */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full">
+          <InAppUserGuide role="SUPER_ADMIN" dark />
           {adminNotice && (
             <div className={`fixed top-4 right-4 z-[9999] max-w-md p-4 rounded-2xl text-xs font-bold flex items-center justify-between gap-3 shadow-2xl border ${
               adminNotice.includes('⚠️') || adminNotice.toLowerCase().includes('failed')
@@ -4036,7 +4121,7 @@ export default function SuperAdminDashboardPage() {
                                 </span>
                               </td>
                               <td className="py-2.5 pl-2 text-[#344054]">
-                                {l.provider_name || 'Safar Partner'}
+                                {l.provider_name || 'Rido Partner'}
                               </td>
                             </tr>
                           ))
@@ -5755,7 +5840,7 @@ export default function SuperAdminDashboardPage() {
                             {
                               id: `cm-${Date.now()}`,
                               label: 'NayaPay / SadaPay',
-                              accountTitle: 'SafarPK Technologies',
+                              accountTitle: 'Rido Technologies',
                               accountNumber: '',
                               instructions: 'Transfer and upload screenshot',
                               isActive: true,
@@ -6846,7 +6931,7 @@ export default function SuperAdminDashboardPage() {
                           )}
                           <a
                             href={`https://wa.me/${normalizeWhatsAppPhone(lead.customerPhone || '')}?text=${encodeURIComponent(
-                              `Hello ${lead.customerName}, this is SafarPK Support following up on your inquiry for "${lead.targetTitle}". How may we assist you?`
+                              `Hello ${lead.customerName}, this is Rido Support following up on your inquiry for "${lead.targetTitle}". How may we assist you?`
                             )}`}
                             target="_blank"
                             rel="noreferrer"
@@ -7170,7 +7255,7 @@ export default function SuperAdminDashboardPage() {
             <div className="bg-slate-900/80 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
                 <div>
-                  <h3 className="font-extrabold text-base text-white">SafarPK Staff & Verification Agents ({agents.length})</h3>
+                  <h3 className="font-extrabold text-base text-white">Rido Staff & Verification Agents ({agents.length})</h3>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Super Admin exclusive: Create official employee agent profiles, configure individual access permissions, and manage desk branch assignments.
                   </p>
@@ -7181,7 +7266,7 @@ export default function SuperAdminDashboardPage() {
                   className="px-3.5 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
-                  <span>➕ Create SafarPK Agent / Staff</span>
+                  <span>➕ Create Rido Agent / Staff</span>
                 </button>
               </div>
 
@@ -7578,7 +7663,7 @@ export default function SuperAdminDashboardPage() {
                                     WhatsApp
                                   </a>}
                                   {inq.email && <a
-                                    href={`mailto:${inq.email}?subject=${encodeURIComponent(`Safar Partnership - ${inq.countryName} Launch`)}`}
+                                    href={`mailto:${inq.email}?subject=${encodeURIComponent(`Rido Partnership - ${inq.countryName} Launch`)}`}
                                     className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px] border border-slate-700 transition"
                                     title="Email Partner"
                                   >
@@ -7781,7 +7866,7 @@ export default function SuperAdminDashboardPage() {
                 <div>
                   <h3 className="font-extrabold text-base text-white">Featured Ads & Sponsored Placements (Top 9 Slots)</h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Manage the premier top-9 slots displayed on the SafarPK homepage. Allocate premium visibility to subscribed listers and monitor impressions.
+                    Manage the premier top-9 slots displayed on the Rido homepage. Allocate premium visibility to subscribed listers and monitor impressions.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -8081,6 +8166,19 @@ export default function SuperAdminDashboardPage() {
                 </div>
               </div>
 
+              <div>
+                <label className="font-bold text-slate-300 block mb-1">Target Audience (Who Sees This Plan)</label>
+                <select
+                  value={(newPlanForm as any).audience || 'ALL'}
+                  onChange={(e) => setNewPlanForm({ ...newPlanForm, audience: e.target.value as any })}
+                  className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
+                >
+                  <option value="ALL">Everyone (New &amp; Existing Subscribers)</option>
+                  <option value="NEW_USERS">New Users Only (Hide from Existing Subscribers)</option>
+                  <option value="EXISTING_SUBSCRIBERS">Existing / Renewal Subscribers Only</option>
+                </select>
+              </div>
+
               {/* Duration Picker: 1 Day / 7 Days / 15 Days / 1 Month + Plus/Minus Stepper */}
               <div className="p-3 bg-slate-900/90 rounded-2xl border border-slate-800 space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -8344,6 +8442,19 @@ export default function SuperAdminDashboardPage() {
                     <option value="CITY_TO_CITY">City to City</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-300 block mb-1">Target Audience (Who Sees This Plan)</label>
+                <select
+                  value={(editingPlan as any).audience || 'ALL'}
+                  onChange={(e) => setEditingPlan({ ...editingPlan, audience: e.target.value })}
+                  className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
+                >
+                  <option value="ALL">Everyone (New &amp; Existing Subscribers)</option>
+                  <option value="NEW_USERS">New Users Only (Hide from Existing Subscribers)</option>
+                  <option value="EXISTING_SUBSCRIBERS">Existing / Renewal Subscribers Only</option>
+                </select>
               </div>
 
               {/* Duration Picker in Edit Modal: 1d / 7d / 15d / 1m + Stepper */}
@@ -9150,7 +9261,7 @@ export default function SuperAdminDashboardPage() {
                   />
                 </div>
                 <span className="text-[10px] text-slate-400 block">
-                  ✓ Audited by SafarPK Compliance Team. Exclusively accessible for authorized contract handovers.
+                  ✓ Audited by Rido Compliance Team. Exclusively accessible for authorized contract handovers.
                 </span>
               </div>
 
@@ -9825,7 +9936,7 @@ export default function SuperAdminDashboardPage() {
           >
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
-                <h4 className="font-black text-sm text-white">Create New SafarPK Staff / Agent</h4>
+                <h4 className="font-black text-sm text-white">Create New Rido Staff / Agent</h4>
                 <p className="text-[11px] text-slate-400">Configure dedicated employee account with granular access matrix</p>
               </div>
               <button onClick={() => setShowCreateAgentModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
@@ -10279,7 +10390,7 @@ export default function SuperAdminDashboardPage() {
 
                 <button
                   type="button"
-                  onClick={() => setMvPassword(`Safar@${Math.floor(1000 + Math.random() * 9000)}`)}
+                  onClick={() => setMvPassword(`Rido@${Math.floor(1000 + Math.random() * 9000)}`)}
                   className="h-10 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -10471,7 +10582,7 @@ export default function SuperAdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => {
-                  const txt = `Salam ${createdVendorSlip.user.name}!\nAap ka SafarPK Partner Portal account create aur subscription activate ho chuki hai.\n\n🌐 Portal Login: http://localhost:3000/login\n📱 Login Phone: ${createdVendorSlip.user.phone}\n🔑 Password: ${createdVendorSlip.passwordText}\n📦 Package: ${createdVendorSlip.payment.planName} (ACTIVE)\n💰 Amount Received: PKR ${formatPKR(createdVendorSlip.payment.amountPaid)}\nReceipt Ref: ${createdVendorSlip.payment.paymentRef}\n\nAb aap foran login kar ke apni listings publish kar sakty hain!`;
+                  const txt = `Salam ${createdVendorSlip.user.name}!\nAap ka Rido Partner Portal account create aur subscription activate ho chuki hai.\n\n🌐 Portal Login: http://localhost:3000/login\n📱 Login Phone: ${createdVendorSlip.user.phone}\n🔑 Password: ${createdVendorSlip.passwordText}\n📦 Package: ${createdVendorSlip.payment.planName} (ACTIVE)\n💰 Amount Received: PKR ${formatPKR(createdVendorSlip.payment.amountPaid)}\nReceipt Ref: ${createdVendorSlip.payment.paymentRef}\n\nAb aap foran login kar ke apni listings publish kar sakty hain!`;
                   navigator.clipboard.writeText(txt);
                   alert('✓ Login credentials copied to clipboard!');
                 }}
@@ -10483,7 +10594,7 @@ export default function SuperAdminDashboardPage() {
 
               <a
                 href={`https://wa.me/${normalizeWhatsAppPhone(createdVendorSlip.user.phone)}?text=${encodeURIComponent(
-                  `Salam ${createdVendorSlip.user.name}!\nAap ka SafarPK Partner Portal account create aur subscription activate ho chuki hai.\n\n🌐 Portal Login: http://localhost:3000/login\n📱 Login Phone: ${createdVendorSlip.user.phone}\n🔑 Password: ${createdVendorSlip.passwordText}\n📦 Package: ${createdVendorSlip.payment.planName} (ACTIVE)\n💰 Amount Received: PKR ${formatPKR(createdVendorSlip.payment.amountPaid)}\nReceipt Ref: ${createdVendorSlip.payment.paymentRef}\n\nAb aap foran login kar ke apni listings publish kar sakty hain!`
+                  `Salam ${createdVendorSlip.user.name}!\nAap ka Rido Partner Portal account create aur subscription activate ho chuki hai.\n\n🌐 Portal Login: http://localhost:3000/login\n📱 Login Phone: ${createdVendorSlip.user.phone}\n🔑 Password: ${createdVendorSlip.passwordText}\n📦 Package: ${createdVendorSlip.payment.planName} (ACTIVE)\n💰 Amount Received: PKR ${formatPKR(createdVendorSlip.payment.amountPaid)}\nReceipt Ref: ${createdVendorSlip.payment.paymentRef}\n\nAb aap foran login kar ke apni listings publish kar sakty hain!`
                 )}`}
                 target="_blank"
                 rel="noreferrer"

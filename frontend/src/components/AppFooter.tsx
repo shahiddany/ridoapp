@@ -20,7 +20,7 @@ export function AppFooter() {
                 S
               </span>
               <span className="font-heading font-extrabold text-xl tracking-tight text-[#101828]">
-                SafarPK
+                Rido
               </span>
             </Link>
             <p className="text-xs text-[#667085] leading-relaxed">
@@ -66,11 +66,11 @@ export function AppFooter() {
                 S
               </span>
               <span className="font-heading font-extrabold text-[22px] tracking-tight text-[#101828]">
-                SafarPK
+                Rido
               </span>
             </Link>
             <p className="text-sm leading-relaxed text-[#475467]">
-              SafarPK is a direct marketplace connecting registered vehicle owners, {isPakistan ? 'independent drivers & captains' : 'independent chauffeurs'}, commuter van operators, and home movers with customers across {country?.name || 'Pakistan'} and worldwide.
+              Rido is a direct marketplace connecting registered vehicle owners, {isPakistan ? 'independent drivers & captains' : 'independent chauffeurs'}, commuter van operators, and home movers with customers across {country?.name || 'Pakistan'} and worldwide.
             </p>
             <div className="p-3 bg-[#F7F8FA] rounded-xl border border-[#EEF0F2] text-xs text-[#344054] leading-relaxed">
               <strong className="text-[#101828] block mb-0.5">Direct Connector Model:</strong>
@@ -200,7 +200,7 @@ export function AppFooter() {
         </div>
 
         <div className="pt-8 border-t border-[#EEF0F2] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#667085]">
-          <p>© 2026 SafarPK Technologies (Pvt) Ltd. All rights reserved.</p>
+          <p>© 2026 Rido Technologies (Pvt) Ltd. All rights reserved.</p>
           <div className="flex items-center gap-4">
             <span>Direct Marketplace</span>
             <span>•</span>

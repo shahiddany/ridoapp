@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { InAppUserGuide } from '@/components/InAppUserGuide';
 import {
   Car,
   Calendar,
@@ -197,7 +198,7 @@ export default function CustomerDashboardPage() {
               b.listing_title ||
               (b.service_type === 'CAR_RENTAL' || b.service_type === 'RENT_A_CAR'
                 ? 'Car Rental Booking'
-                : b.service_type || 'SafarPK Booking');
+                : b.service_type || 'Rido Booking');
             const start = b.start_date ? String(b.start_date).slice(0, 10) : 'Flexible';
             const end = b.end_date ? String(b.end_date).slice(0, 10) : 'On Handover';
             const area = b.pickup_location || b.city || 'Pakistan';
@@ -241,9 +242,6 @@ export default function CustomerDashboardPage() {
       }
     } catch (e) {}
 
-    if (userLeads.length === 0 && isDemo) {
-      userLeads = DEMO_LEADS_HISTORY;
-    }
     setLeadsHistory(userLeads);
 
     // 3. Wishlist: Load genuinely saved wishlist items & sync live real-time prices
@@ -290,8 +288,6 @@ export default function CustomerDashboardPage() {
           }
         })
         .catch(() => {});
-    } else if (isDemo) {
-      setWishlist(DEMO_WISHLIST);
     } else {
       setWishlist([]);
     }
@@ -413,7 +409,7 @@ export default function CustomerDashboardPage() {
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-black text-lg shadow-sm">
                 S
               </div>
-              <span className="font-extrabold text-xl text-slate-900 tracking-tight">SafarPK</span>
+              <span className="font-extrabold text-xl text-slate-900 tracking-tight">Rido</span>
             </Link>
             <span className="hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
               Customer Portal
@@ -574,13 +570,14 @@ export default function CustomerDashboardPage() {
               Helpful Safety Guide
             </span>
             <p className="text-[11px] text-emerald-800 leading-relaxed">
-              SafarPK connects you directly with independent hosts and drivers. For your peace of mind, always inspect the vehicle in person, check original registration documents upon arrival, and settle rental payments directly with the host at handover.
+              Rido connects you directly with independent hosts and drivers. For your peace of mind, always inspect the vehicle in person, check original registration documents upon arrival, and settle rental payments directly with the host at handover.
             </p>
           </div>
         </aside>
 
         {/* Tab Content Canvas */}
         <main className="lg:col-span-3 space-y-6">
+          <InAppUserGuide role="CUSTOMER" />
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-5">
@@ -700,7 +697,7 @@ export default function CustomerDashboardPage() {
                       </div>
                       <p className="text-xs font-bold text-slate-800">No Rental Requests Yet</p>
                       <p className="text-[11px] text-slate-400 max-w-xs leading-relaxed">
-                        When you request or book a vehicle on SafarPK, your active requests and verified vehicle documents will appear here.
+                        When you request or book a vehicle on Rido, your active requests and verified vehicle documents will appear here.
                       </p>
                       <Link
                         href="/"
@@ -1725,7 +1722,7 @@ export default function CustomerDashboardPage() {
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[10px]">Verification Protocol:</span>
-                    <span className="font-bold text-emerald-700">SafarPK Verified Host</span>
+                    <span className="font-bold text-emerald-700">Rido Verified Host</span>
                   </div>
                 </div>
               </div>

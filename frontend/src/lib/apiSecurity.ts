@@ -1,5 +1,5 @@
 /**
- * SafarPK Centralized API Security, RBAC, CSRF, Validation & Error Sanitization Helpers
+ * Rido Centralized API Security, RBAC, CSRF, Validation & Error Sanitization Helpers
  * OWASP ASVS Level 2+ Compliant
  */
 

@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
       rows = await sql`
         SELECT
           s.*,
-          COALESCE(s.operator_name, u.business_name, u.full_name, 'SafarPK Shuttle') as operator,
+          COALESCE(s.operator_name, u.business_name, u.full_name, 'Rido Shuttle') as operator,
           COALESCE(s.phone, u.phone) as operator_phone
         FROM shuttle_routes s
         LEFT JOIN users u ON u.id = s.provider_id
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
       rows = await sql`
         SELECT
           s.*,
-          COALESCE(s.operator_name, u.business_name, u.full_name, 'SafarPK Shuttle') as operator,
+          COALESCE(s.operator_name, u.business_name, u.full_name, 'Rido Shuttle') as operator,
           COALESCE(s.phone, u.phone) as operator_phone
         FROM shuttle_routes s
         LEFT JOIN users u ON u.id = s.provider_id
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
       rows = await sql`
         SELECT
           s.*,
-          COALESCE(s.operator_name, u.business_name, u.full_name, 'SafarPK Shuttle') as operator,
+          COALESCE(s.operator_name, u.business_name, u.full_name, 'Rido Shuttle') as operator,
           COALESCE(s.phone, u.phone) as operator_phone
         FROM shuttle_routes s
         LEFT JOIN users u ON u.id = s.provider_id

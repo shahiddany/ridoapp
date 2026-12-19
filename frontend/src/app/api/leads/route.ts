@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
         ${sanitizePlainText(listingTitle, 200) || 'Listing Inquiry'},
         ${sanitizePlainText(category, 50) || 'car'},
         ${validProviderUuid}::uuid,
-        ${sanitizePlainText(providerName, 150) || 'SafarPK Partner'},
+        ${sanitizePlainText(providerName, 150) || 'Rido Partner'},
         ${validSessionUuid}::uuid,
         ${sanitizePlainText(customerName, 100) || session?.name || 'Guest Visitor'},
         ${customerPhone ? sanitizePlainText(customerPhone, 30) : (session?.phone || null)},

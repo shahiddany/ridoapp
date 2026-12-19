@@ -279,11 +279,11 @@ export default function DriversPage() {
     });
     recordClickEvent(driver.id, 'WHATSAPP');
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const profileUrl = `${origin}/driver/${slugify(driver.name)}`;
     const dutyStr = tripLabels[tripType];
     const serviceTitle = isPakistan ? 'Verified Driver & Captain' : 'Professional Captain';
-    const msg = `Hi, I would like to hire ${driver.name} listed on SafarPK: Service: ${serviceTitle} Duty: ${dutyStr} City: ${driver.city} Rates: City: ${driver.city12}/day | Outstation: ${driver.out}/day | Monthly: ${driver.monthly} Profile: ${profileUrl}`;
+    const msg = `Hi, I would like to hire ${driver.name} listed on Rido: Service: ${serviceTitle} Duty: ${dutyStr} City: ${driver.city} Rates: City: ${driver.city12}/day | Outstation: ${driver.out}/day | Monthly: ${driver.monthly} Profile: ${profileUrl}`;
     const cleanNum = (driver.whatsapp || driver.phone).replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -344,7 +344,7 @@ export default function DriversPage() {
     });
 
     const rateStr = tripType === 0 ? driver.city12 : tripType === 1 ? driver.out : driver.monthly;
-    const waText = `Assalam-o-Alaikum ${driver.name},\n\nI want to hire you as a captain via SafarPK (Ref: *${ref}*).\n\n• Duty Type: ${tripLabels[tripType]}\n• Date: ${requestDate}\n• Rate: ${rateStr}\n• Customer: ${user?.name || 'Customer'} (${user?.phone || 'Provided at booking'})\n${requestNote ? `• Note: ${requestNote}\n` : ''}\nPlease confirm your availability.`;
+    const waText = `Assalam-o-Alaikum ${driver.name},\n\nI want to hire you as a captain via Rido (Ref: *${ref}*).\n\n• Duty Type: ${tripLabels[tripType]}\n• Date: ${requestDate}\n• Rate: ${rateStr}\n• Customer: ${user?.name || 'Customer'} (${user?.phone || 'Provided at booking'})\n${requestNote ? `• Note: ${requestNote}\n` : ''}\nPlease confirm your availability.`;
 
     const waUrl = getWhatsAppTargetUrl(driver.whatsapp || driver.phone, waText);
     window.open(waUrl, '_blank');
@@ -585,7 +585,7 @@ export default function DriversPage() {
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E9F3EE] text-[#0B6B4F] flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>{isPakistan ? 'SafarPK Certified Captain' : 'Certified Captain'}</span>
+                    <span>{isPakistan ? 'Rido Certified Captain' : 'Certified Captain'}</span>
                   </span>
                   {d.police && (
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EEF4FF] text-[#1D3A8A]">
@@ -724,7 +724,7 @@ export default function DriversPage() {
 
         {/* Footer connector model note */}
         <p className="text-[13px] text-[#667085]">
-          SafarPK connects you directly with the driver; all terms and payments are settled directly between you and the driver.
+          Rido connects you directly with the driver; all terms and payments are settled directly between you and the driver.
         </p>
       </main>
 

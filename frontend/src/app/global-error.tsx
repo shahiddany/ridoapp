@@ -11,7 +11,7 @@ export default function RootGlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error('SafarPK Root Global Error:', error);
+    console.error('Rido Root Global Error:', error);
   }, [error]);
 
   return (

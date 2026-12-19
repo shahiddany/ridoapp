@@ -57,6 +57,7 @@ import {
 } from '@/data/driverBookings';
 import { MobileNavBar } from '@/components/MobileNavBar';
 import { SubscriptionExtensionCelebration } from '@/components/SubscriptionExtensionCelebration';
+import { InAppUserGuide } from '@/components/InAppUserGuide';
 import { DashboardStoreWidget } from '@/components/DashboardStoreWidget';
 import { isDocActiveForRole, isDocMandatoryForRole } from '@/data/docRules';
 import {
@@ -136,6 +137,7 @@ function DriverDashboardContent() {
 
   // Active Driver User Session
   const [currentUser, setCurrentUser] = useState<RegisteredUser | null>(null);
+  const [isLoadingSubscription, setIsLoadingSubscription] = useState(true);
 
   // Driver In-App Customer Chats State
   const [driverConversations, setDriverConversations] = useState<ChatConversation[]>([]);
@@ -209,7 +211,8 @@ function DriverDashboardContent() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsLoadingSubscription(false));
     fetch(`/api/drivers?userId=${encodeURIComponent(user.id)}&includePaused=true&t=${Date.now()}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((dData) => {
@@ -217,7 +220,8 @@ function DriverDashboardContent() {
           setIsDriverFeatured(Boolean(dData.drivers[0].is_featured));
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsLoadingSubscription(false));
     if (user.name) {
       setDriverName(user.name);
       setEditDriverName(user.name);
@@ -245,7 +249,8 @@ function DriverDashboardContent() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsLoadingSubscription(false));
     if (user.bio) {
       setDriverBio(user.bio);
       setEditDriverBio(user.bio);
@@ -727,7 +732,7 @@ function DriverDashboardContent() {
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-500 text-white flex items-center justify-center font-black text-lg shadow-sm">
                 S
               </div>
-              <span className="font-extrabold text-xl text-slate-900 tracking-tight">SafarPK</span>
+              <span className="font-extrabold text-xl text-slate-900 tracking-tight">Rido</span>
             </Link>
             <span className="hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
               Independent Driver Cockpit
@@ -914,9 +919,10 @@ function DriverDashboardContent() {
 
         {/* Canvas */}
         <main className="lg:col-span-3 space-y-6">
+          <InAppUserGuide role="DRIVER" />
           <SubscriptionExtensionCelebration />
           {/* DRIVER SUBSCRIPTION PROMOTIONAL BANNER */}
-          {currentUser && (!currentUser.subscription || currentUser.subscription.status === 'UNSUBSCRIBED') && (
+          {!isLoadingSubscription && currentUser && (!currentUser.subscription || currentUser.subscription.status === 'UNSUBSCRIBED') && (
             <div className="p-4 bg-gradient-to-r from-amber-500/10 via-sky-500/10 to-amber-500/10 border-2 border-sky-600/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-sm font-bold text-lg">
@@ -993,7 +999,7 @@ function DriverDashboardContent() {
                     </span>
                   </div>
                   <p className="text-[11px] text-emerald-800 mt-0.5">
-                    {currentUser.subscription.freePromoReason || 'SafarPK Driver Promotion: Free subscription granted to list your captain profile and receive direct customer inquiries.'}
+                    {currentUser.subscription.freePromoReason || 'Rido Driver Promotion: Free subscription granted to list your captain profile and receive direct customer inquiries.'}
                     {currentUser.subscription.validUntil && ` Valid until ${new Date(currentUser.subscription.validUntil).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })}.`}
                   </p>
                 </div>
@@ -2215,7 +2221,7 @@ function DriverDashboardContent() {
                     onChange={(e) => setDriverCnic(e.target.value)}
                     className="h-10 px-3 rounded-xl border border-slate-300 font-mono font-bold text-xs text-slate-900 outline-none focus:border-emerald-600"
                   />
-                  <span className="text-[10px] text-slate-400">Stored securely with SafarPK</span>
+                  <span className="text-[10px] text-slate-400">Stored securely with Rido</span>
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="font-bold text-slate-700">Commercial Driving Licence Number</span>

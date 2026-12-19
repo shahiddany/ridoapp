@@ -1,5 +1,5 @@
 /**
- * SafarPK Enterprise Cryptographic Vault
+ * Rido Enterprise Cryptographic Vault
  *
  * Provides production-grade security primitives:
  * 1. Salted PBKDF2 Password Hashing (pure per-user 16-byte CSPRNG salt, SHA-256).

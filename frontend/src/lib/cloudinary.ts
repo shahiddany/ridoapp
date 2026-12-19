@@ -1,5 +1,5 @@
 /**
- * SafarPK Cloudinary Media Storage Utility (OWASP ASVS Level 2+ Compliant)
+ * Rido Cloudinary Media Storage Utility (OWASP ASVS Level 2+ Compliant)
  * 
  * Provides:
  * 1. Strict binary magic byte inspection (JPEG, PNG, WebP only; rejects polyglots, SVGs & executables).

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, ReactNode, useEffect, useState } from 'react';
+import { saveSiteBranding, getSiteBranding } from '@/data/branding';
 
 export type CardUploadPolicy = 'REQUIRED' | 'OPTIONAL' | 'HIDDEN';
 
@@ -121,7 +122,7 @@ const DEFAULT_SETTINGS: PlatformSettings = {
     hireDriver: true,
   },
   announcement: {
-    heading: '🔥 SafarPK Direct Transport Marketplace is Live',
+    heading: '🔥 Rido Direct Transport Marketplace is Live',
     message: 'Direct connections with local fleet owners, private chauffeurs, commuter shuttles, and cargo movers. Connect directly with hosts.',
     badge: '⚡ FLASH ANNOUNCEMENT',
     style: 'MARQUEE_TICKER',
@@ -159,6 +160,10 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
       .then((data) => {
         const s = data?.settings;
         if (cancelled || !s) return;
+        // Hydrate live branding (logos, portal name, favicon) from Neon DB
+        if (s.siteBranding && typeof s.siteBranding === 'object') {
+          saveSiteBranding(s.siteBranding);
+        }
         setSettingsState((prev) => ({
           ...prev,
           globalCardUploadPolicy: s.countryRules?.GLOBAL?.cardUploadPolicy ?? prev.globalCardUploadPolicy,
@@ -171,8 +176,36 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         }));
       })
       .catch(() => {});
+
+    const applyFaviconAndTitle = (brandingData: { portalName?: string; faviconUrl?: string }) => {
+      if (typeof document === 'undefined') return;
+      const fav = brandingData?.faviconUrl?.trim();
+      if (fav) {
+        let iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+        if (!iconLink) {
+          iconLink = document.createElement('link');
+          iconLink.rel = 'icon';
+          document.head.appendChild(iconLink);
+        }
+        iconLink.href = fav;
+        let appleLink = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+        if (!appleLink) {
+          appleLink = document.createElement('link');
+          appleLink.rel = 'apple-touch-icon';
+          document.head.appendChild(appleLink);
+        }
+        appleLink.href = fav;
+      }
+      if (brandingData?.portalName && document.title.includes('Rido')) {
+        document.title = document.title.replace(/Rido|Rido/g, brandingData.portalName);
+      }
+    };
+    applyFaviconAndTitle(getSiteBranding());
+    const onBrandChange = (e: any) => applyFaviconAndTitle(e?.detail || getSiteBranding());
+    window.addEventListener('safarpk_branding_changed', onBrandChange);
     return () => {
       cancelled = true;
+      window.removeEventListener('safarpk_branding_changed', onBrandChange);
     };
   }, []);
 

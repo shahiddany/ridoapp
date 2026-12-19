@@ -14,8 +14,8 @@ export const DETAIL_CARD_CLASS =
 export function UnifiedHostCard({
   hostName,
   storeHref,
-  subtitle = 'SafarPK Certified Fleet Partner · Replies quickly',
-  shieldTitle = 'SafarPK Certified Vehicle & Host',
+  subtitle = 'Rido Certified Fleet Partner · Replies quickly',
+  shieldTitle = 'Rido Certified Vehicle & Host',
   shieldDescription = 'Excise smart card & host identity certified on file. Full mutual credentials unlock upon booking confirmation.',
 }: {
   hostName: string;

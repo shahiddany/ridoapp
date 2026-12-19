@@ -500,13 +500,13 @@ export default function HomePage() {
       notes: `Direct inquiry for ${car.name} (${car.owner})`,
     });
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const listingUrl = `${origin}/listing/${car.id}`;
     const dayRate = formatPrice(car.priceNum || 5000);
     const weekRate = formatPrice(Math.round((car.priceNum || 5000) * 6.5));
     const monthRate = formatPrice(Math.round((car.priceNum || 5000) * 24));
 
-    const msg = `Hi, I would like to rent this car listed by ${car.owner} on SafarPK: Car: ${car.name} (${car.specs || car.category}) Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month Listing: ${listingUrl}`;
+    const msg = `Hi, I would like to rent this car listed by ${car.owner} on Rido: Car: ${car.name} (${car.specs || car.category}) Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month Listing: ${listingUrl}`;
     const cleanNum = (car.whatsapp || car.phone || '').replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -531,13 +531,13 @@ export default function HomePage() {
       notes: `Direct inquiry for driver ${driver.name}`,
     });
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const listingUrl = `${origin}/driver/${slugify(driver.name)}`;
     const dayRate = formatPrice(driver.city12Num || driver.city12);
     const outRate = driver.out;
     const monthRate = driver.monthly;
 
-    const msg = `Hi, I would like to hire ${driver.name} listed on SafarPK: Service: ${isPakistan ? 'Verified Driver & Captain' : 'Professional Captain'} Location: ${driver.city} Rates: ${dayRate} (City 12h) | ${outRate} (Outstation/day) | ${monthRate} (Monthly) Profile: ${listingUrl}`;
+    const msg = `Hi, I would like to hire ${driver.name} listed on Rido: Service: ${isPakistan ? 'Verified Driver & Captain' : 'Professional Captain'} Location: ${driver.city} Rates: ${dayRate} (City 12h) | ${outRate} (Outstation/day) | ${monthRate} (Monthly) Profile: ${listingUrl}`;
     const cleanNum = (driver.whatsapp || driver.phone || '').replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -562,7 +562,7 @@ export default function HomePage() {
       notes: `Direct inquiry for ride ${ride.fromCity} ➔ ${ride.toCity} (${ride.op})`,
     });
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const listingUrl = `${origin}/city-to-city/${ride.id}`;
     const dateText = c2cDate ? `Travel Date: ${c2cDate} | ` : (ride.departureDate ? `Departure: ${ride.departureDate} (${ride.departureTime || ride.time}) | ` : '');
 
@@ -576,7 +576,7 @@ export default function HomePage() {
       pricingDetails = `Booking Options: Shared Seat @ Rs. ${ride.pricePerSeat?.toLocaleString('en-US') || '1,500'}/seat OR Full Private Car @ ${formatPrice(ride.one)}`;
     }
 
-    const msg = `Hi, I would like to book this intercity ride with ${ride.op} on SafarPK: Route: ${ride.fromCity} to ${ride.toCity} | ${dateText}Vehicle: ${ride.car} | ${pricingDetails} | Listing: ${listingUrl}`;
+    const msg = `Hi, I would like to book this intercity ride with ${ride.op} on Rido: Route: ${ride.fromCity} to ${ride.toCity} | ${dateText}Vehicle: ${ride.car} | ${pricingDetails} | Listing: ${listingUrl}`;
     const cleanNum = (ride.whatsapp || ride.phone || '').replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -601,11 +601,11 @@ export default function HomePage() {
       notes: `Seat request for route ${shuttle.from} ➔ ${shuttle.to} (${shuttle.op})`,
     });
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const listingUrl = `${origin}/shuttles/${shuttle.id}`;
     const fare = formatPrice(shuttle.fareNum || shuttle.fare);
 
-    const msg = `Hi, I would like to reserve a commuter shuttle seat operated by ${shuttle.op} on SafarPK: Route: ${shuttle.from} to ${shuttle.to} (${shuttle.city}) Schedule: ${shuttle.pick} - ${shuttle.back} (${shuttle.days}) Reserved Monthly Fare: ${fare}/month Listing: ${listingUrl}`;
+    const msg = `Hi, I would like to reserve a commuter shuttle seat operated by ${shuttle.op} on Rido: Route: ${shuttle.from} to ${shuttle.to} (${shuttle.city}) Schedule: ${shuttle.pick} - ${shuttle.back} (${shuttle.days}) Reserved Monthly Fare: ${fare}/month Listing: ${listingUrl}`;
     const cleanNum = (shuttle.whatsapp || shuttle.phone || '').replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -630,14 +630,14 @@ export default function HomePage() {
       notes: `Move quote request for ${mover.name} (${mover.city})`,
     });
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const listingUrl = `${origin}/movers/${mover.id}`;
     const baseFare = formatPrice((mover as any).baseFareNum || mover.base);
     const kmFare = formatPrice((mover as any).perKmNum || mover.km);
     const helperFare = formatPrice((mover as any).helperNum || mover.helper);
 
     const dateInfo = searchPickup ? `Shifting Date: ${searchPickup} | ` : '';
-    const msg = `Hi, I would like to get a moving quote from ${mover.name} on SafarPK: ${dateInfo}Moving Fleet: ${mover.trucks} City: ${mover.city} Rates: Base ${baseFare} | Per KM ${kmFare} | Helper ${helperFare} Listing: ${listingUrl}`;
+    const msg = `Hi, I would like to get a moving quote from ${mover.name} on Rido: ${dateInfo}Moving Fleet: ${mover.trucks} City: ${mover.city} Rates: Base ${baseFare} | Per KM ${kmFare} | Helper ${helperFare} Listing: ${listingUrl}`;
     const cleanNum = (mover.whatsapp || mover.phone || '').replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -661,7 +661,7 @@ export default function HomePage() {
       notes: `Direct inquiry from Homepage for ${title} (${ownerName || 'Host'})`,
     });
     const cleanNum = whatsapp.replace(/\D/g, '');
-    const msg = `Hi, I am interested in "${title}" listed on SafarPK. Please let me know rates and availability.`;
+    const msg = `Hi, I am interested in "${title}" listed on Rido. Please let me know rates and availability.`;
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
   };

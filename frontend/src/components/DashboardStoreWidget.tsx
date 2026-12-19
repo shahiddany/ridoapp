@@ -29,7 +29,7 @@ export function DashboardStoreWidget({
     if (typeof window !== 'undefined') {
       return `${window.location.origin}${path}`;
     }
-    return `https://safar.pk${path}`;
+    return `https://rido.pk${path}`;
   };
 
   const handleCopy = (which: 'vanity' | 'secure') => {
@@ -45,8 +45,8 @@ export function DashboardStoreWidget({
     const fullUrl = getFullUrl(vanityPath);
     const message =
       type === 'STORE'
-        ? `Assalam-o-Alaikum! View all our available active vehicles and transport services on SafarPK here: ${fullUrl}`
-        : `Assalam-o-Alaikum! View my verified captain credentials, licence categories, and hire rates on SafarPK here: ${fullUrl}`;
+        ? `Assalam-o-Alaikum! View all our available active vehicles and transport services on Rido here: ${fullUrl}`
+        : `Assalam-o-Alaikum! View my verified captain credentials, licence categories, and hire rates on Rido here: ${fullUrl}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
   };
 
@@ -104,7 +104,7 @@ export function DashboardStoreWidget({
               <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Public</span>
             </div>
             <div className="font-mono text-sm text-emerald-300 font-bold truncate select-all">
-              safar.pk{vanityPath}
+              rido.pk{vanityPath}
             </div>
           </div>
           <button
@@ -139,7 +139,7 @@ export function DashboardStoreWidget({
               <span className="text-[10px] uppercase font-bold text-blue-400 tracking-wider">Protected</span>
             </div>
             <div className="font-mono text-sm text-blue-300 font-bold truncate select-all">
-              safar.pk{securePath}
+              rido.pk{securePath}
             </div>
           </div>
           <button

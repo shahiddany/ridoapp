@@ -114,9 +114,11 @@ export function BillingHistoryManager({
   }, [role]);
 
   const [dbSubs, setDbSubs] = useState<any[]>([]);
+  const [isLoadingSubs, setIsLoadingSubs] = useState(true);
   const [dbSubBusyId, setDbSubBusyId] = useState<string | null>(null);
 
   const loadDbSubs = () => {
+    setIsLoadingSubs(true);
     fetch('/api/subscriptions', { credentials: 'include', cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -156,7 +158,8 @@ export function BillingHistoryManager({
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsLoadingSubs(false));
   };
 
   const handleDeleteDbSub = async (id: string) => {
@@ -315,7 +318,7 @@ export function BillingHistoryManager({
               </h2>
 
               <p className="text-xs sm:text-sm text-amber-100/90 max-w-xl leading-relaxed">
-                Your payment slip and transaction proof have been submitted to SafarPK Finance. Super Admin or your City Agent is verifying the bank deposit. Your listings and quota will be unlocked immediately upon confirmation.
+                Your payment slip and transaction proof have been submitted to Rido Finance. Super Admin or your City Agent is verifying the bank deposit. Your listings and quota will be unlocked immediately upon confirmation.
               </p>
             </div>
 
@@ -373,6 +376,22 @@ export function BillingHistoryManager({
               <RotateCcw className="w-4 h-4" />
               <span>Pay Again / Submit Proof</span>
             </button>
+          </div>
+        </div>
+      ) : isLoadingSubs && dbSubs.length === 0 ? (
+        <div className="bg-slate-900 rounded-3xl p-6 sm:p-7 border border-slate-700/60 animate-pulse space-y-5">
+          <div className="flex items-center justify-between gap-4">
+            <div className="space-y-2.5">
+              <div className="h-5 w-36 bg-slate-800 rounded-full" />
+              <div className="h-7 w-64 bg-slate-800 rounded-xl" />
+              <div className="h-3 w-80 bg-slate-800 rounded" />
+            </div>
+            <div className="h-10 w-36 bg-slate-800 rounded-xl shrink-0" />
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-800">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="h-16 bg-slate-800/80 rounded-2xl" />
+            ))}
           </div>
         </div>
       ) : (
@@ -1013,14 +1032,14 @@ export function BillingHistoryManager({
                       S
                     </span>
                     <span className="font-heading font-black text-xl tracking-tight text-[#101828]">
-                      SafarPK
+                      Rido
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 leading-tight">
-                    SafarPK Technologies (Pvt) Ltd<br />
+                    Rido Technologies (Pvt) Ltd<br />
                     NTN: 8920145-7 · SECP Reg: 0192847<br />
                     Islamabad / Lahore, Pakistan<br />
-                    billing@safar.pk · +92 51 8847291
+                    billing@rido.pk · +92 51 8847291
                   </p>
                 </div>
 
@@ -1139,7 +1158,7 @@ export function BillingHistoryManager({
 
               {/* Stamp & Footer note */}
               <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">
-                <p>This is a computer-generated tax receipt issued by SafarPK. No signature required.</p>
+                <p>This is a computer-generated tax receipt issued by Rido. No signature required.</p>
                 <div className="border border-emerald-500 text-emerald-700 px-3 py-1 rounded font-mono font-bold text-[10px] tracking-wider uppercase">
                   {selectedInvoice.status === 'CONFIRMED' ? 'VERIFIED DEPOSIT' : 'SUBMITTED FOR VERIFICATION'}
                 </div>
@@ -1250,7 +1269,7 @@ export function BillingHistoryManager({
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 block uppercase">Raast ID / IBAN</span>
                     <strong className="text-slate-900 font-mono text-sm">PK45MEZN00129482019482</strong>
-                    <span className="text-[10px] text-slate-500 block">Title: SafarPK Technologies</span>
+                    <span className="text-[10px] text-slate-500 block">Title: Rido Technologies</span>
                   </div>
                   <button
                     type="button"
@@ -1267,7 +1286,7 @@ export function BillingHistoryManager({
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 block uppercase">Meezan Bank Account</span>
                     <strong className="text-slate-900 font-mono text-sm">0104-0108920194 (F-7 Branch)</strong>
-                    <span className="text-[10px] text-slate-500 block">Title: SafarPK Technologies (Pvt) Ltd</span>
+                    <span className="text-[10px] text-slate-500 block">Title: Rido Technologies (Pvt) Ltd</span>
                   </div>
                   <button
                     type="button"
@@ -1284,7 +1303,7 @@ export function BillingHistoryManager({
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 block uppercase">JazzCash Till / Mobile</span>
                     <strong className="text-slate-900 font-mono text-sm">0300-8472910</strong>
-                    <span className="text-[10px] text-slate-500 block">Title: SafarPK Corporate Merchant</span>
+                    <span className="text-[10px] text-slate-500 block">Title: Rido Corporate Merchant</span>
                   </div>
                   <button
                     type="button"
@@ -1301,7 +1320,7 @@ export function BillingHistoryManager({
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 block uppercase">EasyPaisa Account</span>
                     <strong className="text-slate-900 font-mono text-sm">0345-9821045</strong>
-                    <span className="text-[10px] text-slate-500 block">Title: SafarPK Corporate</span>
+                    <span className="text-[10px] text-slate-500 block">Title: Rido Corporate</span>
                   </div>
                   <button
                     type="button"

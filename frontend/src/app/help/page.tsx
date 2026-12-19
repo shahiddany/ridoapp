@@ -28,18 +28,18 @@ interface FaqItem {
 const FAQS: FaqItem[] = [
   {
     topic: 'booking',
-    q: 'How does booking work on SafarPK?',
-    a: 'SafarPK connects you directly with the vehicle host or driver. When you find a car or service, submit your booking request with your contact details (and licence for self-drive). The request goes directly to the owner on WhatsApp and into your SafarPK inbox. You agree and pay the host directly at vehicle pick-up.',
+    q: 'How does booking work on Rido?',
+    a: 'Rido connects you directly with the vehicle host or driver. When you find a car or service, submit your booking request with your contact details (and licence for self-drive). The request goes directly to the owner on WhatsApp and into your Rido inbox. You agree and pay the host directly at vehicle pick-up.',
   },
   {
     topic: 'booking',
     q: 'Do I pay online or in cash?',
-    a: 'SafarPK is a direct marketplace — zero online rental payments are processed by us. You pay the vehicle owner or driver directly in cash or bank transfer at the time of vehicle handover.',
+    a: 'Rido is a direct marketplace — zero online rental payments are processed by us. You pay the vehicle owner or driver directly in cash or bank transfer at the time of vehicle handover.',
   },
   {
     topic: 'booking',
     q: 'What documents do I need to rent self-drive?',
-    a: 'For self-drive rentals in Pakistan, you need your original computerized National Identity Card (CNIC) or Passport, and a valid Pakistani driving licence (or international permit). SafarPK requires you to upload your driving licence before sending a self-drive request so the host can pre-verify you.',
+    a: 'For self-drive rentals in Pakistan, you need your original computerized National Identity Card (CNIC) or Passport, and a valid Pakistani driving licence (or international permit). Rido requires you to upload your driving licence before sending a self-drive request so the host can pre-verify you.',
   },
   {
     topic: 'listing',
@@ -53,7 +53,7 @@ const FAQS: FaqItem[] = [
   },
   {
     topic: 'plans',
-    q: 'How do Promo Codes work on SafarPK?',
+    q: 'How do Promo Codes work on Rido?',
     a: 'You can apply promo codes at checkout for instant discounts (e.g. 20% off) or free extra validity (e.g. +14 days free). Promo codes are geo-fenced per country and automatically recalculate your total savings with clear WAS - NOW price comparisons.',
   },
   {

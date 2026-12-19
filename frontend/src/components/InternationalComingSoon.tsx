@@ -117,7 +117,7 @@ export function InternationalComingSoon({
             </div>
 
             <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">
-              Safar is Launching Soon in {country.name}
+              Rido is Launching Soon in {country.name}
             </h2>
 
             <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
@@ -162,7 +162,7 @@ export function InternationalComingSoon({
           </div>
 
           <div className="text-xs text-slate-400 border-t border-slate-100 pt-3">
-            Inquiries are saved for the Safar Global Operations team.
+            Inquiries are saved for the Rido Global Operations team.
           </div>
         </div>
 

@@ -1,5 +1,5 @@
-// SafarPK Service Worker (Offline Capability & Fast Cache)
-const CACHE_NAME = 'safarpk-cache-v11';
+// Rido Service Worker (Offline Capability & Fast Cache)
+const CACHE_NAME = 'safarpk-cache-v12';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icon.svg',
@@ -83,7 +83,7 @@ self.addEventListener('fetch', (event) => {
 
           // Safety HTML response to prevent browser dinosaur screen
           return new Response(
-            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>SafarPK</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:sans-serif;text-align:center;padding:40px;color:#1e293b;"><h2>SafarPK</h2><p>You are currently offline. Please reconnect to access new marketplace listings.</p></body></html>',
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rido</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:sans-serif;text-align:center;padding:40px;color:#1e293b;"><h2>Rido</h2><p>You are currently offline. Please reconnect to access new marketplace listings.</p></body></html>',
             { headers: { 'Content-Type': 'text/html' } }
           );
         })

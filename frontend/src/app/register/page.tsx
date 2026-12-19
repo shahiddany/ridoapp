@@ -237,7 +237,7 @@ function RegisterForm() {
       ar: 'استئجار سيارات وسائقين ونقل',
       de: 'Mietwagen, Chauffeure und Umzüge buchen',
     },
-    earnHead: { en: 'Earn on SafarPK', ur: 'سفر پی کے پر کمائیں', ar: 'اكسب مع سفر', de: 'Verdienen auf SafarPK' },
+    earnHead: { en: 'Earn on Rido', ur: 'سفر پی کے پر کمائیں', ar: 'اكسب مع سفر', de: 'Verdienen auf Rido' },
     earnSub: {
       en: 'List vehicles, offer driver rides, commuter vans or cargo transport',
       ur: 'گاڑیاں لسٹ کریں، ڈرائیونگ، شٹل یا کارگو سروس دیں',
@@ -347,7 +347,7 @@ function RegisterForm() {
     }
 
     if (!agreeTerms) {
-      setError('Please agree to the SafarPK Terms of Service & Privacy Policy.');
+      setError('Please agree to the Rido Terms of Service & Privacy Policy.');
       return;
     }
 
@@ -521,10 +521,10 @@ function RegisterForm() {
               <span className="w-7 h-7 rounded-lg bg-white text-[#0B6B4F] flex items-center justify-center font-heading font-extrabold text-sm shadow-xs">
                 S
               </span>
-              <span className="font-heading font-extrabold text-base tracking-tight">SafarPK</span>
+              <span className="font-heading font-extrabold text-base tracking-tight">Rido</span>
             </Link>
             <h1 className="font-heading font-extrabold text-2xl sm:text-3xl tracking-tight text-white">
-              {accountType === 'customer' ? 'Create your account' : 'Grow with SafarPK'}
+              {accountType === 'customer' ? 'Create your account' : 'Grow with Rido'}
             </h1>
             <p className="text-xs sm:text-sm text-emerald-100">
               {accountType === 'customer'

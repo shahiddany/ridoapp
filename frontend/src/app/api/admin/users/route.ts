@@ -500,7 +500,7 @@ export async function PATCH(req: NextRequest) {
           ${targetId}::uuid,
           'SUBSCRIPTION_EXTENDED',
           ${`🎉 Congratulations! +${days} Free Days Extended`},
-          ${`Great news! Super Admin extended your SafarPK plan by +${days} days (${cleanReason}). Enjoy uninterrupted listings!`},
+          ${`Great news! Super Admin extended your Rido plan by +${days} days (${cleanReason}). Enjoy uninterrupted listings!`},
           '/subscription',
           FALSE
         );

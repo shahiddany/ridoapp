@@ -1,5 +1,5 @@
 /**
- * SafarPK Enterprise Listing Quota Enforcement Engine
+ * Rido Enterprise Listing Quota Enforcement Engine
  * OWASP ASVS Level 2+ Compliant
  * 
  * Enforces atomic subscription quota check & reservation inside PostgreSQL transactions:

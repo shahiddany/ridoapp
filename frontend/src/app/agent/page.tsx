@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { InAppUserGuide } from '@/components/InAppUserGuide';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -633,28 +634,56 @@ export default function AgentDashboardPage() {
     setCallerNotice(`✓ Issue marked resolved & clearance granted for ${callerName || 'caller'} by ${agentName}.`);
   };
 
-  // Agent Granular Permissions (granted by Super Admin)
+  // Agent Granular Permissions (derived dynamically from Super Admin RBAC)
+  const agentPermsList = Array.isArray((currentAgent as any)?.permissions) ? (currentAgent as any).permissions : [];
   const permissions = {
-    canVerifyCnic: true,
-    canVerifyLicense: true,
-    canEditCustomer: true,
-    canEditLister: true,
-    canCreateListerManual: true,
-    canApproveSubscription: true,
-    canDeleteListings: false,
-    canViewUnmaskedData: false,
+    canVerifyCnic: hasAgentPermission(agentPermsList, 'customer.verify_kyc'),
+    canVerifyLicense: hasAgentPermission(agentPermsList, 'driver.verify_docs'),
+    canEditCustomer: hasAgentPermission(agentPermsList, 'customer.edit'),
+    canEditLister: hasAgentPermission(agentPermsList, 'listing.edit'),
+    canCreateListerManual: hasAgentPermission(agentPermsList, 'customer.create'),
+    canApproveSubscription: hasAgentPermission(agentPermsList, 'payment.approve') || hasAgentPermission(agentPermsList, 'subscription.approve'),
+    canDeleteListings: hasAgentPermission(agentPermsList, 'listing.delete'),
+    canViewUnmaskedData: hasAgentPermission(agentPermsList, 'customer.view_unmasked'),
   };
 
   // Pending Vehicle Listings Queue
   const [pendingListings, setPendingListings] = useState<any[]>([]);
 
-  // Live Dynamic Subscription Ledger from Storage
+  // Live Dynamic Subscription Ledger from Neon DB
   const [subscriptionLedger, setSubscriptionLedger] = useState<SubscriptionPaymentRecord[]>([]);
   const [agentSlipModal, setAgentSlipModal] = useState<{ url: string; amount: number } | null>(null);
 
   useEffect(() => {
     const syncLedger = () => {
-      setSubscriptionLedger(getAllSubscriptionPayments());
+      fetch('/api/subscriptions', { credentials: 'include', cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.success && Array.isArray(data.subscriptions)) {
+            setSubscriptionLedger(
+              data.subscriptions.map((s: any) => ({
+                id: String(s.id),
+                userId: String(s.user_id || ''),
+                userName: s.full_name || 'Partner',
+                businessName: s.business_name || s.full_name || '',
+                phone: s.phone || '',
+                role: (s.role || 'LISTER') as any,
+                planId: String(s.plan_id || ''),
+                planName: s.catalog_plan_name || s.plan_name || 'Partner Plan',
+                amountPaid: Number(s.amount_paid_pkr ?? s.price_pkr ?? 0),
+                currency: 'PKR',
+                symbol: 'Rs',
+                paymentMode: s.payment_mode || 'Bank Transfer',
+                paymentRef: s.payment_reference || String(s.id).slice(0, 8).toUpperCase(),
+                date: s.updated_at || s.created_at || new Date().toISOString(),
+                status: s.status === 'ACTIVE' ? 'CONFIRMED' : s.status === 'REJECTED' ? 'FAILED' : 'PENDING',
+                recordedBy: 'Neon DB',
+                slipUrl: s.payment_slip_url || undefined,
+              }))
+            );
+          }
+        })
+        .catch(() => {});
     };
     syncLedger();
     window.addEventListener('safarpk_ledger_updated', syncLedger);
@@ -882,7 +911,7 @@ export default function AgentDashboardPage() {
       if (res.ok) {
         setDbPendingListings((prev) => prev.filter((l) => l.id !== id));
         setDbRejectedListings((prev) => prev.filter((l) => l.id !== id));
-        setActionNotice(`✅ Vehicle Listing "${title || id}" APPROVED & Published LIVE on SafarPK.`);
+        setActionNotice(`✅ Vehicle Listing "${title || id}" APPROVED & Published LIVE on Rido.`);
         setTimeout(() => setActionNotice(null), 4000);
       }
     } catch {}
@@ -890,7 +919,7 @@ export default function AgentDashboardPage() {
 
   const handleApproveListing = (id: string, ref: string) => {
     setPendingListings(pendingListings.filter((l) => l.id !== id));
-    setActionNotice(`✅ Vehicle Listing ${ref} APPROVED & Published LIVE on SafarPK.`);
+    setActionNotice(`✅ Vehicle Listing ${ref} APPROVED & Published LIVE on Rido.`);
     setTimeout(() => setActionNotice(null), 4000);
   };
 
@@ -921,7 +950,7 @@ export default function AgentDashboardPage() {
 
     const phone = rejectingItem.listerPhone?.replace(/[^0-9]/g, '');
     if (phone) {
-      const waText = `As-salamu alaykum ${rejectingItem.listerName || 'Partner'}! Regarding your vehicle listing (${rejectingItem.listingRef} - ${rejectingItem.vehicleTitle}) on SafarPK:\n\nOur compliance officer noted: "${reasonText}".\n\nPlease login to your Lister Dashboard to review and re-submit.`;
+      const waText = `As-salamu alaykum ${rejectingItem.listerName || 'Partner'}! Regarding your vehicle listing (${rejectingItem.listingRef} - ${rejectingItem.vehicleTitle}) on Rido:\n\nOur compliance officer noted: "${reasonText}".\n\nPlease login to your Lister Dashboard to review and re-submit.`;
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(waText)}`, '_blank');
     }
 
@@ -992,7 +1021,7 @@ export default function AgentDashboardPage() {
             S
           </div>
           <h2 className="mt-4 text-2xl font-heading font-black text-white">
-            SafarPK Agent & Staff Desk
+            Rido Agent & Staff Desk
           </h2>
           <p className="mt-1 text-xs text-slate-400">
             Dedicated administrative portal for verified compliance, operations, and support officers
@@ -1296,6 +1325,7 @@ export default function AgentDashboardPage() {
 
         {/* Canvas */}
         <main className="lg:col-span-3 space-y-6">
+          <InAppUserGuide role="AGENT" />
           {(dbPendingSubs.length > 0 || pendingPayments.length > 0 || pendingListings.length > 0) && (
             <section className="rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -2762,7 +2792,7 @@ export default function AgentDashboardPage() {
                             onClick={() => {
                               const willDeact = !caller.isDeactivated;
                               const reason = willDeact
-                                ? prompt('Reason for profile deactivation:', 'Violation of SafarPK Policy')
+                                ? prompt('Reason for profile deactivation:', 'Violation of Rido Policy')
                                 : undefined;
                               if (willDeact && reason === null) return;
                               const res = toggleUserProfileDeactivation(caller.id, reason || undefined, agentStaffId);
@@ -2814,7 +2844,7 @@ export default function AgentDashboardPage() {
                   Register Walk-in / Assisted Lister Profile
                 </h3>
                 <p className="text-xs text-slate-500">
-                  As an authorized SafarPK agent, you can register fleet owners directly. All cash/transfers must be reconciled with official tariffs and accompanied by proof of payment.
+                  As an authorized Rido agent, you can register fleet owners directly. All cash/transfers must be reconciled with official tariffs and accompanied by proof of payment.
                 </p>
               </div>
 
@@ -2933,7 +2963,7 @@ export default function AgentDashboardPage() {
                     <span>Mandatory Proof of Payment Verification</span>
                   </div>
                   <p className="text-[11px] text-slate-600">
-                    SafarPK audit rules require attaching the bank slip, JazzCash screenshot, or cash receipt voucher for all manual onboardings.
+                    Rido audit rules require attaching the bank slip, JazzCash screenshot, or cash receipt voucher for all manual onboardings.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3153,7 +3183,7 @@ export default function AgentDashboardPage() {
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      {currentAgent.desk || 'Punjab & Islamabad Operations Desk'} · SafarPK Staff Identity
+                      {currentAgent.desk || 'Punjab & Islamabad Operations Desk'} · Rido Staff Identity
                     </p>
                   </div>
                 </div>
@@ -3258,10 +3288,10 @@ export default function AgentDashboardPage() {
               <div className="p-4 rounded-2xl bg-slate-900 text-white space-y-1.5 text-xs shadow-md">
                 <div className="flex items-center gap-2 font-bold text-amber-400">
                   <ShieldCheck className="w-4 h-4" />
-                  <span>SafarPK Staff Gateway & Quality Assurance Policy</span>
+                  <span>Rido Staff Gateway & Quality Assurance Policy</span>
                 </div>
                 <p className="text-slate-300 text-[11px] leading-relaxed">
-                  Your session is authenticated via SafarPK Secure Internal Staff Gateway. All customer dispute resolutions, caller lookups, listing reviews, and onboarding outreach calls are securely logged for customer service quality assurance.
+                  Your session is authenticated via Rido Secure Internal Staff Gateway. All customer dispute resolutions, caller lookups, listing reviews, and onboarding outreach calls are securely logged for customer service quality assurance.
                 </p>
               </div>
             </div>
@@ -3749,7 +3779,7 @@ export default function AgentDashboardPage() {
                   onClick={() => {
                     const willDeact = !selectedCallerModal.isDeactivated;
                     const reason = willDeact
-                      ? prompt('Reason for profile deactivation:', 'Violation of SafarPK Policy')
+                      ? prompt('Reason for profile deactivation:', 'Violation of Rido Policy')
                       : undefined;
                     if (willDeact && reason === null) return;
                     const res = toggleUserProfileDeactivation(selectedCallerModal.id, reason || undefined, agentStaffId);

@@ -63,6 +63,7 @@ const MANAGED_SETTING_KEYS = [
   'listing_moderation_policy',
   'payment_methods',
   'country_rules',
+  'site_branding',
 ] as const;
 
 const CARD_UPLOAD_POLICIES = ['REQUIRED', 'OPTIONAL', 'HIDDEN'] as const;
@@ -134,6 +135,8 @@ export async function GET() {
         extraSettings.paymentMethods = publicPaymentMethods(r.value);
       } else if (r.key === 'country_rules' && r.value) {
         extraSettings.countryRules = r.value;
+      } else if (r.key === 'site_branding' && r.value) {
+        extraSettings.siteBranding = r.value;
       } else if (r.key === 'listing_moderation_policy' && r.value) {
         memorySettingsCache.listingModerationPolicy = {
           autoApprovePaidSubscribers: Boolean(r.value.autoApprovePaidSubscribers),
@@ -207,7 +210,8 @@ export async function POST(req: NextRequest) {
       body.categoryPromoPolicies !== undefined ||
       body.listingModerationPolicy !== undefined ||
       body.paymentMethods !== undefined ||
-      body.countryRules !== undefined;
+      body.countryRules !== undefined ||
+      body.siteBranding !== undefined;
 
     if (requiresSuperAdmin && !isSuperAdmin) {
       return jsonError('Forbidden: Only Super Admin can modify platform system settings.', 403);
@@ -399,6 +403,33 @@ export async function POST(req: NextRequest) {
         ON CONFLICT (key) DO UPDATE SET
           value = COALESCE(system_settings.value, '{}'::jsonb) || EXCLUDED.value,
           updated_at = NOW();
+      `;
+    }
+
+    if (body.siteBranding && typeof body.siteBranding === 'object') {
+      didMutate = true;
+      const b = body.siteBranding as Record<string, unknown>;
+      const cleanLogoUrl = (val: unknown) => {
+        if (typeof val !== 'string') return '';
+        const trimmed = val.trim();
+        if (!trimmed) return '';
+        if (trimmed.startsWith('data:image/') || trimmed.startsWith('https://') || trimmed.startsWith('http://') || trimmed.startsWith('/')) {
+          return trimmed.slice(0, 1_500_000);
+        }
+        return '';
+      };
+      const cleanBranding = {
+        portalName: sanitizePlainText(b.portalName || 'Rido', 60) || 'Rido',
+        desktopLogoUrl: cleanLogoUrl(b.desktopLogoUrl),
+        mobileLogoUrl: cleanLogoUrl(b.mobileLogoUrl),
+        splashLogoUrl: cleanLogoUrl(b.splashLogoUrl),
+        faviconUrl: cleanLogoUrl(b.faviconUrl),
+        updatedAt: nowIso,
+      };
+      await sql`
+        INSERT INTO system_settings (key, value, updated_at)
+        VALUES ('site_branding', ${JSON.stringify(cleanBranding)}::jsonb, NOW())
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
       `;
     }
 

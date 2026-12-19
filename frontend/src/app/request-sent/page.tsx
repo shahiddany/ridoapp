@@ -32,7 +32,7 @@ function RequestSentContent() {
             Request sent to {name}
           </h1>
           <p className="text-[#475467] text-sm sm:text-base max-w-lg leading-relaxed">
-            We opened WhatsApp with your booking details. The host will confirm availability there — you can also track all updates in your SafarPK inbox.
+            We opened WhatsApp with your booking details. The host will confirm availability there — you can also track all updates in your Rido inbox.
           </p>
           <div className="flex items-center gap-2 text-sm text-[#475467]">
             <span>Request reference</span>

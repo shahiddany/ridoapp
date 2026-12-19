@@ -17,8 +17,8 @@
   <!-- Mobility Road Stripe -->
   <path d="M120 400 L230 290 M282 238 L392 120" stroke="#fef08a" stroke-width="12" stroke-linecap="round" stroke-dasharray="24 16" opacity="0.7"/>
 
-  <!-- Logo S -->
-  <text x="256" y="340" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="280" fill="white" text-anchor="middle" filter="url(#shadow)">S</text>
+  <!-- Logo R -->
+  <text x="256" y="340" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="280" fill="white" text-anchor="middle" filter="url(#shadow)">R</text>
 
   <!-- Star / Verified Accent -->
   <circle cx="390" cy="120" r="32" fill="#fbbf24"/>

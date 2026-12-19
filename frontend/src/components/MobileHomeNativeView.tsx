@@ -715,7 +715,7 @@ export function MobileHomeNativeView({
       {/* ========================================================================= */}
       {!isFilteredResultsView ? (
         <header className="sticky top-0 z-40 bg-white border-b border-[#EEF0F2] px-3.5 pt-2.5 pb-2.5 flex flex-col gap-2 shadow-2xs">
-          {/* Row 1: Hamburger Menu (Left) + SafarPK Logo (Center) + Bell & Avatar (Right) */}
+          {/* Row 1: Hamburger Menu (Left) + Rido Logo (Center) + Bell & Avatar (Right) */}
           <div className="flex items-center justify-between gap-2 h-11">
             <button
               type="button"
@@ -732,7 +732,7 @@ export function MobileHomeNativeView({
                   S
                 </span>
                 <span className="font-heading font-black text-lg tracking-tight text-[#101828] leading-none whitespace-nowrap">
-                  SafarPK
+                  Rido
                 </span>
               </div>
             </Link>
@@ -1177,7 +1177,7 @@ export function MobileHomeNativeView({
                           </a>
                           <a
                             href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                              `Assalam o Alaikum, inquiring about ${car.name} (${car.price}/day) in ${car.city} on SafarPK.`
+                              `Assalam o Alaikum, inquiring about ${car.name} (${car.price}/day) in ${car.city} on Rido.`
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -1261,7 +1261,7 @@ export function MobileHomeNativeView({
 
                         <div className="flex items-center gap-1.5 text-xs text-[#0B6B4F] mt-1 font-bold">
                           <ShieldCheck className="w-3.5 h-3.5 stroke-[2.4]" />
-                          <span>SafarPK Certified Captain · Identity on File</span>
+                          <span>Rido Certified Captain · Identity on File</span>
                         </div>
                       </div>
 
@@ -1284,7 +1284,7 @@ export function MobileHomeNativeView({
                           </a>
                           <a
                             href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                              `Assalam o Alaikum, inquiring about driver duty (${driver.city12 || 'city duty'}/12h) in ${driver.city || 'Pakistan'} on SafarPK.`
+                              `Assalam o Alaikum, inquiring about driver duty (${driver.city12 || 'city duty'}/12h) in ${driver.city || 'Pakistan'} on Rido.`
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -1425,7 +1425,7 @@ export function MobileHomeNativeView({
                         <a
                           href={getWhatsAppTargetUrl(
                             ride.whatsapp || ride.phone,
-                            `Assalam o Alaikum, inquiring about City-to-City ride from ${ride.fromCity} to ${ride.toCity} on SafarPK.`
+                            `Assalam o Alaikum, inquiring about City-to-City ride from ${ride.fromCity} to ${ride.toCity} on Rido.`
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -1539,7 +1539,7 @@ export function MobileHomeNativeView({
                         </a>
                         <a
                           href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                            `Assalam o Alaikum, inquiring about Shuttle Route (${shuttle.from} to ${shuttle.to}) on SafarPK.`
+                            `Assalam o Alaikum, inquiring about Shuttle Route (${shuttle.from} to ${shuttle.to}) on Rido.`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -1631,7 +1631,7 @@ export function MobileHomeNativeView({
                         </a>
                         <a
                           href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                            `Assalam o Alaikum, inquiring about shifting/moving service (${mover.name}) in ${mover.city} on SafarPK.`
+                            `Assalam o Alaikum, inquiring about shifting/moving service (${mover.name}) in ${mover.city} on Rido.`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"

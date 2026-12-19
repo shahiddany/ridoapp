@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * SafarPK Stealth Audit Log Engine
+ * Rido Stealth Audit Log Engine
  * Milestone 1: Core Shared Data & Synchronization Engine
  * Storage Key: 'safarpk_stealth_audit_logs_v1'
  *

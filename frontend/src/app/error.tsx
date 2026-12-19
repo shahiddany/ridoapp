@@ -13,7 +13,7 @@ export default function GlobalAppError({
 }) {
   useEffect(() => {
     // Log the error to console for diagnostic traceability
-    console.error('SafarPK Client Exception caught by Error Boundary:', error);
+    console.error('Rido Client Exception caught by Error Boundary:', error);
   }, [error]);
 
   return (

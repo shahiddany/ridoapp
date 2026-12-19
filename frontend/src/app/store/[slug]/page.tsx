@@ -143,7 +143,7 @@ export default function StorefrontPage() {
     );
   }
 
-  const currentStoreUrl = typeof window !== 'undefined' ? window.location.href : `https://safar.pk/store/${store.slug}`;
+  const currentStoreUrl = typeof window !== 'undefined' ? window.location.href : `https://rido.pk/store/${store.slug}`;
 
   const handleCopyLink = () => {
     try {
@@ -155,7 +155,7 @@ export default function StorefrontPage() {
 
   const handleShareWhatsApp = () => {
     const text = encodeURIComponent(
-      `Check out ${store.name} on SafarPK! View their complete active fleet & service listings here: ${currentStoreUrl}`
+      `Check out ${store.name} on Rido! View their complete active fleet & service listings here: ${currentStoreUrl}`
     );
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
@@ -202,7 +202,7 @@ export default function StorefrontPage() {
       notes: `Direct WhatsApp message from store ${store.name}`,
     });
     const cleanNum = store.whatsapp.replace(/\D/g, '');
-    const msg = `Assalam-o-Alaikum ${store.name}! I visited your official Store on SafarPK. I want to inquire about your active listings and availability.`;
+    const msg = `Assalam-o-Alaikum ${store.name}! I visited your official Store on Rido. I want to inquire about your active listings and availability.`;
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
   };
@@ -225,12 +225,12 @@ export default function StorefrontPage() {
       type: 'WHATSAPP',
       notes: `Car rental WhatsApp inquiry for ${car.name}`,
     });
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const listingUrl = `${origin}/listing/${car.id}`;
     const dayRate = formatPrice(car.priceNum);
     const weekRate = formatPrice(Math.round(car.priceNum * 6.5));
     const monthRate = formatPrice(Math.round(car.priceNum * 24));
-    const msg = `Hi, I would like to rent this car listed by ${store.name} on SafarPK: Car: ${car.name} (${car.specs}) Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month Listing: ${listingUrl}`;
+    const msg = `Hi, I would like to rent this car listed by ${store.name} on Rido: Car: ${car.name} (${car.specs}) Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month Listing: ${listingUrl}`;
     const cleanNum = (store.whatsapp || store.phone).replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -254,9 +254,9 @@ export default function StorefrontPage() {
       type: 'WHATSAPP',
       notes: `City to city route inquiry`,
     });
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const routeUrl = `${origin}/city-to-city/${ride.id}`;
-    const msg = `Hi, I would like to book a ride with ${store.name} on SafarPK: Route: ${ride.fromCity} to ${ride.toCity} Vehicle: ${ride.car} Rates: One-Way: ${formatPrice(ride.one)} | Return: ${formatPrice(ride.ret)} Route Details: ${routeUrl}`;
+    const msg = `Hi, I would like to book a ride with ${store.name} on Rido: Route: ${ride.fromCity} to ${ride.toCity} Vehicle: ${ride.car} Rates: One-Way: ${formatPrice(ride.one)} | Return: ${formatPrice(ride.ret)} Route Details: ${routeUrl}`;
     const cleanNum = (ride.whatsapp || ride.phone || store.phone).replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -280,9 +280,9 @@ export default function StorefrontPage() {
       type: 'WHATSAPP',
       notes: `Shuttle commuter route inquiry`,
     });
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const shuttleUrl = `${origin}/shuttles/${shuttle.id}`;
-    const msg = `Hi, I would like to reserve a monthly seat with ${store.name} on SafarPK: Route: ${shuttle.from} to ${shuttle.to} Vehicle: ${shuttle.van} Monthly Fare: ${shuttle.fare} Timing: ${shuttle.timing} Route Details: ${shuttleUrl}`;
+    const msg = `Hi, I would like to reserve a monthly seat with ${store.name} on Rido: Route: ${shuttle.from} to ${shuttle.to} Vehicle: ${shuttle.van} Monthly Fare: ${shuttle.fare} Timing: ${shuttle.timing} Route Details: ${shuttleUrl}`;
     const cleanNum = (shuttle.whatsapp || shuttle.phone || store.phone).replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -306,9 +306,9 @@ export default function StorefrontPage() {
       type: 'WHATSAPP',
       notes: `Mover and cargo logistics inquiry`,
     });
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const moverUrl = `${origin}/movers/${mover.id}`;
-    const msg = `Hi, I would like to hire cargo shifting logistics with ${store.name} on SafarPK: Category: ${mover.category} Truck: ${mover.trucks} Rates: Base: ${mover.base} | Per KM: ${mover.km} | Helper: ${mover.helper} Details: ${moverUrl}`;
+    const msg = `Hi, I would like to hire cargo shifting logistics with ${store.name} on Rido: Category: ${mover.category} Truck: ${mover.trucks} Rates: Base: ${mover.base} | Per KM: ${mover.km} | Helper: ${mover.helper} Details: ${moverUrl}`;
     const cleanNum = (mover.whatsapp || mover.phone || store.phone).replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -511,7 +511,7 @@ export default function StorefrontPage() {
                       </span>
                     </div>
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
-                      This service provider's storefront ({store.name}) is temporarily paused for scheduled subscription renewal. In accordance with SafarPK marketplace policies, vehicle inventory and direct WhatsApp contact are temporarily on hold until the partner subscription is renewed.
+                      This service provider's storefront ({store.name}) is temporarily paused for scheduled subscription renewal. In accordance with Rido marketplace policies, vehicle inventory and direct WhatsApp contact are temporarily on hold until the partner subscription is renewed.
                     </p>
                   </div>
                 </div>
@@ -553,7 +553,7 @@ export default function StorefrontPage() {
                   </Link>
 
                   <a
-                    href={`https://wa.me/923000000001?text=${encodeURIComponent(`Assalam-o-Alaikum SafarPK Platform Administration, I need assistance renewing/activating subscription for partner store: ${store.name} (${store.slug})`)}`}
+                    href={`https://wa.me/923000000001?text=${encodeURIComponent(`Assalam-o-Alaikum Rido Platform Administration, I need assistance renewing/activating subscription for partner store: ${store.name} (${store.slug})`)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="px-4 py-2.5 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
@@ -1086,13 +1086,13 @@ export default function StorefrontPage() {
                 </label>
                 <div className="p-3 bg-emerald-50/50 rounded-2xl border border-emerald-200 flex items-center justify-between gap-2">
                   <span className="font-mono text-xs text-emerald-900 truncate select-all">
-                    {(typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk') + store.secureStoreUrl}
+                    {(typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk') + store.secureStoreUrl}
                   </span>
                   <button
                     type="button"
                     onClick={() => {
                       try {
-                        const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+                        const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
                         navigator.clipboard.writeText(`${origin}${store.secureStoreUrl}`);
                         setCopiedTokenLink(true);
                         setTimeout(() => setCopiedTokenLink(false), 2500);

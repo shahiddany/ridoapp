@@ -250,7 +250,7 @@ export default function SubscriptionPage() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   };
 
   const isTrialEligible = (() => {
@@ -332,7 +332,7 @@ export default function SubscriptionPage() {
           setDbPlans(data.plans.filter((pl: any) => pl.is_active !== false));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetch(`/api/settings?t=${Date.now()}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
@@ -342,7 +342,7 @@ export default function SubscriptionPage() {
           setLivePaymentMethods(pm);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     // Fetch live default promo assigned to this partner profile
     fetch(`/api/auth/me?t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
@@ -363,7 +363,7 @@ export default function SubscriptionPage() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const getPlansForAudience = (): PlanDefinition[] => {
@@ -371,9 +371,16 @@ export default function SubscriptionPage() {
     const userSubtype = String(activeUser?.providerSubtype || '').toUpperCase();
     const nowTime = Date.now();
 
+    const hasExistingOrPastSub =
+      dbSubscriptions.some((s: any) => ['ACTIVE', 'EXPIRED', 'PAUSED'].includes(String(s.status || '').toUpperCase())) ||
+      activeUser?.subscription?.status === 'ACTIVE';
+
     const activeDbPlans = dbPlans.filter((pl) => {
       if (pl.is_active === false) return false;
       if (pl.package_expires_at && new Date(pl.package_expires_at).getTime() <= nowTime) return false;
+      const pkgAudience = String(pl.audience || 'ALL').toUpperCase();
+      if (pkgAudience === 'NEW_USERS' && hasExistingOrPastSub) return false;
+      if (pkgAudience === 'EXISTING_SUBSCRIBERS' && !hasExistingOrPastSub) return false;
       return true;
     });
 
@@ -406,13 +413,13 @@ export default function SubscriptionPage() {
         const dDays = Number(pl.duration_days) > 0
           ? Number(pl.duration_days)
           : String(pl.billing_cycle || '').toUpperCase() === 'ANNUAL'
-          ? 365
-          : 30;
+            ? 365
+            : 30;
         const dLabel = pl.duration_label
           ? String(pl.duration_label)
           : dDays >= 30 && dDays % 30 === 0
-          ? `${dDays / 30} Month${dDays / 30 > 1 ? 's' : ''}`
-          : `${dDays} Day${dDays > 1 ? 's' : ''}`;
+            ? `${dDays / 30} Month${dDays / 30 > 1 ? 's' : ''}`
+            : `${dDays} Day${dDays > 1 ? 's' : ''}`;
         return {
           id: String(pl.id || pl.plan_slug || `db-${idx}`),
           name: String(pl.plan_name || 'Subscription Plan'),
@@ -426,8 +433,8 @@ export default function SubscriptionPage() {
             audience === 'driver'
               ? `${quota} Driver Profile Listing${quota > 1 ? 's' : ''}`
               : audience === 'provider'
-              ? `Up to ${quota} Service Routes / Quotes`
-              : `Up to ${quota} vehicle${quota > 1 ? 's' : ''} live`,
+                ? `Up to ${quota} Service Routes / Quotes`
+                : `Up to ${quota} vehicle${quota > 1 ? 's' : ''} live`,
           features: Array.isArray(pl.features) && pl.features.length > 0
             ? pl.features.map(String)
             : [pl.description || `${quota} Active Listings`, 'Direct WhatsApp & Call Inquiries'],
@@ -601,8 +608,8 @@ export default function SubscriptionPage() {
       paymentMethod === 'raast'
         ? 'Raast / Meezan Bank Transfer'
         : paymentMethod === 'manual'
-        ? 'JazzCash / Easypaisa Direct'
-        : (livePaymentMethods?.customMethods || []).find((m: any) => String(m.id) === selectedCustomMethodId)?.label || 'Manual Payment';
+          ? 'JazzCash / Easypaisa Direct'
+          : (livePaymentMethods?.customMethods || []).find((m: any) => String(m.id) === selectedCustomMethodId)?.label || 'Manual Payment';
 
     let confirmedSubscription: {
       status: string;
@@ -623,22 +630,22 @@ export default function SubscriptionPage() {
         body: JSON.stringify(
           isEditing
             ? {
-                id: editingSubId,
-                paymentMode: modeLabel,
-                paymentReference: refToSave,
-                paymentSlipUrl: slipPreview || undefined,
-              }
+              id: editingSubId,
+              paymentMode: modeLabel,
+              paymentReference: refToSave,
+              paymentSlipUrl: slipPreview || undefined,
+            }
             : {
-                planId: currentPlan.id,
-                planName: currentPlan.name,
-                planPricePkr: finalTotal,
-                planQuota: currentPlan.quota,
-                featuredAddonCount,
-                promoCode: appliedPromo?.code || undefined,
-                paymentMode: modeLabel,
-                paymentReference: refToSave,
-                paymentSlipUrl: slipPreview || undefined,
-              }
+              planId: currentPlan.id,
+              planName: currentPlan.name,
+              planPricePkr: finalTotal,
+              planQuota: currentPlan.quota,
+              featuredAddonCount,
+              promoCode: appliedPromo?.code || undefined,
+              paymentMode: modeLabel,
+              paymentReference: refToSave,
+              paymentSlipUrl: slipPreview || undefined,
+            }
         ),
       });
       const apiData = await apiRes.json().catch(() => null);
@@ -789,7 +796,7 @@ export default function SubscriptionPage() {
                 </h2>
                 <p className="text-xs text-emerald-100 max-w-xl">
                   Your account is fully authorized. You can publish up to{' '}
-                  <strong className="text-white underline">{activeUser.subscription.quota} listings</strong> live on the SafarPK marketplace.
+                  <strong className="text-white underline">{activeUser.subscription.quota} listings</strong> live on the Rido marketplace.
                 </p>
               </div>
             </div>
@@ -840,7 +847,7 @@ export default function SubscriptionPage() {
                   </span>
                 ) : (
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-700">
-                    SafarPK Partner Membership
+                    Rido Partner Membership
                   </span>
                 )}
               </div>
@@ -849,8 +856,8 @@ export default function SubscriptionPage() {
                 {audience === 'driver'
                   ? 'Captain Membership & Verification Plans'
                   : audience === 'provider'
-                  ? 'Cargo Movers & Commuter Shuttle Passes'
-                  : 'Car Rental Fleet Lister Subscription Plans'}
+                    ? 'Cargo Movers & Commuter Shuttle Passes'
+                    : 'Car Rental Fleet Lister Subscription Plans'}
               </h1>
             </div>
 
@@ -863,9 +870,8 @@ export default function SubscriptionPage() {
                     setAudience('fleet');
                     setSelectedPlanIdx(0);
                   }}
-                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                    audience === 'fleet' ? 'bg-[#0B6B4F] text-white' : 'text-[#475467]'
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${audience === 'fleet' ? 'bg-[#0B6B4F] text-white' : 'text-[#475467]'
+                    }`}
                 >
                   Fleet Lister
                 </button>
@@ -875,9 +881,8 @@ export default function SubscriptionPage() {
                     setAudience('driver');
                     setSelectedPlanIdx(0);
                   }}
-                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                    audience === 'driver' ? 'bg-[#0B6B4F] text-white' : 'text-[#475467]'
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${audience === 'driver' ? 'bg-[#0B6B4F] text-white' : 'text-[#475467]'
+                    }`}
                 >
                   Driver / Captain
                 </button>
@@ -887,9 +892,8 @@ export default function SubscriptionPage() {
                     setAudience('provider');
                     setSelectedPlanIdx(0);
                   }}
-                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                    audience === 'provider' ? 'bg-[#0B6B4F] text-white' : 'text-[#475467]'
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${audience === 'provider' ? 'bg-[#0B6B4F] text-white' : 'text-[#475467]'
+                    }`}
                 >
                   Cargo & Routes
                 </button>
@@ -904,12 +908,10 @@ export default function SubscriptionPage() {
 
         {/* SUCCESS CONFIRMATION MODAL/SCREEN */}
         {isSuccess && (
-          <div className={`p-8 rounded-3xl bg-white border-2 shadow-2xl flex flex-col items-center text-center gap-4 animate-in fade-in duration-300 ${
-            successType === 'pending' ? 'border-amber-500' : 'border-[#0B6B4F]'
-          }`}>
-            <div className={`w-16 h-16 rounded-full flex items-center justify-center ${
-              successType === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-[#E9F3EE] text-[#0B6B4F]'
+          <div className={`p-8 rounded-3xl bg-white border-2 shadow-2xl flex flex-col items-center text-center gap-4 animate-in fade-in duration-300 ${successType === 'pending' ? 'border-amber-500' : 'border-[#0B6B4F]'
             }`}>
+            <div className={`w-16 h-16 rounded-full flex items-center justify-center ${successType === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-[#E9F3EE] text-[#0B6B4F]'
+              }`}>
               {successType === 'pending' ? (
                 <Clock className="w-10 h-10 animate-spin" />
               ) : (
@@ -918,14 +920,13 @@ export default function SubscriptionPage() {
             </div>
 
             <div className="space-y-1">
-              <span className={`text-xs font-extrabold uppercase tracking-widest ${
-                successType === 'pending' ? 'text-amber-700' : 'text-[#0B6B4F]'
-              }`}>
+              <span className={`text-xs font-extrabold uppercase tracking-widest ${successType === 'pending' ? 'text-amber-700' : 'text-[#0B6B4F]'
+                }`}>
                 {successType === 'trial'
                   ? '🎉 FREE TRIAL ACTIVATED'
                   : successType === 'pending'
-                  ? '⏳ PAYMENT SUBMITTED FOR VERIFICATION'
-                  : '✓ SUBSCRIPTION ACTIVATED'}
+                    ? '⏳ PAYMENT SUBMITTED FOR VERIFICATION'
+                    : '✓ SUBSCRIPTION ACTIVATED'}
               </span>
               <h2 className="text-2xl font-black text-[#101828]">
                 {successType === 'pending'
@@ -960,736 +961,734 @@ export default function SubscriptionPage() {
 
         {!isSuccess && (
           <>
-        {/* EXISTING PENDING SUBSCRIPTIONS BANNER (EDIT / DELETE BEFORE APPROVAL) */}
-        {dbSubscriptions.some((s: any) => s.status === 'PENDING_APPROVAL') && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-extrabold text-amber-950">
-                  ⏳ You already have a pending subscription request
-                </h3>
-                <p className="text-xs text-amber-900 mt-0.5">
-                  If you made a mistake in your previous request, please <strong>Edit</strong> it below or{' '}
-                  <strong>Delete</strong> it before submitting a new one — or you can submit another request below.
-                </p>
-              </div>
-              {editingSubId && (
-                <button
-                  type="button"
-                  onClick={() => setEditingSubId(null)}
-                  className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-900 cursor-pointer self-start"
-                >
-                  Cancel Edit Mode
-                </button>
-              )}
-            </div>
-            <div className="space-y-2">
-              {dbSubscriptions
-                .filter((s: any) => s.status === 'PENDING_APPROVAL')
-                .map((s: any) => (
-                  <div
-                    key={s.id}
-                    className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-white border ${
-                      editingSubId === s.id ? 'border-[#0B6B4F] ring-2 ring-[#0B6B4F]/20' : 'border-amber-200'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-slate-900">
-                        {s.catalog_plan_name || s.plan_name || 'Partner Plan'} · PKR{' '}
-                        {Number(s.amount_paid_pkr || s.price_pkr || 0).toLocaleString()}
-                      </p>
-                      <p className="text-[11px] text-slate-600">
-                        Ref: <span className="font-mono font-bold">{s.payment_reference || 'N/A'}</span> ·{' '}
-                        {s.payment_mode || 'Bank Transfer'} · Status: <span className="font-bold text-amber-700">Pending Approval</span>
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingSubId(s.id);
-                          if (s.payment_reference) setTransactionRef(s.payment_reference);
-                          window.scrollTo({ top: document.body.scrollHeight * 0.45, behavior: 'smooth' });
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer"
-                      >
-                        ✏️ Edit
-                      </button>
-                      <button
-                        type="button"
-                        disabled={subBusyId === s.id}
-                        onClick={() => handleDeletePendingSub(s.id)}
-                        className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer disabled:opacity-50"
-                      >
-                        🗑 Delete
-                      </button>
-                    </div>
+            {/* EXISTING PENDING SUBSCRIPTIONS BANNER (EDIT / DELETE BEFORE APPROVAL) */}
+            {dbSubscriptions.some((s: any) => s.status === 'PENDING_APPROVAL') && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-amber-950">
+                      ⏳ You already have a pending subscription request
+                    </h3>
+                    <p className="text-xs text-amber-900 mt-0.5">
+                      If you made a mistake in your previous request, please <strong>Edit</strong> it below or{' '}
+                      <strong>Delete</strong> it before submitting a new one — or you can submit another request below.
+                    </p>
                   </div>
-                ))}
-            </div>
-          </div>
-        )}
-
-        {/* PLAN CARDS GRID */}
-        <div
-          role="radiogroup"
-          aria-label="Subscription plan"
-          className="grid grid-cols-1 md:grid-cols-3 gap-5"
-        >
-          {activePlans.map((p, idx) => {
-            const isSelected = selectedPlanIdx === idx;
-            const savings = p.was - p.now;
-
-            return (
-              <div
-                key={p.id}
-                onClick={() => setSelectedPlanIdx(idx)}
-                className={`p-6 rounded-[24px] bg-white text-left flex flex-col justify-between gap-5 transition cursor-pointer relative ${
-                  isSelected
-                    ? 'border-3 border-[#0B6B4F] shadow-xl ring-4 ring-[#0B6B4F]/10'
-                    : 'border border-[#E4E7EC] hover:border-slate-300 shadow-xs'
-                }`}
-              >
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between w-full">
-                    <span className="font-heading font-extrabold text-base text-[#101828]">
-                      {p.name}
-                    </span>
-                    <span
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-                        isSelected
-                          ? 'border-6 border-[#0B6B4F] bg-white'
-                          : 'border-2 border-slate-300'
-                      }`}
-                    />
-                  </div>
-
-                  {p.popular && (
-                    <span className="self-start px-2.5 py-0.5 rounded-full bg-[#F5B547] text-[#101828] text-[10px] font-extrabold tracking-wider">
-                      ★ MOST POPULAR IN PAKISTAN
-                    </span>
-                  )}
-
-                  <div className="flex flex-col">
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-sm text-[#98A2B3] line-through font-semibold">
-                        {formatPKR(p.was)}
-                      </span>
-                      <span className="font-heading font-black text-2xl sm:text-3xl text-[#101828]">
-                        {formatPKR(p.now)}
-                      </span>
-                      <span className="text-xs text-[#667085] font-semibold">/{p.durationLabel || 'month'}</span>
-                    </div>
-                    <span className="text-xs font-bold text-[#0B6B4F] mt-0.5">
-                      Save {formatPKR(savings)} every month
-                    </span>
-                  </div>
-
-                  <p className="text-xs font-bold text-[#344054] pt-2 border-t border-[#F0F2F4]">
-                    {p.cars}
-                  </p>
-                  {Number(p.featuredQuota || 0) > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-extrabold">
-                      ★ Includes {p.featuredQuota} Featured Ad{Number(p.featuredQuota) > 1 ? 's' : ''} ({p.featuredDurationDays || 30}d)
-                    </span>
-                  )}
-
-                  <ul className="flex flex-col gap-2 pt-1 text-xs text-[#475467]">
-                    {p.features.map((feat, fIdx) => (
-                      <li key={fIdx} className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0 mt-0.5" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* 1-Click Instant Trial Button per Plan (Only when enabled & eligible per Super Admin) */}
-                {isTrialEligible && (
-                  <div className="flex flex-col gap-2 pt-3 border-t border-[#F0F2F4]">
+                  {editingSubId && (
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedPlanIdx(idx);
-                        handleActivateTrial(p);
-                      }}
-                      className="w-full py-2.5 px-3 rounded-xl bg-[#E9F3EE] hover:bg-[#d5eade] text-[#0B6B4F] font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                      onClick={() => setEditingSubId(null)}
+                      className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-900 cursor-pointer self-start"
                     >
-                      <Zap className="w-3.5 h-3.5 fill-[#0B6B4F]" />
-                      <span>Start 7-Day Free Trial</span>
+                      Cancel Edit Mode
                     </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* NOTICE: ACCOUNT & DOCUMENT MANAGEMENT LINK */}
-        <div className="p-4 rounded-2xl bg-white border border-[#E4E7EC] flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center shrink-0 text-[#0B6B4F]">
-              <FileText className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-[#101828]">
-                Need to upload CNIC, Driving License, Trade License or Showroom Address?
-              </p>
-              <p className="text-[11px] text-[#667085]">
-                Manage all identity documents, showroom map location, and profile pictures directly in your Account Settings.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/settings"
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#101828] text-xs font-bold transition shrink-0"
-          >
-            Go to Account Settings ➔
-          </Link>
-        </div>
-
-        {/* PAYMENT & PROMO CODE SECTION */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 items-start">
-          {/* Left: Payment Method Details */}
-          <section className="bg-white border border-[#EEF0F2] rounded-3xl p-6 sm:p-8 flex flex-col gap-6 shadow-xs">
-            <div>
-              <h2 className="font-heading font-bold text-xl text-[#101828]">
-                Select Payment Method
-              </h2>
-              <p className="text-xs text-[#667085] mt-0.5">
-                Instant activation via Mobile Wallet, Raast, Direct Bank Transfer or Card.
-              </p>
-            </div>
-
-            {/* Featured Ads Add-On Selector */}
-            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                  <span className="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-amber-600" />
-                    Add Featured Top-Spot Ads (Optional Add-On)
-                  </span>
-                  <p className="text-[11px] text-amber-800 mt-0.5">
-                    Feature your best listings on the Home &amp; Search top spotlight with Verified badge (PKR 1,500 / featured slot).
-                  </p>
-                </div>
-                {featuredAddonCount > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[11px] font-black">
-                    +{featuredAddonCount} Featured (+PKR {featuredAddonTotal.toLocaleString()})
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-5 gap-1.5">
-                {[0, 1, 2, 3, 5].map((cnt) => (
-                  <button
-                    key={cnt}
-                    type="button"
-                    onClick={() => setFeaturedAddonCount(cnt)}
-                    className={`h-9 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                      featuredAddonCount === cnt
-                        ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                        : 'bg-white text-amber-900 border-amber-200 hover:bg-amber-100'
-                    }`}
-                  >
-                    {cnt === 0 ? 'None' : `+${cnt} Ad${cnt > 1 ? 's' : ''}`}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('manual')}
-                className={`flex-1 min-w-[130px] p-3 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${
-                  paymentMethod === 'manual'
-                    ? 'border-[#0B6B4F] bg-[#E9F3EE] text-[#08513C]'
-                    : 'border-[#E4E7EC] bg-white text-[#344054]'
-                }`}
-              >
-                JazzCash / Easypaisa
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('raast')}
-                className={`flex-1 min-w-[130px] p-3 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${
-                  paymentMethod === 'raast'
-                    ? 'border-[#0B6B4F] bg-[#E9F3EE] text-[#08513C]'
-                    : 'border-[#E4E7EC] bg-white text-[#344054]'
-                }`}
-              >
-                Bank Transfer / Raast
-              </button>
-              {(Array.isArray(livePaymentMethods?.customMethods) ? livePaymentMethods.customMethods.filter((m: any) => m.isActive !== false) : []).map((cm: any) => (
-                <button
-                  key={cm.id}
-                  type="button"
-                  onClick={() => {
-                    setPaymentMethod('custom');
-                    setSelectedCustomMethodId(String(cm.id));
-                  }}
-                  className={`flex-1 min-w-[130px] p-3 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${
-                    paymentMethod === 'custom' && selectedCustomMethodId === String(cm.id)
-                      ? 'border-[#0B6B4F] bg-[#E9F3EE] text-[#08513C]'
-                      : 'border-[#E4E7EC] bg-white text-[#344054]'
-                  }`}
-                >
-                  {cm.label || 'Custom Wallet'}
-                </button>
-              ))}
-              <button
-                type="button"
-                disabled
-                className="flex-1 min-w-[130px] p-3 rounded-xl border border-[#E4E7EC] bg-slate-100 text-slate-500 text-center text-xs font-bold cursor-not-allowed"
-              >
-                Online Card / Gateways (Coming Soon)
-              </button>
-            </div>
-
-            {paymentMethod === 'card' ? (
-              <div className="p-4 rounded-2xl bg-[#F7F8FA] border border-[#EEF0F2] text-xs text-[#344054] leading-relaxed flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <CreditCard className="w-5 h-5 text-[#0B6B4F] shrink-0" />
-                  <span>
-                    {livePaymentMethods?.onlineGateways?.onlineCards?.enabled
-                      ? `Online Card processing via ${livePaymentMethods.onlineGateways.onlineCards.providerName || 'Card Gateway'} is active.`
-                      : 'Online Card / Direct Gateway checkout (Visa / Mastercard, EasyPaisa Direct, JazzCash Direct).'}
-                  </span>
-                </div>
-                {/* Featured Ads Add-On Selector */}
-            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                  <span className="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-amber-600" />
-                    Add Featured Top-Spot Ads (Optional Add-On)
-                  </span>
-                  <p className="text-[11px] text-amber-800 mt-0.5">
-                    Feature your best listings on the Home &amp; Search top spotlight with Verified badge (PKR 1,500 / featured slot).
-                  </p>
-                </div>
-                {featuredAddonCount > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[11px] font-black">
-                    +{featuredAddonCount} Featured (+PKR {featuredAddonTotal.toLocaleString()})
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-5 gap-1.5">
-                {[0, 1, 2, 3, 5].map((cnt) => (
-                  <button
-                    key={cnt}
-                    type="button"
-                    onClick={() => setFeaturedAddonCount(cnt)}
-                    className={`h-9 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                      featuredAddonCount === cnt
-                        ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                        : 'bg-white text-amber-900 border-amber-200 hover:bg-amber-100'
-                    }`}
-                  >
-                    {cnt === 0 ? 'None' : `+${cnt} Ad${cnt > 1 ? 's' : ''}`}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-                  <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${livePaymentMethods?.onlineGateways?.onlineCards?.enabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
-                    {livePaymentMethods?.onlineGateways?.onlineCards?.providerName || 'Visa / Mastercard'}: {livePaymentMethods?.onlineGateways?.onlineCards?.enabled ? 'Live' : 'Pending Gateway Activation'}
-                  </span>
-                  {livePaymentMethods?.onlineGateways?.easypaisaDirect?.enabled && (
-                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      EasyPaisa Direct API: Live
-                    </span>
-                  )}
-                  {livePaymentMethods?.onlineGateways?.jazzcashDirect?.enabled && (
-                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      JazzCash Merchant API: Live
-                    </span>
                   )}
                 </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-4">
-                {(() => {
-                  const activeCustom =
-                    paymentMethod === 'custom'
-                      ? (livePaymentMethods?.customMethods || []).find((m: any) => String(m.id) === selectedCustomMethodId)
-                      : null;
-                  const walletBankLabel =
-                    paymentMethod === 'custom' && activeCustom
-                      ? activeCustom.label
-                      : paymentMethod === 'manual'
-                      ? 'EasyPaisa / JazzCash'
-                      : livePaymentMethods?.bankName || 'Bank Transfer / Raast';
-                  const accountIban =
-                    paymentMethod === 'custom' && activeCustom
-                      ? activeCustom.accountNumber
-                      : paymentMethod === 'manual'
-                      ? [livePaymentMethods?.easypaisaNumber, livePaymentMethods?.jazzcashNumber].filter(Boolean).join(' | ') || 'Not configured. Contact support before paying.'
-                      : livePaymentMethods?.iban || livePaymentMethods?.accountNumber || 'Not configured. Contact support before paying.';
-                  const accountTitle =
-                    paymentMethod === 'custom' && activeCustom
-                      ? activeCustom.accountTitle || 'Not configured'
-                      : paymentMethod === 'manual'
-                      ? livePaymentMethods?.easypaisaTitle || livePaymentMethods?.jazzcashTitle || 'Not configured'
-                      : livePaymentMethods?.bankTitle || 'Not configured';
-
-                  return (
-                    <div className="p-4 rounded-2xl bg-[#F7F8FA] border border-[#EEF0F2] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                      <div>
-                        <span className="text-[#667085] block font-semibold">Bank / Wallet:</span>
-                        <strong className="text-sm font-mono text-[#101828]">{walletBankLabel}</strong>
-                      </div>
-                      <div>
-                        <span className="text-[#667085] block font-semibold">Account / IBAN:</span>
-                        <strong className="text-sm font-mono text-[#101828] break-all">{accountIban}</strong>
-                      </div>
-                      <div>
-                        <span className="text-[#667085] block font-semibold">Account Title:</span>
-                        <strong className="text-sm text-[#101828]">{accountTitle}</strong>
-                      </div>
-                      <div>
-                        <span className="text-[#667085] block font-semibold">Amount to Send:</span>
-                        <strong className="text-sm font-mono text-[#0B6B4F]">
-                          {formatPKR(finalTotal)}
-                        </strong>
-                      </div>
-                      {paymentMethod === 'raast' && livePaymentMethods?.raastId && (
-                        <div className="sm:col-span-2 pt-2 border-t border-[#E4E7EC]">
-                          <span className="text-[#667085] font-semibold mr-2">Raast ID:</span>
-                          <strong className="text-sm font-mono text-[#0B6B4F]">{livePaymentMethods.raastId}</strong>
-                        </div>
-                      )}
-                      {paymentMethod === 'custom' && activeCustom?.instructions && (
-                        <div className="sm:col-span-2 pt-2 border-t border-[#E4E7EC] text-[#475467]">
-                          {activeCustom.instructions}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* Payment Slip Upload (Mandatory) */}
-                <div className="flex flex-col gap-1.5 text-xs font-semibold text-[#344054]">
-                  <span className="flex items-center justify-between">
-                    <span>Upload Bank / Wallet Payment Slip (or enter a reference below)</span>
-                    <span className="text-[10px] font-normal text-slate-400">JPG, PNG, WebP (Max 5MB)</span>
-                  </span>
-
-                  <input
-                    type="file"
-                    id="sub-slip-upload"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={isUploadingSlip}
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      e.target.value = '';
-                      setSlipPreview(null);
-                      setSlipFileName(null);
-                      setValidationError('');
-                      setSlipOcr(null);
-                      const fileError = getPaymentSlipError(file);
-                      if (fileError) {
-                        setValidationError(fileError);
-                        return;
-                      }
-
-                      setIsUploadingSlip(true);
-                      try {
-                        const fd = new FormData();
-                        fd.append('file', file);
-                        fd.append('folder', 'safarpk/documents');
-                        fd.append('documentType', 'PAYMENT_SLIP');
-                        const upRes = await fetch('/api/upload', {
-                          method: 'POST',
-                          credentials: 'include',
-                          body: fd,
-                        });
-                        const upData = await upRes.json().catch(() => null);
-                        if (!upRes.ok || !upData?.success || !upData.secureUrl) {
-                          setValidationError(upData?.error || 'Payment slip upload failed. Please try again.');
-                          return;
-                        }
-                        setSlipPreview(upData.secureUrl);
-                        setSlipFileName(file.name);
-                        setSlipOcr({ status: 'reading', amountPkr: null, reference: null });
-                        readPaymentSlip(file)
-                          .then((ocr) => {
-                            setSlipOcr({ status: 'done', amountPkr: ocr.amountPkr ?? null, reference: ocr.reference ?? null });
-                            if (ocr.reference && ocr.referenceConfidence === 'HIGH') {
-                              setTransactionRef((prev) => prev || ocr.reference || '');
-                            }
-                          })
-                          .catch(() => setSlipOcr({ status: 'failed', amountPkr: null, reference: null }));
-                      } catch {
-                        setValidationError('Network error while uploading the payment slip. Please try again.');
-                      } finally {
-                        setIsUploadingSlip(false);
-                      }
-                    }}
-                    className="hidden"
-                  />
-
-                  {slipPreview ? (
-                    <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={slipPreview}
-                          alt="Slip"
-                          className="w-10 h-10 object-cover rounded-lg border border-emerald-300 shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <span className="text-xs font-bold text-emerald-950 block truncate">
-                            {slipFileName || 'payment-slip.jpg'}
-                          </span>
-                          <span className="text-[10px] text-emerald-700">Slip attached ✓</span>
-                        </div>
-                      </div>
-                      <label
-                        htmlFor="sub-slip-upload"
-                        className="px-2.5 py-1 text-[11px] font-bold bg-white text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 transition cursor-pointer"
+                <div className="space-y-2">
+                  {dbSubscriptions
+                    .filter((s: any) => s.status === 'PENDING_APPROVAL')
+                    .map((s: any) => (
+                      <div
+                        key={s.id}
+                        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-white border ${editingSubId === s.id ? 'border-[#0B6B4F] ring-2 ring-[#0B6B4F]/20' : 'border-amber-200'
+                          }`}
                       >
-                        Change
-                      </label>
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-slate-900">
+                            {s.catalog_plan_name || s.plan_name || 'Partner Plan'} · PKR{' '}
+                            {Number(s.amount_paid_pkr || s.price_pkr || 0).toLocaleString()}
+                          </p>
+                          <p className="text-[11px] text-slate-600">
+                            Ref: <span className="font-mono font-bold">{s.payment_reference || 'N/A'}</span> ·{' '}
+                            {s.payment_mode || 'Bank Transfer'} · Status: <span className="font-bold text-amber-700">Pending Approval</span>
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSubId(s.id);
+                              if (s.payment_reference) setTransactionRef(s.payment_reference);
+                              window.scrollTo({ top: document.body.scrollHeight * 0.45, behavior: 'smooth' });
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer"
+                          >
+                            ✏️ Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={subBusyId === s.id}
+                            onClick={() => handleDeletePendingSub(s.id)}
+                            className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            🗑 Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* PLAN CARDS GRID */}
+            <div
+              role="radiogroup"
+              aria-label="Subscription plan"
+              className="grid grid-cols-1 md:grid-cols-3 gap-5"
+            >
+              {activePlans.map((p, idx) => {
+                const isSelected = selectedPlanIdx === idx;
+                const savings = p.was - p.now;
+
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => setSelectedPlanIdx(idx)}
+                    className={`p-6 rounded-[24px] bg-white text-left flex flex-col justify-between gap-5 transition cursor-pointer relative ${isSelected
+                        ? 'border-3 border-[#0B6B4F] shadow-xl ring-4 ring-[#0B6B4F]/10'
+                        : 'border border-[#E4E7EC] hover:border-slate-300 shadow-xs'
+                      }`}
+                  >
+                    <div className="flex flex-col gap-3">
+                      <div className="flex items-center justify-between w-full">
+                        <span className="font-heading font-extrabold text-base text-[#101828]">
+                          {p.name}
+                        </span>
+                        <span
+                          className={`w-5 h-5 rounded-full border flex items-center justify-center ${isSelected
+                              ? 'border-6 border-[#0B6B4F] bg-white'
+                              : 'border-2 border-slate-300'
+                            }`}
+                        />
+                      </div>
+
+                      {p.popular && (
+                        <span className="self-start px-2.5 py-0.5 rounded-full bg-[#F5B547] text-[#101828] text-[10px] font-extrabold tracking-wider">
+                          ★ MOST POPULAR IN PAKISTAN
+                        </span>
+                      )}
+
+                      <div className="flex flex-col">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-sm text-[#98A2B3] line-through font-semibold">
+                            {formatPKR(p.was)}
+                          </span>
+                          <span className="font-heading font-black text-2xl sm:text-3xl text-[#101828]">
+                            {formatPKR(p.now)}
+                          </span>
+                          <span className="text-xs text-[#667085] font-semibold">/{p.durationLabel || 'month'}</span>
+                        </div>
+                        <span className="text-xs font-bold text-[#0B6B4F] mt-0.5">
+                          Save {formatPKR(savings)} every month
+                        </span>
+                      </div>
+
+                      <p className="text-xs font-bold text-[#344054] pt-2 border-t border-[#F0F2F4]">
+                        {p.cars}
+                      </p>
+                      {Number(p.featuredQuota || 0) > 0 && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-extrabold">
+                          ★ Includes {p.featuredQuota} Featured Ad{Number(p.featuredQuota) > 1 ? 's' : ''} ({p.featuredDurationDays || 30}d)
+                        </span>
+                      )}
+
+                      <ul className="flex flex-col gap-2 pt-1 text-xs text-[#475467]">
+                        {p.features.map((feat, fIdx) => (
+                          <li key={fIdx} className="flex items-start gap-2">
+                            <Check className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0 mt-0.5" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                  ) : (
-                    <label
-                      htmlFor="sub-slip-upload"
-                      className="p-3.5 border-2 border-dashed border-[#D0D5DD] hover:border-[#0B6B4F] bg-[#F7F8FA] hover:bg-emerald-50/20 rounded-xl flex items-center justify-center gap-2 cursor-pointer transition text-center"
-                    >
-                      <Upload className="w-4 h-4 text-[#0B6B4F]" />
-                      <span className="text-xs font-bold text-[#101828]">
-                        {isUploadingSlip ? 'Uploading payment slip...' : 'Tap to upload payment screenshot / transfer slip'}
-                      </span>
-                    </label>
-                  )}
+
+                    {/* 1-Click Instant Trial Button per Plan (Only when enabled & eligible per Super Admin) */}
+                    {isTrialEligible && (
+                      <div className="flex flex-col gap-2 pt-3 border-t border-[#F0F2F4]">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedPlanIdx(idx);
+                            handleActivateTrial(p);
+                          }}
+                          className="w-full py-2.5 px-3 rounded-xl bg-[#E9F3EE] hover:bg-[#d5eade] text-[#0B6B4F] font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        >
+                          <Zap className="w-3.5 h-3.5 fill-[#0B6B4F]" />
+                          <span>Start 7-Day Free Trial</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* NOTICE: ACCOUNT & DOCUMENT MANAGEMENT LINK */}
+            <div className="p-4 rounded-2xl bg-white border border-[#E4E7EC] flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center shrink-0 text-[#0B6B4F]">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-[#101828]">
+                    Need to upload CNIC, Driving License, Trade License or Showroom Address?
+                  </p>
+                  <p className="text-[11px] text-[#667085]">
+                    Manage all identity documents, showroom map location, and profile pictures directly in your Account Settings.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/settings"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#101828] text-xs font-bold transition shrink-0"
+              >
+                Go to Account Settings ➔
+              </Link>
+            </div>
+
+            {/* PAYMENT & PROMO CODE SECTION */}
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 items-start">
+              {/* Left: Payment Method Details */}
+              <section className="bg-white border border-[#EEF0F2] rounded-3xl p-6 sm:p-8 flex flex-col gap-6 shadow-xs">
+                <div>
+                  <h2 className="font-heading font-bold text-xl text-[#101828]">
+                    Select Payment Method
+                  </h2>
+                  <p className="text-xs text-[#667085] mt-0.5">
+                    Instant activation via Mobile Wallet, Raast, Direct Bank Transfer or Card.
+                  </p>
                 </div>
 
-                {slipOcr && (
-                  <div className="flex flex-col gap-2">
-                    {slipOcr.status === 'reading' && (
-                      <div className="p-3 rounded-xl border border-[#D0D5DD] bg-[#F9FAFB] text-xs text-[#475467] flex items-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" /> Reading your slip...
-                      </div>
+                {/* Featured Ads Add-On Selector */}
+                <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <span className="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-amber-600" />
+                        Add Featured Top-Spot Ads (Optional Add-On)
+                      </span>
+                      <p className="text-[11px] text-amber-800 mt-0.5">
+                        Feature your best listings on the Home &amp; Search top spotlight with Verified badge (PKR 1,500 / featured slot).
+                      </p>
+                    </div>
+                    {featuredAddonCount > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[11px] font-black">
+                        +{featuredAddonCount} Featured (+PKR {featuredAddonTotal.toLocaleString()})
+                      </span>
                     )}
-                    {slipOcr.status === 'failed' && (
-                      <div className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900">
-                        Slip could not be read automatically. Enter the transaction reference below; the admin will verify the amount.
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {[0, 1, 2, 3, 5].map((cnt) => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        onClick={() => setFeaturedAddonCount(cnt)}
+                        className={`h-9 rounded-xl text-xs font-extrabold border transition cursor-pointer ${featuredAddonCount === cnt
+                            ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                            : 'bg-white text-amber-900 border-amber-200 hover:bg-amber-100'
+                          }`}
+                      >
+                        {cnt === 0 ? 'None' : `+${cnt} Ad${cnt > 1 ? 's' : ''}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('manual')}
+                    className={`flex-1 min-w-[130px] p-3 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${paymentMethod === 'manual'
+                        ? 'border-[#0B6B4F] bg-[#E9F3EE] text-[#08513C]'
+                        : 'border-[#E4E7EC] bg-white text-[#344054]'
+                      }`}
+                  >
+                    JazzCash / Easypaisa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('raast')}
+                    className={`flex-1 min-w-[130px] p-3 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${paymentMethod === 'raast'
+                        ? 'border-[#0B6B4F] bg-[#E9F3EE] text-[#08513C]'
+                        : 'border-[#E4E7EC] bg-white text-[#344054]'
+                      }`}
+                  >
+                    Bank Transfer / Raast
+                  </button>
+                  {(Array.isArray(livePaymentMethods?.customMethods) ? livePaymentMethods.customMethods.filter((m: any) => m.isActive !== false) : []).map((cm: any) => (
+                    <button
+                      key={cm.id}
+                      type="button"
+                      onClick={() => {
+                        setPaymentMethod('custom');
+                        setSelectedCustomMethodId(String(cm.id));
+                      }}
+                      className={`flex-1 min-w-[130px] p-3 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${paymentMethod === 'custom' && selectedCustomMethodId === String(cm.id)
+                          ? 'border-[#0B6B4F] bg-[#E9F3EE] text-[#08513C]'
+                          : 'border-[#E4E7EC] bg-white text-[#344054]'
+                        }`}
+                    >
+                      {cm.label || 'Custom Wallet'}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled
+                    className="flex-1 min-w-[130px] p-3 rounded-xl border border-[#E4E7EC] bg-slate-100 text-slate-500 text-center text-xs font-bold cursor-not-allowed"
+                  >
+                    Online Card / Gateways (Coming Soon)
+                  </button>
+                </div>
+
+                {paymentMethod === 'card' ? (
+                  <div className="p-4 rounded-2xl bg-[#F7F8FA] border border-[#EEF0F2] text-xs text-[#344054] leading-relaxed flex flex-col gap-3">
+                    <div className="flex items-center gap-3">
+                      <CreditCard className="w-5 h-5 text-[#0B6B4F] shrink-0" />
+                      <span>
+                        {livePaymentMethods?.onlineGateways?.onlineCards?.enabled
+                          ? `Online Card processing via ${livePaymentMethods.onlineGateways.onlineCards.providerName || 'Card Gateway'} is active.`
+                          : 'Online Card / Direct Gateway checkout (Visa / Mastercard, EasyPaisa Direct, JazzCash Direct).'}
+                      </span>
+                    </div>
+                    {/* Featured Ads Add-On Selector */}
+                    <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div>
+                          <span className="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+                            <Sparkles className="w-4 h-4 text-amber-600" />
+                            Add Featured Top-Spot Ads (Optional Add-On)
+                          </span>
+                          <p className="text-[11px] text-amber-800 mt-0.5">
+                            Feature your best listings on the Home &amp; Search top spotlight with Verified badge (PKR 1,500 / featured slot).
+                          </p>
+                        </div>
+                        {featuredAddonCount > 0 && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[11px] font-black">
+                            +{featuredAddonCount} Featured (+PKR {featuredAddonTotal.toLocaleString()})
+                          </span>
+                        )}
                       </div>
-                    )}
-                    {slipOcr.status === 'done' && (() => {
-                      const match = matchPaymentToPrice(slipOcr.amountPkr, finalTotal);
-                      if (match.status === 'MATCHED') {
-                        return (
-                          <div className="p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-xs font-semibold text-emerald-900 flex items-center gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Amount matched: PKR {formatPKR(finalTotal)}
-                          </div>
-                        );
-                      }
-                      if (match.status === 'OVER') {
-                        return (
-                          <div className="p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-xs font-semibold text-emerald-900 flex items-center gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Payment received
-                          </div>
-                        );
-                      }
-                      if (match.status === 'SHORT') {
-                        return (
-                          <div className="p-3 rounded-xl border border-red-300 bg-red-50 text-xs font-semibold text-red-800 flex items-center gap-2">
-                            <AlertCircle className="w-4 h-4 text-red-600" /> Your slip is PKR {formatPKR(match.shortByPkr)} less than the package total. Please pay the remaining amount or upload another slip.
-                          </div>
-                        );
-                      }
+                      <div className="grid grid-cols-5 gap-1.5">
+                        {[0, 1, 2, 3, 5].map((cnt) => (
+                          <button
+                            key={cnt}
+                            type="button"
+                            onClick={() => setFeaturedAddonCount(cnt)}
+                            className={`h-9 rounded-xl text-xs font-extrabold border transition cursor-pointer ${featuredAddonCount === cnt
+                                ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                                : 'bg-white text-amber-900 border-amber-200 hover:bg-amber-100'
+                              }`}
+                          >
+                            {cnt === 0 ? 'None' : `+${cnt} Ad${cnt > 1 ? 's' : ''}`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${livePaymentMethods?.onlineGateways?.onlineCards?.enabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                        {livePaymentMethods?.onlineGateways?.onlineCards?.providerName || 'Visa / Mastercard'}: {livePaymentMethods?.onlineGateways?.onlineCards?.enabled ? 'Live' : 'Pending Gateway Activation'}
+                      </span>
+                      {livePaymentMethods?.onlineGateways?.easypaisaDirect?.enabled && (
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          EasyPaisa Direct API: Live
+                        </span>
+                      )}
+                      {livePaymentMethods?.onlineGateways?.jazzcashDirect?.enabled && (
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          JazzCash Merchant API: Live
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    {(() => {
+                      const activeCustom =
+                        paymentMethod === 'custom'
+                          ? (livePaymentMethods?.customMethods || []).find((m: any) => String(m.id) === selectedCustomMethodId)
+                          : null;
+                      const walletBankLabel =
+                        paymentMethod === 'custom' && activeCustom
+                          ? activeCustom.label
+                          : paymentMethod === 'manual'
+                            ? 'EasyPaisa / JazzCash'
+                            : livePaymentMethods?.bankName || 'Bank Transfer / Raast';
+                      const accountIban =
+                        paymentMethod === 'custom' && activeCustom
+                          ? activeCustom.accountNumber
+                          : paymentMethod === 'manual'
+                            ? [livePaymentMethods?.easypaisaNumber, livePaymentMethods?.jazzcashNumber].filter(Boolean).join(' | ') || 'Not configured. Contact support before paying.'
+                            : livePaymentMethods?.iban || livePaymentMethods?.accountNumber || 'Not configured. Contact support before paying.';
+                      const accountTitle =
+                        paymentMethod === 'custom' && activeCustom
+                          ? activeCustom.accountTitle || 'Not configured'
+                          : paymentMethod === 'manual'
+                            ? livePaymentMethods?.easypaisaTitle || livePaymentMethods?.jazzcashTitle || 'Not configured'
+                            : livePaymentMethods?.bankTitle || 'Not configured';
+
                       return (
-                        <div className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900">
-                          Amount could not be detected on the slip. The admin will verify it manually.
+                        <div className="p-4 rounded-2xl bg-[#F7F8FA] border border-[#EEF0F2] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                          <div>
+                            <span className="text-[#667085] block font-semibold">Bank / Wallet:</span>
+                            <strong className="text-sm font-mono text-[#101828]">{walletBankLabel}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#667085] block font-semibold">Account / IBAN:</span>
+                            <strong className="text-sm font-mono text-[#101828] break-all">{accountIban}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#667085] block font-semibold">Account Title:</span>
+                            <strong className="text-sm text-[#101828]">{accountTitle}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#667085] block font-semibold">Amount to Send:</span>
+                            <strong className="text-sm font-mono text-[#0B6B4F]">
+                              {formatPKR(finalTotal)}
+                            </strong>
+                          </div>
+                          {paymentMethod === 'raast' && livePaymentMethods?.raastId && (
+                            <div className="sm:col-span-2 pt-2 border-t border-[#E4E7EC]">
+                              <span className="text-[#667085] font-semibold mr-2">Raast ID:</span>
+                              <strong className="text-sm font-mono text-[#0B6B4F]">{livePaymentMethods.raastId}</strong>
+                            </div>
+                          )}
+                          {paymentMethod === 'custom' && activeCustom?.instructions && (
+                            <div className="sm:col-span-2 pt-2 border-t border-[#E4E7EC] text-[#475467]">
+                              {activeCustom.instructions}
+                            </div>
+                          )}
                         </div>
                       );
                     })()}
-                    {slipOcr.status === 'done' && slipOcr.reference && (
-                      <span className="text-[10px] text-[#667085]">Reference detected from slip: <span className="font-mono">{slipOcr.reference}</span></span>
+
+                    {/* Payment Slip Upload (Mandatory) */}
+                    <div className="flex flex-col gap-1.5 text-xs font-semibold text-[#344054]">
+                      <span className="flex items-center justify-between">
+                        <span>Upload Bank / Wallet Payment Slip (or enter a reference below)</span>
+                        <span className="text-[10px] font-normal text-slate-400">JPG, PNG, WebP (Max 5MB)</span>
+                      </span>
+
+                      <input
+                        type="file"
+                        id="sub-slip-upload"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={isUploadingSlip}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          e.target.value = '';
+                          setSlipPreview(null);
+                          setSlipFileName(null);
+                          setValidationError('');
+                          setSlipOcr(null);
+                          const fileError = getPaymentSlipError(file);
+                          if (fileError) {
+                            setValidationError(fileError);
+                            return;
+                          }
+
+                          setIsUploadingSlip(true);
+                          try {
+                            const fd = new FormData();
+                            fd.append('file', file);
+                            fd.append('folder', 'safarpk/documents');
+                            fd.append('documentType', 'PAYMENT_SLIP');
+                            const upRes = await fetch('/api/upload', {
+                              method: 'POST',
+                              credentials: 'include',
+                              body: fd,
+                            });
+                            const upData = await upRes.json().catch(() => null);
+                            if (!upRes.ok || !upData?.success || !upData.secureUrl) {
+                              setValidationError(upData?.error || 'Payment slip upload failed. Please try again.');
+                              return;
+                            }
+                            setSlipPreview(upData.secureUrl);
+                            setSlipFileName(file.name);
+                            setSlipOcr({ status: 'reading', amountPkr: null, reference: null });
+                            readPaymentSlip(file)
+                              .then((ocr) => {
+                                setSlipOcr({ status: 'done', amountPkr: ocr.amountPkr ?? null, reference: ocr.reference ?? null });
+                                if (ocr.reference && ocr.referenceConfidence === 'HIGH') {
+                                  setTransactionRef((prev) => prev || ocr.reference || '');
+                                }
+                              })
+                              .catch(() => setSlipOcr({ status: 'failed', amountPkr: null, reference: null }));
+                          } catch {
+                            setValidationError('Network error while uploading the payment slip. Please try again.');
+                          } finally {
+                            setIsUploadingSlip(false);
+                          }
+                        }}
+                        className="hidden"
+                      />
+
+                      {slipPreview ? (
+                        <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img
+                              src={slipPreview}
+                              alt="Slip"
+                              className="w-10 h-10 object-cover rounded-lg border border-emerald-300 shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <span className="text-xs font-bold text-emerald-950 block truncate">
+                                {slipFileName || 'payment-slip.jpg'}
+                              </span>
+                              <span className="text-[10px] text-emerald-700">Slip attached ✓</span>
+                            </div>
+                          </div>
+                          <label
+                            htmlFor="sub-slip-upload"
+                            className="px-2.5 py-1 text-[11px] font-bold bg-white text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 transition cursor-pointer"
+                          >
+                            Change
+                          </label>
+                        </div>
+                      ) : (
+                        <label
+                          htmlFor="sub-slip-upload"
+                          className="p-3.5 border-2 border-dashed border-[#D0D5DD] hover:border-[#0B6B4F] bg-[#F7F8FA] hover:bg-emerald-50/20 rounded-xl flex items-center justify-center gap-2 cursor-pointer transition text-center"
+                        >
+                          <Upload className="w-4 h-4 text-[#0B6B4F]" />
+                          <span className="text-xs font-bold text-[#101828]">
+                            {isUploadingSlip ? 'Uploading payment slip...' : 'Tap to upload payment screenshot / transfer slip'}
+                          </span>
+                        </label>
+                      )}
+                    </div>
+
+                    {slipOcr && (
+                      <div className="flex flex-col gap-2">
+                        {slipOcr.status === 'reading' && (
+                          <div className="p-3 rounded-xl border border-[#D0D5DD] bg-[#F9FAFB] text-xs text-[#475467] flex items-center gap-2">
+                            <Loader2 className="w-4 h-4 animate-spin" /> Reading your slip...
+                          </div>
+                        )}
+                        {slipOcr.status === 'failed' && (
+                          <div className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900">
+                            Slip could not be read automatically. Enter the transaction reference below; the admin will verify the amount.
+                          </div>
+                        )}
+                        {slipOcr.status === 'done' && (() => {
+                          const match = matchPaymentToPrice(slipOcr.amountPkr, finalTotal);
+                          if (match.status === 'MATCHED') {
+                            return (
+                              <div className="p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-xs font-semibold text-emerald-900 flex items-center gap-2">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Amount matched: PKR {formatPKR(finalTotal)}
+                              </div>
+                            );
+                          }
+                          if (match.status === 'OVER') {
+                            return (
+                              <div className="p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-xs font-semibold text-emerald-900 flex items-center gap-2">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Payment received
+                              </div>
+                            );
+                          }
+                          if (match.status === 'SHORT') {
+                            return (
+                              <div className="p-3 rounded-xl border border-red-300 bg-red-50 text-xs font-semibold text-red-800 flex items-center gap-2">
+                                <AlertCircle className="w-4 h-4 text-red-600" /> Your slip is PKR {formatPKR(match.shortByPkr)} less than the package total. Please pay the remaining amount or upload another slip.
+                              </div>
+                            );
+                          }
+                          return (
+                            <div className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900">
+                              Amount could not be detected on the slip. The admin will verify it manually.
+                            </div>
+                          );
+                        })()}
+                        {slipOcr.status === 'done' && slipOcr.reference && (
+                          <span className="text-[10px] text-[#667085]">Reference detected from slip: <span className="font-mono">{slipOcr.reference}</span></span>
+                        )}
+                      </div>
                     )}
+
+                    <label className="flex flex-col gap-1 text-xs font-semibold text-[#344054]">
+                      <div className="flex items-center justify-between">
+                        <span>Transaction Reference ID <span className="text-slate-400 font-normal">(Optional if slip uploaded)</span></span>
+                      </div>
+                      <input
+                        type="text"
+                        value={transactionRef}
+                        onChange={(e) => setTransactionRef(e.target.value)}
+                        placeholder="e.g. TRX-982144 or RAAST-882910"
+                        className="h-11 px-3 border border-[#E4E7EC] rounded-xl font-mono text-xs text-[#101828] outline-none focus:border-[#0B6B4F]"
+                      />
+                      <span className="text-[10px] text-[#667085]">
+                        Enter the SMS / Receipt transaction code provided by your bank or wallet.
+                      </span>
+                    </label>
+
+                    {/* Verification Notice */}
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 flex items-start gap-2">
+                      <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Admin Verification:</strong> Manual payments are verified by Super Admin or City Agent before listing quota goes live. Status will show <em>Pending Verification</em> in your billing history.
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* Right: Order Summary & Checkout Card */}
+              <aside className="bg-white border border-[#EEF0F2] rounded-3xl p-6 flex flex-col gap-5 shadow-xs relative lg:sticky lg:top-24">
+                <h3 className="font-heading font-bold text-lg text-[#101828]">
+                  Order Summary
+                </h3>
+
+                {/* Promo Code Input */}
+                <div className="flex flex-col gap-2">
+                  <label className="text-xs font-semibold text-[#344054]">
+                    Promo / Voucher Code
+                  </label>
+
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={promoCodeInput}
+                      onChange={(e) => setPromoCodeInput(e.target.value)}
+                      placeholder="e.g. LAUNCHPK"
+                      className="flex-1 h-11 px-3 border border-[#D0D5DD] rounded-xl font-mono uppercase font-bold text-xs text-[#101828] outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleApplyPromo()}
+                      className="h-11 px-4 rounded-xl bg-[#101828] text-white font-bold text-xs hover:bg-slate-800 transition cursor-pointer"
+                    >
+                      Apply
+                    </button>
+                    {appliedPromo && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAppliedPromo(null);
+                          setPromoCodeInput('');
+                          setPromoMessage('');
+                          setPromoError(false);
+                        }}
+                        className="h-11 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs hover:bg-rose-100 transition cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  {suggestedPromoCode && (
+                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2 text-xs">
+                      <div className="text-amber-950">
+                        <span className="font-bold">🎁 Suggested Promo:</span>{' '}
+                        <span className="font-mono font-black">{suggestedPromoCode}</span>
+                        {suggestedPromoExpiresAt && (
+                          <span className="text-[10px] text-amber-800 ml-1">(Valid till {suggestedPromoExpiresAt})</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPromoCodeInput(suggestedPromoCode);
+                          handleApplyPromo(suggestedPromoCode);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#0B6B4F] text-white font-bold text-[11px] hover:bg-[#08513C] cursor-pointer shrink-0"
+                      >
+                        Apply Promo
+                      </button>
+                    </div>
+                  )}
+
+                  {promoMessage && (
+                    <div
+                      className={`p-2 rounded-lg text-xs font-semibold ${promoError ? 'bg-red-50 text-red-700' : 'bg-[#E9F3EE] text-[#08513C]'
+                        }`}
+                    >
+                      {promoMessage}
+                    </div>
+                  )}
+                </div>
+
+                {/* Order Cost Breakdown */}
+                <div className="flex flex-col gap-2 pt-3 border-t border-[#EEF0F2] text-xs text-[#344054]">
+                  <div className="flex justify-between">
+                    <span>{currentPlan.name} ({currentPlan.durationLabel || '1 Month'})</span>
+                    <span className="font-bold">{formatPKR(wasPrice)}</span>
+                  </div>
+
+                  <div className="flex justify-between text-[#8A4B00]">
+                    <span>Package Discount</span>
+                    <span>− {formatPKR(wasPrice - nowPrice)}</span>
+                  </div>
+
+                  {featuredAddonCount > 0 && (
+                    <div className="flex justify-between text-[#8A4B00] font-bold">
+                      <span>Featured Top-Spot Add-On (+{featuredAddonCount} {featuredAddonCount === 1 ? 'Ad' : 'Ads'})</span>
+                      <span>+ {formatPKR(featuredAddonTotal)}</span>
+                    </div>
+                  )}
+
+                  {appliedPromo && promoDiscount > 0 && (
+                    <div className="flex justify-between text-[#0B6B4F] font-bold">
+                      <span>Promo {appliedPromo.code} Discount</span>
+                      <span>− {formatPKR(promoDiscount)}</span>
+                    </div>
+                  )}
+
+                  {extraDurationText && (
+                    <div className="flex justify-between text-[#8A4B00] font-bold">
+                      <span>Extra Free Validity</span>
+                      <span>{extraDurationText}</span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between items-baseline pt-3 border-t border-[#EEF0F2] text-sm">
+                    <span className="font-heading font-extrabold text-[#101828] text-base">
+                      Total Due Today
+                    </span>
+                    <span className="font-heading font-extrabold text-[#101828] text-xl">
+                      {formatPKR(finalTotal)}
+                    </span>
+                  </div>
+
+                  <div className="p-2 rounded-xl bg-[#FFF4E0] text-[#8A4B00] text-xs font-bold text-center">
+                    🎉 Total Savings: {formatPKR(totalSaved)}
+                  </div>
+                </div>
+
+                {validationError && (
+                  <div className="p-2.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold flex items-center gap-1.5">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{validationError}</span>
                   </div>
                 )}
 
-                <label className="flex flex-col gap-1 text-xs font-semibold text-[#344054]">
-                  <div className="flex items-center justify-between">
-                    <span>Transaction Reference ID <span className="text-slate-400 font-normal">(Optional if slip uploaded)</span></span>
-                  </div>
-                  <input
-                    type="text"
-                    value={transactionRef}
-                    onChange={(e) => setTransactionRef(e.target.value)}
-                    placeholder="e.g. TRX-982144 or RAAST-882910"
-                    className="h-11 px-3 border border-[#E4E7EC] rounded-xl font-mono text-xs text-[#101828] outline-none focus:border-[#0B6B4F]"
-                  />
-                  <span className="text-[10px] text-[#667085]">
-                    Enter the SMS / Receipt transaction code provided by your bank or wallet.
-                  </span>
-                </label>
-
-                {/* Verification Notice */}
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 flex items-start gap-2">
-                  <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <span>
-                    <strong>Admin Verification:</strong> Manual payments are verified by Super Admin or City Agent before listing quota goes live. Status will show <em>Pending Verification</em> in your billing history.
-                  </span>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* Right: Order Summary & Checkout Card */}
-          <aside className="bg-white border border-[#EEF0F2] rounded-3xl p-6 flex flex-col gap-5 shadow-xs relative lg:sticky lg:top-24">
-            <h3 className="font-heading font-bold text-lg text-[#101828]">
-              Order Summary
-            </h3>
-
-            {/* Promo Code Input */}
-            <div className="flex flex-col gap-2">
-              <label className="text-xs font-semibold text-[#344054]">
-                Promo / Voucher Code
-              </label>
-
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={promoCodeInput}
-                  onChange={(e) => setPromoCodeInput(e.target.value)}
-                  placeholder="e.g. LAUNCHPK"
-                  className="flex-1 h-11 px-3 border border-[#D0D5DD] rounded-xl font-mono uppercase font-bold text-xs text-[#101828] outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleApplyPromo()}
-                  className="h-11 px-4 rounded-xl bg-[#101828] text-white font-bold text-xs hover:bg-slate-800 transition cursor-pointer"
-                >
-                  Apply
-                </button>
-                {appliedPromo && (
+                {/* ACTION BUTTONS */}
+                <div className="flex flex-col gap-2.5 pt-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setAppliedPromo(null);
-                      setPromoCodeInput('');
-                      setPromoMessage('');
-                      setPromoError(false);
-                    }}
-                    className="h-11 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs hover:bg-rose-100 transition cursor-pointer"
+                    disabled={isSubmitting || isUploadingSlip}
+                    onClick={handleSubmitPayment}
+                    className="w-full h-12 px-6 rounded-xl bg-[#0B6B4F] text-white font-heading font-black text-sm flex items-center justify-center gap-2 hover:bg-[#08513C] transition cursor-pointer shadow-md active:scale-[0.99] disabled:opacity-60"
                   >
-                    Remove
+                    <span>{isSubmitting ? 'Submitting Payment...' : editingSubId ? 'Update Pending Request' : 'Submit for Verification'}</span>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
-                )}
-              </div>
 
-              {suggestedPromoCode && (
-                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2 text-xs">
-                  <div className="text-amber-950">
-                    <span className="font-bold">🎁 Suggested Promo:</span>{' '}
-                    <span className="font-mono font-black">{suggestedPromoCode}</span>
-                    {suggestedPromoExpiresAt && (
-                      <span className="text-[10px] text-amber-800 ml-1">(Valid till {suggestedPromoExpiresAt})</span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPromoCodeInput(suggestedPromoCode);
-                      handleApplyPromo(suggestedPromoCode);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-[#0B6B4F] text-white font-bold text-[11px] hover:bg-[#08513C] cursor-pointer shrink-0"
-                  >
-                    Apply Promo
-                  </button>
+                  {isTrialEligible && (
+                    <button
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() => handleActivateTrial()}
+                      className="w-full h-11 px-4 rounded-xl bg-white border border-[#0B6B4F] text-[#0B6B4F] font-black text-xs flex items-center justify-center gap-1.5 hover:bg-[#E9F3EE] transition cursor-pointer disabled:opacity-60"
+                    >
+                      <Zap className="w-3.5 h-3.5 fill-[#0B6B4F]" />
+                      <span>Or Start 7-Day Free Trial</span>
+                    </button>
+                  )}
                 </div>
-              )}
-
-              {promoMessage && (
-                <div
-                  className={`p-2 rounded-lg text-xs font-semibold ${
-                    promoError ? 'bg-red-50 text-red-700' : 'bg-[#E9F3EE] text-[#08513C]'
-                  }`}
-                >
-                  {promoMessage}
-                </div>
-              )}
+              </aside>
             </div>
-
-            {/* Order Cost Breakdown */}
-            <div className="flex flex-col gap-2 pt-3 border-t border-[#EEF0F2] text-xs text-[#344054]">
-              <div className="flex justify-between">
-                <span>{currentPlan.name} (1 Month)</span>
-                <span className="font-bold">{formatPKR(wasPrice)}</span>
-              </div>
-
-              <div className="flex justify-between text-[#8A4B00]">
-                <span>Package Discount</span>
-                <span>− {formatPKR(wasPrice - nowPrice)}</span>
-              </div>
-
-              {appliedPromo && promoDiscount > 0 && (
-                <div className="flex justify-between text-[#0B6B4F] font-bold">
-                  <span>Promo {appliedPromo.code} Discount</span>
-                  <span>− {formatPKR(promoDiscount)}</span>
-                </div>
-              )}
-
-              {extraDurationText && (
-                <div className="flex justify-between text-[#8A4B00] font-bold">
-                  <span>Extra Free Validity</span>
-                  <span>{extraDurationText}</span>
-                </div>
-              )}
-
-              <div className="flex justify-between items-baseline pt-3 border-t border-[#EEF0F2] text-sm">
-                <span className="font-heading font-extrabold text-[#101828] text-base">
-                  Total Due Today
-                </span>
-                <span className="font-heading font-extrabold text-[#101828] text-xl">
-                  {formatPKR(finalTotal)}
-                </span>
-              </div>
-
-              <div className="p-2 rounded-xl bg-[#FFF4E0] text-[#8A4B00] text-xs font-bold text-center">
-                🎉 Total Savings: {formatPKR(totalSaved)}
-              </div>
-            </div>
-
-            {validationError && (
-              <div className="p-2.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{validationError}</span>
-              </div>
-            )}
-
-            {/* ACTION BUTTONS */}
-            <div className="flex flex-col gap-2.5 pt-2">
-              <button
-                type="button"
-                disabled={isSubmitting || isUploadingSlip}
-                onClick={handleSubmitPayment}
-                className="w-full h-12 px-6 rounded-xl bg-[#0B6B4F] text-white font-heading font-black text-sm flex items-center justify-center gap-2 hover:bg-[#08513C] transition cursor-pointer shadow-md active:scale-[0.99] disabled:opacity-60"
-              >
-                <span>{isSubmitting ? 'Submitting Payment...' : editingSubId ? 'Update Pending Request' : 'Submit for Verification'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              {isTrialEligible && (
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={() => handleActivateTrial()}
-                  className="w-full h-11 px-4 rounded-xl bg-white border border-[#0B6B4F] text-[#0B6B4F] font-black text-xs flex items-center justify-center gap-1.5 hover:bg-[#E9F3EE] transition cursor-pointer disabled:opacity-60"
-                >
-                  <Zap className="w-3.5 h-3.5 fill-[#0B6B4F]" />
-                  <span>Or Start 7-Day Free Trial</span>
-                </button>
-              )}
-            </div>
-          </aside>
-        </div>
           </>
         )}
 
@@ -1734,13 +1733,12 @@ export default function SubscriptionPage() {
                           {s.catalog_plan_name || s.plan_name || 'Partner Subscription'}
                         </span>
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                            isPending
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${isPending
                               ? 'bg-amber-100 text-amber-800 border-amber-300'
                               : isApproved
-                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                              : 'bg-rose-100 text-rose-800 border-rose-300'
-                          }`}
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                : 'bg-rose-100 text-rose-800 border-rose-300'
+                            }`}
                         >
                           {isPending ? 'Pending Verification' : isApproved ? 'Approved & Active' : 'Rejected'}
                         </span>

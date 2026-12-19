@@ -287,7 +287,7 @@ export default function CityRideDetailPage() {
         ? 'Full Private Car (Return Trip)'
         : 'Full Private Car (One Way)';
 
-    const text = `Assalam-o-Alaikum ${ride.op},\n\nI am contacting you from SafarPK regarding your City to City ride:\n• Route: ${ride.fromCity} ➔ ${ride.toCity}\n• Vehicle: ${ride.car}\n• Booking Option: ${bookingLabel}\n• Travel Date: ${selectedDate}\n• Fare: ${formatPrice(currentFare)}\n\nPlease confirm availability and pickup details.`;
+    const text = `Assalam-o-Alaikum ${ride.op},\n\nI am contacting you from Rido regarding your City to City ride:\n• Route: ${ride.fromCity} ➔ ${ride.toCity}\n• Vehicle: ${ride.car}\n• Booking Option: ${bookingLabel}\n• Travel Date: ${selectedDate}\n• Fare: ${formatPrice(currentFare)}\n\nPlease confirm availability and pickup details.`;
     const waUrl = getWhatsAppTargetUrl(ride.whatsapp || ride.phone, text);
     window.open(waUrl, '_blank');
   };
@@ -644,7 +644,7 @@ export default function CityRideDetailPage() {
             type="button"
             onClick={handleDirectChat}
             className="h-11 px-4 bg-white hover:bg-slate-50 text-blue-900 border border-blue-300 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition active:scale-[0.99] cursor-pointer shrink-0"
-            title="Chat directly on SafarPK"
+            title="Chat directly on Rido"
           >
             <MessageSquare className="w-4 h-4 text-blue-600 fill-blue-100 shrink-0" />
             <span>Chat</span>
@@ -848,7 +848,7 @@ export default function CityRideDetailPage() {
               {policiesOpen && (
                 <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 text-xs text-slate-600 leading-relaxed space-y-2 animate-in fade-in">
                   <p>
-                    <strong>Notice:</strong> SafarPK provides a direct communication bridge between passengers and independent fleet hosts.
+                    <strong>Notice:</strong> Rido provides a direct communication bridge between passengers and independent fleet hosts.
                   </p>
                   <p>
                     Confirm departure schedule, toll fee policy, and luggage capacity directly with the operator via phone or WhatsApp before traveling.

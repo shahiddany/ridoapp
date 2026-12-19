@@ -9,7 +9,7 @@ import { useNetworkStatus } from '@/data/offlineCache';
  * - Sits directly below the mobile top bar and pull-refresh car inside the sticky header.
  * - Naturally in-flow: Expands and pushes content down (zero overlap).
  * - Offline: Shows black/slate background (#0F172A) with amber warning text.
- * - Reconnected: Changes background color to light emerald (#ECFDF5) with SafarPK Theme Green (#0B6B4F) text.
+ * - Reconnected: Changes background color to light emerald (#ECFDF5) with Rido Theme Green (#0B6B4F) text.
  * - Auto-dismisses 3.5s after connection is restored.
  */
 export function OfflineStatusBanner() {

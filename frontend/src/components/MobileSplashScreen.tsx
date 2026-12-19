@@ -63,7 +63,7 @@ export function MobileSplashScreen() {
       {/* Top spacer */}
       <div className="w-full flex justify-center pt-4">
         <span className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">
-          {branding.portalName || 'SafarPK'}
+          {branding.portalName || 'Rido'}
         </span>
       </div>
 
@@ -72,29 +72,29 @@ export function MobileSplashScreen() {
         {branding.splashLogoUrl ? (
           <img
             src={branding.splashLogoUrl}
-            alt={branding.portalName || 'SafarPK'}
+            alt={branding.portalName || 'Rido'}
             className="max-h-24 w-auto max-w-[220px] object-contain drop-shadow-sm"
           />
         ) : branding.mobileLogoUrl ? (
           <img
             src={branding.mobileLogoUrl}
-            alt={branding.portalName || 'SafarPK'}
+            alt={branding.portalName || 'Rido'}
             className="max-h-20 w-auto max-w-[200px] object-contain drop-shadow-sm"
           />
         ) : branding.desktopLogoUrl ? (
           <img
             src={branding.desktopLogoUrl}
-            alt={branding.portalName || 'SafarPK'}
+            alt={branding.portalName || 'Rido'}
             className="max-h-16 w-auto max-w-[200px] object-contain drop-shadow-sm"
           />
         ) : (
           <>
             <div className="w-20 h-20 rounded-3xl bg-[#0B6B4F] text-white flex items-center justify-center font-heading font-black text-4xl shadow-xl shadow-emerald-950/20">
-              S
+              {(branding.portalName || 'Rido').charAt(0).toUpperCase()}
             </div>
             <div className="text-center">
               <h1 className="font-heading font-black text-2xl tracking-tight text-[#101828]">
-                {branding.portalName || 'SafarPK'}
+                {branding.portalName || 'Rido'}
               </h1>
               <p className="text-[11px] font-bold text-slate-400 tracking-wider uppercase mt-0.5">
                 Direct Mobility & Fleets

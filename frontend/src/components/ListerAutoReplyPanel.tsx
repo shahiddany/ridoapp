@@ -91,7 +91,7 @@ export function ListerAutoReplyPanel({ listerId, compact = false, onSaved }: Lis
         <p className="text-[10px] text-slate-500">
           Tip: You can use <code className="px-1 py-0.5 bg-slate-100 rounded">{'{customer}'}</code>,{' '}
           <code className="px-1 py-0.5 bg-slate-100 rounded">{'{listing}'}</code>, and{' '}
-          <code className="px-1 py-0.5 bg-slate-100 rounded">{'{phone}'}</code> placeholders. Leave empty to use the default SafarPK greeting.
+          <code className="px-1 py-0.5 bg-slate-100 rounded">{'{phone}'}</code> placeholders. Leave empty to use the default Rido greeting.
         </p>
       </div>
 

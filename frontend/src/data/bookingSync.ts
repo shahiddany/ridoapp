@@ -3,7 +3,7 @@
 import { getApiBaseUrl } from '../lib/api';
 
 /**
- * SafarPK Unified Booking Synchronization Engine
+ * Rido Unified Booking Synchronization Engine
  * Milestone 1: Core Shared Data & Synchronization Engine
  * Storage Key: 'safarpk_unified_bookings_v3'
  *

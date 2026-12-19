@@ -265,7 +265,7 @@ export default function CityToCityPage() {
     });
     recordClickEvent(ride.id, 'WHATSAPP');
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const isCarpool = ride.rideType === 'SEAT_SHARING';
     const fareText = isCarpool && ride.pricePerSeat
       ? `Rs. ${ride.pricePerSeat.toLocaleString()} per seat (${ride.availableSeats || 1} seat available)`
@@ -273,7 +273,7 @@ export default function CityToCityPage() {
       ? `Rs. ${ride.ret.toLocaleString()} (Return Trip)`
       : `Rs. ${ride.one.toLocaleString()} (One-Way Full Car)`;
 
-    const rawMsg = `Hi, I found your intercity route listing on SafarPK:\n• Operator: ${ride.op}\n• Route: ${ride.fromCity} ➔ ${ride.toCity}\n• Vehicle: ${ride.car}\n• Booking Type: ${isCarpool ? '1 Shared Seat' : isReturnTrip ? 'Private Car (Return)' : 'Private Car (One-Way)'}\n• Expected Fare: ${fareText}${leaveDate ? `\n• Travel Date: ${leaveDate}` : ''}\n• Pickup: ${ride.pickupPoint || 'Pickup spot'}\nIs this seat/vehicle still available?`;
+    const rawMsg = `Hi, I found your intercity route listing on Rido:\n• Operator: ${ride.op}\n• Route: ${ride.fromCity} ➔ ${ride.toCity}\n• Vehicle: ${ride.car}\n• Booking Type: ${isCarpool ? '1 Shared Seat' : isReturnTrip ? 'Private Car (Return)' : 'Private Car (One-Way)'}\n• Expected Fare: ${fareText}${leaveDate ? `\n• Travel Date: ${leaveDate}` : ''}\n• Pickup: ${ride.pickupPoint || 'Pickup spot'}\nIs this seat/vehicle still available?`;
     window.open(getWhatsAppTargetUrl(ride.whatsapp || ride.phone, rawMsg), '_blank');
   };
 

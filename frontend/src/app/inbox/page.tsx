@@ -305,7 +305,7 @@ function InboxContent() {
     customerCity: activeUser?.city || 'Lahore',
     providerName: isViewerCustomer
       ? partnerName
-      : activeUser?.businessName || activeUser?.name || 'SafarPK Host',
+      : activeUser?.businessName || activeUser?.name || 'Rido Host',
     providerManager: isViewerCustomer
       ? partnerName
       : activeUser?.name || 'Fleet Manager',
@@ -471,7 +471,7 @@ function InboxContent() {
           </button>
           <a href="/" className="flex items-center gap-2 min-w-0">
             <span className="w-8 h-8 rounded-lg bg-[#0B6B4F] text-white font-extrabold flex items-center justify-center">S</span>
-            <span className="font-heading font-extrabold text-base text-slate-900 truncate">SafarPK</span>
+            <span className="font-heading font-extrabold text-base text-slate-900 truncate">Rido</span>
           </a>
         </div>
         <div className="flex items-center gap-1">

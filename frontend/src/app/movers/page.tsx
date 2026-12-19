@@ -164,9 +164,9 @@ export default function MoversPage() {
     });
     recordClickEvent(mover.id, 'WHATSAPP');
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const moverUrl = `${origin}/movers/${mover.id}`;
-    const rawMsg = `Hi, I would like to hire cargo shifting logistics with ${mover.name} on SafarPK: Category: ${mover.category} Truck: ${mover.trucks} Distance: ~${estimatedKm} km Helpers: ${helpersCount} Estimated Cost: Rs. ${estimatedCost.toLocaleString('en-US')} Details: ${moverUrl}`;
+    const rawMsg = `Hi, I would like to hire cargo shifting logistics with ${mover.name} on Rido: Category: ${mover.category} Truck: ${mover.trucks} Distance: ~${estimatedKm} km Helpers: ${helpersCount} Estimated Cost: Rs. ${estimatedCost.toLocaleString('en-US')} Details: ${moverUrl}`;
     window.open(getWhatsAppTargetUrl(mover.whatsapp || mover.phone, rawMsg), '_blank');
   };
 
@@ -602,7 +602,7 @@ export default function MoversPage() {
           </div>
 
           <p className="text-[13px] text-[#667085]">
-            SafarPK connects you directly with independent transport & moving carriers across Pakistan. Final quotes, packing details, and floor delivery surcharges are confirmed directly with your chosen carrier.
+            Rido connects you directly with independent transport & moving carriers across Pakistan. Final quotes, packing details, and floor delivery surcharges are confirmed directly with your chosen carrier.
           </p>
         </div>
       </main>

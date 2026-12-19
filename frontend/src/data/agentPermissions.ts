@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * SafarPK Enterprise Hierarchical Permission System
+ * Rido Enterprise Hierarchical Permission System
  * Shopify-grade multi-tier permission matrix: Main Module -> Submodule -> Action
  */
 

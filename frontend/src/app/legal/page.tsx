@@ -23,12 +23,12 @@ export default function LegalPage() {
       version: 'Version 3 · Effective 1 November 2026',
       sections: [
         {
-          h: '1. SafarPK is a Direct Connector Only',
-          p: 'SafarPK provides an online technology platform connecting vehicle owners, licensed chauffeurs, commuter shuttles, and cargo movers directly with customers. SafarPK is not an employer, broker, vehicle owner, or transport operator, and is not a party to any rental, hire or carriage agreement.',
+          h: '1. Rido is a Direct Connector Only',
+          p: 'Rido provides an online technology platform connecting vehicle owners, licensed chauffeurs, commuter shuttles, and cargo movers directly with customers. Rido is not an employer, broker, vehicle owner, or transport operator, and is not a party to any rental, hire or carriage agreement.',
         },
         {
           h: '2. Direct Handover & Host Settlements',
-          p: 'Customers pay hosts directly at vehicle pick-up. SafarPK does not process rental amounts, security deposits, or trip fares between customers and hosts. Listers pay SafarPK solely for their listing subscription pass.',
+          p: 'Customers pay hosts directly at vehicle pick-up. Rido does not process rental amounts, security deposits, or trip fares between customers and hosts. Listers pay Rido solely for their listing subscription pass.',
         },
         {
           h: '3. Identity & Document Integrity',
@@ -36,7 +36,7 @@ export default function LegalPage() {
         },
         {
           h: '4. Vehicle Compliance & Registration Smart Card',
-          p: 'Every vehicle listed on SafarPK must have an uploaded, authentic vehicle registration book or smart card. Unregistered or unauthorized vehicles are permanently prohibited.',
+          p: 'Every vehicle listed on Rido must have an uploaded, authentic vehicle registration book or smart card. Unregistered or unauthorized vehicles are permanently prohibited.',
         },
         {
           h: '5. Disputes & Resolution',
@@ -97,8 +97,8 @@ export default function LegalPage() {
           p: 'Listers must visually inspect the original physical CNIC and driving licence of the renter. Renters should inspect the original vehicle registration smart card.',
         },
         {
-          h: '3. Keep Conversations on WhatsApp & SafarPK Inbox',
-          p: 'Preserve all messages, pickup dates, rates, and condition receipts on WhatsApp or the SafarPK chat thread as verifiable evidence in case of any dispute.',
+          h: '3. Keep Conversations on WhatsApp & Rido Inbox',
+          p: 'Preserve all messages, pickup dates, rates, and condition receipts on WhatsApp or the Rido chat thread as verifiable evidence in case of any dispute.',
         },
       ],
     },
@@ -170,7 +170,7 @@ export default function LegalPage() {
         </div>
 
         <div className="p-4 rounded-2xl bg-[#FFF4E0] border border-[#F5D9A8] text-xs text-[#8A4B00] leading-relaxed">
-          SafarPK operates as a direct connector in strict adherence to national and international marketplace regulations. Super Admin configures regional compliance settings in Console › Documents by Country.
+          Rido operates as a direct connector in strict adherence to national and international marketplace regulations. Super Admin configures regional compliance settings in Console › Documents by Country.
         </div>
       </main>
 

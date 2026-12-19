@@ -31,7 +31,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Safar — Worldwide Vehicle Rental & Mobility Marketplace",
+  title: "Rido — Worldwide Vehicle Rental & Mobility Marketplace",
   description: "Enterprise multi-vendor vehicle rental, commuter pick & drop, city-to-city rides, and cargo moving worldwide.",
   manifest: "/manifest.json",
   icons: {
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "SafarPK",
+    title: "Rido",
   },
 };
 

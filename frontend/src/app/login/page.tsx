@@ -221,7 +221,7 @@ function LoginContent() {
             <span className="w-9 h-9 rounded-xl bg-[#0B6B4F] text-white flex items-center justify-center font-heading font-extrabold text-base shadow-xs">
               S
             </span>
-            <span className="font-heading font-extrabold text-xl tracking-tight">SafarPK</span>
+            <span className="font-heading font-extrabold text-xl tracking-tight">Rido</span>
           </Link>
 
           {/* Pill Language Selector */}

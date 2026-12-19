@@ -1,5 +1,5 @@
 /**
- * SafarPK Serverless Database Connection Utility
+ * Rido Serverless Database Connection Utility
  * Configured for Neon PostgreSQL 16 on Vercel Fluid Compute
  * 
  * Best Practices:

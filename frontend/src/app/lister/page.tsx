@@ -42,6 +42,7 @@ import {
 } from 'lucide-react';
 import { MobileNavBar } from '@/components/MobileNavBar';
 import { SubscriptionExtensionCelebration } from '@/components/SubscriptionExtensionCelebration';
+import { InAppUserGuide } from '@/components/InAppUserGuide';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
 import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
 import { API_BASE, formatPKR, maskCnic, maskLicense, maskPhone } from '@/lib/api';
@@ -238,6 +239,8 @@ export default function ListerDashboardPage() {
   const [currentUser, setCurrentUser] = useState<RegisteredUser | null>(null);
   const [showSubscriptionRequiredModal, setShowSubscriptionRequiredModal] = useState(false);
   const [authReady, setAuthReady] = useState(false);
+  const [isLoadingFleet, setIsLoadingFleet] = useState(true);
+  const [isLoadingSubscription, setIsLoadingSubscription] = useState(true);
   const [businessName, setBusinessName] = useState('Fleet Partner');
   const [operatingCity, setOperatingCity] = useState('Islamabad');
 
@@ -345,7 +348,7 @@ export default function ListerDashboardPage() {
       } catch (e) {
         setFleetList([]);
       }
-      // Load active subscription featured_quota from Neon DB
+      // Load active subscription featured_quota & live status from Neon DB
       fetch(`/api/subscriptions?t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
         .then((r) => (r.ok ? r.json() : null))
         .then((subData) => {
@@ -354,9 +357,28 @@ export default function ListerDashboardPage() {
               (s: any) => s.status === 'ACTIVE' && (!s.expires_at || new Date(s.expires_at) > new Date())
             );
             setFeaturedQuotaLimit(Number(activeSub?.featured_quota || 0));
+            const latestSub = activeSub || subData.subscriptions.find((s: any) => s.status === 'PENDING_APPROVAL') || subData.subscriptions[0];
+            if (latestSub) {
+              const syncedSub = {
+                ...(user.subscription || {}),
+                planName: latestSub.catalog_plan_name || latestSub.plan_name || user.subscription?.planName || 'Partner Plan',
+                status: latestSub.status,
+                quota: Number(latestSub.max_listings_quota ?? latestSub.max_quota ?? user.subscription?.quota ?? 1),
+                validUntil: latestSub.expires_at || user.subscription?.validUntil,
+                startDate: latestSub.started_at || user.subscription?.startDate,
+                amountPaid: Number(latestSub.amount_paid_pkr ?? latestSub.price_pkr ?? 0),
+                paymentRef: latestSub.payment_reference || user.subscription?.paymentRef,
+                paymentMode: latestSub.payment_mode || user.subscription?.paymentMode,
+                billingCycle: latestSub.billing_cycle || user.subscription?.billingCycle,
+              };
+              const updatedUser = { ...user, subscription: syncedSub };
+              setCurrentUser(updatedUser);
+              setActiveUser(updatedUser);
+            }
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setIsLoadingSubscription(false));
 
       // Also hydrate from Neon DB so listings sync across browsers/devices
       fetch(`/api/listings?ownerId=${encodeURIComponent(user.id)}`, { cache: 'no-store' })
@@ -394,7 +416,8 @@ export default function ListerDashboardPage() {
             });
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setIsLoadingFleet(false));
       try {
         const userDrivers = localStorage.getItem(`safarpk_lister_drivers_${user.id}`);
         setListerDriverTeam(userDrivers ? JSON.parse(userDrivers) : []);
@@ -1164,7 +1187,7 @@ export default function ListerDashboardPage() {
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-black text-lg shadow-sm">
                 S
               </div>
-              <span className="font-extrabold text-xl text-slate-900 tracking-tight">SafarPK</span>
+              <span className="font-extrabold text-xl text-slate-900 tracking-tight">Rido</span>
             </Link>
             <span className="hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
               Lister & Fleet Partner Desk
@@ -1345,9 +1368,10 @@ export default function ListerDashboardPage() {
 
         {/* Tab Canvas */}
         <main className="lg:col-span-3 space-y-6">
+          <InAppUserGuide role="LISTER" />
           <SubscriptionExtensionCelebration />
-          {/* SUBSCRIPTION GATEWAY & PROMOTIONAL BANNER */}
-          {currentUser && (!currentUser.subscription || currentUser.subscription.status === 'UNSUBSCRIBED') && (
+          {/* SUBSCRIPTION GATEWAY & PROMOTIONAL BANNER (gated until live DB subscription loads) */}
+          {!isLoadingSubscription && currentUser && (!currentUser.subscription || currentUser.subscription.status === 'UNSUBSCRIBED') && (
             <div className="p-4 bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-amber-500/10 border-2 border-emerald-600/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -1480,7 +1504,26 @@ export default function ListerDashboardPage() {
               })()}
 
               <div className="space-y-3">
-                {fleetList.map((f) => (
+                {isLoadingFleet ? (
+                  [1, 2, 3].map((sk) => (
+                    <div key={sk} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 animate-pulse space-y-3">
+                      <div className="flex items-start gap-3">
+                        <div className="w-20 h-16 rounded-xl bg-slate-200 shrink-0" />
+                        <div className="flex-1 space-y-2">
+                          <div className="h-4 w-48 bg-slate-200 rounded" />
+                          <div className="h-3 w-36 bg-slate-200 rounded" />
+                          <div className="h-3 w-24 bg-slate-200 rounded" />
+                        </div>
+                      </div>
+                      <div className="h-8 w-full bg-slate-200 rounded-xl" />
+                    </div>
+                  ))
+                ) : fleetList.length === 0 ? (
+                  <div className="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
+                    No vehicles added yet. Click &ldquo;+ Add Vehicle&rdquo; above to publish your first listing.
+                  </div>
+                ) : (
+                fleetList.map((f) => (
                   <div key={f.id} className="p-3.5 sm:p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
                     {/* Top: Thumbnail + Info */}
                     <div className="flex items-start gap-3">
@@ -1694,7 +1737,7 @@ export default function ListerDashboardPage() {
                       })()}
                     </div>
                   </div>
-                ))}
+                )))}
               </div>
             </div>
           )}
@@ -1729,7 +1772,7 @@ export default function ListerDashboardPage() {
               <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-2xl flex items-start gap-3">
                 <Navigation className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
                 <div className="text-xs text-blue-900 leading-relaxed space-y-1">
-                  <p className="font-bold">How City-to-City Intercity Works on SafarPK:</p>
+                  <p className="font-bold">How City-to-City Intercity Works on Rido:</p>
                   <p className="text-blue-800">
                     <strong>1. Seat Sharing (Carpool):</strong> Traveling with spare seats (e.g. Karachi ➔ Hyderabad or Lahore ➔ Islamabad)? Set a per-seat fare (e.g. Rs. 1,500/seat) and number of available seats. Passengers can call or WhatsApp to join.
                   </p>
@@ -1746,7 +1789,7 @@ export default function ListerDashboardPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                   <span>Your Published Intercity Routes ({listerIntercityRides.length})</span>
-                  <span className="text-emerald-600 font-medium">Live on SafarPK Marketplace</span>
+                  <span className="text-emerald-600 font-medium">Live on Rido Marketplace</span>
                 </div>
 
                 {listerIntercityRides.length > 0 ? (
@@ -2124,7 +2167,7 @@ export default function ListerDashboardPage() {
                   {/* Claim Showroom Listing Top Banner */}
                   <div className="relative p-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-[11px] text-emerald-900 font-medium">
-                      Already registered on SafarPK? <strong>Find and claim your showroom listing</strong> to auto-fill details.
+                      Already registered on Rido? <strong>Find and claim your showroom listing</strong> to auto-fill details.
                     </span>
                     <div className="relative flex items-center gap-1 bg-white px-2.5 py-1 rounded-xl border border-emerald-200 text-slate-500">
                       <Search className="w-3 h-3 text-slate-400" />

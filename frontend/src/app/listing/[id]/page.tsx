@@ -457,7 +457,7 @@ function resolveCatalogItem(id: string): VehicleDetail | null {
       ],
       description: `Clean and well-maintained ${found.name} in ${found.city}. Available for daily, weekly, or monthly rental with direct host support.`,
       images: [found.image || 'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?w=800&auto=format&fit=crop&q=80'],
-      hostName: found.owner || 'SafarPK Verified Host',
+      hostName: found.owner || 'Rido Verified Host',
       hostPhone: found.phone || '+92 300 1234567',
       hostWhatsapp: (found.whatsapp || '923001234567').replace(/\D/g, ''),
       hostResponseTime: 'Replies in ~5 minutes',
@@ -565,7 +565,7 @@ export default function ListingDetailPage() {
                       'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?w=600&auto=format&fit=crop&q=80',
                     ],
               youtubeUrl: found.youtubeUrl || undefined,
-              hostName: found.shopName || 'SafarPK Verified Host',
+              hostName: found.shopName || 'Rido Verified Host',
               hostPhone: found.phone || '+92 300 1234567',
               hostWhatsapp: (found.phone || '923001234567').replace(/\D/g, ''),
               hostResponseTime: 'Replies in ~8 minutes',
@@ -607,7 +607,7 @@ export default function ListingDetailPage() {
               'Comprehensive Insurance Included',
               'Direct Host Fleet Support',
             ],
-            description: `Official verified fleet listing on SafarPK: ${l.title} in ${l.city}. Fully maintained and sanitized.`,
+            description: `Official verified fleet listing on Rido: ${l.title} in ${l.city}. Fully maintained and sanitized.`,
             images: Array.isArray(l.image_gallery) && l.image_gallery.length > 0
               ? l.image_gallery
               : ['https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?w=800&auto=format&fit=crop&q=80'],
@@ -775,13 +775,13 @@ export default function ListingDetailPage() {
 
   const handleShareListing = async () => {
     if (!car) return;
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const shareUrl = `${origin}/listing/${car.id}`;
     if (typeof navigator !== 'undefined' && (navigator as any).share) {
       try {
         await (navigator as any).share({
-          title: `${car.title} on SafarPK`,
-          text: `Check out this ${car.title} for rent in ${car.city} on SafarPK!`,
+          title: `${car.title} on Rido`,
+          text: `Check out this ${car.title} for rent in ${car.city} on Rido!`,
           url: shareUrl,
         });
         return;
@@ -1066,13 +1066,13 @@ export default function ListingDetailPage() {
       type: 'WHATSAPP',
       notes: `Instant direct WhatsApp inquiry without login for ${car.title}`,
     });
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const listingUrl = `${origin}/listing/${car.id}`;
     const dayRate = formatPrice(car.dailyRate);
     const weekRate = formatPrice(Math.round(car.dailyRate * 6.5));
     const monthRate = formatPrice(Math.round(car.dailyRate * 24));
     const serviceMode = withDriver ? (isPakistan ? 'with driver' : 'with captain') : 'self-drive';
-    const msg = `Hi, I would like to rent this car listed by ${car.hostName} on SafarPK: Car: ${car.title} (${serviceMode}) Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month Listing: ${listingUrl}`;
+    const msg = `Hi, I would like to rent this car listed by ${car.hostName} on Rido: Car: ${car.title} (${serviceMode}) Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month Listing: ${listingUrl}`;
     const cleanNum = car.hostPhone.replace(/\D/g, '');
     const url = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(url, '_blank');
@@ -1243,12 +1243,12 @@ export default function ListingDetailPage() {
 
     // 7. Optional WhatsApp Launch if requested
     if (openWhatsAppAlso) {
-      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://safar.pk';
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
       const listingUrl = `${origin}/listing/${car.id}`;
       const dayRate = formatPrice(car.dailyRate);
       const weekRate = formatPrice(Math.round(car.dailyRate * 6.5));
       const monthRate = formatPrice(Math.round(car.dailyRate * 24));
-      const rawMessageText = `Hi, I booked this car with ${car.hostName} on SafarPK (Booking Ref: *${bookingRef}*):\n• Car: ${car.title} (${
+      const rawMessageText = `Hi, I booked this car with ${car.hostName} on Rido (Booking Ref: *${bookingRef}*):\n• Car: ${car.title} (${
         withDriver ? 'With Captain' : 'Self-Drive'
       })\n• Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month\n• Dates: ${pickFormatted} to ${returnFormatted} (${daysCount} days)\n• Estimated Total: ${totalCostStr}\n• Customer: ${customerName} (${customerPhone})\n• Listing: ${listingUrl}`;
       const targetWhatsAppUrl = getWhatsAppTargetUrl(car.hostWhatsapp || car.hostPhone, rawMessageText);
@@ -1677,7 +1677,7 @@ export default function ListingDetailPage() {
                 type="button"
                 onClick={handleDirectChat}
                 className="h-11 px-4 bg-white hover:bg-slate-50 text-emerald-900 border border-emerald-300 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition active:scale-[0.99] cursor-pointer shrink-0"
-                title="Chat directly on SafarPK"
+                title="Chat directly on Rido"
               >
                 <MessageSquare className="w-4 h-4 text-[#0B6B4F] fill-emerald-100 shrink-0" />
                 <span>Chat</span>
@@ -2033,7 +2033,7 @@ export default function ListingDetailPage() {
             <UnifiedHostCard
               hostName={car.hostName}
               storeHref={`/store/${getStoreSlugForOwner(car.hostName)}`}
-              subtitle={`SafarPK Certified Fleet Partner · ${car.hostResponseTime || 'Replies quickly'}`}
+              subtitle={`Rido Certified Fleet Partner · ${car.hostResponseTime || 'Replies quickly'}`}
             />
 
             {/* 5. About This Vehicle (Collapsible Accordion) */}

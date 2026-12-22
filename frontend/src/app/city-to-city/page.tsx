@@ -23,10 +23,12 @@ import {
   Heart,
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
   CityRideItem,
   CITY_RIDES_DATA,
   getCustomCityRides,
+  INTERCITY_CITIES,
 } from '@/data/marketplaceData';
 import { isListingPaused, getActiveUser } from '@/data/userAuth';
 import {
@@ -36,23 +38,6 @@ import {
   setPendingWishlist,
   WishlistItem,
 } from '@/data/wishlist';
-
-const INTERCITY_CITIES = [
-  'Karachi',
-  'Hyderabad',
-  'Lahore',
-  'Islamabad',
-  'Rawalpindi',
-  'Faisalabad',
-  'Multan',
-  'Peshawar',
-  'Sukkur',
-  'Abbottabad',
-  'Sialkot',
-  'Gujranwala',
-  'Bahawalpur',
-  'Quetta',
-];
 
 export default function CityToCityPage() {
   const router = useRouter();
@@ -107,33 +92,53 @@ export default function CityToCityPage() {
           const mapped: CityRideItem[] = data.trips.map((trip: any) => {
             const seatFare = Number(trip.per_seat_fare_pkr) || 1500;
             const totalSeats = Number(trip.total_seats) || 4;
-            const fullFare = seatFare * totalSeats;
+            const fullFare = Number(trip.full_car_fare_pkr) || seatFare * totalSeats;
+            const rawMode = String(trip.booking_mode || 'BOTH').toUpperCase();
+            const normalizedRideType: 'SEAT_SHARING' | 'FULL_CAR' | 'BOTH' =
+              rawMode === 'SEATS' || rawMode === 'SEAT_SHARING'
+                ? 'SEAT_SHARING'
+                : rawMode === 'FULL_CAR'
+                ? 'FULL_CAR'
+                : 'BOTH';
             return {
               id: String(trip.id),
-              op: trip.provider_name || 'Verified Intercity Host',
+              providerId: trip.provider_id ? String(trip.provider_id) : undefined,
+              op: trip.operator_name || trip.provider_name || 'Intercity Operator',
               car: trip.vehicle_type || 'AC Motorway Vehicle',
               fromCity: trip.origin_city || 'Origin',
               toCity: trip.destination_city || 'Destination',
-              bag: '1 medium bag / passenger',
-              time: trip.departure_time || 'Scheduled Departure',
+              bag: trip.baggage_allowance || '1 medium bag / passenger',
+              time:
+                trip.schedule_label ||
+                (trip.departure_time
+                  ? new Date(trip.departure_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  : 'Scheduled Departure'),
               duration: trip.route_via || 'Direct Highway / Motorway',
               one: fullFare,
               ret: Math.round(fullFare * 1.8),
-              ver: true,
-              tags: ['Verified Schedule', trip.route_via || 'Motorway'].filter(Boolean),
-              category: 'Seat Sharing (Carpool)',
-              phone: trip.provider_phone || '+92 300 1234567',
-              whatsapp: (trip.provider_phone || '923001234567').replace(/\D/g, ''),
-              rideType: 'SEAT_SHARING',
+              ver: Boolean(trip.is_verified_partner),
+              isFeaturedDb: Boolean(trip.is_featured),
+              isTopTrusted: Boolean(trip.is_top_trusted),
+              tags: ['Scheduled Route', trip.route_via || 'Motorway'].filter(Boolean),
+              category: normalizedRideType === 'FULL_CAR' ? 'Private Car (Full Vehicle)' : 'Seat Sharing (Carpool)',
+              phone: trip.phone || trip.provider_phone || '+92 300 1234567',
+              whatsapp: (trip.phone || trip.provider_phone || '923001234567').replace(/\D/g, ''),
+              rideType: normalizedRideType,
               pricePerSeat: seatFare,
-              availableSeats: Number(trip.available_seats) || 1,
+              availableSeats: Number(trip.available_seats ?? 1),
               totalSeats,
-              departureTime: trip.departure_time || 'Daily Schedule',
-              departureDate: 'Scheduled',
-              pickupPoint: `${trip.origin_city} Main Interchange`,
-              dropPoint: `${trip.destination_city} Main Terminal`,
-              rating: 4.8,
-            };
+              departureTime:
+                trip.schedule_label ||
+                (trip.departure_time
+                  ? new Date(trip.departure_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  : 'Daily Schedule'),
+              departureDate: trip.schedule_label || 'Scheduled',
+              pickupPoint: trip.pickup_point || `${trip.origin_city} Main Interchange`,
+              dropPoint: trip.drop_point || `${trip.destination_city} Main Terminal`,
+              image: Array.isArray(trip.image_gallery) && trip.image_gallery[0] ? String(trip.image_gallery[0]) : '',
+              images: Array.isArray(trip.image_gallery) ? trip.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
+              rating: Number(trip.rating || 4.8),
+            } as any;
           });
           setRemoteRides(mapped);
         }
@@ -254,16 +259,27 @@ export default function CityToCityPage() {
       if (!match) return false;
     }
     return true;
+  }).sort((a, b) => {
+    const aTop = Boolean((a as any).isTopTrusted);
+    const bTop = Boolean((b as any).isTopTrusted);
+    if (aTop !== bTop) return aTop ? -1 : 1;
+    const aFeat = Boolean((a as any).isFeaturedDb);
+    const bFeat = Boolean((b as any).isFeaturedDb);
+    if (aFeat !== bFeat) return aFeat ? -1 : 1;
+    return 0;
   });
 
   const handleWhatsApp = (ride: CityRideItem) => {
     recordLead({
+      providerId: (ride as any).providerId,
       listingId: ride.id,
       listingTitle: `City-to-City: ${ride.fromCity || 'Route'} to ${ride.toCity || ''} (${ride.car})`,
       listerPhone: ride.phone,
+      targetRole: 'CITY_TO_CITY',
+      targetOwnerName: ride.op,
+      customerCity: ride.fromCity,
       type: 'WHATSAPP_CLICK',
     });
-    recordClickEvent(ride.id, 'WHATSAPP');
 
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const isCarpool = ride.rideType === 'SEAT_SHARING';
@@ -280,12 +296,15 @@ export default function CityToCityPage() {
   const handleCall = (ride: CityRideItem) => {
     setRevealedPhones((prev) => ({ ...prev, [ride.id]: true }));
     recordLead({
+      providerId: (ride as any).providerId,
       listingId: ride.id,
       listingTitle: `City-to-City: ${ride.fromCity} to ${ride.toCity} (${ride.car})`,
       listerPhone: ride.phone,
+      targetRole: 'CITY_TO_CITY',
+      targetOwnerName: ride.op,
+      customerCity: ride.fromCity,
       type: 'CALL_CLICK',
     });
-    recordClickEvent(ride.id, 'CALL');
     if (revealedPhones[ride.id]) {
       window.location.href = `tel:${ride.phone.replace(/[^0-9+]/g, '')}`;
     }
@@ -307,7 +326,7 @@ export default function CityToCityPage() {
               City to City Routes & Carpools
             </h1>
             <p className="text-[#475467] text-xs sm:text-sm md:text-base leading-relaxed mt-1">
-              Find someone traveling on your route. Join a verified shared seat (carpool) or book the entire private vehicle with driver.
+              Find someone traveling on your route. Join a shared seat (carpool) or book the entire private vehicle with driver.
             </p>
           </div>
 
@@ -528,10 +547,6 @@ export default function CityToCityPage() {
               </button>
             )}
           </div>
-
-          <span className="sm:ml-auto text-xs sm:text-sm font-bold text-[#475467] px-1 sm:px-0">
-            {filteredRides.length} routes matching {fromCity && toCity ? `${fromCity} ➔ ${toCity}` : 'all locations'}
-          </span>
         </div>
 
         {/* Rides Grid */}
@@ -585,21 +600,49 @@ export default function CityToCityPage() {
                 <div
                   key={r.id}
                   onClick={() => router.push(`/city-to-city/${r.id}`)}
-                  className="border border-[#EEF0F2] rounded-[22px] p-5 flex flex-col gap-3.5 hover:shadow-md hover:border-emerald-300 transition bg-white cursor-pointer group"
+                  className={`rounded-[22px] p-5 flex flex-col gap-3.5 transition bg-white cursor-pointer group ${
+                    (r as any).isTopTrusted
+                      ? 'border-2 border-amber-500 ring-2 ring-amber-300/60 shadow-md bg-gradient-to-b from-amber-50/60 to-white'
+                      : (r as any).isFeaturedDb
+                      ? 'border-2 border-amber-400 shadow-md bg-gradient-to-b from-amber-50/40 to-white'
+                      : 'border border-[#EEF0F2] hover:shadow-md hover:border-emerald-300'
+                  }`}
                   title={`Click to view route details for ${r.op}`}
                 >
+                  {/* Uploaded Vehicle Gallery Preview */}
+                  {Array.isArray((r as any).images) && (r as any).images.length > 0 && (
+                    <div className="relative h-44 -mx-1 -mt-1 rounded-2xl overflow-hidden bg-slate-100 border border-slate-100">
+                      <img
+                        src={(r as any).images[0]}
+                        alt={`${r.car} — ${r.fromCity} to ${r.toCity}`}
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      />
+                      {(r as any).images.length > 1 && (
+                        <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold backdrop-blur-xs">
+                          📷 {(r as any).images.length} Photos
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   {/* Top Bar: Driver/Fleet info & Badges */}
                   <div className="flex justify-between items-start gap-3">
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-2 flex-wrap">
+                        {(r as any).isTopTrusted && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-950 text-amber-300 border border-amber-400/70">
+                            👑 #1 Top Trusted
+                          </span>
+                        )}
+                        {(r as any).isFeaturedDb && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-gradient-to-r from-amber-500 to-orange-600 text-white">
+                            ★ Featured
+                          </span>
+                        )}
                         <span className="font-heading font-extrabold text-base sm:text-lg text-[#101828] group-hover:text-emerald-700 transition">
                           {r.op}
                         </span>
-                        {r.ver && (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E9F3EE] text-[#08513C]">
-                            ✓ Verified Partner
-                          </span>
-                        )}
+                        <BlueVerifiedBadge verified={Boolean(r.ver)} showText />
                         {/* Booking Type Pill */}
                         {isCarpool && (
                           <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1">
@@ -794,10 +837,10 @@ export default function CityToCityPage() {
             Are you traveling between cities with empty car seats or offer private intercity fleet?
           </span>
           <Link
-            href="/lister?tab=intercity"
+            href="/intercity"
             className="text-[#0B6B4F] font-bold hover:underline shrink-0"
           >
-            List your intercity carpool route for free ➔
+            List your intercity carpool route on Rido ➔
           </Link>
         </div>
       </main>

@@ -51,7 +51,7 @@ describe('Customer Dashboard UI Polish, Button Standardization & Dynamic Documen
     expect(customerSource).toContain('dynamicNtnUrl');
     expect(customerSource).toContain('View Full Document');
     expect(customerSource).toContain('View NTN Certificate');
-    expect(customerSource).toContain('getAllRegisteredUsers()');
+    expect(customerSource).toContain('selectedSmartCardModal.listerName');
   });
 });
 

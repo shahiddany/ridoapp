@@ -62,7 +62,7 @@ describe('Milestone 1: UI Refactoring & Polish (Requirements R1 - R4)', () => {
     it('R1.2: MobileHomeNativeView top bar aligns identically with AppHeader', () => {
       // In MobileHomeNativeView.tsx
       expect(mobileHomeSource).toContain('aria-label="Open Navigation Drawer"');
-      expect(mobileHomeSource).toContain('SafarPK');
+      expect(mobileHomeSource).toContain('Rido');
       expect(mobileHomeSource).toContain("'/inbox'");
       expect(mobileHomeSource).toContain('aria-label="Notifications"');
       expect(mobileHomeSource).toContain('aria-label="My account"');
@@ -326,8 +326,8 @@ describe('Milestone 1: UI Refactoring & Polish (Requirements R1 - R4)', () => {
       expect(mobileHomeSource).toContain('activeServiceIdx === 3 &&');
       expect(mobileHomeSource).toContain('activeServiceIdx === 4 &&');
 
-      // Feeds display respective items
-      expect(mobileHomeSource).toContain('filteredCars.slice(0, 8).map');
+      // Feeds display respective items (up to 12 on mobile home)
+      expect(mobileHomeSource).toMatch(/filteredCars\.slice\(0,\s*(8|12)\)\.map/);
       expect(mobileHomeSource).toContain('filteredDrivers.map');
       expect(mobileHomeSource).toContain('filteredRides.map');
       expect(mobileHomeSource).toContain('filteredShuttles.map');

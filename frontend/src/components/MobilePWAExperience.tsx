@@ -50,9 +50,22 @@ export function MobilePWAExperience() {
     else detectedPlatform = 'desktop';
     setPlatform(detectedPlatform);
 
-    // 4. Register Service Worker for offline capability & PWA installability
+    // 4. Register Service Worker ONLY in production; in dev mode actively unregister stale SWs & caches to prevent Hydration mismatches
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      if (process.env.NODE_ENV === 'production') {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      } else {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => regs.forEach((r) => void r.unregister().catch(() => {})))
+          .catch(() => {});
+        if ('caches' in window) {
+          caches
+            .keys()
+            .then((names) => names.forEach((n) => void caches.delete(n).catch(() => {})))
+            .catch(() => {});
+        }
+      }
     }
 
     // 5. Capture native browser install prompt (Android Chrome, Edge, Desktop Chrome)
@@ -134,7 +147,7 @@ export function MobilePWAExperience() {
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-slate-900 shadow-2xl space-y-4 animate-in slide-in-from-bottom-6">
             <div className="flex items-start justify-between">
               <div className="w-12 h-12 rounded-2xl bg-[#0B6B4F] text-white flex items-center justify-center text-2xl font-black shadow-md">
-                S
+                R
               </div>
               <button
                 type="button"
@@ -205,7 +218,7 @@ export function MobilePWAExperience() {
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-slate-900 shadow-2xl space-y-4 animate-in slide-in-from-bottom-6">
             <div className="flex items-start justify-between">
               <div className="w-12 h-12 rounded-2xl bg-[#0B6B4F] text-white flex items-center justify-center text-2xl font-black shadow-md">
-                S
+                R
               </div>
               <button
                 type="button"
@@ -268,7 +281,7 @@ export function MobilePWAExperience() {
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-slate-900 shadow-2xl space-y-4 animate-in fade-in duration-200">
             <div className="flex items-start justify-between">
               <div className="w-12 h-12 rounded-2xl bg-[#0B6B4F] text-white flex items-center justify-center text-2xl font-black shadow-md">
-                S
+                R
               </div>
               <button
                 type="button"

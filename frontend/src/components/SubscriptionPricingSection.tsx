@@ -33,9 +33,10 @@ import {
   getActiveUser,
   RegisteredUser,
 } from '@/data/userAuth';
+import { useBrandName } from '@/hooks/useSiteBranding';
 
 interface SubscriptionPricingSectionProps {
-  role: 'CAR_RENTAL' | 'DRIVER' | 'PICK_AND_DROP' | 'SHIFTING' | 'PROVIDER';
+  role: 'CAR_RENTAL' | 'DRIVER' | 'CITY_TO_CITY' | 'PICK_AND_DROP' | 'SHIFTING' | 'PROVIDER';
   roleTitle?: string;
   initialPlanName?: string;
   onPlanSubscribed?: (plan: SubscriptionPlan, finalAmount: number, promoCode?: string) => void;
@@ -48,47 +49,100 @@ export function SubscriptionPricingSection({
   onPlanSubscribed,
 }: SubscriptionPricingSectionProps) {
   const { country } = useCountry();
+  const brandName = useBrandName();
 
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const [isLoadingPlans, setIsLoadingPlans] = useState(true);
   const [selectedPlanId, setSelectedPlanId] = useState<string>('');
   const [promoInput, setPromoInput] = useState<string>('');
   const [appliedPromo, setAppliedPromo] = useState<PromoValidationResult | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [availablePromos, setAvailablePromos] = useState<PromoCode[]>([]);
+  const [liveReceivingMethods, setLiveReceivingMethods] = useState<any>(null);
 
-  // Active Subscription details
+  // Active Subscription details (no dummy defaults — synced from DB)
+  const [isLoadingSub, setIsLoadingSub] = useState(true);
   const [activeSubscription, setActiveSubscription] = useState<{
     planName: string;
     maxListings: number;
+    featuredQuota: number;
+    weeklyBoostQuota: number;
+    includesVerifiedBadge: boolean;
     amountPaid: number;
     symbol: string;
     currency: string;
     renewsOn: string;
     status: RegisteredUser['subscription']['status'];
   }>({
-    planName: initialPlanName || (role === 'DRIVER' ? 'Captain Solo Pass' : 'Professional Fleet (15 Vehicles)'),
-    maxListings: role === 'DRIVER' ? 1 : 15,
-    amountPaid: role === 'DRIVER' ? 1500 : 12000,
+    planName: 'Checking Subscription...',
+    maxListings: 0,
+    featuredQuota: 0,
+    weeklyBoostQuota: 0,
+    includesVerifiedBadge: false,
+    amountPaid: 0,
     symbol: country.symbol || 'Rs',
     currency: country.currency || 'PKR',
-    renewsOn: '10 Dec 2027',
+    renewsOn: 'Not Subscribed',
     status: 'UNSUBSCRIBED',
   });
 
-  // Sync with real active logged-in user
+  // Sync with real active logged-in user + live Neon DB /api/subscriptions
   useEffect(() => {
-    const user = getActiveUser();
-    if (user && user.subscription) {
-      setActiveSubscription({
-        planName: user.subscription.planName || 'Free Tier (No Subscription)',
-        maxListings: user.subscription.quota || 0,
-        amountPaid: user.subscription.amountPaid || 0,
-        symbol: user.subscription.symbol || country.symbol || 'Rs',
-        currency: user.subscription.currency || country.currency || 'PKR',
-        renewsOn: user.subscription.renewsOn || (user.subscription.status === 'PENDING_APPROVAL' ? 'Pending Admin Approval' : 'Not Subscribed'),
-        status: user.subscription.status,
-      });
-    }
+    fetch('/api/subscriptions', { cache: 'no-store', credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.subscriptions) && data.subscriptions.length > 0) {
+          const activeSub = data.subscriptions.find(
+            (s: any) => s.status === 'ACTIVE' && (!s.expires_at || new Date(s.expires_at) > new Date())
+          );
+          const latest = activeSub || data.subscriptions.find((s: any) => s.status === 'PENDING_APPROVAL') || data.subscriptions[0];
+          if (latest) {
+            setActiveSubscription({
+              planName: latest.catalog_plan_name || latest.plan_name || 'Partner Subscription',
+              maxListings: Number(latest.max_listings_quota ?? latest.max_quota ?? 0),
+              featuredQuota: Number(latest.featured_quota ?? 0),
+              weeklyBoostQuota: Number(latest.weekly_boost_quota ?? 0),
+              includesVerifiedBadge: Boolean(latest.includes_verified_badge),
+              amountPaid: Number(latest.amount_paid_pkr ?? latest.price_pkr ?? 0),
+              symbol: country.symbol || 'Rs',
+              currency: country.currency || 'PKR',
+              renewsOn: latest.expires_at
+                ? new Date(latest.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+                : latest.status === 'PENDING_APPROVAL'
+                ? `Pending ${brandName} Verification`
+                : 'Not Subscribed',
+              status: latest.status,
+            });
+            return;
+          }
+        }
+        const user = getActiveUser();
+        if (user && user.subscription) {
+          setActiveSubscription((prev) => ({
+            ...prev,
+            planName: user.subscription.planName || 'No Active Subscription',
+            maxListings: user.subscription.quota || 0,
+            amountPaid: user.subscription.amountPaid || 0,
+            symbol: user.subscription.symbol || country.symbol || 'Rs',
+            currency: user.subscription.currency || country.currency || 'PKR',
+            renewsOn: user.subscription.renewsOn || (user.subscription.status === 'PENDING_APPROVAL' ? `Pending ${brandName} Verification` : 'Not Subscribed'),
+            status: user.subscription.status,
+          }));
+        } else {
+          setActiveSubscription((prev) => ({ ...prev, planName: 'No Active Subscription' }));
+        }
+      })
+      .catch(() => {
+        setActiveSubscription((prev) => ({ ...prev, planName: 'No Active Subscription' }));
+      })
+      .finally(() => setIsLoadingSub(false));
+
+    fetch('/api/settings', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.settings?.paymentMethods) setLiveReceivingMethods(d.settings.paymentMethods);
+      })
+      .catch(() => {});
   }, [country.symbol, country.currency]);
 
   // Payment Modal State
@@ -98,37 +152,82 @@ export function SubscriptionPricingSection({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  // Load plans & regional promos
+  // Load plans from Neon DB (/api/admin/plans) with audience & service_category filtering
   useEffect(() => {
-    const allPlans = getStoredPlans();
-    // Filter plans that match this role or are open to ALL
-    const matched = allPlans.filter(
-      (p) =>
-        p.isActive &&
-        (p.targetRole === role ||
-          (role === 'CAR_RENTAL' && p.targetRole === 'CAR_RENTAL') ||
-          (role === 'DRIVER' && p.targetRole === 'DRIVER') ||
-          (role === 'PROVIDER' && (p.targetRole === 'PICK_AND_DROP' || p.targetRole === 'SHIFTING' || p.targetRole === 'PROVIDER')) ||
-          p.targetRole === 'ALL')
-    );
+    setIsLoadingPlans(true);
+    fetch(`/api/admin/plans?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.plans) && data.plans.length > 0) {
+          const user = getActiveUser();
+          const hasSubHistory = activeSubscription.status === 'ACTIVE' || activeSubscription.status === 'EXPIRED';
+          const userSubtype = String(user?.providerSubtype || '').toUpperCase();
+          const expectedDbRole = role === 'DRIVER' ? 'DRIVER' : role === 'CAR_RENTAL' ? 'LISTER' : 'PROVIDER';
 
-    const fallbackPlans = matched.length > 0 ? matched : allPlans.filter((p) => p.isActive);
-    setPlans(fallbackPlans);
+          let dbFiltered = data.plans.filter((pl: any) => {
+            if (pl.is_active === false) return false;
+            const aud = String(pl.audience || 'ALL').toUpperCase();
+            if (aud === 'NEW_USERS' && hasSubHistory) return false;
+            if (aud === 'EXISTING_SUBSCRIBERS' && !hasSubHistory) return false;
+            return String(pl.target_role || '').toUpperCase() === expectedDbRole;
+          });
 
-    if (fallbackPlans.length > 0 && !selectedPlanId) {
-      // Pick first plan as default
-      setSelectedPlanId(fallbackPlans[0].id);
-    }
+          if (expectedDbRole === 'PROVIDER') {
+            const subMatched = dbFiltered.filter((pl: any) => {
+              const svc = String(pl.service_category || '').toUpperCase();
+              if (role === 'CITY_TO_CITY' || userSubtype === 'CITY_TO_CITY') return svc === 'CITY_TO_CITY';
+              if (role === 'PICK_AND_DROP' || userSubtype === 'PICK_AND_DROP') return svc === 'PICK_AND_DROP';
+              if (role === 'SHIFTING' || userSubtype === 'COMMERCIAL_CARGO') return svc === 'SHIFTING' || svc === 'COMMERCIAL_CARGO';
+              return true;
+            });
+            if (subMatched.length > 0) dbFiltered = subMatched;
+          }
 
-    // Load available public promos STRICTLY for this visitor's country
+          if (dbFiltered.length > 0) {
+            const mapped: SubscriptionPlan[] = dbFiltered.map((pl: any) => ({
+              id: String(pl.id),
+              name: String(pl.plan_name || 'Partner Plan'),
+              targetRole: role as any,
+              wasPrice: Number(pl.was_price_pkr || pl.price_pkr || 0),
+              price: Number(pl.price_pkr || 0),
+              billingCycle: (pl.billing_cycle || 'MONTHLY') as any,
+              maxListings: Number(pl.max_listings_quota || 1),
+              features: Array.isArray(pl.features) && pl.features.length > 0
+                ? pl.features.map(String)
+                : [`${Number(pl.max_listings_quota || 1)} Active Listings`, 'Direct Customer Inquiries'],
+              isActive: true,
+              badge:
+                Number(pl.featured_quota || 0) > 0
+                  ? `★ ${pl.featured_quota} Featured${pl.weekly_boost_quota ? ` + ${pl.weekly_boost_quota}x Boost` : ''}`
+                  : undefined,
+            }));
+            setPlans(mapped);
+            setSelectedPlanId((prev) => (prev && mapped.some((m) => m.id === prev) ? prev : mapped[0].id));
+            return;
+          }
+        }
+        const allPlans = getStoredPlans();
+        const matched = allPlans.filter((p) => p.isActive && (p.targetRole === role || p.targetRole === 'ALL'));
+        const fallback = matched.length > 0 ? matched : allPlans.filter((p) => p.isActive);
+        setPlans(fallback);
+        if (fallback.length > 0) setSelectedPlanId((prev) => prev || fallback[0].id);
+      })
+      .catch(() => {
+        const allPlans = getStoredPlans().filter((p) => p.isActive);
+        setPlans(allPlans);
+        if (allPlans.length > 0) setSelectedPlanId((prev) => prev || allPlans[0].id);
+      })
+      .finally(() => setIsLoadingPlans(false));
+
     const regionalPromos = getAvailablePromosForCountry(country.code).filter(
       (promo) =>
         promo.targetRoles.includes('ALL') ||
-        promo.targetRoles.includes(role) ||
-        (role === 'PROVIDER' && (promo.targetRoles.includes('PICK_AND_DROP') || promo.targetRoles.includes('SHIFTING')))
+        promo.targetRoles.includes(role as any) ||
+        ((role === 'PROVIDER' || role === 'CITY_TO_CITY') &&
+          (promo.targetRoles.includes('PICK_AND_DROP') || promo.targetRoles.includes('SHIFTING')))
     );
     setAvailablePromos(regionalPromos);
-  }, [country.code, role]);
+  }, [country.code, role, activeSubscription.status]);
 
   // Selected plan calculation
   const currentPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
@@ -142,7 +241,7 @@ export function SubscriptionPricingSection({
       const res = validatePromoCode(
         appliedPromo.promo.code,
         country.code,
-        role,
+        role === 'CITY_TO_CITY' ? 'PROVIDER' : role,
         pricing.nowPrice,
         pricing.wasPrice,
         pricing.symbol
@@ -169,7 +268,7 @@ export function SubscriptionPricingSection({
     const result = validatePromoCode(
       code,
       country.code,
-      role,
+      role === 'CITY_TO_CITY' ? 'PROVIDER' : role,
       pricing.nowPrice,
       pricing.wasPrice,
       pricing.symbol
@@ -215,13 +314,20 @@ export function SubscriptionPricingSection({
       )}
 
       {/* 1. CURRENT ACTIVE SUBSCRIPTION STRIP */}
+      {isLoadingSub ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 animate-pulse">
+          <div className="h-4 w-36 bg-slate-200 rounded-full" />
+          <div className="h-6 w-56 bg-slate-200 rounded-lg" />
+          <div className="h-3.5 w-72 max-w-full bg-slate-100 rounded" />
+        </div>
+      ) : (
       <div
         className={`rounded-2xl border p-5 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
           activeSubscription.status === 'ACTIVE'
             ? 'bg-gradient-to-r from-slate-900 to-slate-950 border-slate-800'
             : activeSubscription.status === 'PENDING_APPROVAL'
-            ? 'bg-gradient-to-r from-amber-950/80 via-slate-900 to-slate-950 border-amber-800/80'
-            : 'bg-gradient-to-r from-slate-900 via-slate-900 to-rose-950/40 border-slate-800'
+            ? 'bg-slate-900 border-amber-700'
+            : 'bg-slate-900 border-slate-800'
         }`}
       >
         <div className="space-y-1.5">
@@ -232,7 +338,7 @@ export function SubscriptionPricingSection({
               </span>
             ) : activeSubscription.status === 'PENDING_APPROVAL' ? (
               <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse">
-                ⏳ Pending Admin Approval
+                ⏳ Pending {brandName} Verification
               </span>
             ) : (
               <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">
@@ -261,12 +367,26 @@ export function SubscriptionPricingSection({
                 Valid until {activeSubscription.renewsOn} · Quota:{' '}
                 <strong className="text-emerald-300 font-bold">
                   {activeSubscription.maxListings} Listings / Routes
-                </strong>{' '}
-                · Live Direct Contact Enabled
+                </strong>
+                {activeSubscription.featuredQuota > 0 && (
+                  <>
+                    {' '}· <strong className="text-amber-300">{activeSubscription.featuredQuota} Featured</strong>
+                  </>
+                )}
+                {activeSubscription.weeklyBoostQuota > 0 && (
+                  <>
+                    {' '}· <strong className="text-sky-300">{activeSubscription.weeklyBoostQuota}x/wk Boost</strong>
+                  </>
+                )}
+                {activeSubscription.includesVerifiedBadge && (
+                  <>
+                    {' '}· <strong className="text-sky-300">✓ Blue Verified Star</strong>
+                  </>
+                )}
               </>
             ) : activeSubscription.status === 'PENDING_APPROVAL' ? (
               <>
-                Payment receipt submitted for verification · Super Admin review in progress. Quota of{' '}
+                Payment receipt submitted · {brandName} verification in progress. Quota of{' '}
                 <strong className="text-amber-300 font-bold">
                   {activeSubscription.maxListings} Listings
                 </strong>{' '}
@@ -287,9 +407,10 @@ export function SubscriptionPricingSection({
           <span className={`text-xl font-black ${activeSubscription.status === 'ACTIVE' ? 'text-emerald-400' : activeSubscription.status === 'PENDING_APPROVAL' ? 'text-amber-300' : 'text-slate-400'}`}>
             {activeSubscription.symbol} {activeSubscription.amountPaid.toLocaleString()}
           </span>
-          <span className="text-xs text-slate-500 block">/ month</span>
+          <span className="text-xs text-slate-500 block">/ cycle</span>
         </div>
       </div>
+      )}
 
       {/* 2. PACKAGES SELECTION (WAS - NOW PRICING) */}
       <div className="space-y-3">
@@ -309,6 +430,21 @@ export function SubscriptionPricingSection({
         </div>
 
         {/* Package Cards Grid */}
+        {isLoadingPlans ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[0, 1, 2].map((sk) => (
+              <div key={sk} className="p-5 rounded-2xl border border-slate-200 bg-white space-y-3 animate-pulse">
+                <div className="h-4 w-24 bg-slate-200 rounded" />
+                <div className="h-6 w-40 bg-slate-200 rounded" />
+                <div className="h-8 w-28 bg-emerald-100 rounded" />
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <div className="h-3 w-full bg-slate-100 rounded" />
+                  <div className="h-3 w-4/5 bg-slate-100 rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {plans.map((plan) => {
             const planPricing = getLocalizedPlanPricing(plan, country.code);
@@ -407,6 +543,7 @@ export function SubscriptionPricingSection({
             );
           })}
         </div>
+        )}
       </div>
 
       {/* 3. PROMO CODE INPUT & COUNTRY WHITELIST SECTION */}
@@ -520,7 +657,7 @@ export function SubscriptionPricingSection({
       </div>
 
       {/* 4. TOTAL SAVINGS CELEBRATION & PRICE BREAKDOWN */}
-      <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 rounded-2xl border border-slate-800 p-6 text-white shadow-xl space-y-5">
+      <div className="bg-slate-900 bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 rounded-2xl border border-slate-800 p-6 text-white shadow-xl space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
@@ -583,7 +720,7 @@ export function SubscriptionPricingSection({
 
         {/* 🌟 BIG SAVINGS BANNER ("YOU SAVE THIS SO LISTER IS HAPPY") */}
         {totalSaved > 0 && (
-          <div className="p-4 bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-emerald-500/20 border-2 border-emerald-500/40 rounded-xl space-y-1 shadow-inner">
+          <div className="p-4 bg-emerald-950 border-2 border-emerald-500/40 rounded-xl space-y-1 shadow-inner">
             <div className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-emerald-300 animate-pulse shrink-0" />
               <h5 className="font-black text-sm text-emerald-200">
@@ -604,14 +741,20 @@ export function SubscriptionPricingSection({
         <div className="pt-2">
           <button
             type="button"
-            onClick={() => { window.location.href = '/subscription'; }}
+            onClick={() => {
+              const targetUrl = currentPlan?.id
+                ? `/subscription?planId=${encodeURIComponent(currentPlan.id)}`
+                : '/subscription';
+              window.location.href = '/subscription';
+              if (targetUrl !== '/subscription') window.location.assign(targetUrl);
+            }}
             className="w-full py-3.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold rounded-xl text-sm transition cursor-pointer shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
           >
-            <span>Continue to Subscription Page</span>
+            <span>Continue to Subscription Checkout</span>
             <ArrowRight className="w-4 h-4" />
           </button>
           <p className="mt-2 text-center text-xs text-emerald-100">
-            Select your package again on the subscription page and submit payment for verification.
+            Your selected package opens pre-selected on the checkout page.
           </p>
         </div>
       </div>
@@ -619,13 +762,14 @@ export function SubscriptionPricingSection({
       {/* 5. PAYMENT & PROOF SUBMISSION MODAL */}
       {showPaymentModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-xs p-0 sm:p-4"
           onClick={() => setShowPaymentModal(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-lg w-full p-6 text-xs text-slate-800 space-y-4 shadow-2xl relative"
+            className="rido-app-sheet bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-lg w-full p-6 text-xs text-slate-800 space-y-4 shadow-2xl max-h-[92dvh] sm:max-h-[88vh] overflow-y-auto rido-scroll-emerald relative"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto -mt-2 mb-1 sm:hidden" />
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -672,10 +816,10 @@ export function SubscriptionPricingSection({
               </span>
               {country.code === 'PK' ? (
                 <div className="space-y-1 text-emerald-950 font-medium">
-                  <div>Bank: <strong>Meezan Bank Limited</strong></div>
-                  <div>Account Title: <strong>Rido Mobility PVT LTD</strong></div>
-                  <div>Account / IBAN: <strong className="font-mono">PK64MEZN0001000845920192</strong></div>
-                  <div>Alternative: <strong>JazzCash / EasyPaisa (0300-8459201)</strong></div>
+                  <div>Bank: <strong>{liveReceivingMethods?.bankName || 'Meezan Bank Limited'}</strong></div>
+                  <div>Account Title: <strong>{liveReceivingMethods?.bankTitle || 'Rido Mobility Technologies (Pvt) Ltd'}</strong></div>
+                  <div>Account / IBAN: <strong className="font-mono">{liveReceivingMethods?.iban || liveReceivingMethods?.accountNumber || 'Contact Support'}</strong></div>
+                  <div>Alternative: <strong>JazzCash / EasyPaisa ({[liveReceivingMethods?.easypaisaNumber, liveReceivingMethods?.jazzcashNumber].filter(Boolean).join(' / ') || 'See /subscription'})</strong></div>
                 </div>
               ) : country.code === 'DE' ? (
                 <div className="space-y-1 text-emerald-950 font-medium">
@@ -698,12 +842,11 @@ export function SubscriptionPricingSection({
             <form onSubmit={handleConfirmSubscription} className="space-y-3">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
-                  Bank Reference / Transaction ID *
+                  Bank Reference / Transaction ID <span className="text-slate-400 font-normal">(Optional if slip attached)</span>
                 </label>
                 <input
                   type="text"
-                  required
-                  placeholder="e.g. TRX-9028194 or Bank Reference No"
+                  placeholder="Optional if slip attached — e.g. TRX-9028194"
                   value={transactionRef}
                   onChange={(e) => setTransactionRef(e.target.value)}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold"

@@ -52,3 +52,5 @@ extracted_designs/
 .neon
 .vercel
 .env*
+*.traineddata
+frontend/AGENTS.md

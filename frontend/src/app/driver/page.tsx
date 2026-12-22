@@ -3,6 +3,10 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { ListerAutoReplyPanel } from '@/components/ListerAutoReplyPanel';
+import { SupportTicketsHub } from '@/components/SupportTicketsHub';
+import { PartnerRentalLedgerHub } from '@/components/PartnerRentalLedgerHub';
+import { PartnerAccountHub } from '@/components/PartnerAccountHub';
+import { FeaturedUpsellBanner } from '@/components/FeaturedUpsellBanner';
 import { resolveAllowedPartnerCities, persistPartnerCustomCity } from '@/data/countries';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -41,6 +45,7 @@ import {
   ArrowRight,
   BarChart2,
   Receipt,
+  BookOpen,
 } from 'lucide-react';
 import { AnalyticsReportHub } from '@/components/AnalyticsReportHub';
 import { API_BASE, formatPKR, maskCnic, maskLicense, maskPhone } from '@/lib/api';
@@ -56,8 +61,9 @@ import {
   DriverBooking,
 } from '@/data/driverBookings';
 import { MobileNavBar } from '@/components/MobileNavBar';
+import { MobileDashboardNavHub, MobileDashboardGroup } from '@/components/MobileDashboardNavHub';
 import { SubscriptionExtensionCelebration } from '@/components/SubscriptionExtensionCelebration';
-import { InAppUserGuide } from '@/components/InAppUserGuide';
+import { InAppUserGuide, DashboardTabScrollAnchor } from '@/components/InAppUserGuide';
 import { DashboardStoreWidget } from '@/components/DashboardStoreWidget';
 import { isDocActiveForRole, isDocMandatoryForRole } from '@/data/docRules';
 import {
@@ -65,6 +71,9 @@ import {
   getConversationMessages,
   sendChatMessage,
   markConversationAsRead,
+  syncConversationsFromServer,
+  syncMessagesFromServer,
+  startOrOpenConversation,
   ChatConversation,
   ChatMessage,
   formatMessageTime,
@@ -72,21 +81,35 @@ import {
   generateOwnerFollowUpWhatsAppText,
 } from '@/data/chatEngine';
 import { useCountry } from '@/app/context/CountryContext';
+import { useBrandName } from '@/hooks/useSiteBranding';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
+import { VehiclePhotoGalleryUploader } from '@/components/VehiclePhotoGalleryUploader';
 import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
+import { NotificationBellButton } from '@/components/NotificationBellButton';
+import { DashboardPageSkeleton } from '@/components/DashboardPageSkeleton';
+import { ListingApprovalCountdown, ListingLiveStatusStrip } from '@/components/ListingApprovalCountdown';
+import { ListerAccountSettings } from '@/components/lister/ListerAccountSettings';
 
 function DriverDashboardContent() {
   const { country } = useCountry();
   const searchParams = useSearchParams();
   const isPakistan = !country || country.code === 'PK';
   const [featuredQuotaLimit, setFeaturedQuotaLimit] = useState<number>(0);
+  const [weeklyBoostQuotaLimit, setWeeklyBoostQuotaLimit] = useState<number>(0);
+  const [weeklyBoostsUsed, setWeeklyBoostsUsed] = useState<number>(0);
+  const [boostWindowStartedAt, setBoostWindowStartedAt] = useState<string | null>(null);
+  const [isVerifiedPartner, setIsVerifiedPartner] = useState<boolean>(false);
   const [isDriverFeatured, setIsDriverFeatured] = useState<boolean>(false);
+  const [driverModerationStatus, setDriverModerationStatus] = useState<string>('APPROVED');
+  const [driverCreatedAt, setDriverCreatedAt] = useState<string>('');
+  const [driverModerationNote, setDriverModerationNote] = useState<string>('');
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'analytics' | 'availability' | 'rates' | 'requests' | 'chats' | 'documents' | 'reviews' | 'subscription'
+    'overview' | 'analytics' | 'availability' | 'rates' | 'requests' | 'ledger' | 'chats' | 'documents' | 'reviews' | 'subscription' | 'settings'
   >('overview');
 
   const handleTabChange = (
-    newTab: 'overview' | 'analytics' | 'availability' | 'rates' | 'requests' | 'chats' | 'documents' | 'reviews' | 'subscription'
+    newTab: 'overview' | 'analytics' | 'availability' | 'rates' | 'requests' | 'ledger' | 'chats' | 'documents' | 'reviews' | 'subscription' | 'settings'
   ) => {
     setActiveTab(newTab);
     if (typeof window !== 'undefined') {
@@ -103,7 +126,7 @@ function DriverDashboardContent() {
     const tab = searchParams.get('tab');
     if (
       tab &&
-      ['overview', 'analytics', 'availability', 'rates', 'requests', 'chats', 'documents', 'reviews', 'subscription'].includes(
+      ['overview', 'analytics', 'availability', 'rates', 'requests', 'ledger', 'chats', 'documents', 'reviews', 'subscription', 'settings'].includes(
         tab
       )
     ) {
@@ -118,7 +141,7 @@ function DriverDashboardContent() {
       const target = e.detail?.tab;
       if (
         target &&
-        ['overview', 'analytics', 'availability', 'rates', 'requests', 'chats', 'documents', 'reviews', 'subscription'].includes(
+        ['overview', 'analytics', 'availability', 'rates', 'requests', 'ledger', 'chats', 'documents', 'reviews', 'subscription', 'settings'].includes(
           target
         )
       ) {
@@ -136,8 +159,10 @@ function DriverDashboardContent() {
   }, []);
 
   // Active Driver User Session
+  const brandName = useBrandName();
   const [currentUser, setCurrentUser] = useState<RegisteredUser | null>(null);
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(true);
+  const [featuredExpiresAtIso, setFeaturedExpiresAtIso] = useState<string | null>(null);
 
   // Driver In-App Customer Chats State
   const [driverConversations, setDriverConversations] = useState<ChatConversation[]>([]);
@@ -146,15 +171,33 @@ function DriverDashboardContent() {
   const [driverChatInput, setDriverChatInput] = useState<string>('');
   const [driverChatMobileView, setDriverChatMobileView] = useState<'LIST' | 'CONV'>('LIST');
 
-  // Driver Profile State
-  const [driverName, setDriverName] = useState('Tariq Mahmood');
-  const [driverPhone, setDriverPhone] = useState('+92 301 9821045');
+  // Driver Profile State (hydrated from authenticated session & /api/drivers)
+  const [driverProfileId, setDriverProfileId] = useState<string>('');
+  const [driverName, setDriverName] = useState('');
+  const [driverPhone, setDriverPhone] = useState('');
   const [driverCity, setDriverCity] = useState('Lahore');
-  const [driverBio, setDriverBio] = useState(
-    'Ex-Executive Captain for corporate MNCs. Non-smoker, fluent in Urdu and Punjabi, experienced on M-2 & M-3 Motorways.'
-  );
+  const [driverBio, setDriverBio] = useState('');
+  const [avgRatingDisplay, setAvgRatingDisplay] = useState<string>('5.0');
+  const [tripsCountDisplay, setTripsCountDisplay] = useState<number>(0);
 
   const [isCustomerBlocked, setIsCustomerBlocked] = useState(false);
+  const [sessionTick, setSessionTick] = useState(0);
+
+  useEffect(() => {
+    const onPartnerSync = () => setSessionTick((t) => t + 1);
+    const poll = window.setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        setSessionTick((t) => t + 1);
+      }
+    }, 8_000);
+    window.addEventListener('rido_partner_listings_sync', onPartnerSync);
+    window.addEventListener('focus', onPartnerSync);
+    return () => {
+      window.clearInterval(poll);
+      window.removeEventListener('rido_partner_listings_sync', onPartnerSync);
+      window.removeEventListener('focus', onPartnerSync);
+    };
+  }, []);
 
   // Sync with logged in driver profile & enforce Driver role guard
   useEffect(() => {
@@ -166,6 +209,7 @@ function DriverDashboardContent() {
         .then((data) => {
           if (data?.authenticated && data?.user) {
             setActiveUser(data.user);
+            setSessionTick((t) => t + 1);
             return;
           }
           window.location.replace('/login?redirect=/driver');
@@ -188,10 +232,16 @@ function DriverDashboardContent() {
       .then((subData) => {
         if (subData?.success && Array.isArray(subData.subscriptions)) {
           const activeSub = subData.subscriptions.find(
-            (s: any) => s.status === 'ACTIVE' && (!s.expires_at || new Date(s.expires_at) > new Date())
+            (s: any) =>
+              String(s.purchase_type || 'SUBSCRIPTION') !== 'FEATURED_ADDON' &&
+              s.status === 'ACTIVE' &&
+              (!s.expires_at || new Date(s.expires_at) > new Date())
           );
           setFeaturedQuotaLimit(Number(activeSub?.featured_quota || 0));
-          const latestSub = activeSub || subData.subscriptions.find((s: any) => s.status === 'PENDING_APPROVAL') || subData.subscriptions[0];
+          setWeeklyBoostQuotaLimit(Number(activeSub?.weekly_boost_quota || 0));
+          setIsVerifiedPartner(Boolean(activeSub?.includes_verified_badge));
+          setFeaturedExpiresAtIso(activeSub?.featured_entitlement_expires_at || activeSub?.expires_at || null);
+          const latestSub = activeSub || subData.subscriptions.find((s: any) => String(s.purchase_type || 'SUBSCRIPTION') !== 'FEATURED_ADDON' && s.status === 'PENDING_APPROVAL') || subData.subscriptions[0];
           if (latestSub) {
             const syncedSub = {
               ...(user.subscription || {}),
@@ -217,7 +267,70 @@ function DriverDashboardContent() {
       .then((r) => (r.ok ? r.json() : null))
       .then((dData) => {
         if (dData?.success && Array.isArray(dData.drivers) && dData.drivers[0]) {
-          setIsDriverFeatured(Boolean(dData.drivers[0].is_featured));
+          const drv = dData.drivers[0];
+          setDriverProfileId(String(drv.id || ''));
+          setIsDriverFeatured(Boolean(drv.is_featured));
+          setWeeklyBoostsUsed(Number(drv.weekly_boosts_used || 0));
+          setBoostWindowStartedAt(drv.boost_window_started_at || null);
+          setDriverModerationStatus(String(drv.moderation_status || 'APPROVED'));
+          setDriverCreatedAt(drv.created_at || new Date().toISOString());
+          setDriverModerationNote(drv.moderation_note || '');
+          if (drv.duty_status && ['AVAILABLE', 'BUSY', 'OFFLINE'].includes(String(drv.duty_status))) {
+            setAvailability(drv.duty_status);
+          }
+          if (drv.hourly_rate_pkr) setHourlyRate(String(Math.round(Number(drv.hourly_rate_pkr))));
+          if (drv.daily_12h_rate_pkr) setDailyRateLocal12Hr(String(Math.round(Number(drv.daily_12h_rate_pkr))));
+          if (drv.outstation_daily_rate_pkr) setOutstationRatePerDay(String(Math.round(Number(drv.outstation_daily_rate_pkr))));
+          const meta = drv.service_metadata && typeof drv.service_metadata === 'object' ? drv.service_metadata : {};
+          if (drv.hourly_min_hours ?? meta.hourlyMinHours) {
+            setHourlyMinHours(String(drv.hourly_min_hours ?? meta.hourlyMinHours));
+          }
+          if (drv.daily_8h_rate_pkr ?? meta.daily8hRatePkr) {
+            setDailyRateLocal8Hr(String(Math.round(Number(drv.daily_8h_rate_pkr ?? meta.daily8hRatePkr))));
+          }
+          if (drv.overtime_hourly_rate_pkr ?? meta.overtimeHourlyRatePkr) {
+            setOvertimePerHour(String(Math.round(Number(drv.overtime_hourly_rate_pkr ?? meta.overtimeHourlyRatePkr))));
+          }
+          if (drv.night_stay_allowance_pkr ?? meta.nightStayAllowancePkr) {
+            setNightStayAllowance(String(Math.round(Number(drv.night_stay_allowance_pkr ?? meta.nightStayAllowancePkr))));
+          }
+          if (drv.shift_start_time ?? meta.shiftStartTime) {
+            setShiftStartTime(String(drv.shift_start_time ?? meta.shiftStartTime));
+          }
+          if (drv.shift_end_time ?? meta.shiftEndTime) {
+            setShiftEndTime(String(drv.shift_end_time ?? meta.shiftEndTime));
+          }
+          const dbWorkingDays = drv.working_days ?? meta.workingDays;
+          if (Array.isArray(dbWorkingDays) && dbWorkingDays.length > 0) {
+            setWorkingDays(dbWorkingDays.map(String));
+          }
+          const dbHirePolicy = drv.hire_policy ?? meta.hirePolicy;
+          if (dbHirePolicy === 'DIRECT_CONTACT' || dbHirePolicy === 'REQUIRED_DETAILS') {
+            setHireRequirement(dbHirePolicy);
+          }
+          if (drv.license_expiry ?? meta.licenseExpiry) {
+            setLicenseExpiry(String(drv.license_expiry ?? meta.licenseExpiry));
+          }
+          if (drv.bio) {
+            setDriverBio(drv.bio);
+            setEditDriverBio(drv.bio);
+          }
+          if (drv.city) setDriverCity(drv.city);
+          if (Array.isArray(drv.operating_cities) && drv.operating_cities.length > 0) {
+            setDriverOperatingCities(drv.operating_cities);
+          }
+          if (Array.isArray(drv.unavailable_dates)) {
+            setBlockedDates(drv.unavailable_dates);
+          }
+          if (drv.cnic_number) setDriverCnic(drv.cnic_number);
+          if (drv.license_number) setLicenseNumber(drv.license_number);
+          if (drv.license_category && ['LTV', 'HTV', 'PSV'].includes(String(drv.license_category))) {
+            setLicenseCategory(drv.license_category);
+          }
+          if (Array.isArray(drv.image_gallery)) {
+            setDriverImages(drv.image_gallery.map(String).filter(Boolean).slice(0, 5));
+          }
+          if (drv.rating) setAvgRatingDisplay(Number(drv.rating).toFixed(1));
         }
       })
       .catch(() => {})
@@ -259,45 +372,194 @@ function DriverDashboardContent() {
       setEditDriverBio('');
     }
 
-    // Sync bookings queue - Filter specifically for this driver if non-demo
-    const isDemo = user.id === 'usr-demo-driver';
-    const filterBookings = () => {
-      const all = getDriverBookings();
-      if (isDemo) return all;
-      return all.filter(
-        (b) =>
-          b.driverId === user.id ||
-          (user.phone && b.driverPhone && b.driverPhone.replace(/\D/g, '').endsWith(user.phone.replace(/\D/g, '').slice(-9)))
-      );
+    // Sync bookings queue strictly from Neon DB /api/bookings (zero localStorage dummy rows)
+    const loadDriverBookingsFromDb = () => {
+      if (!/^[0-9a-f-]{36}$/i.test(String(user.id))) {
+        setRequests([]);
+        return;
+      }
+      fetch('/api/bookings', { cache: 'no-store', credentials: 'include' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((bData) => {
+          if (bData?.success && Array.isArray(bData.bookings)) {
+            const dbDriverReqs = bData.bookings
+              .filter(
+                (b: any) =>
+                  (b.driver_id === user.id || b.lister_id === user.id) &&
+                  b.booking_status !== 'DECLINED' &&
+                  b.booking_status !== 'CANCELLED'
+              )
+              .map((b: any) => ({
+                id: String(b.id),
+                isDbBooking: true,
+                bookingRef: b.booking_reference || String(b.id).slice(0, 8),
+                customerId: b.customer_id ? String(b.customer_id) : undefined,
+                customerName: b.customer_business_name || b.customer_name || 'Verified Client',
+                customerContactPerson: b.customer_name || '',
+                customerPhone: b.customer_phone || '',
+                requesterRole: b.metadata?.partnerRole || b.customer_role || 'CUSTOMER',
+                requesterSubtype: b.customer_provider_subtype || b.metadata?.partnerServiceLabel || '',
+                isPartnerHire: Boolean(
+                  b.metadata?.hiredByPartner ||
+                  b.customer_role === 'LISTER' ||
+                  b.customer_role === 'PROVIDER'
+                ),
+                hireReason: b.metadata?.hireReason || b.special_requests || '',
+                driverResponseNote: b.driver_response_note || '',
+                startDate: b.start_date ? String(b.start_date).slice(0, 10) : 'Scheduled',
+                days: Number(b.days || 1),
+                dutyType: b.duty_type || 'LOCAL_FULL_DAY',
+                destination: b.dropoff_location || b.pickup_location || 'City Duty',
+                vehicleProvided: b.vehicle_provided || 'Customer Vehicle',
+                totalFare: Number(b.total_amount_pkr || 0),
+                rawBookingStatus: String(b.booking_status || 'PENDING').toUpperCase(),
+                status:
+                  b.booking_status === 'COMPLETED'
+                    ? 'COMPLETED'
+                    : b.booking_status === 'CONFIRMED' || b.booking_status === 'ACTIVE'
+                    ? 'CONFIRMED'
+                    : 'PENDING_CONFIRMATION',
+              }));
+            setTripsCountDisplay(dbDriverReqs.filter((x: any) => x.status === 'CONFIRMED' || x.status === 'COMPLETED').length);
+            setRequests(dbDriverReqs);
+          }
+        })
+        .catch(() => {});
+
+      fetch(`/api/reviews?targetUserId=${encodeURIComponent(user.id)}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((rData) => {
+          if (rData?.success && Array.isArray(rData.reviews)) {
+            if (rData.averageRating) setAvgRatingDisplay(String(rData.averageRating));
+            setReviews(
+              rData.reviews.map((rv: any) => ({
+                id: String(rv.id),
+                author: rv.reviewer_name || 'Verified Passenger',
+                rating: Number(rv.rating || 5),
+                date: rv.created_at ? new Date(rv.created_at).toLocaleDateString('en-GB') : 'Recent',
+                comment: rv.comment || 'Great driving service.',
+              }))
+            );
+          }
+        })
+        .catch(() => {});
+
+      fetch('/api/documents', { cache: 'no-store', credentials: 'include' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((docData) => {
+          if (Array.isArray(docData?.documents)) {
+            const lic = docData.documents.find((d: any) => d.document_type === 'LICENSE');
+            const cnic = docData.documents.find((d: any) => d.document_type === 'CNIC' || d.document_type === 'CNIC_FRONT');
+            const licUrl = lic?.document_file_url || lic?.file_url;
+            const cnicUrl = cnic?.document_file_url || cnic?.file_url;
+            if (licUrl) {
+              setLicenseDocPreview(licUrl);
+              setLicenseDocName(lic.verification_status === 'VERIFIED' ? 'Verified Driving Licence' : 'Uploaded Driving Licence');
+              setLicenseVerificationStatus(String(lic.verification_status || 'PENDING_APPROVAL'));
+            }
+            if (cnicUrl) {
+              setCnicDocPreview(cnicUrl);
+              setCnicDocName(cnic.verification_status === 'VERIFIED' ? 'Verified National ID' : 'Uploaded National ID');
+              setCnicVerificationStatus(String(cnic.verification_status || 'PENDING_APPROVAL'));
+            }
+          }
+        })
+        .catch(() => {});
     };
 
-    setRequests(filterBookings());
-    const handleBookingUpdate = () => {
-      setRequests(filterBookings());
-    };
+    loadDriverBookingsFromDb();
+    const handleBookingUpdate = () => loadDriverBookingsFromDb();
     window.addEventListener('safarpk_driver_booking_status_updated', handleBookingUpdate);
     return () => {
       window.removeEventListener('safarpk_driver_booking_status_updated', handleBookingUpdate);
     };
-  }, []);
+  }, [sessionTick]);
 
   // Booking Confirmation Handlers
   const [bookingNotice, setBookingNotice] = useState<string | null>(null);
 
-  const handleConfirmBooking = (bookingId: string, clientName: string) => {
+  const [responseNoteByBooking, setResponseNoteByBooking] = useState<Record<string, string>>({});
+
+  const handleConfirmBooking = async (bookingId: string, clientName: string) => {
+    const note = (responseNoteByBooking[bookingId] || '').trim();
+    if (/^[0-9a-f-]{36}$/i.test(bookingId)) {
+      try {
+        const res = await fetch(`/api/bookings/${encodeURIComponent(bookingId)}`, {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bookingStatus: 'CONFIRMED',
+            assignedDriverName: driverName,
+            assignedDriverPhone: driverPhone,
+            driverResponseNote: note || `Accepted by ${driverName}`,
+          }),
+        });
+        if (res.ok) {
+          setRequests((prev) =>
+            prev.map((r) => (r.id === bookingId ? { ...r, status: 'CONFIRMED', driverResponseNote: note || `Accepted by ${driverName}` } : r))
+          );
+          setBookingNotice(`✓ Duty accepted & confirmed in Neon DB for ${clientName}! Your verified credentials have been released to the requester.`);
+          setTimeout(() => setBookingNotice(null), 5000);
+          return;
+        }
+      } catch {}
+    }
     const res = confirmDriverBooking(bookingId);
     if (res.success) {
-      setBookingNotice(`✓ Booking confirmed for ${clientName}! Your verified CNIC (${driverCnic}) and Driving Licence (${licenseNumber}) have been securely released to the customer's portal.`);
+      setBookingNotice(`✓ Booking confirmed for ${clientName}!`);
       setRequests(getDriverBookings());
       setTimeout(() => setBookingNotice(null), 5000);
     }
   };
 
-  const handleDeclineBooking = (bookingId: string) => {
+  const handleDeclineBooking = async (bookingId: string) => {
+    const note = (responseNoteByBooking[bookingId] || '').trim() || prompt('Optional reason / note for declining this duty:', 'Unavailable on requested dates') || 'Unavailable on requested dates';
+    if (/^[0-9a-f-]{36}$/i.test(bookingId)) {
+      try {
+        const res = await fetch(`/api/bookings/${encodeURIComponent(bookingId)}`, {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bookingStatus: 'DECLINED',
+            cancellationReason: note,
+            driverResponseNote: note,
+          }),
+        });
+        if (res.ok) {
+          setRequests((prev) => prev.filter((r) => r.id !== bookingId));
+          setBookingNotice('Booking request declined in Neon DB and requester notified.');
+          setTimeout(() => setBookingNotice(null), 3500);
+          return;
+        }
+      } catch {}
+    }
     declineDriverBooking(bookingId);
     setBookingNotice('Booking request declined.');
     setRequests(getDriverBookings());
     setTimeout(() => setBookingNotice(null), 3000);
+  };
+
+  const handleCompleteBooking = async (bookingId: string, clientName: string) => {
+    if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return;
+    try {
+      const res = await fetch(`/api/bookings/${encodeURIComponent(bookingId)}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingStatus: 'COMPLETED',
+        }),
+      });
+      if (res.ok) {
+        setRequests((prev) =>
+          prev.map((r) => (r.id === bookingId ? { ...r, status: 'COMPLETED', rawBookingStatus: 'COMPLETED' } : r))
+        );
+        setBookingNotice(`✓ Duty marked COMPLETED in Neon DB for ${clientName}!`);
+        setTimeout(() => setBookingNotice(null), 4500);
+      }
+    } catch {}
   };
 
   // Edit Driver Profile Modal State (FULL CRUD)
@@ -305,41 +567,111 @@ function DriverDashboardContent() {
   const [editDriverName, setEditDriverName] = useState(driverName);
   const [editDriverPhone, setEditDriverPhone] = useState(driverPhone);
   const [editDriverBio, setEditDriverBio] = useState(driverBio);
+  const [driverImages, setDriverImages] = useState<string[]>([]);
+  const [driverPhotosUploading, setDriverPhotosUploading] = useState(false);
 
-  const handleSaveDriverProfile = (e: React.FormEvent) => {
+  const handleSaveDriverProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (driverPhotosUploading) {
+      alert('Please wait for your captain / vehicle pictures to finish uploading.');
+      return;
+    }
+    if (driverImages.length < 1 || driverImages.length > 5) {
+      alert('Please upload at least 1 captain / duty vehicle picture (up to 5 pictures allowed, max 3MB each).');
+      return;
+    }
+    const wasRejectedDriver = driverModerationStatus === 'REJECTED';
     setDriverName(editDriverName);
     setDriverPhone(editDriverPhone);
     setDriverBio(editDriverBio);
+    let nextMod = driverModerationStatus;
+    try {
+      await fetch('/api/profile', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName: editDriverName, city: driverCity, bio: editDriverBio }),
+      });
+      const res = await fetch('/api/drivers', {
+        method: driverProfileId ? 'PATCH' : 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(driverProfileId ? { id: driverProfileId, resubmitForApproval: true } : {}),
+          fullName: editDriverName,
+          phone: editDriverPhone,
+          city: driverCity,
+          operatingCities: driverOperatingCities,
+          bio: editDriverBio,
+          hourlyRatePkr: Number(hourlyRate) || 350,
+          daily12hRatePkr: Number(dailyRateLocal12Hr) || 2800,
+          outstationDailyRatePkr: Number(outstationRatePerDay) || 3800,
+          imageGallery: driverImages.slice(0, 5),
+        }),
+      });
+      const d = await res.json().catch(() => null);
+      if (!res.ok) {
+        alert(d?.error || 'Could not save driver profile.');
+        return;
+      }
+      if (d?.driver) {
+        if (d.driver.id) setDriverProfileId(String(d.driver.id));
+        if (d.driver.moderation_status) {
+          nextMod = String(d.driver.moderation_status);
+          setDriverModerationStatus(nextMod);
+        }
+        setDriverModerationNote(d.driver.moderation_note || '');
+        if (d.driver.created_at) setDriverCreatedAt(String(d.driver.created_at));
+      }
+    } catch {}
     setShowEditDriverModal(false);
-    setRatesSavedNotice('✅ Driver Profile, contact details & bio successfully updated live!');
-    setTimeout(() => setRatesSavedNotice(null), 3500);
+    setRatesSavedNotice(
+      nextMod === 'APPROVED'
+        ? '✅ Driver Profile, photos, contact details & bio updated LIVE!'
+        : wasRejectedDriver
+          ? '⏳ Revised captain profile re-submitted to Admin for approval! Safety review completes within 24 working hours.'
+          : '⏳ Driver Profile updates saved and sent to Admin for safety review (within 24 working hours).'
+    );
+    setTimeout(() => setRatesSavedNotice(null), 4500);
   };
 
-  // Driver In-App Customer Chats Synchronization
+  // Driver In-App Customer & Partner Chats Synchronization with Neon DB
   useEffect(() => {
     if (!currentUser) return;
-    const convs = getUserConversations(currentUser);
-    setDriverConversations(convs);
-    if (convs.length > 0 && !activeDriverChatId) {
-      setActiveDriverChatId(convs[0].id);
-    }
+    let active = true;
+    const syncChats = async () => {
+      const convs = await syncConversationsFromServer(currentUser);
+      if (!active) return;
+      setDriverConversations(convs);
+      if (convs.length > 0 && !activeDriverChatId) {
+        setActiveDriverChatId(convs[0].id);
+      }
+    };
+    syncChats();
+    const timer = setInterval(syncChats, 6000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, [currentUser]);
 
   useEffect(() => {
-    if (!activeDriverChatId) return;
-    const driverId = currentUser?.id || 'usr-demo-driver';
-    markConversationAsRead(activeDriverChatId, driverId);
-    setDriverChatMessages(getConversationMessages(activeDriverChatId));
-    const activeDriver = currentUser || {
-      id: 'usr-demo-driver',
-      name: driverName || 'Tariq',
-      role: 'DRIVER' as any,
-      phone: driverPhone,
-      city: driverCity,
+    if (!activeDriverChatId || !currentUser) return;
+    let active = true;
+    const syncActiveMsgs = async () => {
+      markConversationAsRead(activeDriverChatId, currentUser.id);
+      const msgs = await syncMessagesFromServer(activeDriverChatId);
+      if (!active) return;
+      setDriverChatMessages(msgs);
+      setDriverConversations(getUserConversations(currentUser));
     };
-    setDriverConversations(getUserConversations(activeDriver as any));
-  }, [activeDriverChatId]);
+    syncActiveMsgs();
+    const timer = setInterval(syncActiveMsgs, 4500);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [activeDriverChatId, currentUser]);
 
   useEffect(() => {
     const handleChatUpdate = (e: any) => {
@@ -443,9 +775,10 @@ function DriverDashboardContent() {
   ]);
   const [shiftStartTime, setShiftStartTime] = useState('08:00 AM');
   const [shiftEndTime, setShiftEndTime] = useState('08:00 PM');
-  const [blockedDates, setBlockedDates] = useState<string[]>(['2026-11-20', '2026-11-21']);
+  const [blockedDates, setBlockedDates] = useState<string[]>([]);
   const [newBlockDate, setNewBlockDate] = useState('');
   const [scheduleNotice, setScheduleNotice] = useState<string | null>(null);
+  const [savingAvailability, setSavingAvailability] = useState<boolean>(false);
 
   // Operating Coverage Cities (Synced with Admin Partner City Policy)
   const [driverAvailableCities, setDriverAvailableCities] = useState<string[]>(resolveAllowedPartnerCities());
@@ -488,79 +821,156 @@ function DriverDashboardContent() {
     setShowCustomCityDriver(false);
   };
 
-  // Document Uploads & OCR Verification
+  // Document Uploads & Verification (clean initial state; populated from /api/documents & /api/drivers)
   const [licenseCategory, setLicenseCategory] = useState<'LTV' | 'HTV' | 'PSV'>('LTV');
-  const [licenseNumber, setLicenseNumber] = useState('LHR-LTV-99210');
-  const [licenseExpiry, setLicenseExpiry] = useState('2028-09-14');
-  const [driverCnic, setDriverCnic] = useState('35201-4412098-5');
-  const [licenseDocPreview, setLicenseDocPreview] = useState<string | null>(
-    'https://images.unsplash.com/photo-1544717305-2782549b5136?w=400&auto=format&fit=crop&q=80'
-  );
-  const [licenseDocName, setLicenseDocName] = useState('driving_license_card.jpg');
-  const [cnicDocPreview, setCnicDocPreview] = useState<string | null>(
-    'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=400&auto=format&fit=crop&q=80'
-  );
-  const [cnicDocName, setCnicDocName] = useState('national_id_card.jpg');
+  const [licenseNumber, setLicenseNumber] = useState('');
+  const [licenseExpiry, setLicenseExpiry] = useState('');
+  const [driverCnic, setDriverCnic] = useState('');
+  const [licenseDocPreview, setLicenseDocPreview] = useState<string | null>(null);
+  const [licenseDocName, setLicenseDocName] = useState('');
+  const [licenseVerificationStatus, setLicenseVerificationStatus] = useState<string>('');
+  const [cnicDocPreview, setCnicDocPreview] = useState<string | null>(null);
+  const [cnicDocName, setCnicDocName] = useState('');
+  const [cnicVerificationStatus, setCnicVerificationStatus] = useState<string>('');
   const [policeCertPreview, setPoliceCertPreview] = useState<string | null>(null);
-  const [docScanState, setDocScanState] = useState<'IDLE' | 'SCANNING' | 'VERIFIED'>('VERIFIED');
+  const [docScanState, setDocScanState] = useState<'IDLE' | 'SCANNING' | 'VERIFIED'>('IDLE');
   const [docUploadError, setDocUploadError] = useState<string | null>(null);
+  const [docSavedNotice, setDocSavedNotice] = useState<string | null>(null);
+  const [savingDocDetails, setSavingDocDetails] = useState<boolean>(false);
 
-  // Incoming Hiring Requests Queue
-  const [requests, setRequests] = useState<any[]>([
-    {
-      id: 'dreq-1',
-      bookingRef: 'DRV-4410',
-      customerName: 'Chaudhry Bilal',
-      customerPhone: '+92 300 5512901',
-      startDate: '2026-11-14',
-      days: 2,
-      dutyType: 'OUT_OF_STATION',
-      destination: 'Lahore to Murree Hills (Family Trip)',
-      vehicleProvided: 'Customer Honda Civic',
-      totalFare: 7600,
-      status: 'CONFIRMED',
-    },
-    {
-      id: 'dreq-2',
-      bookingRef: 'DRV-8912',
-      customerName: 'Malik Zeeshan',
-      customerPhone: '+92 321 8891024',
-      startDate: '2026-11-16',
-      days: 1,
-      dutyType: 'LOCAL_FULL_DAY',
-      destination: 'Lahore City Wedding Conveyance (12 Hours)',
-      vehicleProvided: 'Customer Toyota Fortuner',
-      totalFare: 2800,
-      status: 'PENDING_CONFIRMATION',
-    },
-  ]);
+  const handleSaveHirePolicy = async (policy: 'REQUIRED_DETAILS' | 'DIRECT_CONTACT') => {
+    setHireRequirement(policy);
+    try {
+      localStorage.setItem('safarpk_driver_hire_requirement', policy);
+    } catch {}
+    try {
+      const res = await fetch('/api/drivers', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: driverName || undefined,
+          phone: driverPhone || undefined,
+          city: driverCity || undefined,
+          hirePolicy: policy,
+          ...(driverImages.length > 0 ? { imageGallery: driverImages.slice(0, 5) } : {}),
+        }),
+      });
+      const d = await res.json().catch(() => null);
+      if (d?.driver?.id) setDriverProfileId(String(d.driver.id));
+    } catch {}
+  };
 
-  // Ratings & Reviews
-  const [reviews] = useState<any[]>([
-    {
-      id: 'rev-1',
-      author: 'Kamran Haider',
-      rating: 5,
-      date: '2 days ago',
-      comment: 'Excellent driver! Safe driving on the motorway at night, very polite and punctual.',
-    },
-    {
-      id: 'rev-2',
-      author: 'Shahid Butt',
-      rating: 5,
-      date: '1 week ago',
-      comment: 'Very professional captain. Drove my family to Islamabad safely and was available on time.',
-    },
-  ]);
+  const handleSaveAvailabilityAndCities = async () => {
+    setSavingAvailability(true);
+    try {
+      const res = await fetch('/api/drivers', {
+        method: driverProfileId ? 'PATCH' : 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(driverProfileId ? { id: driverProfileId } : {}),
+          city: driverCity,
+          operatingCities: driverOperatingCities,
+          unavailableDates: blockedDates,
+          shiftStartTime,
+          shiftEndTime,
+          workingDays,
+          ...(driverImages.length > 0 ? { imageGallery: driverImages.slice(0, 5) } : {}),
+        }),
+      });
+      const d = await res.json().catch(() => null);
+      if (!res.ok) {
+        alert(d?.error || 'Could not save availability & operating cities.');
+        return;
+      }
+      if (d?.driver?.id) setDriverProfileId(String(d.driver.id));
+      await fetch('/api/profile', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ city: driverCity }),
+      }).catch(() => {});
+      setScheduleNotice('✅ Shift hours, working days, operating cities & blocked dates saved to Neon DB!');
+      setTimeout(() => setScheduleNotice(null), 4000);
+    } catch {
+      alert('Network error while saving availability.');
+    } finally {
+      setSavingAvailability(false);
+    }
+  };
 
-  // Master Toggle Availability Handler
-  const handleToggleStatus = (newStatus: 'AVAILABLE' | 'BUSY' | 'OFFLINE') => {
+  const handleSaveCnicAndLicenseDetails = async () => {
+    setSavingDocDetails(true);
+    setDocSavedNotice(null);
+    setDocUploadError(null);
+    try {
+      const res = await fetch('/api/drivers', {
+        method: driverProfileId ? 'PATCH' : 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(driverProfileId ? { id: driverProfileId } : {}),
+          cnicNumber: driverCnic.trim(),
+          licenseNumber: licenseNumber.trim(),
+          licenseCategory,
+          licenseExpiry: licenseExpiry || null,
+          ...(driverImages.length > 0 ? { imageGallery: driverImages.slice(0, 5) } : {}),
+        }),
+      });
+      const d = await res.json().catch(() => null);
+      if (!res.ok) {
+        setDocUploadError(d?.error || 'Could not save CNIC & Licence details.');
+        return;
+      }
+      if (d?.driver?.id) setDriverProfileId(String(d.driver.id));
+      await fetch('/api/profile', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: driverName || undefined,
+          city: driverCity || undefined,
+          rolePreferences: {
+            licenseCategory,
+            licenseExpiry: licenseExpiry || null,
+          },
+        }),
+      }).catch(() => {});
+      setDocSavedNotice('✅ CNIC, Commercial Driving Licence, category & expiry saved securely to Neon DB!');
+      setTimeout(() => setDocSavedNotice(null), 4500);
+    } catch {
+      setDocUploadError('Network error saving CNIC & Licence details.');
+    } finally {
+      setSavingDocDetails(false);
+    }
+  };
+
+  // Incoming Hiring Requests Queue (loaded from Neon DB /api/bookings)
+  const [requests, setRequests] = useState<any[]>([]);
+
+  // Ratings & Reviews (loaded from Neon DB /api/reviews)
+  const [reviews, setReviews] = useState<any[]>([]);
+
+  // Master Toggle Availability Handler (persists to Neon DB /api/drivers)
+  const handleToggleStatus = async (newStatus: 'AVAILABLE' | 'BUSY' | 'OFFLINE') => {
     if (newStatus === 'AVAILABLE' && currentUser?.subscription?.status !== 'ACTIVE') {
       setAvailabilityNotice('⚠️ Active subscription required to go online. Your profile is paused. Please renew your subscription pass or contact support.');
       setTimeout(() => setAvailabilityNotice(null), 5000);
       return;
     }
     setAvailability(newStatus);
+    try {
+      await fetch('/api/drivers', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(driverProfileId ? { id: driverProfileId } : {}),
+          dutyStatus: newStatus,
+        }),
+      });
+    } catch {}
     if (newStatus === 'OFFLINE') {
       setAvailabilityNotice('🔴 You are now OFFLINE. Your profile is HIDDEN from the public marketplace.');
     } else if (newStatus === 'AVAILABLE') {
@@ -571,11 +981,66 @@ function DriverDashboardContent() {
     setTimeout(() => setAvailabilityNotice(null), 4000);
   };
 
-  // Save Self-Managed Rates
-  const handleSaveRates = (e: React.FormEvent) => {
+  // Save Self-Managed Rates (persists to Neon DB /api/drivers)
+  const handleSaveRates = async (e: React.FormEvent) => {
     e.preventDefault();
-    setRatesSavedNotice('✅ Your custom hourly, daily & outstation rates have been updated live!');
-    setTimeout(() => setRatesSavedNotice(null), 3500);
+    if (driverPhotosUploading) {
+      alert('Please wait for your captain / vehicle pictures to finish uploading.');
+      return;
+    }
+    if (driverImages.length < 1 || driverImages.length > 5) {
+      alert('Please upload at least 1 captain / duty vehicle picture (up to 5 pictures allowed, max 3MB each) before publishing.');
+      return;
+    }
+    const wasRejectedDriver = driverModerationStatus === 'REJECTED';
+    let nextMod = driverModerationStatus;
+    try {
+      const res = await fetch('/api/drivers', {
+        method: driverProfileId ? 'PATCH' : 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(driverProfileId ? { id: driverProfileId, resubmitForApproval: true } : {}),
+          fullName: driverName,
+          phone: driverPhone,
+          city: driverCity,
+          operatingCities: driverOperatingCities,
+          hourlyRatePkr: Number(hourlyRate) || 350,
+          hourlyMinHours: Number(hourlyMinHours) || 4,
+          daily8hRatePkr: Number(dailyRateLocal8Hr) || 2200,
+          daily12hRatePkr: Number(dailyRateLocal12Hr) || 2800,
+          overtimeHourlyRatePkr: Number(overtimePerHour) || 300,
+          outstationDailyRatePkr: Number(outstationRatePerDay) || 3800,
+          nightStayAllowancePkr: Number(nightStayAllowance) || 1500,
+          monthlyRatePkr: Math.max(25000, (Number(dailyRateLocal12Hr) || 2800) * 18),
+          unavailableDates: blockedDates,
+          bio: driverBio,
+          imageGallery: driverImages.slice(0, 5),
+        }),
+      });
+      const d = await res.json().catch(() => null);
+      if (!res.ok) {
+        alert(d?.error || 'Could not save driver rates and photos.');
+        return;
+      }
+      if (d?.driver) {
+        if (d.driver.id) setDriverProfileId(String(d.driver.id));
+        if (d.driver.moderation_status) {
+          nextMod = String(d.driver.moderation_status);
+          setDriverModerationStatus(nextMod);
+        }
+        setDriverModerationNote(d.driver.moderation_note || '');
+        if (d.driver.created_at) setDriverCreatedAt(String(d.driver.created_at));
+      }
+    } catch {}
+    setRatesSavedNotice(
+      nextMod === 'APPROVED'
+        ? '✅ Your custom hourly, daily & outstation rates and gallery photos are LIVE!'
+        : wasRejectedDriver
+          ? '⏳ Revised captain profile & rates re-submitted to Admin for approval! Safety review completes within 24 working hours.'
+          : '⏳ Your rates & gallery updates were saved and sent for safety review (within 24 working hours).'
+    );
+    setTimeout(() => setRatesSavedNotice(null), 4500);
   };
 
   // Toggle Working Days
@@ -588,21 +1053,39 @@ function DriverDashboardContent() {
   };
 
   // Add Blocked Vacation Date
-  const handleAddBlockedDate = () => {
+  const handleAddBlockedDate = async () => {
     if (!newBlockDate || blockedDates.includes(newBlockDate)) return;
-    setBlockedDates([...blockedDates, newBlockDate]);
+    const nextDates = [...blockedDates, newBlockDate];
+    setBlockedDates(nextDates);
     setNewBlockDate('');
-    setScheduleNotice('Date added to unavailable calendar.');
+    try {
+      await fetch('/api/drivers', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...(driverProfileId ? { id: driverProfileId } : {}), unavailableDates: nextDates }),
+      });
+    } catch {}
+    setScheduleNotice('Date added to unavailable calendar & synced to Neon DB.');
     setTimeout(() => setScheduleNotice(null), 3000);
   };
 
   // Remove Blocked Date
-  const handleRemoveBlockedDate = (date: string) => {
-    setBlockedDates(blockedDates.filter((d) => d !== date));
+  const handleRemoveBlockedDate = async (date: string) => {
+    const nextDates = blockedDates.filter((d) => d !== date);
+    setBlockedDates(nextDates);
+    try {
+      await fetch('/api/drivers', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...(driverProfileId ? { id: driverProfileId } : {}), unavailableDates: nextDates }),
+      });
+    } catch {}
   };
 
-  // Driver Document Upload Handlers (with strict validation against random web banners)
-  const handleUploadLicense = (file?: File) => {
+  // Driver Document Upload Handlers (uploads to /api/upload -> user_documents in Neon DB)
+  const handleUploadLicense = async (file?: File) => {
     setDocUploadError(null);
     if (!file) return;
     const lower = file.name.toLowerCase();
@@ -614,14 +1097,21 @@ function DriverDashboardContent() {
     setDocScanState('SCANNING');
     setLicenseDocName(file.name);
     setLicenseDocPreview(URL.createObjectURL(file));
-    setTimeout(() => {
-      setDocScanState('VERIFIED');
-      setLicenseNumber('LHR-LTV-99210');
-      setLicenseExpiry('2028-09-14');
-    }, 1000);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'safarpk/documents');
+      fd.append('documentType', 'LICENSE');
+      const up = await fetch('/api/upload', { method: 'POST', credentials: 'include', body: fd });
+      const upData = await up.json().catch(() => null);
+      if (up.ok && upData?.secureUrl) {
+        setLicenseDocPreview(upData.secureUrl);
+      }
+    } catch {}
+    setDocScanState('VERIFIED');
   };
 
-  const handleUploadCnic = (file?: File) => {
+  const handleUploadCnic = async (file?: File) => {
     setDocUploadError(null);
     if (!file) return;
     const lower = file.name.toLowerCase();
@@ -633,11 +1123,18 @@ function DriverDashboardContent() {
     setDocScanState('SCANNING');
     setCnicDocName(file.name);
     setCnicDocPreview(URL.createObjectURL(file));
-    setTimeout(() => {
-      setDocScanState('VERIFIED');
-      setDriverCnic('35201-4412098-5');
-      setDriverName('Tariq Mahmood');
-    }, 1000);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'safarpk/documents');
+      fd.append('documentType', 'CNIC');
+      const up = await fetch('/api/upload', { method: 'POST', credentials: 'include', body: fd });
+      const upData = await up.json().catch(() => null);
+      if (up.ok && upData?.secureUrl) {
+        setCnicDocPreview(upData.secureUrl);
+      }
+    } catch {}
+    setDocScanState('VERIFIED');
   };
 
   if (isCustomerBlocked) {
@@ -710,6 +1207,7 @@ function DriverDashboardContent() {
     { id: 'availability', label: 'Availability & Duty Switch', icon: Clock },
     { id: 'rates', label: 'Duty Charges & Rates', icon: DollarSign },
     { id: 'requests', label: 'Hiring Requests', icon: Calendar, badge: requests.length },
+    { id: 'ledger', label: 'Duty Log & Clients', icon: BookOpen },
     {
       id: 'chats',
       label: 'Passenger Chats (Inbox)',
@@ -719,8 +1217,13 @@ function DriverDashboardContent() {
     },
     { id: 'documents', label: 'License & CNIC Verification', icon: ShieldCheck },
     { id: 'reviews', label: 'Passenger Ratings', icon: Star },
-    { id: 'subscription', label: 'Billing & Monthly Pass', icon: Receipt, badge: 'Active' },
+    { id: 'subscription', label: 'Billing & Monthly Pass', icon: Receipt, badge: currentUser?.subscription?.status === 'ACTIVE' ? 'Active' : undefined },
+    { id: 'settings', label: 'Account Settings & Auto-Reply', icon: Settings },
   ];
+
+  if (!currentUser && isLoadingSubscription) {
+    return <DashboardPageSkeleton />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans pb-28 md:pb-0">
@@ -730,7 +1233,7 @@ function DriverDashboardContent() {
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center gap-2">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-500 text-white flex items-center justify-center font-black text-lg shadow-sm">
-                S
+                R
               </div>
               <span className="font-extrabold text-xl text-slate-900 tracking-tight">Rido</span>
             </Link>
@@ -740,6 +1243,7 @@ function DriverDashboardContent() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <NotificationBellButton activeUser={currentUser} />
             {/* Quick Passenger Chats Button in Top Navbar */}
             <button
               type="button"
@@ -793,56 +1297,85 @@ function DriverDashboardContent() {
 
       {/* Main Grid */}
       <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Mobile Horizontal Pill Bar */}
-        <div className="lg:hidden col-span-1 w-full overflow-x-auto no-scrollbar py-1">
-          <div className="flex items-center gap-1.5 min-w-max px-0.5">
-          {driverNavItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleTabChange(item.id as any)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
-                {item.badge !== undefined && Number(item.badge) > 0 && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                      item.isHighlight
-                        ? 'bg-rose-500 text-white font-black animate-pulse'
-                        : active
-                        ? 'bg-white/30 text-white'
-                        : 'bg-sky-100 text-sky-900 font-bold'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          </div>
+        {/* Grouped Native Mobile App Hub (4 Logical Captain Pillars + Sub-Section Tray — All 10 Options Accessible Without Clutter) */}
+        <div className="lg:hidden col-span-1 w-full">
+          <MobileDashboardNavHub
+            tone="sky"
+            activeTab={activeTab}
+            onSelectTab={(tabId) => handleTabChange(tabId as any)}
+            groups={
+              [
+                {
+                  id: 'cockpit_group',
+                  label: 'Cockpit',
+                  icon: User,
+                  items: [{ id: 'overview', label: 'Cockpit', icon: User }],
+                },
+                {
+                  id: 'duty_group',
+                  label: 'Duty & Rates',
+                  icon: Clock,
+                  items: [
+                    { id: 'availability', label: 'Duty Switch', icon: Clock },
+                    { id: 'rates', label: 'Charges & Rates', icon: DollarSign },
+                  ],
+                },
+                {
+                  id: 'hires_group',
+                  label: 'Requests',
+                  icon: Calendar,
+                  badge: requests.length + (unreadDriverChatsCount > 0 ? unreadDriverChatsCount : 0),
+                  isHighlight: unreadDriverChatsCount > 0,
+                  items: [
+                    { id: 'requests', label: 'Hires', icon: Calendar, badge: requests.length },
+                    { id: 'ledger', label: 'Duty Log', icon: BookOpen },
+                    {
+                      id: 'chats',
+                      label: 'Chats',
+                      icon: MessageSquare,
+                      badge: unreadDriverChatsCount > 0 ? unreadDriverChatsCount : driverConversations.length,
+                      isHighlight: unreadDriverChatsCount > 0,
+                    },
+                    { id: 'analytics', label: 'Analytics', icon: BarChart2 },
+                  ],
+                },
+                {
+                  id: 'account_group',
+                  label: 'Account',
+                  icon: ShieldCheck,
+                  items: [
+                    { id: 'documents', label: 'Docs & ID', icon: ShieldCheck },
+                    { id: 'reviews', label: 'Ratings', icon: Star },
+                    {
+                      id: 'subscription',
+                      label: 'Pass',
+                      icon: Receipt,
+                      badge: currentUser?.subscription?.status === 'ACTIVE' ? 'Active' : undefined,
+                    },
+                    { id: 'settings', label: 'Settings', icon: Settings },
+                  ],
+                },
+              ] as MobileDashboardGroup[]
+            }
+          />
         </div>
 
         {/* Sidebar Nav */}
-        <aside className="hidden lg:block space-y-1">
+        <aside className="hidden lg:block space-y-3 sticky top-20 self-start">
           <div className="p-4 bg-white rounded-2xl border border-slate-200 mb-4 shadow-xs">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 flex items-center justify-center shrink-0">
                 <UserCheck className="w-6 h-6 text-sky-700" />
               </div>
               <div>
-                <h3 className="font-bold text-sm text-slate-900">{driverName}</h3>
-                <span className="text-[11px] text-slate-500 block">{licenseCategory} {isPakistan ? 'Verified Driver / Captain' : 'Verified Captain'}</span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h3 className="font-bold text-sm text-slate-900">{driverName}</h3>
+                  <BlueVerifiedBadge verified={isVerifiedPartner} showText size={13} />
+                </div>
+                <span className="text-[11px] text-slate-500 block">{licenseCategory} · {isPakistan ? 'Driver / Captain' : 'Captain'}</span>
                 <div className="flex flex-wrap items-center gap-1 mt-1">
                   <span className="text-[10px] font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200 inline-block">
-                    ★ 4.95 (142 Trips)
+                    ★ {avgRatingDisplay} ({tripsCountDisplay} Trips)
                   </span>
                   <span
                     className={`text-[10px] font-bold px-1.5 py-0.5 rounded border inline-block ${
@@ -919,10 +1452,10 @@ function DriverDashboardContent() {
 
         {/* Canvas */}
         <main className="lg:col-span-3 space-y-6">
-          <InAppUserGuide role="DRIVER" />
+          <DashboardTabScrollAnchor activeTab={activeTab} />
           <SubscriptionExtensionCelebration />
           {/* DRIVER SUBSCRIPTION PROMOTIONAL BANNER */}
-          {!isLoadingSubscription && currentUser && (!currentUser.subscription || currentUser.subscription.status === 'UNSUBSCRIBED') && (
+          {activeTab !== 'subscription' && !isLoadingSubscription && currentUser && (!currentUser.subscription || currentUser.subscription.status === 'UNSUBSCRIBED') && (
             <div className="p-4 bg-gradient-to-r from-amber-500/10 via-sky-500/10 to-amber-500/10 border-2 border-sky-600/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-sm font-bold text-lg">
@@ -954,7 +1487,44 @@ function DriverDashboardContent() {
             </div>
           )}
 
-          {currentUser?.subscription?.status === 'PENDING_APPROVAL' && (
+          {driverModerationStatus === 'PENDING_APPROVAL' && (
+            <ListingApprovalCountdown createdAt={driverCreatedAt} compact themeTone="sky" />
+          )}
+          {driverModerationStatus === 'APPROVED' && driverProfileId && (
+            <ListingLiveStatusStrip
+              themeTone="sky"
+              subscriptionExpiresAt={currentUser?.subscription?.validUntil || null}
+              isPaused={availability === 'OFFLINE' || currentUser?.subscription?.status !== 'ACTIVE'}
+            />
+          )}
+          {driverModerationStatus === 'REJECTED' && (
+            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div>
+                  <strong>⚠️ Captain Profile Needs Update:</strong>{' '}
+                  {driverModerationNote || 'Please update your profile details or photos and save to re-submit for safety review.'}
+                </div>
+                <p className="text-[11px] text-rose-700 font-medium">
+                  Improve your profile bio, rates, or captain/vehicle pictures and save to send back to Admin for approval.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditDriverName(driverName);
+                  setEditDriverPhone(driverPhone);
+                  setEditDriverBio(driverBio);
+                  setShowEditDriverModal(true);
+                }}
+                className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs inline-flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer shrink-0"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Edit &amp; Re-submit for Approval</span>
+              </button>
+            </div>
+          )}
+
+          {activeTab !== 'subscription' && currentUser?.subscription?.status === 'PENDING_APPROVAL' && (
             <div className="p-4 bg-amber-50 border border-amber-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-3">
                 <Clock className="w-5 h-5 text-amber-600 shrink-0 animate-pulse" />
@@ -968,7 +1538,7 @@ function DriverDashboardContent() {
                     </span>
                   </div>
                   <p className="text-[11px] text-amber-800 mt-0.5">
-                    Your payment receipt for &ldquo;{currentUser.subscription.planName}&rdquo; is under review by admin. Once approved, your captain profile will go LIVE on the public driver directory.
+                    Your payment receipt for &ldquo;{currentUser.subscription.planName}&rdquo; is under {brandName} verification. Once approved, your captain profile will go LIVE on the public driver directory.
                   </p>
                 </div>
               </div>
@@ -983,22 +1553,22 @@ function DriverDashboardContent() {
           )}
 
           {/* FREE PROMOTIONAL DRIVER PASS BANNER */}
-          {currentUser?.subscription?.isFreePromo && currentUser.subscription.status === 'ACTIVE' && (
-            <div className="p-4 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-sky-500/10 border-2 border-emerald-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          {activeTab === 'overview' && currentUser?.subscription?.isFreePromo && currentUser.subscription.status === 'ACTIVE' && (
+            <div className="p-4 bg-gradient-to-r from-sky-500/10 via-cyan-500/10 to-sky-500/10 border-2 border-sky-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg font-black shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center text-lg font-black shrink-0">
                   🎁
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="font-black text-xs text-emerald-950">
+                    <h4 className="font-black text-xs text-sky-950">
                       Launch Promotion Active: 100% Free Driver Subscription!
                     </h4>
-                    <span className="px-2 py-0.2 rounded text-[9px] font-black bg-emerald-600 text-white">
+                    <span className="px-2 py-0.2 rounded text-[9px] font-black bg-sky-600 text-white">
                       Rs. 0 Paid (Value: Rs. {formatPKR(currentUser.subscription.originalAmount || 2500)})
                     </span>
                   </div>
-                  <p className="text-[11px] text-emerald-800 mt-0.5">
+                  <p className="text-[11px] text-sky-800 mt-0.5">
                     {currentUser.subscription.freePromoReason || 'Rido Driver Promotion: Free subscription granted to list your captain profile and receive direct customer inquiries.'}
                     {currentUser.subscription.validUntil && ` Valid until ${new Date(currentUser.subscription.validUntil).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })}.`}
                   </p>
@@ -1007,7 +1577,7 @@ function DriverDashboardContent() {
               <button
                 type="button"
                 onClick={() => { if (typeof window !== 'undefined') window.location.href = '/subscription'; }}
-                className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+                className="px-3.5 py-1.5 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer"
               >
                 View Pass & Receipt
               </button>
@@ -1047,15 +1617,25 @@ function DriverDashboardContent() {
 
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
-            <div className="space-y-6">
+            <div className="space-y-4">
+              <FeaturedUpsellBanner
+                tone="sky"
+                isSubscribed={currentUser?.subscription?.status === 'ACTIVE'}
+                isVerifiedPartner={isVerifiedPartner}
+                featuredQuota={featuredQuotaLimit}
+                usedFeaturedCount={isDriverFeatured ? 1 : 0}
+                weeklyBoostQuota={weeklyBoostQuotaLimit}
+                subscriptionExpiresAt={currentUser?.subscription?.validUntil || null}
+                featuredExpiresAt={featuredExpiresAtIso}
+              />
               {/* Duty Status Card with Master Offline Control */}
-              <div className="p-6 bg-gradient-to-r from-sky-900 via-slate-900 to-slate-800 text-white rounded-3xl shadow-md space-y-4">
+              <div className="p-4 sm:p-5 bg-slate-900 bg-gradient-to-br from-slate-900 via-sky-950 to-sky-900 text-white rounded-2xl border border-slate-800 shadow-md space-y-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <span className="text-xs uppercase tracking-wider font-bold text-sky-400">
-                      Live Duty & Marketplace Visibility
+                    <span className="text-[10px] uppercase tracking-wider font-extrabold text-sky-400">
+                      Live Duty &amp; Marketplace Visibility
                     </span>
-                    <h2 className="text-lg sm:text-2xl font-black mt-1">
+                    <h2 className="text-lg sm:text-xl font-black mt-0.5">
                       {availability === 'OFFLINE'
                         ? 'Profile Offline & Hidden'
                         : availability === 'BUSY'
@@ -1069,43 +1649,53 @@ function DriverDashboardContent() {
                     </p>
                   </div>
 
-                  {/* 3-State Toggle Switch */}
-                  <div className="flex items-center gap-1.5 bg-black/40 p-1.5 rounded-2xl border border-white/10 backdrop-blur-md self-start sm:self-auto">
+                  {/* 3-State Toggle Switch + Quick Duty Log Button */}
+                  <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10 backdrop-blur-md">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus('AVAILABLE')}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                          availability === 'AVAILABLE'
+                            ? 'bg-emerald-600 text-white shadow-sm'
+                            : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
+                        <span>Online</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus('BUSY')}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                          availability === 'BUSY'
+                            ? 'bg-amber-500 text-white shadow-sm'
+                            : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        <span className="w-2 h-2 rounded-full bg-amber-200" />
+                        <span>On Trip</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus('OFFLINE')}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                          availability === 'OFFLINE'
+                            ? 'bg-rose-700 text-white shadow-sm'
+                            : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        <EyeOff className="w-3.5 h-3.5" />
+                        <span>Offline</span>
+                      </button>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => handleToggleStatus('AVAILABLE')}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                        availability === 'AVAILABLE'
-                          ? 'bg-emerald-600 text-white shadow-sm'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
+                      onClick={() => handleTabChange('ledger')}
+                      className="h-9 px-3 bg-white text-slate-950 hover:bg-sky-50 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                     >
-                      <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
-                      <span>Online</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleStatus('BUSY')}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                        availability === 'BUSY'
-                          ? 'bg-amber-500 text-white shadow-sm'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      <span className="w-2 h-2 rounded-full bg-amber-200" />
-                      <span>On Trip</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleStatus('OFFLINE')}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                        availability === 'OFFLINE'
-                          ? 'bg-rose-700 text-white shadow-sm'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      <EyeOff className="w-3.5 h-3.5" />
-                      <span>Go Offline</span>
+                      <BookOpen className="w-3.5 h-3.5 text-sky-700" />
+                      <span>+ Log Duty</span>
                     </button>
                   </div>
                 </div>
@@ -1116,45 +1706,110 @@ function DriverDashboardContent() {
                   </div>
                 )}
 
-                {(isDriverFeatured || featuredQuotaLimit > 0) && (
+                {featuredQuotaLimit > 0 && (
                   <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-xs text-amber-200 font-semibold">
                       ★ Featured Profile Spotlight ({isDriverFeatured ? '1' : '0'}/{featuredQuotaLimit} slots used)
                     </span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const nextFeat = !isDriverFeatured;
-                        const res = await fetch('/api/drivers', {
-                          method: 'PATCH',
-                          credentials: 'include',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ isFeatured: nextFeat }),
-                        });
-                        const data = await res.json().catch(() => null);
-                        if (!res.ok || !data?.success) {
-                          setAvailabilityNotice(`⚠️ ${data?.error || 'Could not update Featured status.'}`);
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const nextFeat = !isDriverFeatured;
+                          const res = await fetch('/api/drivers', {
+                            method: 'PATCH',
+                            credentials: 'include',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ isFeatured: nextFeat }),
+                          });
+                          const data = await res.json().catch(() => null);
+                          if (!res.ok || !data?.success) {
+                            setAvailabilityNotice(`⚠️ ${data?.error || 'Could not update Featured status.'}`);
+                            setTimeout(() => setAvailabilityNotice(null), 4000);
+                            return;
+                          }
+                          setIsDriverFeatured(nextFeat);
+                          setAvailabilityNotice(
+                            nextFeat
+                              ? '★ Your Driver Profile is now Featured at #1 with Blue Verified Badge!'
+                              : 'Removed Driver Profile from Featured spotlight.'
+                          );
                           setTimeout(() => setAvailabilityNotice(null), 4000);
-                          return;
-                        }
-                        setIsDriverFeatured(nextFeat);
-                        setAvailabilityNotice(
-                          nextFeat
-                            ? '★ Your Driver Profile is now Featured at the top of Hire a Driver!'
-                            : 'Removed Driver Profile from Featured spotlight.'
+                        }}
+                        className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                          isDriverFeatured
+                            ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-md'
+                            : 'bg-amber-300 hover:bg-amber-200 text-slate-950'
+                        }`}
+                      >
+                        {isDriverFeatured ? '★ Featured (Click to Unfeature)' : '★ Feature My Profile'}
+                      </button>
+
+                      {isDriverFeatured && weeklyBoostQuotaLimit > 0 && (() => {
+                        const winMs = boostWindowStartedAt ? new Date(boostWindowStartedAt).getTime() : 0;
+                        const expired = !winMs || Date.now() - winMs >= 7 * 86_400_000;
+                        const usedNow = expired ? 0 : weeklyBoostsUsed;
+                        const leftNow = Math.max(0, weeklyBoostQuotaLimit - usedNow);
+                        return (
+                          <button
+                            type="button"
+                            disabled={leftNow <= 0}
+                            onClick={async () => {
+                              const res = await fetch('/api/drivers', {
+                                method: 'PATCH',
+                                credentials: 'include',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ boostAction: true }),
+                              });
+                              const data = await res.json().catch(() => null);
+                              if (!res.ok || !data?.success) {
+                                setAvailabilityNotice(`⚠️ ${data?.error || 'Could not boost profile.'}`);
+                                setTimeout(() => setAvailabilityNotice(null), 4000);
+                                return;
+                              }
+                              setWeeklyBoostsUsed(Number(data.weeklyBoostsUsed || usedNow + 1));
+                              setBoostWindowStartedAt(data.driver?.boost_window_started_at || new Date().toISOString());
+                              setAvailabilityNotice(`🚀 Profile boosted to #1! (${data.remainingBoosts}/${data.weeklyBoostQuota} weekly boosts left)`);
+                              setTimeout(() => setAvailabilityNotice(null), 4500);
+                            }}
+                            className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-white shadow-md transition cursor-pointer disabled:opacity-50"
+                          >
+                            🚀 Boost to #1 ({leftNow}/{weeklyBoostQuotaLimit})
+                          </button>
                         );
-                        setTimeout(() => setAvailabilityNotice(null), 4000);
-                      }}
-                      className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-                        isDriverFeatured
-                          ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-md'
-                          : 'bg-amber-300 hover:bg-amber-200 text-slate-950'
-                      }`}
-                    >
-                      {isDriverFeatured ? '★ Featured (Click to Unfeature)' : '★ Feature My Profile'}
-                    </button>
+                      })()}
+                    </div>
                   </div>
                 )}
+              </div>
+
+              {/* Captain & Duty Vehicle Photo Gallery (1 to 5 Mandatory, Max 3MB each) */}
+              <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-2.5">
+                <VehiclePhotoGalleryUploader
+                  images={driverImages}
+                  onChange={async (nextImgs) => {
+                    setDriverImages(nextImgs);
+                    if (driverProfileId && nextImgs.length >= 1 && nextImgs.length <= 5) {
+                      const res = await fetch('/api/drivers', {
+                        method: 'PATCH',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: driverProfileId, imageGallery: nextImgs, resubmitForApproval: true }),
+                      }).catch(() => null);
+                      const d = res ? await res.json().catch(() => null) : null;
+                      if (d?.driver) {
+                        if (d.driver.moderation_status) setDriverModerationStatus(String(d.driver.moderation_status));
+                        setDriverModerationNote(d.driver.moderation_note || '');
+                        if (d.driver.created_at) setDriverCreatedAt(String(d.driver.created_at));
+                      }
+                    }
+                  }}
+                  themeTone="sky"
+                  label="Captain & Duty Vehicle Pictures (1 to 5 Mandatory) *"
+                  helperText="Customers want to see their captain and duty vehicle experience before booking. Upload 1 to 5 clear pictures (max 3MB each, iPhone HEIC & PDF supported)."
+                  onUploadingChange={setDriverPhotosUploading}
+                  compact
+                />
               </div>
 
               {/* Offline Warning Banner */}
@@ -1179,8 +1834,10 @@ function DriverDashboardContent() {
               {/* Public Driver Profile Shareable Widget */}
               <DashboardStoreWidget
                 type="DRIVER"
-                identifier={driverName}
-                subtitle="Share your dedicated public captain profile link on WhatsApp status or with private clients to let anyone inspect your licence categories, rates, and contact you directly without needing to log in."
+                identifier={driverName || 'Captain'}
+                userId={currentUser?.id}
+                isSubscribed={currentUser?.subscription?.status === 'ACTIVE'}
+                subtitle="Share your single encrypted captain profile link on WhatsApp or with direct clients so they can view your verified licence categories, rates, and hire you instantly."
               />
 
               {/* Client Hire & Direct Contact Policy Switch */}
@@ -1190,7 +1847,7 @@ function DriverDashboardContent() {
                     <h3 className="font-extrabold text-sm text-slate-900">Client Hire & Direct Contact Policy</h3>
                     <p className="text-slate-500 text-[11px]">Choose whether clients must submit verified name and phone before connecting with you.</p>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 ${hireRequirement === 'REQUIRED_DETAILS' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}`}>
+                  <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 ${hireRequirement === 'REQUIRED_DETAILS' ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-800'}`}>
                     {hireRequirement === 'REQUIRED_DETAILS' ? '🔒 Required Details (Active)' : '⚡ Direct Contact (Active)'}
                   </span>
                 </div>
@@ -1198,13 +1855,10 @@ function DriverDashboardContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   <button
                     type="button"
-                    onClick={() => {
-                      setHireRequirement('REQUIRED_DETAILS');
-                      localStorage.setItem('safarpk_driver_hire_requirement', 'REQUIRED_DETAILS');
-                    }}
+                    onClick={() => handleSaveHirePolicy('REQUIRED_DETAILS')}
                     className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                       hireRequirement === 'REQUIRED_DETAILS'
-                        ? 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold ring-1 ring-emerald-500'
+                        ? 'bg-sky-50 border-sky-500 text-sky-950 font-bold ring-1 ring-sky-500'
                         : 'bg-slate-50 border-slate-200 text-slate-700'
                     }`}
                   >
@@ -1216,10 +1870,7 @@ function DriverDashboardContent() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setHireRequirement('DIRECT_CONTACT');
-                      localStorage.setItem('safarpk_driver_hire_requirement', 'DIRECT_CONTACT');
-                    }}
+                    onClick={() => handleSaveHirePolicy('DIRECT_CONTACT')}
                     className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                       hireRequirement === 'DIRECT_CONTACT'
                         ? 'bg-blue-50 border-blue-500 text-blue-950 font-bold ring-1 ring-blue-500'
@@ -1235,26 +1886,28 @@ function DriverDashboardContent() {
               </div>
 
               {/* KPI Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                  <span className="text-[11px] text-slate-400 font-semibold block">Hourly Charge</span>
-                  <span className="text-2xl font-black text-slate-900 mt-1 block">PKR {hourlyRate}/hr</span>
-                  <span className="text-[10px] text-slate-500 mt-1 block">Min {hourlyMinHours} Hours Booking</span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                  <span className="text-[11px] text-slate-500 font-semibold block">Hourly Charge</span>
+                  <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block">PKR {hourlyRate}/hr</span>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Min {hourlyMinHours} Hours</span>
                 </div>
-                <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                  <span className="text-[11px] text-slate-400 font-semibold block">Full Day (12 Hrs)</span>
-                  <span className="text-2xl font-black text-sky-700 mt-1 block">PKR {dailyRateLocal12Hr}</span>
-                  <span className="text-[10px] text-emerald-600 font-bold mt-1 block">+PKR {overtimePerHour}/hr Overtime</span>
+                <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                  <span className="text-[11px] text-slate-500 font-semibold block">Full Day (12 Hrs)</span>
+                  <span className="text-lg sm:text-xl font-black text-sky-700 mt-1 block">PKR {dailyRateLocal12Hr}</span>
+                  <span className="text-[10px] text-emerald-600 font-bold mt-0.5 block">+PKR {overtimePerHour}/hr OT</span>
                 </div>
-                <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                  <span className="text-[11px] text-slate-400 font-semibold block">Intercity Outstation</span>
-                  <span className="text-2xl font-black text-slate-900 mt-1 block">PKR {outstationRatePerDay}/day</span>
-                  <span className="text-[10px] text-slate-500 mt-1 block">+PKR {nightStayAllowance} Night Stay</span>
+                <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                  <span className="text-[11px] text-slate-500 font-semibold block">Outstation</span>
+                  <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block">PKR {outstationRatePerDay}/day</span>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">+PKR {nightStayAllowance} Stay</span>
                 </div>
-                <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                  <span className="text-[11px] text-slate-400 font-semibold block">Driver Rating</span>
-                  <span className="text-2xl font-black text-amber-500 mt-1 block">★ 4.95</span>
-                  <span className="text-[10px] text-slate-500 mt-1 block">142 Successful Trips</span>
+                <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                  <span className="text-[11px] text-slate-500 font-semibold block">Confirmed Trips</span>
+                  <span className="text-lg sm:text-xl font-black text-emerald-700 mt-1 block">{tripsCountDisplay} Trips</span>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">
+                    {reviews.length > 0 ? `★ ${avgRatingDisplay} (${reviews.length} reviews)` : 'No reviews yet'}
+                  </span>
                 </div>
               </div>
 
@@ -1306,11 +1959,12 @@ function DriverDashboardContent() {
             <div className="space-y-6">
               <AnalyticsReportHub
                 role="DRIVER"
+                themeTone="sky"
                 viewerName={driverName}
                 viewerPhone={driverPhone}
-                allowExport={true}
+                allowExport={currentUser?.subscription?.status === 'ACTIVE'}
                 allowClaim={false}
-                accentColor="#D97706"
+                accentColor="#0284C7"
               />
             </div>
           )}
@@ -1550,6 +2204,17 @@ function DriverDashboardContent() {
                   ))}
                 </div>
               </div>
+
+              <div className="flex justify-end pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={savingAvailability}
+                  onClick={handleSaveAvailabilityAndCities}
+                  className="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-extrabold rounded-xl transition shadow-sm cursor-pointer"
+                >
+                  {savingAvailability ? 'Saving...' : 'Save Availability & Operating Cities'}
+                </button>
+              </div>
             </div>
           )}
 
@@ -1570,6 +2235,17 @@ function DriverDashboardContent() {
               )}
 
               <form onSubmit={handleSaveRates} className="space-y-5">
+                {/* Mandatory 1–5 Captain & Duty Vehicle Pictures */}
+                <VehiclePhotoGalleryUploader
+                  images={driverImages}
+                  onChange={setDriverImages}
+                  themeTone="sky"
+                  label="Captain & Duty Vehicle Pictures (1 to 5 Mandatory) *"
+                  helperText="Upload at least 1 and up to 5 clear pictures (max 3MB each, all image formats, iPhone HEIC & PDF supported)."
+                  onUploadingChange={setDriverPhotosUploading}
+                  compact
+                />
+
                 {/* 1. Hourly Rates */}
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
                   <h4 className="font-bold text-sm text-slate-900">1. Hourly Hiring Charges</h4>
@@ -1671,9 +2347,10 @@ function DriverDashboardContent() {
                 <div className="flex justify-end pt-3 border-t border-slate-100">
                   <button
                     type="submit"
-                    className="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-xl transition shadow-sm cursor-pointer"
+                    disabled={driverPhotosUploading}
+                    className="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-extrabold rounded-xl transition shadow-sm cursor-pointer"
                   >
-                    Save & Publish My Rates
+                    {driverPhotosUploading ? 'Uploading Photos...' : 'Save & Publish My Rates'}
                   </button>
                 </div>
               </form>
@@ -1704,14 +2381,29 @@ function DriverDashboardContent() {
 
               <div className="space-y-3 text-xs">
                 {requests.map((r) => {
-                  const isConfirmed = r.status === 'CONFIRMED';
+                  const isCompleted = r.status === 'COMPLETED';
+                  const isConfirmed = r.status === 'CONFIRMED' || isCompleted;
+                  const roleBadgeLabel = r.isPartnerHire
+                    ? r.requesterRole === 'LISTER'
+                      ? '🏢 Rent-a-Car Partner Hire'
+                      : r.requesterSubtype === 'CITY_TO_CITY'
+                      ? '🛣️ Intercity Operator Hire'
+                      : r.requesterSubtype === 'PICK_AND_DROP'
+                      ? '🚐 Pick & Drop Operator Hire'
+                      : '🚛 Logistics / Service Partner Hire'
+                    : '👤 Direct Customer Hire';
                   return (
-                    <div key={r.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-                      <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                        <div>
-                          <span className="font-mono text-xs font-bold text-sky-800 bg-white px-2 py-0.5 rounded border border-sky-200">
-                            {r.bookingRef}
-                          </span>
+                    <div key={r.id} className={`p-4 rounded-2xl border space-y-3 ${r.isPartnerHire ? 'bg-sky-50/50 border-sky-200' : 'bg-slate-50 border-slate-200'}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono text-xs font-bold text-sky-800 bg-white px-2 py-0.5 rounded border border-sky-200">
+                              {r.bookingRef}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${r.isPartnerHire ? 'bg-indigo-700 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                              {roleBadgeLabel}
+                            </span>
+                          </div>
                           <h4 className="font-bold text-sm text-slate-900 mt-1">{r.destination}</h4>
                         </div>
                         <span className="text-sm font-black text-slate-900">PKR {formatPKR(r.totalFare)}</span>
@@ -1719,28 +2411,42 @@ function DriverDashboardContent() {
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <div>
-                          <span className="text-slate-400 text-[10px] font-semibold block">Client</span>
-                          <span className="font-bold text-slate-800">{r.customerName}</span>
+                          <span className="text-slate-400 text-[10px] font-semibold block">Requested By (WHO)</span>
+                          <span className="font-bold text-slate-800 block">{r.customerName}</span>
+                          {r.customerContactPerson && r.customerContactPerson !== r.customerName && (
+                            <span className="text-[10px] text-slate-500 block">Contact: {r.customerContactPerson}</span>
+                          )}
                         </div>
                         <div>
-                          <span className="text-slate-400 text-[10px] font-semibold block">Date & Duration</span>
-                          <span className="font-bold text-slate-800">{r.startDate} ({r.days} Days)</span>
+                          <span className="text-slate-400 text-[10px] font-semibold block">Date &amp; Duration</span>
+                          <span className="font-bold text-slate-800">{r.startDate} ({r.days} {r.days === 1 ? 'Day' : 'Days'})</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 text-[10px] font-semibold block">Vehicle Provided</span>
+                          <span className="text-slate-400 text-[10px] font-semibold block">Vehicle / Fleet</span>
                           <span className="font-bold text-slate-800">{r.vehicleProvided}</span>
                         </div>
                         <div>
                           <span className="text-slate-400 text-[10px] font-semibold block">Booking Status</span>
                           <span className={`font-bold px-2 py-0.5 rounded border inline-block ${
-                            isConfirmed
+                            isCompleted
+                              ? 'text-sky-800 bg-sky-50 border-sky-200'
+                              : isConfirmed
                               ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
                               : 'text-amber-700 bg-amber-50 border-amber-200'
                           }`}>
-                            {isConfirmed ? 'CONFIRMED' : 'PENDING YOUR CONFIRMATION'}
+                            {isCompleted ? 'COMPLETED' : isConfirmed ? 'CONFIRMED' : 'PENDING YOUR RESPONSE'}
                           </span>
                         </div>
                       </div>
+
+                      {r.hireReason && (
+                        <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700">
+                          <span className="text-[10px] font-extrabold uppercase text-indigo-700 block mb-0.5">
+                            Duty Purpose &amp; Details (WHY)
+                          </span>
+                          <span>{r.hireReason}</span>
+                        </div>
+                      )}
 
                       {/* Verification Status & Confirmation Actions */}
                       {!isConfirmed ? (
@@ -1757,6 +2463,13 @@ function DriverDashboardContent() {
                           <p className="text-[11px] text-amber-900 leading-snug">
                             This customer currently sees your masked credentials (CNIC: <span className="font-mono font-bold">{maskPakistaniCnic(driverCnic)}</span>, Licence: <span className="font-mono font-bold">{maskPakistaniLicense(licenseNumber)}</span>). Tap confirm below to accept the ride and release your full unmasked credentials to their portal.
                           </p>
+                          <input
+                            type="text"
+                            value={responseNoteByBooking[r.id] || ''}
+                            onChange={(e) => setResponseNoteByBooking((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                            placeholder="Optional response note (e.g. Available, reporting at 8:30 AM)..."
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs text-slate-900"
+                          />
                           <div className="flex flex-wrap items-center gap-2 pt-1">
                             <button
                               type="button"
@@ -1764,7 +2477,7 @@ function DriverDashboardContent() {
                               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs"
                             >
                               <CheckCircle2 className="w-4 h-4" />
-                              <span>✓ Confirm Booking & Share Verified ID</span>
+                              <span>✓ Accept Duty &amp; Share Verified ID</span>
                             </button>
                             <button
                               type="button"
@@ -1773,6 +2486,29 @@ function DriverDashboardContent() {
                             >
                               Decline
                             </button>
+                            {r.customerId && currentUser && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const convId = startOrOpenConversation({
+                                    currentUser,
+                                    partnerId: r.customerId,
+                                    partnerName: r.customerName,
+                                    partnerRole: r.requesterRole || 'CUSTOMER',
+                                    partnerPhone: r.customerPhone || '',
+                                    about: `${r.destination} (${r.bookingRef})`,
+                                    bookingRef: r.bookingRef,
+                                    initialGreeting: `Assalam-o-Alaikum ${r.customerName}! Regarding your driver hire request (${r.bookingRef}) for ${r.destination} starting ${r.startDate}.`,
+                                  });
+                                  setActiveDriverChatId(convId);
+                                  handleTabChange('chats');
+                                }}
+                                className="px-3 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5" />
+                                <span>Reply in Rido Chat</span>
+                              </button>
+                            )}
                             <a
                               href={`https://wa.me/${r.customerPhone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(r.customerName)},%20I%20am%20reviewing%20your%20booking%20request%20${r.bookingRef}.`}
                               target="_blank"
@@ -1780,7 +2516,7 @@ function DriverDashboardContent() {
                               className="ml-auto px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl font-semibold flex items-center gap-1.5 transition cursor-pointer"
                             >
                               <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>Chat with Client</span>
+                              <span>WhatsApp</span>
                             </a>
                           </div>
                         </div>
@@ -1789,25 +2525,41 @@ function DriverDashboardContent() {
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-1.5 font-bold text-xs text-emerald-950">
                               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                              <span>Booking Confirmed · Verified Credentials Released to Client</span>
+                              <span>
+                                {isCompleted
+                                  ? 'Duty Completed · Saved in Permanent Duty Log'
+                                  : 'Booking Confirmed · Verified Credentials Released to Client'}
+                              </span>
                             </div>
                             <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-emerald-900 pt-0.5">
-                              <span>Shared CNIC: <strong>{driverCnic}</strong></span>
+                              <span>Shared CNIC: <strong>{driverCnic || 'Not set'}</strong></span>
                               <span>·</span>
-                              <span>Driving Licence: <strong>{licenseNumber}</strong></span>
+                              <span>Driving Licence: <strong>{licenseNumber || 'Not set'}</strong></span>
                               <span>·</span>
                               <span>Contact: <strong>{r.customerPhone}</strong></span>
                             </div>
                           </div>
-                          <a
-                            href={`https://wa.me/${r.customerPhone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(r.customerName)},%20I%20have%20confirmed%20your%20driver%20booking%20${r.bookingRef}.%20My%20verified%20CNIC%20is%20${driverCnic}%20and%20Licence%20is%20${licenseNumber}.`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>WhatsApp Client</span>
-                          </a>
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {!isCompleted && r.isDbBooking && (
+                              <button
+                                type="button"
+                                onClick={() => handleCompleteBooking(r.id, r.customerName)}
+                                className="px-3.5 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Mark Duty Completed</span>
+                              </button>
+                            )}
+                            <a
+                              href={`https://wa.me/${r.customerPhone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(r.customerName)},%20I%20have%20confirmed%20your%20driver%20booking%20${r.bookingRef}.`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>WhatsApp Client</span>
+                            </a>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -1851,7 +2603,7 @@ function DriverDashboardContent() {
               </div>
 
               <div className="p-4 border-b border-slate-200 bg-slate-50/70">
-                <ListerAutoReplyPanel listerId={currentUser?.id} compact />
+                <ListerAutoReplyPanel listerId={currentUser?.id} themeTone="sky" compact />
               </div>
 
               {/* Chat Workspace: Threads Sidebar + Active Chat Stream */}
@@ -2056,7 +2808,7 @@ function DriverDashboardContent() {
               <div>
                 <h3 className="font-extrabold text-base text-slate-900">Driving License & National ID Verification</h3>
                 <p className="text-slate-500">
-                  Manage your verified credentials. Documents are configured centrally by Super Admin.
+                  Manage your verified credentials according to {brandName} compliance policies.
                 </p>
               </div>
 
@@ -2080,7 +2832,7 @@ function DriverDashboardContent() {
                       </div>
                       <h4 className="font-bold text-sm text-emerald-950">No Driver Documents Required</h4>
                       <p className="text-xs text-emerald-800 max-w-md mx-auto">
-                        Super Admin has currently set document requirements to <strong>OFF</strong> for drivers. You can accept trips and customer bookings without uploading documents.
+                        {brandName} currently has mandatory document uploads set to <strong>OFF</strong> for drivers. You can accept trips and customer bookings without uploading documents.
                       </p>
                     </div>
                   );
@@ -2096,8 +2848,20 @@ function DriverDashboardContent() {
                             <Scan className="w-4 h-4 text-sky-700" />
                             <span className="font-bold text-slate-900">1. Commercial Driving License (LTV / HTV / PSV)</span>
                           </div>
-                          <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-                            ✓ Verified
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              !licenseDocPreview
+                                ? 'text-slate-600 bg-slate-200'
+                                : licenseVerificationStatus === 'VERIFIED'
+                                ? 'text-emerald-800 bg-emerald-100'
+                                : 'text-sky-800 bg-sky-100'
+                            }`}
+                          >
+                            {!licenseDocPreview
+                              ? 'Not Uploaded Yet'
+                              : licenseVerificationStatus === 'VERIFIED'
+                              ? '✓ Verified'
+                              : '✓ Uploaded'}
                           </span>
                         </div>
 
@@ -2153,17 +2917,29 @@ function DriverDashboardContent() {
                       <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                            <ShieldCheck className="w-4 h-4 text-sky-700" />
                             <span className="font-bold text-slate-900">2. National Identity Card (CNIC / Passport)</span>
                           </div>
-                          <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-                            ✓ Verified
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              !cnicDocPreview
+                                ? 'text-slate-600 bg-slate-200'
+                                : cnicVerificationStatus === 'VERIFIED'
+                                ? 'text-emerald-800 bg-emerald-100'
+                                : 'text-sky-800 bg-sky-100'
+                            }`}
+                          >
+                            {!cnicDocPreview
+                              ? 'Not Uploaded Yet'
+                              : cnicVerificationStatus === 'VERIFIED'
+                              ? '✓ Verified'
+                              : '✓ Uploaded'}
                           </span>
                         </div>
 
                         {!cnicDocPreview ? (
-                          <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl bg-white cursor-pointer transition text-center group">
-                            <Upload className="w-6 h-6 text-emerald-600 group-hover:scale-110 transition mb-1" />
+                          <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-sky-500 rounded-xl bg-white cursor-pointer transition text-center group">
+                            <Upload className="w-6 h-6 text-sky-600 group-hover:scale-110 transition mb-1" />
                             <span className="font-bold text-xs text-slate-900">Upload National ID Card</span>
                             <input
                               type="file"
@@ -2191,7 +2967,7 @@ function DriverDashboardContent() {
                                 </span>
                               </div>
                             </div>
-                            <label className="text-[11px] font-bold text-emerald-800 hover:underline px-2.5 py-1 bg-emerald-50 rounded-lg cursor-pointer">
+                            <label className="text-[11px] font-bold text-sky-800 hover:underline px-2.5 py-1 bg-sky-50 rounded-lg cursor-pointer">
                               <span>Re-upload</span>
                               <input
                                 type="file"
@@ -2211,28 +2987,73 @@ function DriverDashboardContent() {
                 );
               })()}
 
-              {/* Manual Verification Number Adjustments */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-white border border-slate-200 rounded-2xl">
-                <label className="flex flex-col gap-1">
-                  <span className="font-bold text-slate-700">Official CNIC (13 Digits)</span>
-                  <input
-                    type="text"
-                    value={driverCnic}
-                    onChange={(e) => setDriverCnic(e.target.value)}
-                    className="h-10 px-3 rounded-xl border border-slate-300 font-mono font-bold text-xs text-slate-900 outline-none focus:border-emerald-600"
-                  />
-                  <span className="text-[10px] text-slate-400">Stored securely with Rido</span>
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-bold text-slate-700">Commercial Driving Licence Number</span>
-                  <input
-                    type="text"
-                    value={licenseNumber}
-                    onChange={(e) => setLicenseNumber(e.target.value)}
-                    className="h-10 px-3 rounded-xl border border-slate-300 font-mono font-bold text-xs text-slate-900 outline-none focus:border-emerald-600"
-                  />
-                  <span className="text-[10px] text-slate-400">e.g. LHR-LTV-99210 or ISB-DL-49201</span>
-                </label>
+              {docSavedNotice && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-bold">
+                  {docSavedNotice}
+                </div>
+              )}
+
+              {/* Manual Verification Number, Licence Category & Expiry Adjustments */}
+              <div className="p-4 bg-white border border-slate-200 rounded-2xl space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="font-bold text-slate-700">Official CNIC (13 Digits)</span>
+                    <input
+                      type="text"
+                      value={driverCnic}
+                      onChange={(e) => setDriverCnic(e.target.value)}
+                      placeholder="35202-1234567-1"
+                      className="h-10 px-3 rounded-xl border border-slate-300 font-mono font-bold text-xs text-slate-900 outline-none focus:border-sky-600"
+                    />
+                    <span className="text-[10px] text-slate-400">Encrypted &amp; stored securely in Neon DB</span>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-bold text-slate-700">Commercial Driving Licence Number</span>
+                    <input
+                      type="text"
+                      value={licenseNumber}
+                      onChange={(e) => setLicenseNumber(e.target.value)}
+                      placeholder="e.g. LHR-LTV-99210 or ISB-DL-49201"
+                      className="h-10 px-3 rounded-xl border border-slate-300 font-mono font-bold text-xs text-slate-900 outline-none focus:border-sky-600"
+                    />
+                    <span className="text-[10px] text-slate-400">Encrypted &amp; unlocked only upon booking confirmation</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="font-bold text-slate-700">Driving Licence Category</span>
+                    <select
+                      value={licenseCategory}
+                      onChange={(e) => setLicenseCategory(e.target.value as 'LTV' | 'HTV' | 'PSV')}
+                      className="h-10 px-3 rounded-xl border border-slate-300 font-bold text-xs text-slate-900 outline-none focus:border-sky-600 bg-white cursor-pointer"
+                    >
+                      <option value="LTV">LTV (Light Transport Vehicle)</option>
+                      <option value="HTV">HTV (Heavy Transport Vehicle)</option>
+                      <option value="PSV">PSV (Public Service Passenger Vehicle)</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-bold text-slate-700">Driving Licence Expiry Date</span>
+                    <input
+                      type="date"
+                      value={licenseExpiry}
+                      onChange={(e) => setLicenseExpiry(e.target.value)}
+                      className="h-10 px-3 rounded-xl border border-slate-300 font-mono font-bold text-xs text-slate-900 outline-none focus:border-sky-600 bg-white"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex justify-end pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    disabled={savingDocDetails}
+                    onClick={handleSaveCnicAndLicenseDetails}
+                    className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-extrabold rounded-xl text-xs transition shadow-sm cursor-pointer"
+                  >
+                    {savingDocDetails ? 'Saving...' : 'Save CNIC & Licence Details'}
+                  </button>
+                </div>
               </div>
 
               {/* Customer Privacy Disclosure Preview */}
@@ -2290,27 +3111,48 @@ function DriverDashboardContent() {
 
               <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 flex items-center justify-between">
                 <div>
-                  <span className="text-3xl font-black text-amber-600">4.95</span>
-                  <span className="text-xs text-slate-600 ml-2">out of 5 stars (58 Reviews)</span>
+                  <span className="text-3xl font-black text-amber-600">{avgRatingDisplay}</span>
+                  <span className="text-xs text-slate-600 ml-2">out of 5 stars ({reviews.length} Verified Review{reviews.length === 1 ? '' : 's'})</span>
                 </div>
                 <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
-                  Top Rated Captain
+                  {reviews.length > 0 ? 'Verified Captain' : 'Ready for Reviews'}
                 </span>
               </div>
 
-              <div className="space-y-3">
-                {reviews.map((rv) => (
-                  <div key={rv.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">{rv.author}</span>
-                      <span className="text-amber-500 font-bold">★★★★★</span>
+              {reviews.length === 0 ? (
+                <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200 text-slate-500">
+                  No passenger reviews submitted yet. Completed trip ratings from verified passengers will appear here automatically.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {reviews.map((rv) => (
+                    <div key={rv.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-900">{rv.author}</span>
+                        <span className="text-amber-500 font-bold">{'★'.repeat(Math.max(1, Math.min(5, Number(rv.rating || 5))))}</span>
+                      </div>
+                      <p className="text-slate-600 italic">&ldquo;{rv.comment}&rdquo;</p>
+                      <span className="text-[10px] text-slate-400 block">{rv.date}</span>
                     </div>
-                    <p className="text-slate-600 italic">&ldquo;{rv.comment}&rdquo;</p>
-                    <span className="text-[10px] text-slate-400 block">{rv.date}</span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
+          )}
+
+          {/* TAB 6B: DIRECT DRIVER DUTY LOG & CLIENT FINDER */}
+          {activeTab === 'ledger' && (
+            <PartnerRentalLedgerHub
+              serviceCategory="HIRE_A_DRIVER"
+              themeTone="sky"
+              itemLabel="Driving Duty / Client Vehicle"
+              showRegField={true}
+              listings={[
+                { id: 'local-12h', title: `Full-Day City Duty (12 Hrs · ${driverCity})`, ratePkr: Number(dailyRateLocal12Hr) || 2800 },
+                { id: 'outstation', title: `Intercity / Outstation Captain Duty`, ratePkr: Number(outstationRatePerDay) || 3800 },
+                { id: 'hourly', title: `Hourly Chauffeur Duty (${hourlyMinHours}h+)`, ratePkr: (Number(hourlyRate) || 350) * (Number(hourlyMinHours) || 4) },
+              ]}
+            />
           )}
 
           {/* TAB 7: BILLING & SUBSCRIPTION */}
@@ -2322,6 +3164,13 @@ function DriverDashboardContent() {
               initialPlanName="Independent Captain Pass"
             />
           )}
+
+          {/* TAB 8: ACCOUNT SETTINGS, PASSWORD, AUTO-REPLY & SUPPORT */}
+          {activeTab === 'settings' && (
+            <PartnerAccountHub partnerId={currentUser?.id} themeTone="sky" />
+          )}
+
+          <InAppUserGuide role="DRIVER" themeTone="sky" />
         </main>
       </div>
 
@@ -2394,6 +3243,17 @@ function DriverDashboardContent() {
                 />
               </div>
 
+              {/* Mandatory 1–5 Captain & Duty Vehicle Pictures */}
+              <VehiclePhotoGalleryUploader
+                images={driverImages}
+                onChange={setDriverImages}
+                themeTone="sky"
+                label="Captain & Duty Vehicle Pictures (1 to 5 Mandatory) *"
+                helperText="Upload 1 to 5 clear pictures (max 3MB each, iPhone HEIC & PDF supported)."
+                onUploadingChange={setDriverPhotosUploading}
+                compact
+              />
+
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -2404,9 +3264,14 @@ function DriverDashboardContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-black rounded-xl shadow-sm transition cursor-pointer"
+                  disabled={driverPhotosUploading}
+                  className="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-black rounded-xl shadow-sm transition cursor-pointer"
                 >
-                  Save Profile Changes
+                  {driverPhotosUploading
+                    ? 'Uploading Photos...'
+                    : driverModerationStatus === 'REJECTED'
+                      ? 'Save & Re-submit for Approval'
+                      : 'Save & Send for Review'}
                 </button>
               </div>
             </form>
@@ -2422,13 +3287,7 @@ function DriverDashboardContent() {
 
 export default function DriverDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center p-4 text-xs font-bold">
-          Loading Driver Cockpit...
-        </div>
-      }
-    >
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <DriverDashboardContent />
     </Suspense>
   );

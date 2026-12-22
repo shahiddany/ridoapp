@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AppHeader } from '@/components/AppHeader';
@@ -14,10 +14,18 @@ import {
 import { recordLead, recordClickEvent } from '@/data/activityTracker';
 import { getWhatsAppTargetUrl, startOrOpenConversation } from '@/data/chatEngine';
 import { getActiveUser, isListingPaused } from '@/data/userAuth';
-import { setPendingWishlist, consumeWishlistToast } from '@/data/wishlist';
+import {
+  setPendingWishlist,
+  consumeWishlistToast,
+  saveWishlistItem,
+  removeWishlistItem,
+  isItemInWishlist,
+  WishlistItem,
+} from '@/data/wishlist';
 import { useCountry } from '@/app/context/CountryContext';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
-import { UnifiedMobileStickyBar } from '@/components/UnifiedDetailKit';
+import { UnifiedMobileStickyBar, UnifiedPhotoGalleryViewer } from '@/components/UnifiedDetailKit';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
   ShieldCheck,
   Phone,
@@ -47,9 +55,151 @@ export default function PublicDriverProfilePage() {
   const { country, formatPrice } = useCountry();
   const isPakistan = !country || country.code === 'PK';
 
-  const driver: DriverProfileData | null = useMemo(() => {
+  const baseDriver: DriverProfileData | null = useMemo(() => {
     return getDriverProfileBySlug(slug);
   }, [slug]);
+
+  const [driverLoading, setDriverLoading] = useState(true);
+  const [liveDriverOverride, setLiveDriverOverride] = useState<Partial<DriverProfileData> & { userId?: string; isVerifiedPartner?: boolean; isFeaturedDb?: boolean; isTopTrusted?: boolean; images?: string[] } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setDriverLoading(true);
+
+    Promise.all([
+      fetch(`/api/showroom?token=${encodeURIComponent(slug)}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+      fetch('/api/drivers', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ])
+      .then(([srData, data]) => {
+        if (cancelled) return;
+        const sr = srData?.showroom;
+        if (srData?.success && sr && sr.role === 'DRIVER') {
+          const nm = String(sr.name || sr.ownerName || 'Chauffeur');
+          const initials =
+            nm
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((w: string) => w[0]?.toUpperCase() || '')
+              .join('') || 'DR';
+          const dp = sr.driverProfile;
+          setLiveDriverOverride({
+            id: String(dp?.id || sr.id),
+            userId: sr.id ? String(sr.id) : undefined,
+            slug: String(sr.token || slug),
+            secureToken: String(sr.token || slug),
+            name: nm,
+            initials,
+            tint: '#E9F3EE',
+            phone: String(sr.phone || ''),
+            whatsapp: String(sr.whatsapp || ''),
+            city: String(sr.city || 'Pakistan'),
+            avail:
+              dp?.dutyStatus === 'OFFLINE'
+                ? 'Offline'
+                : dp?.dutyStatus === 'BUSY'
+                ? 'Busy'
+                : 'Available',
+            exp: `${dp?.experienceYears || 5} years experience`,
+            yearsExpNum: Number(dp?.experienceYears || 5),
+            langs: Array.isArray(dp?.languages) ? dp.languages : ['Urdu', 'English'],
+            bio:
+              dp?.bio ||
+              sr.about ||
+              `${nm} is available for direct city and outstation chauffeur bookings in ${sr.city || 'Pakistan'}.`,
+            dailyRate12h: Number(dp?.daily12hRate || 3000),
+            outstationDailyRate: Number(dp?.outstationDailyRate || 4000),
+            monthlySalaryEstimate: Number(dp?.monthlyRate || 45000),
+            licenceCategories: Array.isArray(dp?.licenseCategories)
+              ? dp.licenseCategories
+              : ['Car / Sedan', 'LTV'],
+            tags: Array.isArray(dp?.vehicleExpertise) ? dp.vehicleExpertise : ['Sedan', 'SUV'],
+            isSubscriptionActive: Boolean(sr.isSubscriptionActive),
+            subscriptionStatus: sr.subscriptionStatus || 'UNSUBSCRIBED',
+            isVerifiedPartner: Boolean(sr.verifiedBadge),
+            isFeaturedDb: Boolean(dp?.isFeatured),
+            isTopTrusted: Boolean(dp?.isTopTrusted),
+            images: Array.isArray(dp?.imageGallery) ? dp.imageGallery.map(String).filter(Boolean).slice(0, 5) : [],
+          });
+          return;
+        }
+
+        if (!data?.success || !Array.isArray(data.drivers)) return;
+        const norm = slugify(slug);
+        const found = data.drivers.find(
+          (d: any) =>
+            String(d.id) === slug ||
+            String(d.user_id) === slug ||
+            slugify(String(d.name || d.full_name || '')) === norm
+        );
+        if (found) {
+          const nm = String(found.name || found.full_name || 'Chauffeur');
+          const initials =
+            nm
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((w: string) => w[0]?.toUpperCase() || '')
+              .join('') || 'DR';
+          setLiveDriverOverride({
+            id: String(found.id),
+            userId: found.user_id ? String(found.user_id) : undefined,
+            slug: slugify(nm),
+            name: nm,
+            initials,
+            tint: '#E9F3EE',
+            phone: String(found.driver_phone || ''),
+            whatsapp: String(found.driver_phone || '').replace(/\D/g, ''),
+            city: String(found.city || 'Karachi'),
+            avail: found.duty_status === 'OFFLINE' ? 'Offline' : found.duty_status === 'BUSY' ? 'Busy' : 'Available',
+            exp: `${found.experience_years || 5} years experience`,
+            yearsExpNum: Number(found.experience_years || 5),
+            langs: Array.isArray(found.languages) ? found.languages : ['Urdu', 'English'],
+            bio: found.bio || `${nm} is available for direct city and outstation chauffeur bookings in ${found.city || 'Pakistan'}.`,
+            dailyRate12h: Number(found.daily_12h_rate_pkr || 3000),
+            outstationDailyRate: Number(found.outstation_daily_rate_pkr || 4000),
+            monthlySalaryEstimate: Number(found.monthly_rate_pkr || 45000),
+            tags: Array.isArray(found.vehicle_expertise) ? found.vehicle_expertise : ['Sedan', 'SUV'],
+            isSubscriptionActive: !found.is_paused,
+            subscriptionStatus: found.is_paused ? 'EXPIRED' : 'ACTIVE',
+            isVerifiedPartner: Boolean(found.is_verified_partner),
+            isFeaturedDb: Boolean(found.is_featured),
+            isTopTrusted: Boolean(found.is_top_trusted),
+            images: Array.isArray(found.image_gallery) ? found.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
+          });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setDriverLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const driver: (DriverProfileData & { isVerifiedPartner?: boolean; isFeaturedDb?: boolean; isTopTrusted?: boolean }) | null = useMemo(() => {
+    if (liveDriverOverride && baseDriver) return { ...baseDriver, ...liveDriverOverride };
+    if (liveDriverOverride) {
+      return {
+        licenceCategories: ['Car / Sedan', 'LTV'],
+        licenceNumberMasked: 'PK-DL-*****',
+        vehicleTypesCanDrive: ['Automatic Sedans', 'SUVs & 4x4'],
+        servicesOffered: ['12-Hour City Duty', 'Outstation Touring', 'Monthly Dedicated'],
+        workPreference: 'Direct Chauffeur Hire',
+        driverOnlyService: true,
+        policeVerified: false,
+        joinedDate: 'Active Partner',
+        secureToken: slug,
+        ...(liveDriverOverride as any),
+      };
+    }
+    return baseDriver;
+  }, [baseDriver, liveDriverOverride, slug]);
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [selectedDuty, setSelectedDuty] = useState<'city' | 'outstation' | 'monthly'>('city');
@@ -61,64 +211,75 @@ export default function PublicDriverProfilePage() {
   const [servicesOpen, setServicesOpen] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
 
+  const trackedViewIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!driver?.id || trackedViewIdRef.current === driver.id) return;
+    trackedViewIdRef.current = driver.id;
+    fetch('/api/track-click', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        ctaType: 'VIEW',
+        listingId: driver.id,
+        listingTitle: driver.name,
+        listerId: (driver as any).userId || '',
+        listerPhone: driver.phone || '',
+        listerName: driver.name,
+        category: 'DRIVER_PROFILE',
+        city: driver.city || 'Pakistan',
+      }),
+    }).catch(() => {});
+  }, [driver?.id]);
+
   useEffect(() => {
     if (!driver) return;
-    try {
-      const raw = localStorage.getItem('safarpk_saved_items');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.some((it: any) => it.id === driver.id || it.name === driver.name)) {
-          setIsSaved(true);
-        }
-      }
-    } catch {}
+    const syncSaved = () => {
+      setIsSaved(isItemInWishlist(driver.id));
+    };
+    syncSaved();
+    consumeWishlistToast();
+    window.addEventListener('safarpk_saved_updated', syncSaved);
+    window.addEventListener('safarpk_favorites_updated', syncSaved);
+    window.addEventListener('safarpk_auth_state_changed', syncSaved);
+    return () => {
+      window.removeEventListener('safarpk_saved_updated', syncSaved);
+      window.removeEventListener('safarpk_favorites_updated', syncSaved);
+      window.removeEventListener('safarpk_auth_state_changed', syncSaved);
+    };
   }, [driver]);
 
   const handleToggleSaveDriver = () => {
     if (!driver) return;
     const user = getActiveUser();
+    const driverItem: WishlistItem = {
+      id: driver.id,
+      category: 'driver',
+      title: `${driver.name} (Professional Captain)`,
+      name: `${driver.name} (Professional Captain)`,
+      specs: `${driver.exp} · ${driver.city}`,
+      sub: `${driver.exp} · ${driver.city}`,
+      city: driver.city,
+      rate: formatPrice(driver.dailyRate12h) + ' / 12h',
+      price: formatPrice(driver.dailyRate12h) + ' / 12h',
+      image: Array.isArray((driver as any).images) && (driver as any).images[0] ? (driver as any).images[0] : undefined,
+      href: `/driver/${driver.slug}`,
+    };
     if (!user) {
       const currentUrl = typeof window !== 'undefined' ? (window.location.pathname + window.location.search) : `/driver/${driver.slug}`;
-      setPendingWishlist({
-        id: driver.id,
-        category: 'driver',
-        title: `${driver.name} (Professional Captain)`,
-        name: `${driver.name} (Professional Captain)`,
-        specs: `${driver.exp} · ${driver.city}`,
-        sub: `${driver.exp} · ${driver.city}`,
-        city: driver.city,
-        rate: formatPrice(driver.dailyRate12h) + ' / 12h',
-        price: formatPrice(driver.dailyRate12h) + ' / 12h',
-        href: `/driver/${driver.slug}`,
-      }, currentUrl);
+      setPendingWishlist(driverItem, currentUrl);
       window.location.href = `/login?returnUrl=${encodeURIComponent(currentUrl)}&pendingWishlist=1`;
       return;
     }
 
-    try {
-      const raw = localStorage.getItem('safarpk_saved_items');
-      let list = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(list)) list = [];
-      const already = list.some((it: any) => it.id === driver.id || it.name === driver.name);
-      if (already) {
-        list = list.filter((it: any) => it.id !== driver.id && it.name !== driver.name);
-        setIsSaved(false);
-      } else {
-        list.unshift({
-          id: driver.id,
-          category: 'driver',
-          name: `${driver.name} (Professional Captain)`,
-          sub: `${driver.exp} · ${driver.city}`,
-          price: formatPrice(driver.dailyRate12h) + ' / 12h',
-          href: `/driver/${driver.slug}`,
-          savedAt: new Date().toISOString(),
-        });
-        setIsSaved(true);
-      }
-      localStorage.setItem('safarpk_saved_items', JSON.stringify(list));
-      window.dispatchEvent(new Event('safarpk_saved_updated'));
-      window.dispatchEvent(new Event('safarpk_favorites_updated'));
-    } catch {}
+    if (isSaved) {
+      removeWishlistItem(driver.id);
+      setIsSaved(false);
+    } else {
+      saveWishlistItem(driverItem);
+      setIsSaved(true);
+    }
   };
 
   const scrollToBooking = () => {
@@ -129,6 +290,24 @@ export default function PublicDriverProfilePage() {
       }
     }
   };
+
+  if (driverLoading && !driver) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+        <AppHeader />
+        <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-5 animate-pulse">
+          <div className="h-44 rounded-3xl bg-slate-200" />
+          <div className="grid grid-cols-3 gap-3">
+            <div className="h-24 rounded-2xl bg-slate-200" />
+            <div className="h-24 rounded-2xl bg-slate-200" />
+            <div className="h-24 rounded-2xl bg-slate-200" />
+          </div>
+          <div className="h-56 rounded-3xl bg-slate-200" />
+        </main>
+        <MobileNavBar />
+      </div>
+    );
+  }
 
   if (!driver) {
     return (
@@ -182,19 +361,19 @@ export default function PublicDriverProfilePage() {
 
   const handleCall = () => {
     setPhoneRevealed(true);
-    recordClickEvent({
-      clickType: 'CALL_CLICK',
-      targetId: driver.id,
-      targetTitle: driver.name,
-      targetCategory: 'DRIVER_PROFILE',
-      targetOwnerName: driver.name,
-      city: driver.city,
-    });
+    const partnerUuid = (driver as any).userId;
     recordLead({
-      userId: driver.id,
+      providerId: partnerUuid,
+      listingId: driver.id,
+      listingTitle: driver.name,
+      targetOwnerId: partnerUuid,
+      targetOwnerName: driver.name,
+      targetOwnerPhone: driver.phone,
+      listerPhone: driver.phone,
       customerName: 'Direct Captain Caller',
       customerPhone: 'Phone Dial',
       customerCity: driver.city,
+      type: 'DIRECT_CALL',
       serviceType: 'Hire a Driver',
       notes: `Direct call to captain ${driver.name}`,
     });
@@ -211,19 +390,19 @@ export default function PublicDriverProfilePage() {
       : formatPrice(driver.monthlySalaryEstimate) + ' /mo';
 
   const handleWhatsApp = () => {
-    recordClickEvent({
-      clickType: 'WHATSAPP_CLICK',
-      targetId: driver.id,
-      targetTitle: driver.name,
-      targetCategory: 'DRIVER_PROFILE',
-      targetOwnerName: driver.name,
-      city: driver.city,
-    });
+    const partnerUuid = (driver as any).userId;
     recordLead({
-      userId: driver.id,
+      providerId: partnerUuid,
+      listingId: driver.id,
+      listingTitle: driver.name,
+      targetOwnerId: partnerUuid,
+      targetOwnerName: driver.name,
+      targetOwnerPhone: driver.phone,
+      listerPhone: driver.phone,
       customerName: 'Captain WhatsApp Inquirer',
       customerPhone: 'WhatsApp Chat',
       customerCity: driver.city,
+      type: 'WHATSAPP',
       serviceType: 'Hire a Driver',
       notes: `WhatsApp hire request for driver ${driver.name} (${selectedDuty} duty)`,
     });
@@ -251,19 +430,24 @@ export default function PublicDriverProfilePage() {
       return;
     }
 
-    // Logged-in Vendor / Driver / Lister: goes to its own inbox / chat room
-    if (user.role === 'LISTER' || user.role === 'DRIVER' || user.role === 'PROVIDER') {
+    // Self-view or self-drive-only lister/driver -> /inbox; eligible chauffeur-service partners & customers open direct chat!
+    if (
+      (user.role === 'LISTER' || user.role === 'DRIVER' || user.role === 'PROVIDER') &&
+      (user.id === (driver as any).userId || user.id === driver.id)
+    ) {
       router.push('/inbox');
       return;
     }
 
-    // Logged-in Customer: directly open in-app chat with this driver
+    // Logged-in Customer or Partner: directly open in-app chat with this driver
     recordClickEvent({
       clickType: 'CHAT_CLICK',
       targetId: driver.id,
       targetTitle: driver.name,
       targetCategory: 'DRIVER_PROFILE',
+      targetOwnerId: (driver as any).userId,
       targetOwnerName: driver.name,
+      targetOwnerPhone: driver.phone,
       city: driver.city,
     });
 
@@ -278,7 +462,7 @@ export default function PublicDriverProfilePage() {
 
     const convId = startOrOpenConversation({
       currentUser: user,
-      partnerId: driver.id,
+      partnerId: (driver as any).userId || driver.id,
       partnerName: driver.name,
       partnerRole: 'DRIVER',
       partnerPhone: driver.phone || driver.whatsapp || '+92 300 1234567',
@@ -303,15 +487,78 @@ export default function PublicDriverProfilePage() {
     router.push(`/inbox?conv=${convId}`);
   };
 
-  const handleBookingSubmit = (e: React.FormEvent) => {
+  const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!driver) return;
+    const user = getActiveUser();
+    if (!user) {
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : `/driver/${slug}`;
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
+
+    const rateAmount =
+      selectedDuty === 'city'
+        ? Number(driver.dailyRate12h || 2800)
+        : selectedDuty === 'outstation'
+        ? Number(driver.outstationDailyRate || 3800)
+        : Number(driver.monthlySalaryEstimate || 45000);
+    const startDt = startDate || new Date().toISOString().slice(0, 10);
+    const endDtObj = new Date(startDt);
+    if (selectedDuty === 'monthly') endDtObj.setDate(endDtObj.getDate() + 29);
+    const endDt = endDtObj.toISOString().slice(0, 10);
+
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          driverId: (driver as any).userId,
+          listerId: (driver as any).userId,
+          listingId: driver.id,
+          listingTitle: `Captain: ${driver.name}`,
+          serviceType: 'HIRE_A_DRIVER',
+          startDate: startDt,
+          endDate: endDt,
+          pickupLocation: user.city || driver.city,
+          dropoffLocation: driver.city,
+          totalAmountPkr: rateAmount,
+          dutyType: selectedDuty === 'city' ? 'LOCAL_FULL_DAY' : selectedDuty === 'outstation' ? 'OUTSTATION_TOUR' : 'MONTHLY_DEDICATED',
+          vehicleProvided: user.role === 'LISTER' || user.role === 'PROVIDER' ? `${user.businessName || user.name} Fleet Vehicle` : 'Customer Vehicle',
+          specialRequests: `Hiring request for ${driver.name} starting ${startDt} (${selectedDuty} duty)${user.role === 'LISTER' || user.role === 'PROVIDER' ? ` — Requested by Partner: ${user.businessName || user.name} (${user.role})` : ''}`,
+          metadata: {
+            hiredByPartner: user.role === 'LISTER' || user.role === 'PROVIDER',
+            partnerRole: user.role,
+            partnerBusinessName: user.businessName || user.name,
+            hireReason: `${selectedDuty} duty starting ${startDt}`,
+          },
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        alert(err?.error || 'Could not submit driver hire request.');
+        return;
+      }
+    } catch {
+      alert('Network error while submitting driver hire request.');
+      return;
+    }
+
     recordLead({
-      userId: driver.id,
-      customerName: 'Captain Inquiry Lead',
-      customerPhone: 'Online Request',
+      providerId: (driver as any).userId,
+      listingId: driver.id,
+      listingTitle: `Captain: ${driver.name}`,
+      targetOwnerId: (driver as any).userId,
+      targetOwnerName: driver.name,
+      targetOwnerPhone: driver.phone,
+      listerPhone: driver.phone,
+      customerName: user.businessName || user.name || 'Captain Inquiry Lead',
+      customerPhone: user.phone || 'Online Request',
       customerCity: driver.city,
+      type: 'CHAUFFEUR_HIRE',
       serviceType: 'Hire a Driver',
-      notes: `Hiring request for ${driver.name} starting ${startDate} (${selectedDuty})`,
+      notes: `Hiring request for ${driver.name} starting ${startDt} (${selectedDuty})`,
     });
     setBookingSuccess(true);
   };
@@ -353,7 +600,7 @@ export default function PublicDriverProfilePage() {
               {driver?.name || 'Driver Profile'}
             </span>
             <span className="text-[10px] text-emerald-700 font-bold block truncate">
-              {driver?.city} · Verified Captain
+              {driver?.city} · Professional Captain
             </span>
           </div>
 
@@ -484,6 +731,12 @@ export default function PublicDriverProfilePage() {
           </div>
         )}
 
+        {/* Uploaded Captain & Duty Vehicle Photo Gallery (1 to 5 Photos) */}
+        <UnifiedPhotoGalleryViewer
+          images={(driver as any).images}
+          title={`${driver.name} — Captain & Duty Vehicle`}
+        />
+
         {/* Driver Profile Header Card */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-5">
@@ -509,10 +762,17 @@ export default function PublicDriverProfilePage() {
                 <h1 className="font-heading font-black text-lg sm:text-2xl md:text-3xl text-slate-900 tracking-tight leading-tight">
                   {driver.name}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{isPakistan ? 'Rido Certified Captain' : 'Rido Certified Captain'}</span>
-                </span>
+                {driver.isTopTrusted && (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-slate-950 text-amber-300 border border-amber-400/70">
+                    👑 #1 Top Trusted
+                  </span>
+                )}
+                {driver.isFeaturedDb && (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-gradient-to-r from-amber-500 to-orange-600 text-white">
+                    ★ Featured
+                  </span>
+                )}
+                <BlueVerifiedBadge verified={Boolean(driver.isVerifiedPartner)} showText />
               </div>
 
               <p className="text-sm text-slate-600 flex items-center gap-2 flex-wrap">

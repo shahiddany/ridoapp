@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getNeonSqlClient } from '@/lib/db';
 import { logAuditEvent } from '@/lib/auditLogServer';
+import { syncConfirmedBookingToPartnerLedger } from '@/lib/partnerLedgerSync';
+import {
+  buildBookingStatusNotificationCopy,
+  resolveCustomerBookingTabUrl,
+  resolvePartnerBookingTabUrl,
+} from '@/lib/bookingNotificationHelper';
 import {
   NO_STORE_HEADERS,
   jsonError,
@@ -38,13 +44,14 @@ function maskBookingPii(row: any, sessionUserId: string, isStaff: boolean) {
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> | { id: string } }
 ) {
+  const { id } = await Promise.resolve(context.params);
   const auth = await requireSession(req);
   if (auth.error) return auth.error;
   const { session } = auth;
 
-  if (!isValidUuid(params.id)) {
+  if (!isValidUuid(id)) {
     return jsonError('Invalid booking UUID format.', 400);
   }
 
@@ -58,7 +65,7 @@ export async function GET(
       FROM bookings b
       LEFT JOIN users cu ON cu.id = b.customer_id
       LEFT JOIN users lu ON lu.id = b.lister_id
-      WHERE b.id = ${params.id}::uuid
+      WHERE b.id = ${id}::uuid
       LIMIT 1;
     `;
 
@@ -81,8 +88,9 @@ export async function GET(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> | { id: string } }
 ) {
+  const { id } = await Promise.resolve(context.params);
   const csrfErr = validateCsrfOrigin(req);
   if (csrfErr) return csrfErr;
 
@@ -90,7 +98,7 @@ export async function PATCH(
   if (auth.error) return auth.error;
   const { session } = auth;
 
-  if (!isValidUuid(params.id)) {
+  if (!isValidUuid(id)) {
     return jsonError('Invalid booking UUID format.', 400);
   }
 
@@ -106,6 +114,7 @@ export async function PATCH(
       assignedDriverName,
       assignedDriverPhone,
       assignedVehicleReg,
+      driverResponseNote,
       paymentStatus,
     } = body as Record<string, unknown>;
 
@@ -116,9 +125,14 @@ export async function PATCH(
 
     const sql = getNeonSqlClient();
     const existingRows = await sql`
-      SELECT id, customer_id, lister_id, driver_id, booking_status
-      FROM bookings
-      WHERE id = ${params.id}::uuid
+      SELECT b.id, b.booking_reference, b.listing_title, b.service_type,
+             b.customer_id, b.lister_id, b.driver_id, b.booking_status,
+             cu.role AS customer_role, cu.provider_subtype AS customer_subtype,
+             lu.role AS lister_role, lu.provider_subtype AS lister_subtype
+      FROM bookings b
+      LEFT JOIN users cu ON cu.id = b.customer_id
+      LEFT JOIN users lu ON lu.id = b.lister_id
+      WHERE b.id = ${id}::uuid
       LIMIT 1;
     `;
 
@@ -159,20 +173,75 @@ export async function PATCH(
         assigned_driver_name = COALESCE(${canAssign && assignedDriverName ? sanitizePlainText(assignedDriverName, 100) : null}, assigned_driver_name),
         assigned_driver_phone = COALESCE(${canAssign && assignedDriverPhone ? sanitizePlainText(assignedDriverPhone, 20) : null}, assigned_driver_phone),
         assigned_vehicle_reg = COALESCE(${canAssign && assignedVehicleReg ? sanitizePlainText(assignedVehicleReg, 50) : null}, assigned_vehicle_reg),
+        driver_response_note = COALESCE(${canAssign && driverResponseNote ? sanitizePlainText(driverResponseNote, 500) : null}, driver_response_note),
         payment_status = COALESCE(${isStaff && paymentStatus ? sanitizePlainText(paymentStatus, 30) : null}, payment_status),
         updated_at = NOW()
-      WHERE id = ${params.id}::uuid
+      WHERE id = ${id}::uuid
       RETURNING *;
     `;
+
+    if (
+      nextStatus &&
+      ['CONFIRMED', 'ACTIVE', 'COMPLETED'].includes(String(nextStatus).toUpperCase())
+    ) {
+      await syncConfirmedBookingToPartnerLedger(sql, String(id)).catch(() => {});
+    }
 
     await logAuditEvent({
       actorId: session.id,
       actorRole: session.role,
       actionType: 'BOOKING_UPDATED',
       targetResource: 'BOOKING',
-      resourceId: params.id,
+      resourceId: id,
       stateDelta: { fromStatus: b.booking_status, toStatus: nextStatus },
     }).catch(() => {});
+
+    if (nextStatus && nextStatus !== b.booking_status) {
+      const recipients = [b.customer_id, b.lister_id, b.driver_id]
+        .filter((userId): userId is string => Boolean(userId) && userId !== session.id);
+      const copy = buildBookingStatusNotificationCopy({
+        nextStatus,
+        bookingRef: b.booking_reference,
+        listingTitle: b.listing_title,
+        serviceType: b.service_type,
+        actorName: session.name,
+        cancellationReason: cancellationReason ? sanitizePlainText(cancellationReason, 250) : null,
+        driverResponseNote: driverResponseNote ? sanitizePlainText(driverResponseNote, 250) : null,
+      });
+
+      for (const userId of Array.from(new Set(recipients))) {
+        const linkUrl =
+          userId === b.customer_id
+            ? String(b.customer_role || 'CUSTOMER').toUpperCase() === 'CUSTOMER'
+              ? resolveCustomerBookingTabUrl(b.service_type)
+              : resolvePartnerBookingTabUrl(b.customer_role, b.customer_subtype, b.service_type)
+            : userId === b.driver_id
+              ? '/driver?tab=requests'
+              : resolvePartnerBookingTabUrl(b.lister_role, b.lister_subtype, b.service_type);
+
+        await sql`
+          INSERT INTO notifications (user_id, type, title, message, link_url, is_read)
+          VALUES (
+            ${userId}::uuid,
+            ${copy.notifType},
+            ${copy.title},
+            ${copy.message},
+            ${linkUrl},
+            FALSE
+          );
+        `.catch((err: unknown) => {
+          console.error('Failed to create booking/[id] status notification:', err);
+        });
+      }
+
+      if (String(nextStatus).toUpperCase() === 'CONFIRMED' && b.booking_reference) {
+        await sql`
+          UPDATE chat_conversations
+          SET booking_status = 'Confirmed', updated_at = NOW()
+          WHERE booking_ref = ${b.booking_reference};
+        `.catch(() => {});
+      }
+    }
 
     return NextResponse.json({ success: true, booking: maskBookingPii(updated[0], session.id, isStaff) }, { headers: NO_STORE_HEADERS });
   } catch (error) {
@@ -182,8 +251,9 @@ export async function PATCH(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> | { id: string } }
 ) {
+  const { id } = await Promise.resolve(context.params);
   const csrfErr = validateCsrfOrigin(req);
   if (csrfErr) return csrfErr;
 
@@ -191,7 +261,7 @@ export async function DELETE(
   if (auth.error) return auth.error;
   const { session } = auth;
 
-  if (!isValidUuid(params.id)) {
+  if (!isValidUuid(id)) {
     return jsonError('Invalid booking UUID format.', 400);
   }
 
@@ -200,9 +270,9 @@ export async function DELETE(
     const isSuperAdmin = session.role === 'SUPER_ADMIN';
 
     const existing = await sql`
-      SELECT id, customer_id, booking_status
+      SELECT id, booking_reference, listing_title, service_type, customer_id, lister_id, driver_id, booking_status
       FROM bookings
-      WHERE id = ${params.id}::uuid
+      WHERE id = ${id}::uuid
       LIMIT 1;
     `;
     if (existing.length === 0) {
@@ -211,12 +281,12 @@ export async function DELETE(
 
     const b = existing[0];
     if (isSuperAdmin) {
-      await sql`DELETE FROM bookings WHERE id = ${params.id}::uuid;`;
-      return NextResponse.json({ success: true, deletedId: params.id }, { headers: NO_STORE_HEADERS });
+      await sql`DELETE FROM bookings WHERE id = ${id}::uuid;`;
+      return NextResponse.json({ success: true, deletedId: id }, { headers: NO_STORE_HEADERS });
     }
 
     if (b.customer_id !== session.id) {
-      return jsonError('Forbidden: Only the booking customer can cancel or Super Admin can delete.', 403);
+      return jsonError('Forbidden: Only the booking customer can cancel this booking.', 403);
     }
 
     if (!['PENDING', 'CONFIRMED'].includes(String(b.booking_status).toUpperCase())) {
@@ -226,9 +296,33 @@ export async function DELETE(
     const cancelled = await sql`
       UPDATE bookings
       SET booking_status = 'CANCELLED'::booking_status_enum, updated_at = NOW()
-      WHERE id = ${params.id}::uuid
+      WHERE id = ${id}::uuid
       RETURNING *;
     `;
+
+    const cancelCopy = buildBookingStatusNotificationCopy({
+      nextStatus: 'CANCELLED',
+      bookingRef: b.booking_reference,
+      listingTitle: b.listing_title,
+      serviceType: b.service_type,
+      actorName: session.name,
+    });
+    const partnerTargets = [b.lister_id, b.driver_id].filter(
+      (uid): uid is string => Boolean(uid) && uid !== session.id
+    );
+    for (const uid of Array.from(new Set(partnerTargets))) {
+      await sql`
+        INSERT INTO notifications (user_id, type, title, message, link_url, is_read)
+        VALUES (
+          ${uid}::uuid,
+          ${cancelCopy.notifType},
+          ${cancelCopy.title},
+          ${cancelCopy.message},
+          ${uid === b.driver_id ? '/driver?tab=requests' : resolvePartnerBookingTabUrl(null, null, b.service_type)},
+          FALSE
+        );
+      `.catch(() => {});
+    }
 
     return NextResponse.json({ success: true, booking: cancelled[0] }, { headers: NO_STORE_HEADERS });
   } catch (error) {

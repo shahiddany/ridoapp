@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AppHeader } from '@/components/AppHeader';
@@ -20,7 +20,8 @@ import {
 } from '@/data/wishlist';
 import { useCountry } from '@/app/context/CountryContext';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
-import { UnifiedMobileStickyBar } from '@/components/UnifiedDetailKit';
+import { UnifiedMobileStickyBar, UnifiedPhotoGalleryViewer } from '@/components/UnifiedDetailKit';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
   MapPin,
   Calendar,
@@ -68,27 +69,33 @@ export default function ShuttleDetailPage() {
             const drops = Array.isArray(s.dropoff_stops) ? s.dropoff_stops : [];
             setDbShuttle({
               id: s.id,
+              providerId: s.provider_id ? String(s.provider_id) : undefined,
               op: s.operator || s.operator_name || 'Rido Shuttle',
               city: s.city || 'Karachi',
               from: parts[0] || pickups[0] || s.city || 'Main Hub',
               to: parts[1] || drops[0] || 'City Center',
               stops: [...pickups, ...drops],
-              pick: s.morning_departure_time || '07:45 AM',
-              back: s.evening_return_time || '05:30 PM',
+              pick: s.morning_time_label || s.morning_departure_time || '07:45 AM',
+              back: s.evening_time_label || s.evening_return_time || '05:30 PM',
               van: s.vehicle_model || 'Toyota Hiace AC',
               days: s.operating_days || 'Monday - Saturday',
               fare: `Rs. ${fare.toLocaleString()}`,
               fareNum: fare,
-              seats: Number(s.available_seats || 6),
+              seats: Number(s.available_seats ?? 6),
               total: Number(s.total_seats || s.available_seats || 14),
-              timing: `${s.morning_departure_time || '07:45'} - ${s.evening_return_time || '17:30'}`,
+              timing: `${s.morning_time_label || s.morning_departure_time || '07:45'} - ${s.evening_time_label || s.evening_return_time || '17:30'}`,
               tags: [s.category || 'Office & Corporate', 'AC Van'],
               phone: s.operator_phone || s.phone || '+92 300 1234567',
               whatsapp: (s.operator_phone || s.phone || '923001234567').replace(/\D/g, ''),
               category: s.category || 'Office & Corporate',
               rating: Number(s.rating || 4.7),
               tint: '#DCEBE3',
-            });
+              image: Array.isArray(s.image_gallery) && s.image_gallery[0] ? String(s.image_gallery[0]) : '',
+              images: Array.isArray(s.image_gallery) ? s.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
+              isVerified: Boolean(s.is_verified_partner),
+              isFeaturedDb: Boolean(s.is_featured),
+              isTopTrusted: Boolean(s.is_top_trusted),
+            } as any);
           }
         }
       })
@@ -121,6 +128,28 @@ export default function ShuttleDetailPage() {
   const [featuresOpen, setFeaturesOpen] = useState(false);
   const [policiesOpen, setPoliciesOpen] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+
+  const trackedViewIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!shuttle?.id || trackedViewIdRef.current === shuttle.id) return;
+    trackedViewIdRef.current = shuttle.id;
+    fetch('/api/track-click', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        ctaType: 'VIEW',
+        listingId: shuttle.id,
+        listingTitle: `${shuttle.from} to ${shuttle.to} (${shuttle.op})`,
+        listerId: (shuttle as any).providerId || '',
+        listerPhone: shuttle.phone || '',
+        listerName: shuttle.op,
+        category: 'PICK_AND_DROP',
+        city: shuttle.city || 'Pakistan',
+      }),
+    }).catch(() => {});
+  }, [shuttle?.id]);
 
   useEffect(() => {
     if (!shuttle) return;
@@ -184,19 +213,19 @@ export default function ShuttleDetailPage() {
   const handleCall = () => {
     if (!shuttle) return;
     setPhoneRevealed(true);
-    recordClickEvent({
-      clickType: 'CALL_CLICK',
-      targetId: shuttle.id,
-      targetTitle: `${shuttle.from} to ${shuttle.to} (${shuttle.op})`,
-      targetCategory: 'PICK_AND_DROP',
-      targetOwnerName: shuttle.op,
-      city: shuttle.city,
-    });
+    const partnerUuid = (shuttle as any).providerId;
     recordLead({
-      userId: shuttle.id,
+      providerId: partnerUuid,
+      listingId: shuttle.id,
+      listingTitle: `${shuttle.from} to ${shuttle.to} (${shuttle.op})`,
+      targetOwnerId: partnerUuid,
+      targetOwnerName: shuttle.op,
+      targetOwnerPhone: shuttle.phone,
+      listerPhone: shuttle.phone,
       customerName: 'Direct Shuttle Caller',
       customerPhone: 'Phone Dial',
       customerCity: shuttle.city,
+      type: 'DIRECT_CALL',
       serviceType: 'Pick & Drop',
       notes: `Direct call for commuter route ${shuttle.from} ➔ ${shuttle.to} with ${shuttle.op}`,
     });
@@ -207,19 +236,19 @@ export default function ShuttleDetailPage() {
 
   const handleWhatsApp = () => {
     if (!shuttle) return;
-    recordClickEvent({
-      clickType: 'WHATSAPP_CLICK',
-      targetId: shuttle.id,
-      targetTitle: `${shuttle.from} to ${shuttle.to} (${shuttle.op})`,
-      targetCategory: 'PICK_AND_DROP',
-      targetOwnerName: shuttle.op,
-      city: shuttle.city,
-    });
+    const partnerUuid = (shuttle as any).providerId;
     recordLead({
-      userId: shuttle.id,
+      providerId: partnerUuid,
+      listingId: shuttle.id,
+      listingTitle: `${shuttle.from} to ${shuttle.to} (${shuttle.op})`,
+      targetOwnerId: partnerUuid,
+      targetOwnerName: shuttle.op,
+      targetOwnerPhone: shuttle.phone,
+      listerPhone: shuttle.phone,
       customerName: 'Shuttle WhatsApp Inquirer',
       customerPhone: 'WhatsApp Chat',
       customerCity: shuttle.city,
+      type: 'WHATSAPP',
       serviceType: 'Pick & Drop',
       notes: `Direct WhatsApp inquiry for shuttle ${shuttle.from} ➔ ${shuttle.to}`,
     });
@@ -238,7 +267,7 @@ export default function ShuttleDetailPage() {
       return;
     }
 
-    if (user.role === 'LISTER' || user.role === 'DRIVER' || user.role === 'PROVIDER') {
+    if ((shuttle as any).providerId && user.id === (shuttle as any).providerId) {
       router.push('/inbox');
       return;
     }
@@ -248,15 +277,17 @@ export default function ShuttleDetailPage() {
       targetId: shuttle.id,
       targetTitle: `${shuttle.from} to ${shuttle.to} (${shuttle.op})`,
       targetCategory: 'PICK_AND_DROP',
+      targetOwnerId: (shuttle as any).providerId,
       targetOwnerName: shuttle.op,
+      targetOwnerPhone: shuttle.phone,
       city: shuttle.city,
     });
 
     const convId = startOrOpenConversation({
       currentUser: user,
-      partnerId: shuttle.id,
+      partnerId: (shuttle as any).providerId || shuttle.id,
       partnerName: shuttle.op,
-      partnerRole: 'LISTER',
+      partnerRole: 'PROVIDER',
       partnerPhone: shuttle.whatsapp || shuttle.phone || '+92 300 1234567',
       about: `Pick & Drop: ${shuttle.from} ➔ ${shuttle.to} (${shuttle.op})`,
       bookingMetadata: {
@@ -285,14 +316,61 @@ export default function ShuttleDetailPage() {
     } catch {}
   };
 
-  const handleInquirySubmit = (e: React.FormEvent) => {
+  const handleInquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shuttle) return;
+    const user = getActiveUser();
+    if (!user) {
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : `/shuttles/${shuttle.id}`;
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const endObj = new Date();
+    endObj.setDate(endObj.getDate() + 29);
+    const endStr = endObj.toISOString().slice(0, 10);
+
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          listerId: (shuttle as any).providerId,
+          listingId: shuttle.id,
+          listingTitle: `${shuttle.from} to ${shuttle.to} (${shuttle.op})`,
+          serviceType: 'PICK_AND_DROP',
+          startDate: todayStr,
+          endDate: endStr,
+          pickupLocation: pickupStop || shuttle.from,
+          dropoffLocation: shuttle.to,
+          totalAmountPkr: Number(shuttle.fareNum || 0),
+          specialRequests: `${passengerCategory} · ${passengerGender} Commuter · Stop: ${pickupStop || shuttle.from}`,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        alert(err?.error || 'Could not submit seat application.');
+        return;
+      }
+    } catch {
+      alert('Network error while submitting seat application.');
+      return;
+    }
+
     recordLead({
-      userId: shuttle.id,
-      customerName: `${passengerGender} Commuter (${passengerCategory})`,
-      customerPhone: 'Seat Application',
+      providerId: (shuttle as any).providerId,
+      listingId: shuttle.id,
+      listingTitle: `${shuttle.from} to ${shuttle.to} (${shuttle.op})`,
+      targetOwnerId: (shuttle as any).providerId,
+      targetOwnerName: shuttle.op,
+      targetOwnerPhone: shuttle.phone,
+      listerPhone: shuttle.phone,
+      customerName: user.name || `${passengerGender} Commuter (${passengerCategory})`,
+      customerPhone: user.phone || 'Seat Application',
       customerCity: shuttle.city,
+      type: 'BOOKING_REQUEST',
       serviceType: 'Pick & Drop',
       notes: `Commuter seat application for ${shuttle.from} to ${shuttle.to} (${passengerCategory} · ${passengerGender} Commuter · Stop: ${pickupStop || 'Not specified'})`,
     });
@@ -315,7 +393,7 @@ export default function ShuttleDetailPage() {
           </p>
           <div className="pt-2 flex items-center justify-center gap-3">
             <Link
-              href="/pick-and-drop"
+              href="/shuttles"
               className="px-6 py-3 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-2xl font-heading font-extrabold text-sm transition shadow-md"
             >
               Browse All Pick & Drop Routes
@@ -474,13 +552,32 @@ export default function ShuttleDetailPage() {
           </div>
         </div>
 
+        {/* Uploaded Shuttle Van Photo Gallery (1 to 5 Photos) */}
+        <UnifiedPhotoGalleryViewer
+          images={(shuttle as any).images}
+          title={`${shuttle.van} — ${shuttle.from} to ${shuttle.to}`}
+        />
+
         {/* Route Hero Card */}
         <div className="rounded-3xl bg-gradient-to-r from-teal-900 via-slate-900 to-emerald-950 text-white p-6 sm:p-10 shadow-lg relative overflow-hidden">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-bold text-teal-200 border border-white/20">
-                <Bus className="w-3.5 h-3.5" />
-                <span>Daily Pick & Drop Commuter Shuttle · {shuttle.days}</span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-bold text-teal-200 border border-white/20">
+                  <Bus className="w-3.5 h-3.5" />
+                  <span>Daily Pick & Drop Commuter Shuttle · {shuttle.days}</span>
+                </div>
+                {Boolean((shuttle as any).isTopTrusted) && (
+                  <span className="px-3 py-1 rounded-full bg-slate-950 text-amber-300 border border-amber-400/70 text-xs font-black uppercase">
+                    👑 #1 Top Trusted
+                  </span>
+                )}
+                {Boolean((shuttle as any).isFeaturedDb) && (
+                  <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-black uppercase">
+                    ★ Featured
+                  </span>
+                )}
+                <BlueVerifiedBadge verified={Boolean((shuttle as any).isVerified)} showText style={{ background: '#FFFFFF' }} />
               </div>
               <h1 className="font-heading font-black text-2xl sm:text-4xl tracking-tight">
                 {shuttle.from} <span className="text-teal-400">➔</span> {shuttle.to}
@@ -541,6 +638,7 @@ export default function ShuttleDetailPage() {
                   <h3 className="font-heading font-extrabold text-sm sm:text-base text-slate-900 group-hover:text-teal-700 transition truncate">
                     Operated by {shuttle.op}
                   </h3>
+                  <BlueVerifiedBadge verified={Boolean((shuttle as any).isVerified)} showText />
                   <span className="px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 text-[10px] font-bold">
                     Fleet Store ➔
                   </span>
@@ -752,7 +850,7 @@ export default function ShuttleDetailPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />
-                      <span>{isPakistan ? 'Experienced, verified commercial route driver' : 'Experienced, vetted commercial route driver'}</span>
+                      <span>Experienced commercial route driver</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />

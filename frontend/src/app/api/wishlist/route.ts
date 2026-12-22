@@ -44,9 +44,34 @@ export async function GET(req: NextRequest) {
         v.image_gallery as db_image_gallery,
         v.category as db_category,
         v.transmission as db_transmission,
-        v.fuel_type as db_fuel_type
+        v.fuel_type as db_fuel_type,
+        d.full_name as drv_name,
+        d.city as drv_city,
+        d.daily_12h_rate_pkr as drv_rate,
+        d.experience_years as drv_exp,
+        d.image_gallery as drv_gallery,
+        ic.origin_city as ic_origin,
+        ic.destination_city as ic_dest,
+        ic.vehicle_type as ic_vehicle,
+        ic.per_seat_fare_pkr as ic_seat_fare,
+        ic.full_car_fare_pkr as ic_car_fare,
+        ic.image_gallery as ic_gallery,
+        sh.route_name as sh_route,
+        sh.city as sh_city,
+        sh.monthly_fare_pkr as sh_fare,
+        sh.vehicle_model as sh_vehicle,
+        sh.image_gallery as sh_gallery,
+        mv.company_name as mv_name,
+        mv.city as mv_city,
+        mv.base_rate_pkr as mv_rate,
+        mv.vehicle_size_tier as mv_tier,
+        mv.image_gallery as mv_gallery
       FROM wishlists w
       LEFT JOIN vehicle_listings v ON v.id::text = w.vehicle_id
+      LEFT JOIN chauffeur_profiles d ON d.id::text = w.vehicle_id
+      LEFT JOIN intercity_trips ic ON ic.id::text = w.vehicle_id
+      LEFT JOIN shuttle_routes sh ON sh.id::text = w.vehicle_id
+      LEFT JOIN mover_listings mv ON mv.id::text = w.vehicle_id
       WHERE w.user_id = ${session.id}::uuid
       ORDER BY w.created_at DESC;
     `;
@@ -63,6 +88,59 @@ export async function GET(req: NextRequest) {
           price: `PKR ${Number(r.db_daily_rate_pkr || 5000).toLocaleString()} / day`,
           specs: `${r.db_transmission || 'Automatic'} · ${r.db_model_year || 2024}`,
           image: Array.isArray(r.db_image_gallery) && r.db_image_gallery[0] ? r.db_image_gallery[0] : r.item_image,
+        };
+      }
+      if (r.drv_name) {
+        return {
+          wishlist_id: r.wishlist_id,
+          vehicle_id: r.vehicle_id,
+          saved_at: r.saved_at,
+          category: 'driver',
+          title: `${r.drv_name} (Verified Captain)`,
+          city: r.drv_city || 'Pakistan',
+          price: `PKR ${Number(r.drv_rate || 2800).toLocaleString()} / 12h`,
+          specs: `${r.drv_exp || 5}+ yrs experience`,
+          image: Array.isArray(r.drv_gallery) && r.drv_gallery[0] ? r.drv_gallery[0] : r.item_image || '',
+        };
+      }
+      if (r.ic_origin && r.ic_dest) {
+        const fare = Number(r.ic_seat_fare || r.ic_car_fare || 0);
+        return {
+          wishlist_id: r.wishlist_id,
+          vehicle_id: r.vehicle_id,
+          saved_at: r.saved_at,
+          category: 'ride',
+          title: `${r.ic_origin} ➔ ${r.ic_dest}`,
+          city: r.ic_origin,
+          price: fare > 0 ? `PKR ${fare.toLocaleString()}` : r.item_price || '',
+          specs: r.ic_vehicle || r.item_specs || 'Intercity Route',
+          image: Array.isArray(r.ic_gallery) && r.ic_gallery[0] ? r.ic_gallery[0] : r.item_image || '',
+        };
+      }
+      if (r.sh_route) {
+        return {
+          wishlist_id: r.wishlist_id,
+          vehicle_id: r.vehicle_id,
+          saved_at: r.saved_at,
+          category: 'shuttle',
+          title: r.sh_route,
+          city: r.sh_city || 'Pakistan',
+          price: `PKR ${Number(r.sh_fare || 0).toLocaleString()} / month`,
+          specs: r.sh_vehicle || r.item_specs || 'Pick & Drop Shuttle',
+          image: Array.isArray(r.sh_gallery) && r.sh_gallery[0] ? r.sh_gallery[0] : r.item_image || '',
+        };
+      }
+      if (r.mv_name) {
+        return {
+          wishlist_id: r.wishlist_id,
+          vehicle_id: r.vehicle_id,
+          saved_at: r.saved_at,
+          category: 'mover',
+          title: r.mv_name,
+          city: r.mv_city || 'Pakistan',
+          price: `PKR ${Number(r.mv_rate || 0).toLocaleString()} base`,
+          specs: r.mv_tier || r.item_specs || 'Home Shifting & Movers',
+          image: Array.isArray(r.mv_gallery) && r.mv_gallery[0] ? r.mv_gallery[0] : r.item_image || '',
         };
       }
 
@@ -205,6 +283,8 @@ export async function POST(req: NextRequest) {
         item_title = EXCLUDED.item_title,
         item_city = EXCLUDED.item_city,
         item_price = EXCLUDED.item_price,
+        item_specs = COALESCE(EXCLUDED.item_specs, wishlists.item_specs),
+        item_image = COALESCE(EXCLUDED.item_image, wishlists.item_image),
         created_at = NOW();
     `;
 

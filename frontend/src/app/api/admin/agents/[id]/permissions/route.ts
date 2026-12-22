@@ -16,17 +16,18 @@ export const runtime = 'nodejs';
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> | { id: string } }
 ) {
+  const { id } = await Promise.resolve(context.params);
   const auth = await requireRoles(req, ['SUPER_ADMIN', 'AGENT']);
   if (auth.error) return auth.error;
   const { session } = auth;
 
-  if (!isValidUuid(params.id)) {
+  if (!isValidUuid(id)) {
     return jsonError('Invalid agent UUID format.', 400);
   }
 
-  if (session.role === 'AGENT' && session.id !== params.id) {
+  if (session.role === 'AGENT' && session.id !== id) {
     return jsonError('Forbidden: Agents can only view their own permissions.', 403);
   }
 
@@ -35,7 +36,7 @@ export async function GET(
     const rows = await sql`
       SELECT id, username, full_name, role, permissions, ui_permissions, is_active
       FROM platform_staff
-      WHERE id = ${params.id}::uuid
+      WHERE id = ${id}::uuid
       LIMIT 1;
     `;
     if (rows.length === 0) {
@@ -50,8 +51,9 @@ export async function GET(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> | { id: string } }
 ) {
+  const { id } = await Promise.resolve(context.params);
   const csrfErr = validateCsrfOrigin(req);
   if (csrfErr) return csrfErr;
 
@@ -59,7 +61,7 @@ export async function PATCH(
   if (auth.error) return auth.error;
   const { session } = auth;
 
-  if (!isValidUuid(params.id)) {
+  if (!isValidUuid(id)) {
     return jsonError('Invalid agent UUID format.', 400);
   }
 
@@ -79,7 +81,7 @@ export async function PATCH(
         ui_permissions = COALESCE(${uiPermissions !== undefined ? JSON.stringify(uiPermissions) : null}::jsonb, ui_permissions),
         is_active = COALESCE(${typeof isActive === 'boolean' ? isActive : null}, is_active),
         updated_at = NOW()
-      WHERE id = ${params.id}::uuid
+      WHERE id = ${id}::uuid
       RETURNING id, username, full_name, role, permissions, ui_permissions, is_active, updated_at;
     `;
 
@@ -92,7 +94,7 @@ export async function PATCH(
       actorRole: session.role,
       actionType: 'AGENT_PERMISSIONS_UPDATED',
       targetResource: 'PLATFORM_STAFF',
-      resourceId: params.id,
+      resourceId: id,
       ipAddress: getClientIp(req),
       stateDelta: { permissions: updated[0].permissions, uiPermissions: updated[0].ui_permissions },
     }).catch(() => {});

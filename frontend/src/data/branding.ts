@@ -1,5 +1,6 @@
 export interface SiteBranding {
   portalName: string;
+  primaryColorHex?: string; // Dynamic global brand accent color (default #0B6B4F)
   desktopLogoUrl: string; // Base64 data URL or external URL
   mobileLogoUrl: string;  // Base64 data URL or external URL
   splashLogoUrl: string;  // Base64 data URL or external URL for Mobile Splash Screen
@@ -9,6 +10,7 @@ export interface SiteBranding {
 
 export const DEFAULT_BRANDING: SiteBranding = {
   portalName: 'Rido',
+  primaryColorHex: '#0B6B4F',
   desktopLogoUrl: '',
   mobileLogoUrl: '',
   splashLogoUrl: '',
@@ -26,8 +28,17 @@ export function getSiteBranding(): SiteBranding {
     const raw = localStorage.getItem(BRANDING_STORAGE_KEY);
     if (!raw) return DEFAULT_BRANDING;
     const parsed = JSON.parse(raw);
+    const cleanName =
+      !parsed.portalName || /^safar(pk)?$/i.test(String(parsed.portalName).trim())
+        ? DEFAULT_BRANDING.portalName
+        : parsed.portalName;
+    const cleanColor =
+      typeof parsed.primaryColorHex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(parsed.primaryColorHex.trim())
+        ? parsed.primaryColorHex.trim()
+        : DEFAULT_BRANDING.primaryColorHex;
     return {
-      portalName: parsed.portalName || DEFAULT_BRANDING.portalName,
+      portalName: cleanName,
+      primaryColorHex: cleanColor,
       desktopLogoUrl: parsed.desktopLogoUrl || '',
       mobileLogoUrl: parsed.mobileLogoUrl || '',
       splashLogoUrl: parsed.splashLogoUrl || '',
@@ -66,4 +77,12 @@ export function resetSiteBranding(): SiteBranding {
     }
   }
   return DEFAULT_BRANDING;
+}
+
+/**
+ * Returns the live business brand name (e.g. "Rido", or whatever Super Admin saves in Branding & Logos).
+ * Safe to call anywhere on client or server.
+ */
+export function getBrandName(): string {
+  return getSiteBranding().portalName || DEFAULT_BRANDING.portalName;
 }

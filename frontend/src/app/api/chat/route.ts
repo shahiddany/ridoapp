@@ -242,11 +242,230 @@ export async function POST(req: NextRequest) {
             `.catch((error: unknown) => {
               console.error('Failed to notify new conversation recipient:', error);
             });
+
+            // Server-side Neon DB Auto-Reply: if customer initiates chat with a partner who enabled Auto-Reply in role_preferences
+            if (session.role === 'CUSTOMER') {
+              const hostRows = await sql`
+                SELECT id, full_name, business_name, phone, role, role_preferences
+                FROM users
+                WHERE id = ${initialReceiverId}::uuid AND deleted_at IS NULL
+                LIMIT 1;
+              `.catch(() => []);
+              const host = hostRows[0];
+              if (host && ['LISTER', 'DRIVER', 'PROVIDER'].includes(String(host.role).toUpperCase())) {
+                const prefs = (host.role_preferences && typeof host.role_preferences === 'object') ? host.role_preferences : {};
+                const autoEnabled = prefs.autoReplyEnabled !== false;
+                if (autoEnabled) {
+                  const firstName = String(session.name || 'Customer').split(' ')[0];
+                  const listingLabel = sanitizePlainText(conv.about, 120) || 'your inquiry';
+                  const hostPhone = String(host.phone || '');
+                  const rawTpl = typeof prefs.autoReplyMessage === 'string' ? prefs.autoReplyMessage.trim() : '';
+                  const autoText = rawTpl
+                    ? rawTpl
+                        .replace(/\{customer\}/gi, firstName)
+                        .replace(/\{listing\}/gi, listingLabel)
+                        .replace(/\{phone\}/gi, hostPhone)
+                    : `Assalam-o-Alaikum ${firstName}! Thank you for inquiring about ${listingLabel}. We have received your message${hostPhone ? ` — for urgent confirmation you can also call or WhatsApp ${hostPhone}` : ''}.`;
+                  const autoTs = Number(initialMsg.timestamp || Date.now()) + 500;
+                  const autoMsgId = `msg-autoreply-${convId}-${autoTs}`;
+                  await sql`
+                    INSERT INTO chat_messages (
+                      id, conversation_id, sender_id, sender_name, sender_role,
+                      receiver_id, receiver_name, text, timestamp, time_str, read, ref, expires_at
+                    ) VALUES (
+                      ${autoMsgId},
+                      ${convId},
+                      ${host.id},
+                      ${host.business_name || host.full_name || 'Verified Host'},
+                      ${host.role},
+                      ${session.id},
+                      ${session.name},
+                      ${sanitizePlainText(autoText, 1000)},
+                      ${autoTs},
+                      'Auto-Reply',
+                      false,
+                      ${initialMsg.ref ? sanitizePlainText(initialMsg.ref, 100) : null},
+                      ${Date.now() + 90 * 86400000}
+                    )
+                    ON CONFLICT (id) DO NOTHING;
+                  `.catch(() => {});
+                  await sql`
+                    UPDATE chat_conversations
+                    SET last_message_text = ${sanitizePlainText(autoText, 500)},
+                        last_message_timestamp = ${autoTs},
+                        updated_at = NOW()
+                    WHERE id = ${convId};
+                  `.catch(() => {});
+                }
+              }
+            }
           }
         }
       }
 
       return NextResponse.json({ success: true, conversationId: convId }, { headers: NO_STORE_HEADERS });
+    }
+
+    if (body.action === 'accept_booking') {
+      const convId = sanitizePlainText(body.conversationId, 120);
+      if (!convId) {
+        return jsonError('conversationId is required.', 400);
+      }
+
+      const convRows = await sql`
+        SELECT *
+        FROM chat_conversations
+        WHERE id = ${convId}
+        LIMIT 1;
+      `;
+      if (convRows.length === 0) {
+        return jsonError('Conversation not found.', 404);
+      }
+      const conv = convRows[0];
+      if (!isParticipant(conv, session)) {
+        return jsonError('Forbidden: You are not a participant of this conversation.', 403);
+      }
+
+      const participantIds: string[] = Array.isArray(conv.participant_ids)
+        ? conv.participant_ids.map(String)
+        : [];
+      const participantRoles =
+        conv.participant_roles && typeof conv.participant_roles === 'object'
+          ? conv.participant_roles
+          : {};
+      const participantNames =
+        conv.participant_names && typeof conv.participant_names === 'object'
+          ? conv.participant_names
+          : {};
+
+      const customerId =
+        participantIds.find(
+          (pid) =>
+            pid !== session.id &&
+            String(participantRoles[pid] || '').toUpperCase() === 'CUSTOMER'
+        ) ||
+        participantIds.find((pid) => pid !== session.id) ||
+        '';
+      const customerName =
+        (customerId && participantNames[customerId]) ||
+        conv.booking_metadata?.customerName ||
+        'Customer';
+
+      const bookingRef = sanitizePlainText(conv.booking_ref || body.bookingRef || '', 60) || convId;
+      const itemLabel =
+        sanitizePlainText(
+          conv.booking_metadata?.itemName || conv.about || conv.item_details || 'Rido Booking',
+          180
+        ) || 'Rido Booking';
+      const ts = Date.now();
+      const confirmText = `✅ Booking Confirmed by ${session.name} (Ref: ${bookingRef}).`;
+      const msgId =
+        sanitizePlainText(body.messageId, 100) ||
+        `msg-conf-${ts}-${Math.floor(100 + Math.random() * 900)}`;
+
+      await sql`
+        INSERT INTO chat_messages (
+          id, conversation_id, sender_id, sender_name, sender_role,
+          receiver_id, receiver_name, text, timestamp, time_str, read, ref, expires_at
+        ) VALUES (
+          ${msgId},
+          ${convId},
+          ${session.id},
+          ${session.name},
+          ${session.role},
+          ${customerId || 'all'},
+          ${sanitizePlainText(customerName, 100)},
+          ${confirmText},
+          ${ts},
+          ${sanitizePlainText(body.timeStr, 40) || new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })},
+          false,
+          ${bookingRef},
+          ${ts + 90 * 86400000}
+        )
+        ON CONFLICT (id) DO NOTHING;
+      `;
+
+      const unreadKey = customerId && isValidUuid(customerId) ? customerId : '';
+      if (unreadKey) {
+        await sql`
+          UPDATE chat_conversations
+          SET
+            booking_status = 'Confirmed',
+            last_message_text = ${confirmText},
+            last_message_timestamp = ${ts},
+            unread_count_for = jsonb_set(
+              COALESCE(unread_count_for, '{}'::jsonb),
+              ARRAY[${unreadKey}],
+              to_jsonb(COALESCE((unread_count_for->>${unreadKey})::int, 0) + 1)
+            ),
+            updated_at = NOW()
+          WHERE id = ${convId};
+        `;
+      } else {
+        await sql`
+          UPDATE chat_conversations
+          SET
+            booking_status = 'Confirmed',
+            last_message_text = ${confirmText},
+            last_message_timestamp = ${ts},
+            updated_at = NOW()
+          WHERE id = ${convId};
+        `;
+      }
+
+      // Sync matching booking row in Neon DB `bookings` table if present
+      if (bookingRef && isValidUuid(customerId)) {
+        const matchedBookings = await sql`
+          UPDATE bookings
+          SET
+            booking_status = 'CONFIRMED'::booking_status_enum,
+            confirmed_at = COALESCE(confirmed_at, NOW()),
+            updated_at = NOW()
+          WHERE booking_status = 'PENDING'::booking_status_enum
+            AND (
+              booking_reference = ${bookingRef}
+              OR (customer_id = ${customerId}::uuid AND (lister_id = ${session.id}::uuid OR driver_id = ${session.id}::uuid))
+            )
+          RETURNING id;
+        `.catch(() => []);
+
+        if (matchedBookings.length > 0) {
+          const { syncConfirmedBookingToPartnerLedger } = await import('@/lib/partnerLedgerSync');
+          for (const mb of matchedBookings) {
+            if (mb?.id) {
+              await syncConfirmedBookingToPartnerLedger(sql, String(mb.id)).catch(() => {});
+            }
+          }
+        }
+      }
+
+      // Dispatch instant BOOKING_CONFIRMED notification to the Customer in Neon DB!
+      if (isValidUuid(customerId) && customerId !== session.id) {
+        await sql`
+          INSERT INTO notifications (user_id, type, title, message, link_url, is_read)
+          VALUES (
+            ${customerId}::uuid,
+            'BOOKING_CONFIRMED',
+            ${`✅ Booking Confirmed (${bookingRef})`},
+            ${`${session.name} accepted and confirmed your booking for "${itemLabel}" (Ref: ${bookingRef}). Tap to view confirmed details in chat.`},
+            ${`/inbox?conv=${encodeURIComponent(convId)}`},
+            FALSE
+          );
+        `.catch((err: unknown) => {
+          console.error('Failed to insert chat booking confirmation notification:', err);
+        });
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          conversationId: convId,
+          bookingStatus: 'Confirmed',
+          customerId,
+          messageId: msgId,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
     }
 
     // Default: send_message

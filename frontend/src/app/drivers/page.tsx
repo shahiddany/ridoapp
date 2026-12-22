@@ -14,9 +14,11 @@ import { getActiveUser, isListingPaused } from '@/data/userAuth';
 import { startOrOpenConversation, getWhatsAppTargetUrl } from '@/data/chatEngine';
 import { slugify } from '@/data/storefrontEngine';
 import { useCountry } from '@/app/context/CountryContext';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 
 interface DriverItem {
   id: string;
+  userId?: string;
   name: string;
   initials: string;
   tint: string;
@@ -35,6 +37,10 @@ interface DriverItem {
   contacted?: string;
   cnic?: string;
   licenseNumber?: string;
+  isFeatured?: boolean;
+  isVerified?: boolean;
+  image?: string;
+  images?: string[];
 }
 
 const INITIAL_DRIVERS: DriverItem[] = [
@@ -221,12 +227,13 @@ export default function DriversPage() {
           const mapped: DriverItem[] = data.drivers.map((d: any) => {
             const daily = Number(d.daily_12h_rate_pkr || 3000);
             const out = Number(d.outstation_daily_rate_pkr || 4000);
-            const name = d.name || d.full_name || 'Verified Captain';
+            const name = d.name || d.full_name || 'Chauffeur';
             const initials = name.split(' ').map((p: string) => p[0]).join('').slice(0, 2).toUpperCase();
             return {
               id: d.id,
+              userId: d.user_id ? String(d.user_id) : undefined,
               name,
-              initials: initials || 'VC',
+              initials: initials || 'CH',
               tint: '#E6F2EC',
               exp: `${d.experience_years || 5} years`,
               city: d.city || 'Karachi',
@@ -236,7 +243,14 @@ export default function DriversPage() {
               out: `Rs. ${out.toLocaleString()}`,
               monthly: `Rs. ${(daily * 18).toLocaleString()}`,
               tags: Array.isArray(d.vehicle_expertise) ? d.vehicle_expertise : ['Sedan', 'SUV'],
-              police: Boolean(d.verified_chauffeur ?? true),
+              police: Boolean(d.is_verified_partner),
+              isFeatured: Boolean(d.is_featured),
+              isTopTrusted: Boolean(d.is_top_trusted),
+              isVerified: Boolean(d.is_verified_partner),
+              cnic: d.cnic_number || '',
+              licenseNumber: d.license_number || '',
+              image: Array.isArray(d.image_gallery) && d.image_gallery[0] ? String(d.image_gallery[0]) : '',
+              images: Array.isArray(d.image_gallery) ? d.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
               trips: [0, 1, 2],
               phone: d.driver_phone || d.phone || '+92 300 1234567',
               whatsapp: (d.driver_phone || d.phone || '923001234567').replace(/\D/g, ''),
@@ -245,7 +259,7 @@ export default function DriversPage() {
           setDrivers(mapped);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoadingDrivers(false));
   }, []);
   const [requestModalDriver, setRequestModalDriver] = useState<DriverItem | null>(null);
@@ -268,16 +282,27 @@ export default function DriversPage() {
       if (!matchName && !matchCity && !matchLangs && !matchTags) return false;
     }
     return true;
+  }).sort((a, b) => {
+    const aTop = Boolean((a as any).isTopTrusted);
+    const bTop = Boolean((b as any).isTopTrusted);
+    if (aTop !== bTop) return aTop ? -1 : 1;
+    const aFeat = Boolean(a.isFeatured);
+    const bFeat = Boolean(b.isFeatured);
+    if (aFeat !== bFeat) return aFeat ? -1 : 1;
+    return 0;
   });
 
   const handleWhatsAppClick = (driver: DriverItem) => {
     recordLead({
+      providerId: (driver as any).userId,
       listingId: driver.id,
       listingTitle: `Driver: ${driver.name}`,
       listerPhone: driver.phone,
+      targetRole: 'DRIVER_PROFILE',
+      targetOwnerName: driver.name,
+      customerCity: driver.city,
       type: 'WHATSAPP_CLICK',
     });
-    recordClickEvent(driver.id, 'WHATSAPP');
 
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const profileUrl = `${origin}/driver/${slugify(driver.name)}`;
@@ -291,12 +316,15 @@ export default function DriversPage() {
 
   const handleCallClick = (driver: DriverItem) => {
     recordLead({
+      providerId: (driver as any).userId,
       listingId: driver.id,
       listingTitle: `Captain Hire: ${driver.name}`,
       listerPhone: driver.phone,
+      targetRole: 'DRIVER_PROFILE',
+      targetOwnerName: driver.name,
+      customerCity: driver.city,
       type: 'CALL_CLICK',
     });
-    recordClickEvent(driver.id, 'CALL_CLICK');
     const isAlreadyRevealed = !!revealedPhones[driver.id];
     setRevealedPhones((prev) => ({ ...prev, [driver.id]: true }));
     if (isAlreadyRevealed || (typeof window !== 'undefined' && window.innerWidth < 768)) {
@@ -304,15 +332,63 @@ export default function DriversPage() {
     }
   };
 
-  const handleConfirmRequest = (driver: DriverItem) => {
+  const handleConfirmRequest = async (driver: DriverItem) => {
+    const user = getActiveUser();
+    if (!user) {
+      router.push(`/login?redirect=${encodeURIComponent('/drivers')}`);
+      return;
+    }
+
+    const dutyDays = tripType === 0 ? 1 : tripType === 1 ? 2 : 30;
+    const rawRateNum = parseInt((tripType === 0 ? driver.city12 : tripType === 1 ? driver.out : driver.monthly).replace(/\D/g, ''), 10);
+    const totalFare = rawRateNum > 0 ? (tripType === 1 ? rawRateNum * 2 : rawRateNum) : (tripType === 0 ? 2500 : tripType === 1 ? 7000 : 45000);
+    const startDt = requestDate || new Date().toISOString().slice(0, 10);
+    const endDtObj = new Date(startDt);
+    endDtObj.setDate(endDtObj.getDate() + Math.max(0, dutyDays - 1));
+    const endDt = endDtObj.toISOString().slice(0, 10);
+
+    let ref = `SF-${Math.floor(10000 + Math.random() * 90000)}`;
+    try {
+      const bookingRes = await fetch('/api/bookings', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          driverId: driver.userId,
+          listerId: driver.userId,
+          listingId: driver.id,
+          listingTitle: `Captain: ${driver.name}`,
+          serviceType: 'HIRE_A_DRIVER',
+          startDate: startDt,
+          endDate: endDt,
+          pickupLocation: user.city || driver.city,
+          dropoffLocation: requestNote.trim() || `${tripLabels[tripType]} in ${driver.city}`,
+          totalAmountPkr: totalFare,
+          dutyType: tripLabels[tripType],
+          vehicleProvided: user.role === 'LISTER' || user.role === 'PROVIDER' ? `${user.businessName || user.name} Fleet Vehicle` : 'Customer Vehicle',
+          specialRequests: requestNote.trim() || `${tripLabels[tripType]} conveyance in ${driver.city}`,
+          metadata: {
+            hiredByPartner: user.role === 'LISTER' || user.role === 'PROVIDER',
+            partnerRole: user.role,
+            partnerBusinessName: user.businessName || user.name,
+            hireReason: requestNote.trim() || tripLabels[tripType],
+          },
+        }),
+      });
+      const bookingData = await bookingRes.json().catch(() => null);
+      if (bookingRes.ok && bookingData?.booking?.booking_reference) {
+        ref = String(bookingData.booking.booking_reference);
+      }
+    } catch { }
+
     recordLead({
+      userId: driver.userId,
       listingId: driver.id,
       listingTitle: `Captain Hire: ${driver.name}`,
       listerPhone: driver.phone,
       type: 'BOOKING_REQUEST',
     });
 
-    // Mark as contacted in local state
     setDrivers((prev) =>
       prev.map((d) =>
         d.id === driver.id
@@ -321,30 +397,26 @@ export default function DriversPage() {
       )
     );
 
-    const ref = `SF-${Math.floor(10000 + Math.random() * 90000)}`;
-    const user = getActiveUser();
-
-    // Create synchronized hiring booking
     createDriverBooking({
       bookingRef: ref,
       customerName: user?.name || 'Customer Guest',
       customerPhone: user?.phone || '+92 300 0000000',
       customerCity: user?.city || driver.city,
-      driverId: driver.id,
+      driverId: driver.userId || driver.id,
       driverName: driver.name,
       driverPhone: driver.phone,
-      driverCnic: driver.cnic || '35201-2123456-1',
-      driverLicense: driver.licenseNumber || 'LHR-DL-98210',
+      driverCnic: driver.cnic || '****-*******-*',
+      driverLicense: driver.licenseNumber || '****',
       dutyType: tripLabels[tripType],
       destination: requestNote.trim() || `${tripLabels[tripType]} conveyance in ${driver.city}`,
       vehicleProvided: 'Customer Vehicle',
-      startDate: requestDate,
-      days: tripType === 0 ? 1 : tripType === 1 ? 2 : 30,
-      totalFare: tripType === 0 ? 2500 : tripType === 1 ? 3500 : 45000,
+      startDate: startDt,
+      days: dutyDays,
+      totalFare,
     });
 
     const rateStr = tripType === 0 ? driver.city12 : tripType === 1 ? driver.out : driver.monthly;
-    const waText = `Assalam-o-Alaikum ${driver.name},\n\nI want to hire you as a captain via Rido (Ref: *${ref}*).\n\n• Duty Type: ${tripLabels[tripType]}\n• Date: ${requestDate}\n• Rate: ${rateStr}\n• Customer: ${user?.name || 'Customer'} (${user?.phone || 'Provided at booking'})\n${requestNote ? `• Note: ${requestNote}\n` : ''}\nPlease confirm your availability.`;
+    const waText = `Assalam-o-Alaikum ${driver.name},\n\nI want to hire you as a captain via Rido (Ref: *${ref}*).\n\n• Duty Type: ${tripLabels[tripType]}\n• Date: ${startDt}\n• Rate: ${rateStr}\n• Requester: ${user?.businessName || user?.name || 'Customer'} (${user?.phone || 'Provided at booking'})\n${requestNote ? `• Note: ${requestNote}\n` : ''}\nPlease confirm your availability.`;
 
     const waUrl = getWhatsAppTargetUrl(driver.whatsapp || driver.phone, waText);
     window.open(waUrl, '_blank');
@@ -422,11 +494,11 @@ export default function DriversPage() {
         {/* Title & Tagline */}
         <div className="flex flex-col gap-1 sm:gap-1.5">
           <h1 className="font-heading font-extrabold text-lg sm:text-2xl md:text-3xl lg:text-4xl tracking-tight text-[#101828] leading-tight">
-            {isPakistan ? 'Hire a verified driver & captain' : 'Hire a professional captain'}
+            {isPakistan ? 'Hire a driver & captain' : 'Hire a professional captain'}
           </h1>
           <p className="text-[#475467] text-xs sm:text-sm md:text-base leading-relaxed">
             {isPakistan
-              ? 'Experienced verified drivers and captains for a day in the city, an outstation trip, or monthly driving.'
+              ? 'Experienced drivers and captains for a day in the city, an outstation trip, or monthly driving.'
               : 'Experienced chauffeurs for a day in the city, an outstation trip, or monthly driving.'}
           </p>
         </div>
@@ -459,11 +531,10 @@ export default function DriversPage() {
               type="button"
               aria-pressed={availOnly}
               onClick={() => setAvailOnly(!availOnly)}
-              className={`h-10 sm:h-11 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer border flex items-center justify-center gap-1.5 shadow-2xs ${
-                availOnly
-                  ? 'bg-emerald-50 text-[#08513C] border-[#0B6B4F]'
-                  : 'bg-white text-slate-700 border-[#E4E7EC] hover:bg-slate-50'
-              }`}
+              className={`h-10 sm:h-11 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer border flex items-center justify-center gap-1.5 shadow-2xs ${availOnly
+                ? 'bg-emerald-50 text-[#08513C] border-[#0B6B4F]'
+                : 'bg-white text-slate-700 border-[#E4E7EC] hover:bg-slate-50'
+                }`}
             >
               <span className={`w-2 h-2 rounded-full ${availOnly ? 'bg-[#0B6B4F] animate-pulse' : 'bg-slate-300'}`} />
               <span>Available now</span>
@@ -485,11 +556,10 @@ export default function DriversPage() {
                   role="radio"
                   aria-checked={checked}
                   onClick={() => setTripType(idx)}
-                  className={`py-2 px-1 sm:py-2.5 sm:px-3 rounded-lg text-xs sm:text-sm font-extrabold transition cursor-pointer text-center truncate ${
-                    checked
-                      ? 'bg-white text-[#101828] shadow-xs ring-1 ring-black/5'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`py-2 px-1 sm:py-2.5 sm:px-3 rounded-lg text-xs sm:text-sm font-extrabold transition cursor-pointer text-center truncate ${checked
+                    ? 'bg-white text-[#101828] shadow-xs ring-1 ring-black/5'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   {label === 'City - by the day' ? 'City (Day)' : label}
                 </button>
@@ -497,7 +567,7 @@ export default function DriversPage() {
             })}
           </div>
 
-          {/* Row 3: Live Search Input & Results Count */}
+          {/* Row 3: Live Search Input (count hidden) */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
@@ -509,10 +579,6 @@ export default function DriversPage() {
                 className="w-full h-10 sm:h-11 pl-9 pr-3 border border-[#E4E7EC] rounded-xl text-xs sm:text-sm bg-white outline-none focus:border-[#0B6B4F] shadow-2xs"
               />
             </div>
-
-            <span className="text-[11px] sm:text-xs font-bold text-[#475467] px-1 sm:px-0">
-              {filteredDrivers.length} available drivers in {selectedCity}
-            </span>
           </div>
         </div>
 
@@ -528,198 +594,222 @@ export default function DriversPage() {
             ))}
           </div>
         ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredDrivers.map((d) => {
-            const availColors: Record<string, string> = {
-              Available: '#0B6B4F',
-              Busy: '#E08A00',
-              Offline: '#98A2B3',
-            };
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredDrivers.map((d) => {
+              const availColors: Record<string, string> = {
+                Available: '#0B6B4F',
+                Busy: '#E08A00',
+                Offline: '#98A2B3',
+              };
 
-            return (
-              <div
-                key={d.id}
-                onClick={() => router.push(`/driver/${slugify(d.name)}`)}
-                className="border border-[#EEF0F2] rounded-[22px] p-5 flex flex-col gap-3.5 hover:shadow-md hover:border-emerald-300 transition bg-white cursor-pointer group"
-                title={isPakistan ? `Click to view driver profile for ${d.name}` : `Click to view captain profile for ${d.name}`}
-              >
-                {/* Header: Avatar, Name, Experience - Links to Driver Profile */}
-                <Link
-                  href={`/driver/${slugify(d.name)}`}
-                  className="flex items-center gap-3.5 group cursor-pointer"
-                  title={`View ${d.name}'s Public Profile`}
+              return (
+                <div
+                  key={d.id}
+                  onClick={() => router.push(`/driver/${slugify(d.name)}`)}
+                  className={`rounded-[22px] p-5 flex flex-col gap-3.5 transition bg-white cursor-pointer group ${
+                    (d as any).isTopTrusted
+                      ? 'border-2 border-amber-500 ring-2 ring-amber-300/60 shadow-md bg-gradient-to-b from-amber-50/60 to-white'
+                      : d.isFeatured
+                      ? 'border-2 border-amber-400 shadow-md bg-gradient-to-b from-amber-50/40 to-white'
+                      : 'border border-[#EEF0F2] hover:shadow-md hover:border-emerald-300'
+                  }`}
+                  title={isPakistan ? `Click to view driver profile for ${d.name}` : `Click to view captain profile for ${d.name}`}
                 >
-                  <div
-                    className="relative w-15 h-15 rounded-full flex items-center justify-center font-heading font-extrabold text-xl text-[#101828] shrink-0 group-hover:scale-105 transition"
-                    style={{ backgroundColor: d.tint }}
+                  {/* Uploaded Captain / Duty Vehicle Photo Banner */}
+                  {d.images && d.images.length > 0 && (
+                    <div className="relative h-40 -mx-1 -mt-1 rounded-2xl overflow-hidden bg-slate-100 border border-slate-100">
+                      <img
+                        src={d.images[0]}
+                        alt={`${d.name} — Duty Vehicle & Captain`}
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      />
+                      {d.images.length > 1 && (
+                        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold">
+                          📷 {d.images.length} Photos
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Header: Avatar, Name, Experience - Links to Driver Profile */}
+                  <Link
+                    href={`/driver/${slugify(d.name)}`}
+                    className="flex items-center gap-3.5 group cursor-pointer"
+                    title={`View ${d.name}'s Public Profile`}
                   >
-                    {d.initials}
-                    <span
-                      className="absolute right-0 bottom-0.5 w-3.5 h-3.5 rounded-full border-2 border-white"
-                      style={{ backgroundColor: availColors[d.avail] }}
-                      title={d.avail}
-                    />
+                    <div
+                      className="relative w-15 h-15 rounded-full flex items-center justify-center font-heading font-extrabold text-xl text-[#101828] shrink-0 group-hover:scale-105 transition"
+                      style={{ backgroundColor: d.tint }}
+                    >
+                      {d.initials}
+                      <span
+                        className="absolute right-0 bottom-0.5 w-3.5 h-3.5 rounded-full border-2 border-white"
+                        style={{ backgroundColor: availColors[d.avail] }}
+                        title={d.avail}
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-heading font-extrabold text-lg text-[#101828] group-hover:text-emerald-700 transition truncate">
+                          {d.name}
+                        </h3>
+                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded">
+                          Profile ➔
+                        </span>
+                      </div>
+                      <p className="text-[13px] text-[#475467]">
+                        {d.exp} · {d.city} ·{' '}
+                        <span
+                          className="font-semibold"
+                          style={{ color: availColors[d.avail] }}
+                        >
+                          {d.avail}
+                        </span>
+                      </p>
+                    </div>
+                  </Link>
+
+                  {/* Badges */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {Boolean((d as any).isTopTrusted) && (
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-slate-950 text-amber-300 border border-amber-400/70">
+                        👑 #1 Top Trusted
+                      </span>
+                    )}
+                    {d.isFeatured && (
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-gradient-to-r from-amber-500 to-orange-600 text-white">
+                        ★ Featured
+                      </span>
+                    )}
+                    <BlueVerifiedBadge verified={Boolean(d.isVerified)} showText />
+                    {d.tags.map((t) => (
+                      <span
+                        key={t}
+                        className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3E2] text-[#8A4B00]"
+                      >
+                        {t}
+                      </span>
+                    ))}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-heading font-extrabold text-lg text-[#101828] group-hover:text-emerald-700 transition truncate">
-                        {d.name}
-                      </h3>
-                      <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded">
-                        Profile ➔
+
+                  {/* Masked Credentials Pattern */}
+                  <div className="p-2.5 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1.5 text-xs font-mono">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500 font-semibold font-sans flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#0B6B4F]" />
+                        <span>Driver CNIC (Masked):</span>
+                      </span>
+                      <span className="font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
+                        {maskPakistaniCnic(d.cnic)}
                       </span>
                     </div>
-                    <p className="text-[13px] text-[#475467]">
-                      {d.exp} · {d.city} ·{' '}
-                      <span
-                        className="font-semibold"
-                        style={{ color: availColors[d.avail] }}
-                      >
-                        {d.avail}
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500 font-semibold font-sans flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#0B6B4F]" />
+                        <span>Licence (Masked):</span>
                       </span>
+                      <span className="font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
+                        {maskPakistaniLicense(d.licenseNumber)}
+                      </span>
+                    </div>
+                    <p className="text-[10px] font-sans text-slate-400 leading-tight pt-0.5">
+                      Original physical CNIC and driving licence are verified in person at duty handover.
                     </p>
                   </div>
-                </Link>
 
-                {/* Badges */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E9F3EE] text-[#0B6B4F] flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>{isPakistan ? 'Rido Certified Captain' : 'Certified Captain'}</span>
-                  </span>
-                  {d.police && (
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EEF4FF] text-[#1D3A8A]">
-                      Active Driver
-                    </span>
-                  )}
-                  {d.tags.map((t) => (
-                    <span
-                      key={t}
-                      className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3E2] text-[#8A4B00]"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Masked Credentials Pattern */}
-                <div className="p-2.5 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1.5 text-xs font-mono">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-semibold font-sans flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#0B6B4F]" />
-                      <span>Driver CNIC (Masked):</span>
-                    </span>
-                    <span className="font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
-                      {maskPakistaniCnic(d.cnic)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-semibold font-sans flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#0B6B4F]" />
-                      <span>Licence (Masked):</span>
-                    </span>
-                    <span className="font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
-                      {maskPakistaniLicense(d.licenseNumber)}
-                    </span>
-                  </div>
-                  <p className="text-[10px] font-sans text-slate-400 leading-tight pt-0.5">
-                    Original physical CNIC and driving licence are verified in person at duty handover.
+                  {/* Language Tag */}
+                  <p className="text-[13px] text-[#344054]">
+                    Speaks <span className="font-medium">{d.langs}</span>
                   </p>
-                </div>
 
-                {/* Language Tag */}
-                <p className="text-[13px] text-[#344054]">
-                  Speaks <span className="font-medium">{d.langs}</span>
-                </p>
-
-                {/* Rates Grid */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="p-2.5 rounded-xl bg-[#F7F8FA] flex flex-col">
-                    <span className="text-[11px] font-semibold text-[#667085]">
-                      City · 12 hours
-                    </span>
-                    <span className="font-heading font-extrabold text-base text-[#101828]">
-                      {d.city12}
-                    </span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#F7F8FA] flex flex-col">
-                    <span className="text-[11px] font-semibold text-[#667085]">
-                      Outstation / day
-                    </span>
-                    <span className="font-heading font-extrabold text-base text-[#101828]">
-                      {d.out}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Contacted Badge */}
-                {d.contacted && (
-                  <span className="self-start px-2.5 py-1 rounded-full bg-[#EEF4FF] text-[#1D3A8A] text-xs font-bold">
-                    {d.contacted}
-                  </span>
-                )}
-
-                {/* Unified Single-Row Responsive CTA Action Bar */}
-                <div
-                  className="flex items-center gap-1.5 sm:gap-2 pt-2.5 px-1 border-t border-slate-100 mt-2"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {/* 1. Phone Call CTA */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleCallClick(d);
-                    }}
-                    className="h-9 px-2.5 sm:px-3 rounded-xl border border-purple-200/90 bg-purple-50/70 hover:bg-purple-100 text-purple-900 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-95 shrink-0"
-                    title={revealedPhones[d.id] ? `Call ${d.name} (${d.phone})` : 'Click to show phone number'}
-                  >
-                    <Phone className="w-3.5 h-3.5 text-purple-600 fill-purple-600/20 shrink-0" />
-                    <span className="font-mono text-xs font-bold whitespace-nowrap">
-                      {revealedPhones[d.id] ? d.phone : 'Call'}
-                    </span>
-                  </button>
-
-                  {/* 2. WhatsApp Direct Inquiry CTA */}
-                  <button
-                    type="button"
-                    aria-label={`WhatsApp ${d.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleWhatsAppClick(d);
-                    }}
-                    className="h-9 px-2.5 sm:px-3 rounded-xl border border-emerald-300 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-95 shrink-0"
-                    title={`Inquire with ${d.name} on WhatsApp`}
-                  >
-                    <WhatsAppIcon className="w-4 h-4 text-[#25D366] shrink-0" />
-                    <span className="hidden sm:inline text-xs font-bold text-emerald-800">WhatsApp</span>
-                  </button>
-
-                  {/* 3. Driver Profile & Hire Badge */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setRequestModalDriver(d);
-                    }}
-                    className="flex-1 min-w-0 h-9 px-2 sm:px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 flex items-center justify-between gap-1 transition shadow-2xs group/store cursor-pointer"
-                    title={`Hire ${d.name} or View Profile`}
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="Available Driver" />
-                      <span className="font-heading font-extrabold text-[11px] sm:text-xs text-slate-800 group-hover/store:text-emerald-700 truncate">
-                        {isPakistan ? 'Hire Captain' : 'Hire Captain'}
+                  {/* Rates Grid */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="p-2.5 rounded-xl bg-[#F7F8FA] flex flex-col">
+                      <span className="text-[11px] font-semibold text-[#667085]">
+                        City · 12 hours
+                      </span>
+                      <span className="font-heading font-extrabold text-base text-[#101828]">
+                        {d.city12}
                       </span>
                     </div>
-                    <span className="text-[10px] text-slate-400 group-hover/store:text-emerald-600 group-hover/store:translate-x-0.5 transition shrink-0">
-                      ➔
+                    <div className="p-2.5 rounded-xl bg-[#F7F8FA] flex flex-col">
+                      <span className="text-[11px] font-semibold text-[#667085]">
+                        Outstation / day
+                      </span>
+                      <span className="font-heading font-extrabold text-base text-[#101828]">
+                        {d.out}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Contacted Badge */}
+                  {d.contacted && (
+                    <span className="self-start px-2.5 py-1 rounded-full bg-[#EEF4FF] text-[#1D3A8A] text-xs font-bold">
+                      {d.contacted}
                     </span>
-                  </button>
+                  )}
+
+                  {/* Unified Single-Row Responsive CTA Action Bar */}
+                  <div
+                    className="flex items-center gap-1.5 sm:gap-2 pt-2.5 px-1 border-t border-slate-100 mt-2"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {/* 1. Phone Call CTA */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCallClick(d);
+                      }}
+                      className="h-9 px-2.5 sm:px-3 rounded-xl border border-purple-200/90 bg-purple-50/70 hover:bg-purple-100 text-purple-900 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-95 shrink-0"
+                      title={revealedPhones[d.id] ? `Call ${d.name} (${d.phone})` : 'Click to show phone number'}
+                    >
+                      <Phone className="w-3.5 h-3.5 text-purple-600 fill-purple-600/20 shrink-0" />
+                      <span className="font-mono text-xs font-bold whitespace-nowrap">
+                        {revealedPhones[d.id] ? d.phone : 'Call'}
+                      </span>
+                    </button>
+
+                    {/* 2. WhatsApp Direct Inquiry CTA */}
+                    <button
+                      type="button"
+                      aria-label={`WhatsApp ${d.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleWhatsAppClick(d);
+                      }}
+                      className="h-9 px-2.5 sm:px-3 rounded-xl border border-emerald-300 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-95 shrink-0"
+                      title={`Inquire with ${d.name} on WhatsApp`}
+                    >
+                      <WhatsAppIcon className="w-4 h-4 text-[#25D366] shrink-0" />
+                      <span className="hidden sm:inline text-xs font-bold text-emerald-800">WhatsApp</span>
+                    </button>
+
+                    {/* 3. Driver Profile & Hire Badge */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setRequestModalDriver(d);
+                      }}
+                      className="flex-1 min-w-0 h-9 px-2 sm:px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 flex items-center justify-between gap-1 transition shadow-2xs group/store cursor-pointer"
+                      title={`Hire ${d.name} or View Profile`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="Available Driver" />
+                        <span className="font-heading font-extrabold text-[11px] sm:text-xs text-slate-800 group-hover/store:text-emerald-700 truncate">
+                          {isPakistan ? 'Hire Captain' : 'Hire Captain'}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-slate-400 group-hover/store:text-emerald-600 group-hover/store:translate-x-0.5 transition shrink-0">
+                        ➔
+                      </span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
         )}
 
         {/* Footer connector model note */}
@@ -730,8 +820,9 @@ export default function DriversPage() {
 
       {/* Request to Hire Modal */}
       {requestModalDriver && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="rido-app-sheet bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-md w-full p-6 shadow-2xl border border-slate-200 max-h-[90dvh] overflow-y-auto rido-scroll-sky flex flex-col gap-4">
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto -mt-2 mb-1 sm:hidden shrink-0" />
             <div className="flex items-center justify-between">
               <h3 className="font-heading font-extrabold text-xl text-[#101828]">
                 Hire {requestModalDriver.name}
@@ -757,8 +848,8 @@ export default function DriversPage() {
                 {tripType === 0
                   ? requestModalDriver.city12
                   : tripType === 1
-                  ? requestModalDriver.out
-                  : requestModalDriver.monthly}
+                    ? requestModalDriver.out
+                    : requestModalDriver.monthly}
               </span>
             </div>
 

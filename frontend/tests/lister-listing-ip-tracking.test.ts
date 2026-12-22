@@ -37,16 +37,19 @@ describe('Vehicle Detail Buttons & Lister/Listing IP Tracking Test Suite', () =>
     const carPageSource = fs.readFileSync(CAR_LISTING_PATH, 'utf-8');
 
     it('places the booking-and-chat action before direct contact options', () => {
-      const bookIdx = carPageSource.indexOf('<span>Book &amp; Chat with Host</span>');
-      const waIdx = carPageSource.indexOf('<span>WhatsApp</span>');
-      const phoneIdx = carPageSource.indexOf("'Call Host'");
+      const bookIdx = carPageSource.indexOf('<span>Book Now</span>');
+      const chatIdx = carPageSource.indexOf('<span>Chat with Host</span>');
+      const waIdx = carPageSource.indexOf('<span>WhatsApp</span>', bookIdx);
+      const phoneIdx = carPageSource.indexOf("'Call Host'", bookIdx);
 
       expect(bookIdx).toBeGreaterThan(-1);
+      expect(chatIdx).toBeGreaterThan(-1);
       expect(waIdx).toBeGreaterThan(-1);
       expect(phoneIdx).toBeGreaterThan(-1);
 
-      // Booking through the host chat stays the primary action.
+      // Booking + host chat stay above WhatsApp & Phone contact actions.
       expect(bookIdx).toBeLessThan(waIdx);
+      expect(chatIdx).toBeLessThan(waIdx);
       expect(waIdx).toBeLessThan(phoneIdx);
     });
 
@@ -55,8 +58,9 @@ describe('Vehicle Detail Buttons & Lister/Listing IP Tracking Test Suite', () =>
     });
 
     it('labels the primary in-app booking action clearly', () => {
-      expect(carPageSource).not.toContain('<span>Chat with Host</span>');
-      expect(carPageSource).toContain('<span>Book &amp; Chat with Host</span>');
+      expect(carPageSource).toContain('<span>Book Now</span>');
+      expect(carPageSource).toContain('<span>Chat with Host</span>');
+      expect(carPageSource).toContain('onClick={handleBookVehicleClick}');
     });
 
     it('implements phone reveal on click with mobile direct tel: dialer support', () => {

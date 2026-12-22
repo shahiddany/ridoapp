@@ -6,6 +6,7 @@ import {
   validateImageMagicBytes,
   sanitizeUploadFilename,
   MAX_UPLOAD_SIZE_BYTES,
+  MAX_UPLOAD_SIZE_ERROR_MESSAGE,
   ALLOWED_FOLDERS,
   ALLOWED_MIME_TYPES,
   AllowedFolder,
@@ -125,14 +126,35 @@ export async function POST(req: NextRequest) {
     }
 
     if (file.size > MAX_UPLOAD_SIZE_BYTES) {
+      return jsonError(MAX_UPLOAD_SIZE_ERROR_MESSAGE, 413);
+    }
+
+    const normalizedMime = (file.type || '').toLowerCase().trim();
+    const normalizedFilename = (file.name || '').toLowerCase().trim();
+
+    if (
+      normalizedMime === 'image/svg+xml' ||
+      normalizedMime === 'text/html' ||
+      normalizedMime.includes('javascript') ||
+      normalizedFilename.endsWith('.svg') ||
+      normalizedFilename.endsWith('.svgz') ||
+      normalizedFilename.endsWith('.html') ||
+      normalizedFilename.endsWith('.htm') ||
+      normalizedFilename.endsWith('.js') ||
+      normalizedFilename.endsWith('.exe') ||
+      normalizedFilename.endsWith('.php')
+    ) {
       return jsonError(
-        `File size exceeds 5MB limit (${(file.size / (1024 * 1024)).toFixed(2)} MB).`,
-        413
+        'Unsafe file format blocked. SVG, HTML, and executable scripts are strictly prohibited.',
+        415
       );
     }
 
-    if (file.type && !(ALLOWED_MIME_TYPES as readonly string[]).includes(file.type.toLowerCase())) {
-      return jsonError('Invalid MIME type. Only JPEG, PNG, and WebP images are permitted.', 415);
+    if (normalizedMime && !(ALLOWED_MIME_TYPES as readonly string[]).includes(normalizedMime)) {
+      return jsonError(
+        'Unsupported file format. Only authentic image formats (including iPhone HEIC/HEIF, JPG, PNG, WebP, AVIF, GIF, BMP, TIFF) or PDF (converted to image) are permitted.',
+        415
+      );
     }
 
     const arrayBuffer = await file.arrayBuffer();
@@ -141,7 +163,8 @@ export async function POST(req: NextRequest) {
     const magicValidation = validateImageMagicBytes(buffer);
     if (!magicValidation.valid) {
       return jsonError(
-        magicValidation.error || 'Only authentic JPEG, PNG, and WebP images are permitted.',
+        magicValidation.error ||
+          'Unsupported file format. Only authentic image formats or PDF (converted to image) are permitted.',
         415
       );
     }
@@ -157,7 +180,10 @@ export async function POST(req: NextRequest) {
 
     if (!uploadResult.success) {
       console.error('[Upload] Cloudinary upload error:', uploadResult.error);
-      return jsonError('Image upload service failed. Please try again.', 502);
+      return jsonError(
+        uploadResult.error || 'Image upload service failed. Please try again.',
+        502
+      );
     }
 
     if (requestedFolder === 'safarpk/documents') {

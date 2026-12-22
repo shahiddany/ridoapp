@@ -47,7 +47,7 @@ export function SubscriptionExtensionCelebration() {
   };
 
   return (
-    <div className="mb-4 rounded-3xl bg-gradient-to-r from-[#0B6B4F] via-emerald-700 to-teal-700 text-white p-5 shadow-xl border border-emerald-400/40 relative overflow-hidden">
+    <div className="mb-4 rounded-3xl bg-[#0B6B4F] bg-gradient-to-r from-[#0B6B4F] via-emerald-700 to-teal-700 text-white p-5 shadow-xl border border-emerald-400/40 relative overflow-hidden">
       <button
         type="button"
         onClick={dismissCelebration}

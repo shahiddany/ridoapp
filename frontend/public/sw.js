@@ -1,5 +1,5 @@
-// Rido Service Worker (Offline Capability & Fast Cache)
-const CACHE_NAME = 'safarpk-cache-v12';
+// Rido Service Worker (Offline Capability & Fast Static Cache - Hydration Safe)
+const CACHE_NAME = 'rido-static-v14';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icon.svg',
@@ -56,45 +56,28 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Never cache API responses or Next.js dynamic data payloads
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_next/data/')) {
+  // Never intercept Next.js chunks, RSC payloads, HMR, or API routes — stale chunks vs fresh SSR HTML cause React Hydration errors!
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_next/')) {
     return;
   }
 
-  // 1. Navigation requests (HTML pages) - Network-first with no-store so mobile always gets fresh listings
+  // 1. Navigation requests (HTML pages) - Always fetch fresh HTML from Next.js; fallback to offline card ONLY when network fails
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request, { cache: 'no-store' })
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(async () => {
-          // Attempt exact cached page
-          const cachedPage = await caches.match(event.request);
-          if (cachedPage) return cachedPage;
-
-          // Attempt root app shell
-          const appShell = await caches.match('/');
-          if (appShell) return appShell;
-
-          // Safety HTML response to prevent browser dinosaur screen
-          return new Response(
-            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rido</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:sans-serif;text-align:center;padding:40px;color:#1e293b;"><h2>Rido</h2><p>You are currently offline. Please reconnect to access new marketplace listings.</p></body></html>',
-            { headers: { 'Content-Type': 'text/html' } }
-          );
-        })
+      fetch(event.request).catch(async () => {
+        return new Response(
+          '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rido</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:sans-serif;text-align:center;padding:40px;color:#101828;background:#FFFFFF;"><h2>Rido</h2><p>No internet connection. Please reconnect and refresh to continue.</p></body></html>',
+          { headers: { 'Content-Type': 'text/html' } }
+        );
+      })
     );
     return;
   }
 
-  // 2. Static Assets (Scripts, CSS, Fonts, Images) - Cache-first with background network revalidation
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request)
+  // 2. Public Static Assets (icons, manifest, images outside /_next/) - Network-first with cache fallback
+  if (PRECACHE_ASSETS.includes(url.pathname) || /\.(?:png|jpg|jpeg|svg|webp|ico|json)$/i.test(url.pathname)) {
+    event.respondWith(
+      fetch(event.request)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const copy = networkResponse.clone();
@@ -102,9 +85,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => cachedResponse);
-
-      return cachedResponse || fetchPromise;
-    })
-  );
+        .catch(() => caches.match(event.request))
+    );
+  }
 });

@@ -21,6 +21,24 @@ export const runtime = 'nodejs';
 
 const VALID_PLAN_ROLES = ['LISTER', 'DRIVER', 'PROVIDER', 'CUSTOMER'] as const;
 const VALID_CYCLES = ['MONTHLY', 'QUARTERLY', 'ANNUAL', 'ONE_TIME'] as const;
+let ensuredPlanCols = false;
+
+async function ensurePlanColumns(sql: ReturnType<typeof getNeonSqlClient>) {
+  if (ensuredPlanCols) return;
+  await sql`
+    ALTER TABLE subscription_plans
+    ADD COLUMN IF NOT EXISTS duration_days INTEGER DEFAULT 30,
+    ADD COLUMN IF NOT EXISTS duration_label TEXT,
+    ADD COLUMN IF NOT EXISTS service_category TEXT,
+    ADD COLUMN IF NOT EXISTS package_expires_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS allowed_promo_codes TEXT[] DEFAULT '{}',
+    ADD COLUMN IF NOT EXISTS featured_quota INTEGER DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS featured_duration_days INTEGER DEFAULT 30,
+    ADD COLUMN IF NOT EXISTS weekly_boost_quota INTEGER DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS includes_verified_badge BOOLEAN DEFAULT false;
+  `.catch(() => {});
+  ensuredPlanCols = true;
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -30,16 +48,7 @@ export async function GET(req: NextRequest) {
     const includeInactive = requestedInactive && isStaff;
 
     const sql = getNeonSqlClient();
-    await sql`
-      ALTER TABLE subscription_plans
-      ADD COLUMN IF NOT EXISTS duration_days INTEGER DEFAULT 30,
-      ADD COLUMN IF NOT EXISTS duration_label TEXT,
-      ADD COLUMN IF NOT EXISTS service_category TEXT,
-      ADD COLUMN IF NOT EXISTS package_expires_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS allowed_promo_codes TEXT[] DEFAULT '{}',
-      ADD COLUMN IF NOT EXISTS featured_quota INTEGER DEFAULT 0,
-      ADD COLUMN IF NOT EXISTS featured_duration_days INTEGER DEFAULT 30;
-    `.catch(() => {});
+    await ensurePlanColumns(sql);
 
     const plans = includeInactive
       ? await sql`SELECT * FROM subscription_plans ORDER BY display_order ASC, price_pkr ASC;`
@@ -90,6 +99,8 @@ export async function POST(req: NextRequest) {
       allowedPromoCodes = [],
       featuredQuota = 0,
       featuredDurationDays = 30,
+      weeklyBoostQuota,
+      includesVerifiedBadge,
     } = body as Record<string, unknown>;
 
     const cleanName = sanitizePlainText(planName, 100);
@@ -128,25 +139,24 @@ export async function POST(req: NextRequest) {
       : [];
     const parsedFeaturedQuota = parseIntInRange(featuredQuota, 0, 100) ?? 0;
     const parsedFeaturedDuration = parseIntInRange(featuredDurationDays, 1, 365) ?? 30;
+    const parsedWeeklyBoostQuota =
+      weeklyBoostQuota !== undefined
+        ? (parseIntInRange(weeklyBoostQuota, 0, 50) ?? 0)
+        : (parsedFeaturedQuota > 0 ? 3 : 0);
+    const resolvedVerifiedBadge =
+      typeof includesVerifiedBadge === 'boolean'
+        ? includesVerifiedBadge
+        : parsedFeaturedQuota > 0;
 
     const sql = getNeonSqlClient();
-    await sql`
-      ALTER TABLE subscription_plans
-      ADD COLUMN IF NOT EXISTS duration_days INTEGER DEFAULT 30,
-      ADD COLUMN IF NOT EXISTS duration_label TEXT,
-      ADD COLUMN IF NOT EXISTS service_category TEXT,
-      ADD COLUMN IF NOT EXISTS package_expires_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS allowed_promo_codes TEXT[] DEFAULT '{}',
-      ADD COLUMN IF NOT EXISTS featured_quota INTEGER DEFAULT 0,
-      ADD COLUMN IF NOT EXISTS featured_duration_days INTEGER DEFAULT 30;
-    `.catch(() => {});
+    await ensurePlanColumns(sql);
 
     const inserted = await sql`
       INSERT INTO subscription_plans (
         plan_name, plan_slug, target_role, billing_cycle, price_pkr, was_price_pkr,
         max_listings_quota, features, description, audience, display_order, is_active,
         duration_days, duration_label, service_category, package_expires_at, allowed_promo_codes,
-        featured_quota, featured_duration_days
+        featured_quota, featured_duration_days, weekly_boost_quota, includes_verified_badge
       ) VALUES (
         ${cleanName},
         ${cleanSlug},
@@ -166,7 +176,9 @@ export async function POST(req: NextRequest) {
         ${cleanPkgExpiry}::timestamptz,
         ${cleanAllowedPromos},
         ${parsedFeaturedQuota},
-        ${parsedFeaturedDuration}
+        ${parsedFeaturedDuration},
+        ${parsedWeeklyBoostQuota},
+        ${resolvedVerifiedBadge}
       )
       RETURNING *;
     `;
@@ -219,6 +231,8 @@ export async function PATCH(req: NextRequest) {
       allowedPromoCodes,
       featuredQuota,
       featuredDurationDays,
+      weeklyBoostQuota,
+      includesVerifiedBadge,
     } = body as Record<string, unknown>;
 
     if (!isValidUuid(id)) {
@@ -244,18 +258,11 @@ export async function PATCH(req: NextRequest) {
       : null;
     const parsedFeaturedQuota = featuredQuota !== undefined ? parseIntInRange(featuredQuota, 0, 100) : null;
     const parsedFeaturedDuration = featuredDurationDays !== undefined ? parseIntInRange(featuredDurationDays, 1, 365) : null;
+    const parsedWeeklyBoostQuota = weeklyBoostQuota !== undefined ? parseIntInRange(weeklyBoostQuota, 0, 50) : null;
+    const parsedVerifiedBadge = typeof includesVerifiedBadge === 'boolean' ? includesVerifiedBadge : null;
 
     const sql = getNeonSqlClient();
-    await sql`
-      ALTER TABLE subscription_plans
-      ADD COLUMN IF NOT EXISTS duration_days INTEGER DEFAULT 30,
-      ADD COLUMN IF NOT EXISTS duration_label TEXT,
-      ADD COLUMN IF NOT EXISTS service_category TEXT,
-      ADD COLUMN IF NOT EXISTS package_expires_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS allowed_promo_codes TEXT[] DEFAULT '{}',
-      ADD COLUMN IF NOT EXISTS featured_quota INTEGER DEFAULT 0,
-      ADD COLUMN IF NOT EXISTS featured_duration_days INTEGER DEFAULT 30;
-    `.catch(() => {});
+    await ensurePlanColumns(sql);
 
     const updated = await sql`
       UPDATE subscription_plans
@@ -276,6 +283,8 @@ export async function PATCH(req: NextRequest) {
         allowed_promo_codes = COALESCE(${cleanAllowedPromos}, allowed_promo_codes),
         featured_quota = COALESCE(${parsedFeaturedQuota}, featured_quota),
         featured_duration_days = COALESCE(${parsedFeaturedDuration}, featured_duration_days),
+        weekly_boost_quota = COALESCE(${parsedWeeklyBoostQuota}, weekly_boost_quota),
+        includes_verified_badge = COALESCE(${parsedVerifiedBadge}, includes_verified_badge),
         updated_at = NOW()
       WHERE id = ${id}::uuid
       RETURNING *;

@@ -53,11 +53,52 @@ describe('SafarPK Cloudinary & Neon Production Architecture Suite', () => {
       expect(result.extension).toBe('webp');
     });
 
+    it('accepts authentic GIF, iPhone HEIC/HEIF, AVIF, BMP, TIFF, and PDF (converted to WebP)', () => {
+      // GIF89a
+      const gifBuffer = Buffer.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x80, 0x00]);
+      expect(validateImageMagicBytes(gifBuffer)).toMatchObject({ valid: true, mimeType: 'image/gif', extension: 'gif' });
+
+      // iPhone HEIC: [size=24][ftyp][heic]...
+      const heicBuffer = Buffer.from([
+        0x00, 0x00, 0x00, 0x18,
+        0x66, 0x74, 0x79, 0x70, // ftyp
+        0x68, 0x65, 0x69, 0x63, // heic
+        0x00, 0x00, 0x00, 0x00,
+        0x6d, 0x69, 0x66, 0x31, // mif1
+        0x68, 0x65, 0x69, 0x63,
+      ]);
+      expect(validateImageMagicBytes(heicBuffer)).toMatchObject({ valid: true, mimeType: 'image/heic', extension: 'heic' });
+
+      // AVIF: [size=16][ftyp][avif]
+      const avifBuffer = Buffer.from([
+        0x00, 0x00, 0x00, 0x10,
+        0x66, 0x74, 0x79, 0x70, // ftyp
+        0x61, 0x76, 0x69, 0x66, // avif
+        0x00, 0x00, 0x00, 0x00,
+      ]);
+      expect(validateImageMagicBytes(avifBuffer)).toMatchObject({ valid: true, mimeType: 'image/avif', extension: 'avif' });
+
+      // TIFF (little endian II*\0)
+      const tiffBuffer = Buffer.from([0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+      expect(validateImageMagicBytes(tiffBuffer)).toMatchObject({ valid: true, mimeType: 'image/tiff', extension: 'tiff' });
+
+      // Clean PDF (%PDF-1.4)
+      const pdfBuffer = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF');
+      expect(validateImageMagicBytes(pdfBuffer)).toMatchObject({ valid: true, mimeType: 'application/pdf', extension: 'pdf', isPdf: true });
+    });
+
+    it('strictly REJECTS malicious PDFs containing /JavaScript or /Launch payloads', () => {
+      const evilPdf = Buffer.from('%PDF-1.4\n1 0 obj<</OpenAction<</S/JavaScript/JS(app.alert(1))>>>>endobj');
+      const result = validateImageMagicBytes(evilPdf);
+      expect(result.valid).toBe(false);
+      expect(result.error).toContain('active scripts');
+    });
+
     it('strictly REJECTS SVG files to prevent stored XSS attacks', () => {
       const svgBuffer = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
       const result = validateImageMagicBytes(svgBuffer);
       expect(result.valid).toBe(false);
-      expect(result.error).toContain('Only authentic JPEG, PNG, and WebP');
+      expect(result.error).toContain('prohibited');
     });
 
     it('strictly REJECTS executable binaries & polyglot shells', () => {
@@ -81,6 +122,10 @@ describe('SafarPK Cloudinary & Neon Production Architecture Suite', () => {
       expect(validateUploadFolder('safarpk/vehicles')).toBe(true);
       expect(validateUploadFolder('safarpk/documents')).toBe(true);
       expect(validateUploadFolder('safarpk/profiles')).toBe(true);
+      expect(validateUploadFolder('safarpk/ledger-kyc')).toBe(true);
+      expect(validateUploadFolder('safarpk/support')).toBe(true);
+      expect(validateUploadFolder('rido/ledger-kyc')).toBe(true);
+      expect(validateUploadFolder('rido/support')).toBe(true);
     });
 
     it('rejects unapproved or path traversal folders', () => {
@@ -192,8 +237,8 @@ describe('SafarPK Cloudinary & Neon Production Architecture Suite', () => {
       }
     });
 
-    it('rejects buffer exceeding 5MB cap', async () => {
-      // 5MB + 1 byte
+    it('rejects buffer exceeding 3MB cap with user-friendly 3MB message', async () => {
+      // 3MB + 1 byte
       const largeBuffer = Buffer.alloc(MAX_UPLOAD_SIZE_BYTES + 1);
       // Give it a valid JPEG header
       largeBuffer[0] = 0xff;
@@ -207,7 +252,8 @@ describe('SafarPK Cloudinary & Neon Production Architecture Suite', () => {
       });
 
       expect(res.success).toBe(false);
-      expect(res.error).toContain('exceeds the 5MB limit');
+      expect(res.error).toContain('Image size is large');
+      expect(res.error).toContain('max 3MB');
     });
 
     it('rejects buffer with invalid magic bytes', async () => {
@@ -219,7 +265,7 @@ describe('SafarPK Cloudinary & Neon Production Architecture Suite', () => {
       });
 
       expect(res.success).toBe(false);
-      expect(res.error).toContain('Only authentic JPEG, PNG, and WebP');
+      expect(res.error).toContain('Unsupported or unsafe file format');
     });
   });
 
@@ -386,7 +432,7 @@ describe('SafarPK Cloudinary & Neon Production Architecture Suite', () => {
       const res = await POST(req);
       expect(res.status).toBe(415);
       const json = await res.json();
-      expect(json.error).toContain('Only authentic JPEG, PNG, and WebP');
+      expect(json.error).toContain('Unsupported or unsafe file format');
     });
 
     it('POST /api/upload successfully processes authentic JPEG upload for authenticated user', async () => {

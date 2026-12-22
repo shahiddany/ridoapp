@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AppHeader } from '@/components/AppHeader';
@@ -15,6 +15,7 @@ import { recordClickEvent, recordLead } from '@/data/activityTracker';
 import { getWhatsAppTargetUrl } from '@/data/chatEngine';
 import { useCountry } from '@/app/context/CountryContext';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
   MapPin,
   Phone,
@@ -45,9 +46,86 @@ export default function StorefrontPage() {
   const slug = (params?.slug as string) || '';
   const { formatPrice } = useCountry();
 
-  const store: StoreData | null = useMemo(() => {
+  const baseStore: StoreData | null = useMemo(() => {
     return getStoreDataBySlug(slug);
   }, [slug]);
+
+  const [showroomLoading, setShowroomLoading] = useState(true);
+  const [liveShowroom, setLiveShowroom] = useState<StoreData | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setShowroomLoading(true);
+    fetch(`/api/showroom?token=${encodeURIComponent(slug)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const sr = data?.showroom;
+        if (data?.success && sr) {
+          const primaryService =
+            sr.role === 'PROVIDER'
+              ? sr.providerSubtype === 'COMMERCIAL_CARGO'
+                ? 'HOME_SHIFTING'
+                : sr.providerSubtype === 'CITY_TO_CITY'
+                ? 'CITY_TO_CITY'
+                : 'PICK_AND_DROP'
+              : 'RENT_A_CAR';
+          setLiveShowroom({
+            id: sr.id,
+            slug: sr.token || slug,
+            name: sr.name,
+            ownerName: sr.ownerName,
+            phone: sr.phone || '',
+            whatsapp: sr.whatsapp || '',
+            city: sr.city || 'Pakistan',
+            address: sr.address,
+            about: sr.about,
+            logoText: String(sr.name || 'RD').slice(0, 2).toUpperCase(),
+            tint: '#0B6B4F',
+            bannerImage:
+              sr.cars?.[0]?.image ||
+              sr.rides?.[0]?.image ||
+              sr.shuttles?.[0]?.image ||
+              sr.movers?.[0]?.image ||
+              sr.driverProfile?.imageGallery?.[0] ||
+              '',
+            memberSince: sr.memberSince || '2025',
+            verifiedBadge: Boolean(sr.verifiedBadge),
+            primaryService,
+            approvedServices:
+              Array.isArray(sr.approvedServices) && sr.approvedServices.length > 0
+                ? sr.approvedServices
+                : [primaryService],
+            listings: {
+              cars: Array.isArray(sr.cars) ? sr.cars : [],
+              rides: Array.isArray(sr.rides) ? sr.rides : [],
+              shuttles: Array.isArray(sr.shuttles) ? sr.shuttles : [],
+              movers: Array.isArray(sr.movers) ? sr.movers : [],
+            },
+            cars: Array.isArray(sr.cars) ? sr.cars : [],
+            rides: Array.isArray(sr.rides) ? sr.rides : [],
+            shuttles: Array.isArray(sr.shuttles) ? sr.shuttles : [],
+            movers: Array.isArray(sr.movers) ? sr.movers : [],
+            totalListingsCount: Number(sr.totalListingsCount || 0),
+            isSubscriptionActive: Boolean(sr.isSubscriptionActive),
+            subscriptionStatus: sr.subscriptionStatus || 'UNSUBSCRIBED',
+            secureToken: sr.token || slug,
+            secureStoreUrl: `/store/${sr.token || slug}`,
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setShowroomLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const store: StoreData | null = useMemo(() => {
+    return liveShowroom || baseStore;
+  }, [liveShowroom, baseStore]);
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedTokenLink, setCopiedTokenLink] = useState(false);
@@ -55,20 +133,41 @@ export default function StorefrontPage() {
   const [headerPhoneRevealed, setHeaderPhoneRevealed] = useState(false);
   const [revealedPhones, setRevealedPhones] = useState<Record<string, boolean>>({});
 
+  const trackedViewIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!store?.id || trackedViewIdRef.current === store.id) return;
+    trackedViewIdRef.current = store.id;
+    fetch('/api/track-click', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        ctaType: 'VIEW',
+        listingId: store.id,
+        listingTitle: store.name,
+        listerId: store.id,
+        listerPhone: store.phone || '',
+        listerName: store.name,
+        category: 'STOREFRONT',
+        city: store.city || 'Pakistan',
+      }),
+    }).catch(() => {});
+  }, [store?.id]);
+
   const handleRevealAndCall = (targetId: string, phone: string, title?: string, category: string = 'STOREFRONT') => {
-    recordClickEvent({
-      clickType: 'CALL_CLICK',
-      targetId,
-      targetTitle: title || store?.name || 'Listing',
-      targetCategory: category,
-      targetOwnerName: store?.name || 'Host',
-      city: store?.city || 'Pakistan',
-    });
     recordLead({
-      userId: targetId,
+      providerId: store?.id,
+      listingId: targetId,
+      listingTitle: title || store?.name || 'Listing',
+      targetOwnerId: store?.id,
+      targetOwnerName: store?.name || 'Host',
+      targetOwnerPhone: phone || store?.phone || '',
+      listerPhone: phone || store?.phone || '',
       customerName: 'Storefront Visitor',
       customerPhone: 'Direct Phone Dial',
       customerCity: store?.city || 'Pakistan',
+      type: 'DIRECT_CALL',
       serviceType: category,
       notes: `Direct call to ${title || store?.name} (${phone})`,
     });
@@ -80,6 +179,28 @@ export default function StorefrontPage() {
       window.location.href = `tel:${phone.replace(/[^0-9+]/g, '')}`;
     }
   };
+
+  if (showroomLoading && !store) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+        <AppHeader />
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8 space-y-6 animate-pulse">
+          <div className="h-44 rounded-3xl bg-slate-200" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                <div className="h-40 rounded-xl bg-slate-200" />
+                <div className="h-4 w-3/4 rounded bg-slate-200" />
+                <div className="h-3 w-1/2 rounded bg-slate-100" />
+                <div className="h-9 w-full rounded-xl bg-slate-200" />
+              </div>
+            ))}
+          </div>
+        </main>
+        <MobileNavBar />
+      </div>
+    );
+  }
 
   if (!store) {
     return (
@@ -143,7 +264,11 @@ export default function StorefrontPage() {
     );
   }
 
-  const currentStoreUrl = typeof window !== 'undefined' ? window.location.href : `https://rido.pk/store/${store.slug}`;
+  const canonicalShowroomPath = store.secureStoreUrl || `/store/${store.secureToken || store.slug}`;
+  const currentStoreUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${canonicalShowroomPath}`
+      : `https://rido.pk${canonicalShowroomPath}`;
 
   const handleCopyLink = () => {
     try {
@@ -161,19 +286,18 @@ export default function StorefrontPage() {
   };
 
   const handleDirectCall = () => {
-    recordClickEvent({
-      clickType: 'CALL_CLICK',
-      targetId: store.id,
-      targetTitle: store.name,
-      targetCategory: 'STOREFRONT',
-      targetOwnerName: store.name,
-      city: store.city,
-    });
     recordLead({
-      userId: store.id,
+      providerId: store.id,
+      listingId: store.id,
+      listingTitle: store.name,
+      targetOwnerId: store.id,
+      targetOwnerName: store.name,
+      targetOwnerPhone: store.phone,
+      listerPhone: store.phone,
       customerName: 'Storefront Visitor',
       customerPhone: 'Direct Phone Dial',
       customerCity: store.city,
+      type: 'DIRECT_CALL',
       serviceType: 'Storefront',
       notes: `Direct call to store ${store.name}`,
     });
@@ -185,19 +309,18 @@ export default function StorefrontPage() {
   };
 
   const handleDirectWhatsApp = () => {
-    recordClickEvent({
-      clickType: 'WHATSAPP_CLICK',
-      targetId: store.id,
-      targetTitle: store.name,
-      targetCategory: 'STOREFRONT',
-      targetOwnerName: store.name,
-      city: store.city,
-    });
     recordLead({
-      userId: store.id,
+      providerId: store.id,
+      listingId: store.id,
+      listingTitle: store.name,
+      targetOwnerId: store.id,
+      targetOwnerName: store.name,
+      targetOwnerPhone: store.phone,
+      listerPhone: store.phone,
       customerName: 'Storefront Visitor',
       customerPhone: 'WhatsApp Inquiry',
       customerCity: store.city,
+      type: 'WHATSAPP',
       serviceType: 'Storefront',
       notes: `Direct WhatsApp message from store ${store.name}`,
     });
@@ -209,17 +332,13 @@ export default function StorefrontPage() {
 
   const handleCarItemWhatsApp = (car: any) => {
     if (!store) return;
-    recordClickEvent({
-      clickType: 'WHATSAPP_CLICK',
-      targetId: car.id,
-      targetTitle: car.name,
-      targetCategory: 'CAR_RENTAL',
-      targetOwnerName: store.name,
-      city: store.city,
-    });
     recordLead({
+      providerId: store.id,
       listingId: car.id,
       listingTitle: car.name,
+      targetOwnerId: store.id,
+      targetOwnerName: store.name,
+      targetOwnerPhone: store.phone,
       listerPhone: store.phone,
       customerCity: store.city,
       type: 'WHATSAPP',
@@ -238,17 +357,13 @@ export default function StorefrontPage() {
 
   const handleRideItemWhatsApp = (ride: any) => {
     if (!store) return;
-    recordClickEvent({
-      clickType: 'WHATSAPP_CLICK',
-      targetId: ride.id,
-      targetTitle: `${ride.fromCity} to ${ride.toCity}`,
-      targetCategory: 'CITY_TO_CITY',
-      targetOwnerName: store.name,
-      city: ride.fromCity,
-    });
     recordLead({
+      providerId: store.id,
       listingId: ride.id,
       listingTitle: `${ride.fromCity} to ${ride.toCity}`,
+      targetOwnerId: store.id,
+      targetOwnerName: store.name,
+      targetOwnerPhone: ride.phone || store.phone,
       listerPhone: ride.phone || store.phone,
       customerCity: ride.fromCity,
       type: 'WHATSAPP',
@@ -264,17 +379,13 @@ export default function StorefrontPage() {
 
   const handleShuttleItemWhatsApp = (shuttle: any) => {
     if (!store) return;
-    recordClickEvent({
-      clickType: 'WHATSAPP_CLICK',
-      targetId: shuttle.id,
-      targetTitle: `${shuttle.from} to ${shuttle.to}`,
-      targetCategory: 'PICK_AND_DROP',
-      targetOwnerName: store.name,
-      city: store.city,
-    });
     recordLead({
+      providerId: store.id,
       listingId: shuttle.id,
       listingTitle: `${shuttle.from} to ${shuttle.to}`,
+      targetOwnerId: store.id,
+      targetOwnerName: store.name,
+      targetOwnerPhone: shuttle.phone || store.phone,
       listerPhone: shuttle.phone || store.phone,
       customerCity: store.city,
       type: 'WHATSAPP',
@@ -290,17 +401,13 @@ export default function StorefrontPage() {
 
   const handleMoverItemWhatsApp = (mover: any) => {
     if (!store) return;
-    recordClickEvent({
-      clickType: 'WHATSAPP_CLICK',
-      targetId: mover.id,
-      targetTitle: mover.name,
-      targetCategory: 'HOME_SHIFTING',
-      targetOwnerName: store.name,
-      city: store.city,
-    });
     recordLead({
+      providerId: store.id,
       listingId: mover.id,
       listingTitle: mover.name,
+      targetOwnerId: store.id,
+      targetOwnerName: store.name,
+      targetOwnerPhone: mover.phone || store.phone,
       listerPhone: mover.phone || store.phone,
       customerCity: store.city,
       type: 'WHATSAPP',
@@ -378,11 +485,15 @@ export default function StorefrontPage() {
       <main className="flex-1 pb-24 lg:pb-20">
         {/* Store Banner */}
         <div className="relative h-32 sm:h-64 bg-slate-900 overflow-hidden">
-          <img
-            src={store.bannerImage}
-            alt={store.name}
-            className="w-full h-full object-cover opacity-60"
-          />
+          {store.bannerImage ? (
+            <img
+              src={store.bannerImage}
+              alt={store.name}
+              className="w-full h-full object-cover opacity-60"
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-br from-slate-900 via-[#0B6B4F]/40 to-slate-950" />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
         </div>
 
@@ -398,6 +509,7 @@ export default function StorefrontPage() {
                   <h1 className="font-heading font-extrabold text-xl sm:text-2xl text-slate-900">
                     {store.name}
                   </h1>
+                  <BlueVerifiedBadge verified={Boolean(store.verifiedBadge)} showText />
                   {store.primaryService === 'RENT_A_CAR' && (
                     <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold flex items-center gap-1">
                       <Car className="w-3.5 h-3.5 text-emerald-600" />
@@ -431,8 +543,6 @@ export default function StorefrontPage() {
                   </span>
                   <span>·</span>
                   <span>Member since {store.memberSince}</span>
-                  <span>·</span>
-                  <span className="font-bold text-slate-800">{store.totalListingsCount} Active Listings</span>
                 </div>
               </div>
             </div>
@@ -583,19 +693,16 @@ export default function StorefrontPage() {
                 {store.primaryService === 'PICK_AND_DROP' && <Bus className="w-5 h-5 text-teal-600" />}
                 {store.primaryService === 'HOME_SHIFTING' && <Truck className="w-5 h-5 text-purple-600" />}
                 <span>
-                  {store.primaryService === 'RENT_A_CAR' && `Rental Vehicles Fleet (${cars.length})`}
-                  {store.primaryService === 'CITY_TO_CITY' && `Intercity Routes (${rides.length})`}
-                  {store.primaryService === 'PICK_AND_DROP' && `Commuter Shuttles (${shuttles.length})`}
-                  {store.primaryService === 'HOME_SHIFTING' && `Moving & Cargo Services (${movers.length})`}
+                  {store.primaryService === 'RENT_A_CAR' && 'Rental Vehicles Fleet'}
+                  {store.primaryService === 'CITY_TO_CITY' && 'Intercity Routes'}
+                  {store.primaryService === 'PICK_AND_DROP' && 'Commuter Shuttles'}
+                  {store.primaryService === 'HOME_SHIFTING' && 'Moving & Cargo Services'}
                 </span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Direct fleet and service listings managed by {store.name}
               </p>
             </div>
-            <span className="text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
-              {store.totalListingsCount} Active {store.totalListingsCount === 1 ? 'Listing' : 'Listings'}
-            </span>
           </div>
 
           {/* Listings Grid or Offline Notice */}
@@ -620,7 +727,7 @@ export default function StorefrontPage() {
                 </Link>
               </div>
             </div>
-          ) : store.totalListingsCount === 0 ? (
+          ) : cars.length === 0 && rides.length === 0 && shuttles.length === 0 && movers.length === 0 ? (
             <div className="mt-8 text-center py-12 px-4 bg-white rounded-3xl border border-slate-200 shadow-xs space-y-2">
               <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
                 <Car className="w-6 h-6" />
@@ -629,13 +736,13 @@ export default function StorefrontPage() {
                 No Live Vehicles Published Yet
               </h3>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                This verified host has not published any vehicles yet. Please check back soon or browse other fleets in {store.city}.
+                This partner has not published any listings yet. Please check back soon or browse other fleets in {store.city}.
               </p>
             </div>
           ) : (
             <div className="mt-6 space-y-10">
             {/* 1. CARS */}
-            {store.primaryService === 'RENT_A_CAR' && cars.length > 0 && (
+            {cars.length > 0 && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                   <h3 className="font-heading font-extrabold text-lg text-slate-900 flex items-center gap-2">
@@ -655,14 +762,38 @@ export default function StorefrontPage() {
                           href={`/listing/${car.id}`}
                           className="relative block aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100"
                         >
-                          <img
-                            src={car.image}
-                            alt={car.name}
-                            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                          />
-                          <span className="absolute top-3 left-3 bg-white/95 px-2.5 py-1 rounded-full text-xs font-bold text-slate-900 shadow-xs">
-                            {car.city}
-                          </span>
+                          {car.image ? (
+                            <img
+                              src={car.image}
+                              alt={car.name}
+                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-slate-300">
+                              <Car className="w-12 h-12" />
+                            </div>
+                          )}
+                          {Array.isArray((car as any).images) && (car as any).images.length > 1 && (
+                            <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold backdrop-blur-xs">
+                              📷 {(car as any).images.length} Photos
+                            </span>
+                          )}
+                          <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
+                            <span className="bg-white/95 px-2.5 py-1 rounded-full text-xs font-bold text-slate-900 shadow-xs">
+                              {car.city}
+                            </span>
+                            {(car as any).isTopTrusted && (
+                              <span className="bg-slate-950 text-amber-300 border border-amber-400/70 px-2.5 py-1 rounded-full text-[10px] font-black uppercase shadow-xs">
+                                👑 #1 Top Trusted
+                              </span>
+                            )}
+                            {(car as any).isFeaturedDb && (
+                              <span className="bg-gradient-to-r from-amber-500 to-orange-600 text-white px-2.5 py-1 rounded-full text-[10px] font-black uppercase shadow-xs">
+                                ★ Featured
+                              </span>
+                            )}
+                            <BlueVerifiedBadge verified={Boolean(store.verifiedBadge)} showText size={13} style={{ background: '#FFFFFF' }} />
+                          </div>
                         </Link>
 
                         <div className="p-2 space-y-1">
@@ -741,7 +872,7 @@ export default function StorefrontPage() {
             )}
 
             {/* 2. CITY TO CITY */}
-            {store.primaryService === 'CITY_TO_CITY' && rides.length > 0 && (
+            {rides.length > 0 && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                   <h3 className="font-heading font-extrabold text-lg text-slate-900 flex items-center gap-2">
@@ -757,6 +888,24 @@ export default function StorefrontPage() {
                       className="bg-white rounded-3xl p-5 border border-slate-200/90 hover:shadow-lg transition flex flex-col justify-between space-y-4"
                     >
                       <div className="space-y-3">
+                        {(ride as any).image && (
+                          <Link
+                            href={`/city-to-city/${ride.id}`}
+                            className="relative block aspect-[16/10] rounded-2xl overflow-hidden bg-slate-100"
+                          >
+                            <img
+                              src={(ride as any).image}
+                              alt={`${ride.fromCity} to ${ride.toCity} — ${ride.car}`}
+                              className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                              loading="lazy"
+                            />
+                            {Array.isArray((ride as any).images) && (ride as any).images.length > 1 && (
+                              <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold backdrop-blur-xs">
+                                📷 {(ride as any).images.length} Photos
+                              </span>
+                            )}
+                          </Link>
+                        )}
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-blue-50 text-blue-800">
                           <span>{ride.fromCity} ➔ {ride.toCity}</span>
                         </span>
@@ -836,7 +985,7 @@ export default function StorefrontPage() {
             )}
 
             {/* 3. SHUTTLES */}
-            {store.primaryService === 'PICK_AND_DROP' && shuttles.length > 0 && (
+            {shuttles.length > 0 && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                   <h3 className="font-heading font-extrabold text-lg text-slate-900 flex items-center gap-2">
@@ -852,6 +1001,24 @@ export default function StorefrontPage() {
                       className="bg-white rounded-3xl p-5 border border-slate-200/90 hover:shadow-lg transition flex flex-col justify-between space-y-4"
                     >
                       <div className="space-y-3">
+                        {(shuttle as any).image && (
+                          <Link
+                            href={`/shuttles/${shuttle.id}`}
+                            className="relative block aspect-[16/10] rounded-2xl overflow-hidden bg-slate-100"
+                          >
+                            <img
+                              src={(shuttle as any).image}
+                              alt={`${shuttle.from} to ${shuttle.to} — ${shuttle.van}`}
+                              className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                              loading="lazy"
+                            />
+                            {Array.isArray((shuttle as any).images) && (shuttle as any).images.length > 1 && (
+                              <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold backdrop-blur-xs">
+                                📷 {(shuttle as any).images.length} Photos
+                              </span>
+                            )}
+                          </Link>
+                        )}
                         <div className="flex items-center justify-between gap-2">
                           <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800">
                             Monthly Commute
@@ -930,7 +1097,7 @@ export default function StorefrontPage() {
             )}
 
             {/* 4. MOVERS */}
-            {store.primaryService === 'HOME_SHIFTING' && movers.length > 0 && (
+            {movers.length > 0 && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                   <h3 className="font-heading font-extrabold text-lg text-slate-900 flex items-center gap-2">
@@ -946,6 +1113,24 @@ export default function StorefrontPage() {
                       className="bg-white rounded-3xl p-5 border border-slate-200/90 hover:shadow-lg transition flex flex-col justify-between space-y-4"
                     >
                       <div className="space-y-3">
+                        {(mover as any).image && (
+                          <Link
+                            href={`/movers/${mover.id}`}
+                            className="relative block aspect-[16/10] rounded-2xl overflow-hidden bg-slate-100"
+                          >
+                            <img
+                              src={(mover as any).image}
+                              alt={`${mover.name} — ${mover.trucks}`}
+                              className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                              loading="lazy"
+                            />
+                            {Array.isArray((mover as any).images) && (mover as any).images.length > 1 && (
+                              <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold backdrop-blur-xs">
+                                📷 {(mover as any).images.length} Photos
+                              </span>
+                            )}
+                          </Link>
+                        )}
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-800">
                           {mover.category}
                         </span>
@@ -1056,52 +1241,26 @@ export default function StorefrontPage() {
             </div>
 
             <p className="text-xs text-slate-600">
-              Share either your custom public storefront link or your encrypted secure link with customers to showcase your verified fleet.
+              Share this encrypted public showroom link with clients so they can browse your full active inventory and pricing directly.
             </p>
 
             <div className="space-y-3">
               <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                  1. Public Custom Store URL
+                <label className="text-[11px] font-bold text-slate-700 block mb-1 flex items-center gap-1">
+                  <Lock className="w-3 h-3 text-emerald-600" />
+                  <span>Encrypted Public Showroom URL</span>
                 </label>
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-slate-800 truncate select-all">
+                <div className="p-3 bg-emerald-50/50 rounded-2xl border border-emerald-200 flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs text-emerald-900 truncate select-all">
                     {currentStoreUrl}
                   </span>
                   <button
                     type="button"
                     onClick={handleCopyLink}
-                    className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shrink-0 flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-bold shrink-0 flex items-center gap-1 cursor-pointer"
                   >
-                    {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copiedLink ? 'Copied!' : 'Copy'}</span>
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1 flex items-center gap-1">
-                  <Lock className="w-3 h-3 text-emerald-600" />
-                  <span>2. Encrypted / Secure Share Link</span>
-                </label>
-                <div className="p-3 bg-emerald-50/50 rounded-2xl border border-emerald-200 flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-emerald-900 truncate select-all">
-                    {(typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk') + store.secureStoreUrl}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      try {
-                        const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
-                        navigator.clipboard.writeText(`${origin}${store.secureStoreUrl}`);
-                        setCopiedTokenLink(true);
-                        setTimeout(() => setCopiedTokenLink(false), 2500);
-                      } catch {}
-                    }}
-                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shrink-0 flex items-center gap-1 cursor-pointer"
-                  >
-                    {copiedTokenLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedTokenLink ? 'Copied!' : 'Copy'}</span>
                   </button>
                 </div>
               </div>

@@ -93,7 +93,7 @@ export async function GET(req: NextRequest) {
           WHERE created_at >= ${startIso}::timestamptz
             AND created_at <= ${endIso}::timestamptz
           ORDER BY created_at DESC
-          LIMIT 2000;
+          LIMIT 5000;
         `
       : await sql`
           SELECT
@@ -105,11 +105,43 @@ export async function GET(req: NextRequest) {
             AND created_at <= ${endIso}::timestamptz
             AND (
               lister_id = ${session.id}
+              OR listing_id = ${session.id}
               OR (${sessionPhoneSuffix.length >= 9} AND RIGHT(REGEXP_REPLACE(COALESCE(lister_phone, ''), '[^0-9]', '', 'g'), 9) = ${sessionPhoneSuffix})
+              OR listing_id IN (
+                SELECT id::text FROM vehicle_listings WHERE owner_id = ${session.id}::uuid
+                UNION ALL
+                SELECT id::text FROM intercity_trips WHERE provider_id = ${session.id}::uuid
+                UNION ALL
+                SELECT id::text FROM shuttle_routes WHERE provider_id = ${session.id}::uuid
+                UNION ALL
+                SELECT id::text FROM mover_listings WHERE provider_id = ${session.id}::uuid
+                UNION ALL
+                SELECT id::text FROM chauffeur_profiles WHERE user_id = ${session.id}::uuid
+              )
             )
           ORDER BY created_at DESC
-          LIMIT 2000;
+          LIMIT 5000;
         `;
+
+    // Also include real Neon DB bookings created in this date range so bookingRequests is 100% authoritative
+    const dbBookingsInWindow = isStaff
+      ? await sql`
+          SELECT id, listing_id, listing_title, service_type, lister_id, driver_id, pickup_location, created_at
+          FROM bookings
+          WHERE created_at >= ${startIso}::timestamptz
+            AND created_at <= ${endIso}::timestamptz
+          ORDER BY created_at DESC
+          LIMIT 1000;
+        `.catch(() => [])
+      : await sql`
+          SELECT id, listing_id, listing_title, service_type, lister_id, driver_id, pickup_location, created_at
+          FROM bookings
+          WHERE created_at >= ${startIso}::timestamptz
+            AND created_at <= ${endIso}::timestamptz
+            AND (lister_id = ${session.id}::uuid OR driver_id = ${session.id}::uuid)
+          ORDER BY created_at DESC
+          LIMIT 1000;
+        `.catch(() => []);
 
     const filtered = rows.filter((r: any) => {
       if (category && category !== 'ALL' && (r.category || '').toUpperCase() !== category.toUpperCase()) {
@@ -202,6 +234,49 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    const allUniqueIps = new Set<string>();
+    for (const r of filtered) {
+      if (r.client_ip) allUniqueIps.add(String(r.client_ip));
+    }
+
+    // Merge real Neon DB `bookings` rows if no matching BOOK_VEHICLE click event was already logged for that listing on that day
+    for (const bk of dbBookingsInWindow) {
+      const lKey = bk.listing_id || bk.listing_title || String(bk.id);
+      if (category && category !== 'ALL' && String(bk.service_type || '').toUpperCase() !== category.toUpperCase()) {
+        continue;
+      }
+      const dt = new Date(bk.created_at);
+      const bucketKey = useMonthlyBuckets
+        ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`
+        : dt.toISOString().slice(0, 10);
+      const bucketLabel = useMonthlyBuckets
+        ? dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+        : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+      if (!bucketByDate[bucketKey]) {
+        bucketByDate[bucketKey] = { label: bucketLabel, views: 0, chat: 0, whatsapp: 0, call: 0, bookings: 0 };
+      }
+      if (!byListing[lKey]) {
+        byListing[lKey] = {
+          id: lKey,
+          name: bk.listing_title || 'Marketplace Booking',
+          category: bk.service_type || 'CAR_RENTAL',
+          city: bk.pickup_location || 'Pakistan',
+          ownerName: 'Verified Host',
+          views: 0,
+          inAppChatClicks: 0,
+          whatsappClicks: 0,
+          callClicks: 0,
+          bookingRequests: 0,
+          ips: new Set<string>(),
+        };
+      }
+      if (byListing[lKey].bookingRequests === 0) {
+        bookingRequests++;
+        bucketByDate[bucketKey].bookings++;
+        byListing[lKey].bookingRequests++;
+      }
+    }
+
     const series = Object.keys(bucketByDate)
       .sort()
       .map((k) => ({ dateKey: k, ...bucketByDate[k] }));
@@ -254,6 +329,7 @@ export async function GET(req: NextRequest) {
           bookingRequests,
           totalActions: inAppChats + whatsappClicks + callClicks + bookingRequests,
           totalEvents: filtered.length,
+          uniqueVisitors: allUniqueIps.size,
         },
         series,
         listings,

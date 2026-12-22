@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
@@ -9,8 +9,12 @@ import { getActiveUser, setActiveUser } from '@/data/userAuth';
 import { ShieldCheck, Check, Upload, Lock, MapPin, ArrowRight, AlertCircle } from 'lucide-react';
 
 export default function VerifyPage() {
-  const [activeUser, setActiveUserState] = useState(getActiveUser());
+  const [activeUser, setActiveUserState] = useState<ReturnType<typeof getActiveUser>>(null);
   const [isBusiness, setIsBusiness] = useState(true);
+
+  useEffect(() => {
+    setActiveUserState(getActiveUser());
+  }, []);
 
   // Business Licence state
   const [blUploaded, setBlUploaded] = useState(false);

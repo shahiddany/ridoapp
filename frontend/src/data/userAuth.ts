@@ -221,7 +221,7 @@ export function getUserDashboardPath(user: RegisteredUser | null | undefined): s
         return '/provider?mode=commercial_cargo';
       }
       if (user.providerSubtype === 'CITY_TO_CITY') {
-        return '/provider?mode=city_to_city';
+        return '/intercity';
       }
       return '/provider?mode=pick_and_drop';
     case 'SUPER_ADMIN':
@@ -303,22 +303,22 @@ export const PORTAL_THEMES: Record<string, PortalTheme> = {
     tagClass: 'bg-violet-100 text-violet-800 border border-violet-300',
     dashboardPath: '/provider?mode=pick_and_drop',
   },
-  // 4. CITY TO CITY PORTAL - Cyan / Ocean Blue
+  // 4. CITY TO CITY PORTAL - Teal / Highway Emerald
   PROVIDER_CITY_TO_CITY: {
     id: 'PROVIDER_CITY_TO_CITY',
     name: 'City to City Express Intercity Cockpit',
     badge: '🛣️ City to City Cockpit',
     serviceType: 'CITY_TO_CITY',
-    primaryHex: '#0891b2', // Cyan-600
-    primaryBg: 'bg-cyan-600 hover:bg-cyan-700',
-    primaryText: 'text-cyan-600',
-    accentBg: 'bg-cyan-50',
-    accentBorder: 'border-cyan-200',
-    accentText: 'text-cyan-800',
-    ringClass: 'ring-cyan-500/20 border-cyan-300',
-    gradientClass: 'from-cyan-600 via-blue-600 to-slate-900',
-    tagClass: 'bg-cyan-100 text-cyan-800 border border-cyan-300',
-    dashboardPath: '/provider?mode=city_to_city',
+    primaryHex: '#0D9488', // Teal-600
+    primaryBg: 'bg-teal-600 hover:bg-teal-700',
+    primaryText: 'text-teal-700',
+    accentBg: 'bg-teal-50',
+    accentBorder: 'border-teal-200',
+    accentText: 'text-teal-800',
+    ringClass: 'ring-teal-500/20 border-teal-300',
+    gradientClass: 'from-slate-900 via-slate-900 to-teal-900',
+    tagClass: 'bg-teal-100 text-teal-800 border border-teal-300',
+    dashboardPath: '/intercity',
   },
   // 5. MOVERS PORTAL - Amber / Warm Orange
   PROVIDER_COMMERCIAL_CARGO: {
@@ -1702,6 +1702,7 @@ export interface SubscriptionPaymentRecord {
   status: 'CONFIRMED' | 'PENDING' | 'FAILED' | 'REFUNDED';
   recordedBy: string; // 'Super Admin' | 'Online Gateway' | 'Staff Agent' | 'Vendor Self-Renewal'
   slipUrl?: string; // Uploaded payment slip / receipt image data URL or path
+  slipUrls?: string[]; // Multiple payment slips when paid in split installments
   rejectionReason?: string;
   approvedAt?: string;
   approvedBy?: string;

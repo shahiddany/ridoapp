@@ -17,9 +17,9 @@ export interface AuthConnectivityState {
  * Automatically recovers as soon as internet stabilizes.
  */
 export function useAuthConnectivity(): AuthConnectivityState {
-  const [isConnected, setIsConnected] = useState<boolean>(() =>
-    typeof navigator !== 'undefined' ? navigator.onLine : true
-  );
+  // Always initialize to `true` so initial client hydration matches SSR 100%;
+  // `useEffect` immediately syncs `navigator.onLine` and probes `/api/auth/register` after mount.
+  const [isConnected, setIsConnected] = useState<boolean>(true);
   const [justRestored, setJustRestored] = useState<boolean>(false);
   const [checkingConnection, setCheckingConnection] = useState<boolean>(false);
   const wasDisconnectedRef = useRef<boolean>(false);

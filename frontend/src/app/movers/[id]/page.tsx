@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AppHeader } from '@/components/AppHeader';
@@ -20,7 +20,8 @@ import {
 } from '@/data/wishlist';
 import { useCountry } from '@/app/context/CountryContext';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
-import { UnifiedMobileStickyBar } from '@/components/UnifiedDetailKit';
+import { UnifiedMobileStickyBar, UnifiedPhotoGalleryViewer } from '@/components/UnifiedDetailKit';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
   MapPin,
   Truck,
@@ -67,6 +68,7 @@ export default function MoverDetailPage() {
             const helper = Number(found.per_helper_rate_pkr || 1000);
             setDbMover({
               id: found.id,
+              providerId: found.provider_id ? String(found.provider_id) : undefined,
               name: found.company_name,
               category: found.category || 'Home Shifting',
               city: found.city || 'Karachi',
@@ -80,7 +82,12 @@ export default function MoverDetailPage() {
               whatsapp: (found.phone || found.owner_phone || '923004412987').replace(/\D/g, ''),
               rating: Number(found.rating || 4.8),
               tint: '#F3E6D3',
-            });
+              image: Array.isArray(found.image_gallery) && found.image_gallery[0] ? String(found.image_gallery[0]) : '',
+              images: Array.isArray(found.image_gallery) ? found.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
+              isVerified: Boolean(found.is_verified_partner),
+              isFeaturedDb: Boolean(found.is_featured),
+              isTopTrusted: Boolean(found.is_top_trusted),
+            } as any);
           }
         }
       })
@@ -98,6 +105,28 @@ export default function MoverDetailPage() {
   const [standardsOpen, setStandardsOpen] = useState(false);
   const [policiesOpen, setPoliciesOpen] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+
+  const trackedViewIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!mover?.id || trackedViewIdRef.current === mover.id) return;
+    trackedViewIdRef.current = mover.id;
+    fetch('/api/track-click', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        ctaType: 'VIEW',
+        listingId: mover.id,
+        listingTitle: mover.name,
+        listerId: (mover as any).providerId || '',
+        listerPhone: mover.phone || '',
+        listerName: mover.name,
+        category: 'HOME_SHIFTING',
+        city: mover.city || 'Pakistan',
+      }),
+    }).catch(() => {});
+  }, [mover?.id]);
 
   useEffect(() => {
     if (!mover) return;
@@ -165,19 +194,19 @@ export default function MoverDetailPage() {
   const handleCall = () => {
     if (!mover) return;
     setPhoneRevealed(true);
-    recordClickEvent({
-      clickType: 'CALL_CLICK',
-      targetId: mover.id,
-      targetTitle: mover.name,
-      targetCategory: 'HOME_SHIFTING',
-      targetOwnerName: mover.name,
-      city: mover.city,
-    });
+    const partnerUuid = (mover as any).providerId;
     recordLead({
-      userId: mover.id,
+      providerId: partnerUuid,
+      listingId: mover.id,
+      listingTitle: mover.name,
+      targetOwnerId: partnerUuid,
+      targetOwnerName: mover.name,
+      targetOwnerPhone: mover.phone,
+      listerPhone: mover.phone,
       customerName: 'Direct Moving Caller',
       customerPhone: 'Phone Dial',
       customerCity: mover.city,
+      type: 'DIRECT_CALL',
       serviceType: 'Home Shifting',
       notes: `Direct call to mover ${mover.name} for shifting quote`,
     });
@@ -188,19 +217,19 @@ export default function MoverDetailPage() {
 
   const handleWhatsApp = () => {
     if (!mover) return;
-    recordClickEvent({
-      clickType: 'WHATSAPP_CLICK',
-      targetId: mover.id,
-      targetTitle: mover.name,
-      targetCategory: 'HOME_SHIFTING',
-      targetOwnerName: mover.name,
-      city: mover.city,
-    });
+    const partnerUuid = (mover as any).providerId;
     recordLead({
-      userId: mover.id,
+      providerId: partnerUuid,
+      listingId: mover.id,
+      listingTitle: mover.name,
+      targetOwnerId: partnerUuid,
+      targetOwnerName: mover.name,
+      targetOwnerPhone: mover.phone,
+      listerPhone: mover.phone,
       customerName: 'Moving WhatsApp Inquirer',
       customerPhone: 'WhatsApp Chat',
       customerCity: mover.city,
+      type: 'WHATSAPP',
       serviceType: 'Home Shifting',
       notes: `WhatsApp inquiry for moving with ${mover.name} (Estimated: ${formatPrice(estimatedCost)})`,
     });
@@ -219,7 +248,7 @@ export default function MoverDetailPage() {
       return;
     }
 
-    if (user.role === 'LISTER' || user.role === 'DRIVER' || user.role === 'PROVIDER') {
+    if ((mover as any).providerId && user.id === (mover as any).providerId) {
       router.push('/inbox');
       return;
     }
@@ -229,15 +258,17 @@ export default function MoverDetailPage() {
       targetId: mover.id,
       targetTitle: mover.name,
       targetCategory: 'HOME_SHIFTING',
+      targetOwnerId: (mover as any).providerId,
       targetOwnerName: mover.name,
+      targetOwnerPhone: mover.phone,
       city: mover.city,
     });
 
     const convId = startOrOpenConversation({
       currentUser: user,
-      partnerId: mover.id,
+      partnerId: (mover as any).providerId || mover.id,
       partnerName: mover.name,
-      partnerRole: 'LISTER',
+      partnerRole: 'PROVIDER',
       partnerPhone: mover.whatsapp || mover.phone || '+92 300 1234567',
       about: `Home Shifting & Cargo: ${mover.name} (${mover.city})`,
       bookingMetadata: {
@@ -266,14 +297,76 @@ export default function MoverDetailPage() {
     } catch {}
   };
 
-  const handleQuoteSubmit = (e: React.FormEvent) => {
+  const handleQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!mover) return;
+    const user = getActiveUser();
+    if (!user) {
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : `/movers/${mover.id}`;
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    try {
+      await fetch('/api/movers', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'quote',
+          moverId: mover.id,
+          providerId: (mover as any).providerId,
+          customerName: user.name,
+          customerPhone: user.phone,
+          pickupLocation: fromArea || mover.city,
+          dropoffLocation: toArea || mover.city,
+          moveScope: houseSize,
+          distanceKm: estimatedKm,
+          helpersCount,
+          estimatedTotalPkr: estimatedCost,
+        }),
+      }).catch(() => {});
+
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          listerId: (mover as any).providerId,
+          listingId: mover.id,
+          listingTitle: `${mover.name} (${mover.trucks})`,
+          serviceType: 'HOME_SHIFTING',
+          startDate: todayStr,
+          endDate: todayStr,
+          pickupLocation: fromArea || mover.city,
+          dropoffLocation: toArea || mover.city,
+          totalAmountPkr: estimatedCost,
+          specialRequests: `Scope: ${houseSize} · ~${estimatedKm} km · ${helpersCount} helper(s)`,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        alert(err?.error || 'Could not submit moving booking request.');
+        return;
+      }
+    } catch {
+      alert('Network error while submitting moving quote.');
+      return;
+    }
+
     recordLead({
-      userId: mover.id,
-      customerName: 'Formal Moving Quotation Lead',
-      customerPhone: 'Quotation Request',
+      providerId: (mover as any).providerId,
+      listingId: mover.id,
+      listingTitle: mover.name,
+      targetOwnerId: (mover as any).providerId,
+      targetOwnerName: mover.name,
+      targetOwnerPhone: mover.phone,
+      listerPhone: mover.phone,
+      customerName: user.name || 'Formal Moving Quotation Lead',
+      customerPhone: user.phone || 'Quotation Request',
       customerCity: mover.city,
+      type: 'CARGO_QUOTE',
       serviceType: 'Home Shifting',
       notes: `From ${fromArea} to ${toArea} · Scope: ${houseSize} · Est: ${formatPrice(estimatedCost)}`,
     });
@@ -455,13 +548,32 @@ export default function MoverDetailPage() {
           </div>
         </div>
 
+        {/* Uploaded Moving Truck Photo Gallery (1 to 5 Photos) */}
+        <UnifiedPhotoGalleryViewer
+          images={(mover as any).images}
+          title={`${mover.trucks} — ${mover.name}`}
+        />
+
         {/* Hero Card */}
         <div className="rounded-3xl bg-gradient-to-r from-[#7C2D12] via-slate-900 to-[#9A3412] text-white p-6 sm:p-10 shadow-lg relative overflow-hidden">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-bold text-orange-200 border border-white/20">
-                <Truck className="w-3.5 h-3.5" />
-                <span>Professional House Shifting & Cargo Fleet</span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-bold text-orange-200 border border-white/20">
+                  <Truck className="w-3.5 h-3.5" />
+                  <span>Professional House Shifting & Cargo Fleet</span>
+                </div>
+                {Boolean((mover as any).isTopTrusted) && (
+                  <span className="px-3 py-1 rounded-full bg-slate-950 text-amber-300 border border-amber-400/70 text-xs font-black uppercase">
+                    👑 #1 Top Trusted
+                  </span>
+                )}
+                {Boolean((mover as any).isFeaturedDb) && (
+                  <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-black uppercase">
+                    ★ Featured
+                  </span>
+                )}
+                <BlueVerifiedBadge verified={Boolean((mover as any).isVerified)} showText style={{ background: '#FFFFFF' }} />
               </div>
               <h1 className="font-heading font-black text-lg sm:text-2xl md:text-3xl lg:text-4xl tracking-tight leading-tight">
                 {mover.name}
@@ -522,6 +634,7 @@ export default function MoverDetailPage() {
                   <h3 className="font-heading font-extrabold text-sm sm:text-base text-slate-900 group-hover:text-[#C2410C] transition truncate">
                     Operated by {mover.name}
                   </h3>
+                  <BlueVerifiedBadge verified={Boolean((mover as any).isVerified)} showText />
                   <span className="px-2 py-0.5 rounded-md bg-orange-100 text-[#9A3412] text-[10px] font-bold">
                     Fleet Store ➔
                   </span>
@@ -713,7 +826,7 @@ export default function MoverDetailPage() {
                     href="/movers"
                     className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer"
                   >
-                    Browse Other Verified Movers
+                    Browse Other Active Movers
                   </Link>
                   <Link
                     href="/login?returnUrl=/subscription"

@@ -128,7 +128,8 @@ export async function getLegacySessionUser(id: string, role: SessionRole): Promi
   const rows = await sql`
     SELECT id, phone, email, full_name, business_name, role, provider_subtype, city,
       country_code, kyc_status, phone_verified, is_blocked, is_deactivated, deleted_at,
-      approved_services, avatar_url, currency, language, default_promo_code, default_promo_expires_at
+      approved_services, avatar_url, currency, language, default_promo_code, default_promo_expires_at,
+      cnic_number, license_number
     FROM users WHERE id = ${id}::uuid LIMIT 1;
   `;
   if (!rows.length) return { kind: 'not_found' };
@@ -146,6 +147,9 @@ export async function getLegacySessionUser(id: string, role: SessionRole): Promi
         currency: row.currency || 'PKR', language: row.language || 'English',
         defaultPromoCode: row.default_promo_code || undefined,
         defaultPromoExpiresAt: row.default_promo_expires_at || undefined,
+        cnicNumber: row.cnic_number || undefined,
+        nationalId: row.cnic_number || undefined,
+        licenseNumber: row.license_number || undefined,
       },
     },
   };

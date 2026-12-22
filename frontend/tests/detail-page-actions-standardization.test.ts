@@ -65,7 +65,8 @@ describe('Detail Page Actions & In-App Direct Chat Standardization', () => {
       expect(carSource).toContain('<span>Chat</span>');
       expect(carSource).toContain('<span>WhatsApp</span>');
       expect(carSource).toContain('handleDirectChat');
-      expect(carSource).toContain("user.role === 'LISTER' || user.role === 'DRIVER' || user.role === 'PROVIDER'");
+      expect(carSource).toContain('handleBookVehicleClick');
+      expect(carSource).toContain("user.id === car.ownerId");
     });
 
     it('City-to-city detail page has Book Ride, Chat, WhatsApp and handleDirectChat', () => {
@@ -73,7 +74,7 @@ describe('Detail Page Actions & In-App Direct Chat Standardization', () => {
       expect(c2cSource).toContain('<span>Chat</span>');
       expect(c2cSource).toContain('<span>WhatsApp</span>');
       expect(c2cSource).toContain('handleDirectChat');
-      expect(c2cSource).toContain("user.role === 'LISTER' || user.role === 'DRIVER' || user.role === 'PROVIDER'");
+      expect(c2cSource).toContain("user.id === (ride as any).providerId");
     });
 
     it('Movers detail page has Book Mover, Chat, WhatsApp and handleDirectChat', () => {
@@ -81,7 +82,7 @@ describe('Detail Page Actions & In-App Direct Chat Standardization', () => {
       expect(moversSource).toContain('<span>Chat</span>');
       expect(moversSource).toContain('<span>WhatsApp</span>');
       expect(moversSource).toContain('handleDirectChat');
-      expect(moversSource).toContain("user.role === 'LISTER' || user.role === 'DRIVER' || user.role === 'PROVIDER'");
+      expect(moversSource).toContain("user.id === (mover as any).providerId");
     });
 
     it('Shuttles detail page has Reserve Seat, Chat, WhatsApp and handleDirectChat', () => {
@@ -89,7 +90,7 @@ describe('Detail Page Actions & In-App Direct Chat Standardization', () => {
       expect(shuttlesSource).toContain('<span>Chat</span>');
       expect(shuttlesSource).toContain('<span>WhatsApp</span>');
       expect(shuttlesSource).toContain('handleDirectChat');
-      expect(shuttlesSource).toContain("user.role === 'LISTER' || user.role === 'DRIVER' || user.role === 'PROVIDER'");
+      expect(shuttlesSource).toContain("user.id === (shuttle as any).providerId");
     });
   });
 

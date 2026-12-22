@@ -24,8 +24,10 @@ import {
   ShieldCheck,
   Navigation,
   Clock,
+  BookOpen,
 } from 'lucide-react';
 import { getActiveUser, RegisteredUser, getUserDashboardPath } from '@/data/userAuth';
+import { getRoleTheme, RoleThemeTone } from '@/lib/roleTheme';
 
 interface NavTabItem {
   label: string;
@@ -63,14 +65,22 @@ function MobileNavBarContent() {
   }, [pathname, searchParams]);
 
   const currentTab = runtimeTab || searchParams.get('tab') || 'overview';
+  // Partner utility screens where logged-in partners must retain their own role-themed bottom bar (never fall back to Customer "Saved ❤️" bar)
+  const isPartnerUtilityRoute =
+    pathname === '/subscription' ||
+    pathname === '/settings' ||
+    pathname === '/inbox' ||
+    pathname === '/report' ||
+    pathname === '/verify';
 
   // Generate dynamic tabs based strictly on user authentication status, role, and current screen route
   const getTabs = (): NavTabItem[] => {
     // 1. ADMIN / SUPER ADMIN VIEW (/admin, /admin/console, etc. - Matching Page 42)
     if (pathname.startsWith('/admin') || activeUser?.role === 'SUPER_ADMIN') {
-      const isConsole = pathname === '/admin/console' || currentTab === 'directory' || currentTab === 'modules';
-      const isApprovals = currentTab === 'plans';
-      const isHome = (pathname === '/admin' && (currentTab === 'overview' || (!searchParams.get('tab') && !runtimeTab))) && !isConsole && !isApprovals;
+      const isApprovals = currentTab === 'approvals';
+      const isDirectory = currentTab === 'directory';
+      const isPlans = currentTab === 'plans';
+      const isHome = pathname === '/admin' && !isApprovals && !isDirectory && !isPlans;
 
       return [
         {
@@ -82,23 +92,24 @@ function MobileNavBarContent() {
         },
         {
           label: 'Approvals',
-          href: '/admin?tab=plans',
+          href: '/admin?tab=approvals',
           icon: ShieldCheck,
           isActive: isApprovals,
-          tabKey: 'plans',
+          tabKey: 'approvals',
         },
         {
           label: 'Directory',
-          href: '/admin/console',
+          href: '/admin?tab=directory',
           icon: Users,
-          isActive: pathname === '/admin/console',
+          isActive: isDirectory,
+          tabKey: 'directory',
         },
         {
-          label: 'Modules',
-          href: '/admin?tab=modules',
+          label: 'Packages',
+          href: '/admin?tab=plans',
           icon: LayoutDashboard,
-          isActive: isConsole,
-          tabKey: 'modules',
+          isActive: isPlans,
+          tabKey: 'plans',
         },
         {
           label: 'Profile',
@@ -111,30 +122,31 @@ function MobileNavBarContent() {
 
     // 2. STAFF AGENT DESK (/agent - Matching Page 28)
     if (pathname.startsWith('/agent') || activeUser?.role === 'AGENT') {
-      const isTickets = currentTab === 'tickets';
-      const isCaller = currentTab === 'overview' || currentTab === 'caller' || (!searchParams.get('tab') && !runtimeTab);
+      const isLeads = currentTab === 'assigned_leads' || (!searchParams.get('tab') && !runtimeTab);
+      const isLookup = currentTab === 'lookup';
+      const isComplaints = currentTab === 'complaints';
 
       return [
         {
-          label: 'Tickets',
-          href: '/agent?tab=tickets',
-          icon: FileText,
-          isActive: isTickets,
-          tabKey: 'tickets',
+          label: 'Leads',
+          href: '/agent?tab=assigned_leads',
+          icon: LayoutDashboard,
+          isActive: isLeads,
+          tabKey: 'assigned_leads',
         },
         {
-          label: 'Caller lookup',
-          href: '/agent?tab=overview',
+          label: 'Lookup',
+          href: '/agent?tab=lookup',
           icon: Search,
-          isActive: isCaller,
-          tabKey: 'overview',
+          isActive: isLookup,
+          tabKey: 'lookup',
         },
         {
-          label: 'Directory',
-          href: '/agent?tab=directory',
-          icon: Users,
-          isActive: currentTab === 'directory',
-          tabKey: 'directory',
+          label: 'Complaints',
+          href: '/agent?tab=complaints',
+          icon: FileText,
+          isActive: isComplaints,
+          tabKey: 'complaints',
         },
         {
           label: 'Inbox',
@@ -151,14 +163,29 @@ function MobileNavBarContent() {
       ];
     }
 
-    // 3. DRIVER DASHBOARD (/driver - Matching Page 24)
-    // Only apply driver portal tabs when explicitly on /driver, not when browsing public driver profiles (/driver/[slug] or /drivers)
-    if (pathname === '/driver') {
-      const isOverview = currentTab === 'overview' || (!searchParams.get('tab') && !runtimeTab);
-      const isRequests = currentTab === 'requests';
-      const isDuty = currentTab === 'availability';
-      const isInbox = currentTab === 'chats';
-      const isProfile = currentTab === 'profile';
+    // 3. DRIVER DASHBOARD (/driver + partner utility screens when logged in as DRIVER)
+    // Never activate on public marketplace pages like /, /drivers, /driver/[slug]
+    if (pathname === '/driver' || (activeUser?.role === 'DRIVER' && isPartnerUtilityRoute)) {
+      const isDriverDash = pathname === '/driver';
+      const isOverview =
+        isDriverDash &&
+        (currentTab === 'overview' ||
+          currentTab === 'availability' ||
+          currentTab === 'rates' ||
+          (!searchParams.get('tab') && !runtimeTab));
+      const isRequests = isDriverDash && (currentTab === 'requests' || currentTab === 'analytics');
+      const isSalesLog = isDriverDash && currentTab === 'ledger';
+      const isInbox = pathname === '/inbox' || (isDriverDash && currentTab === 'chats');
+      const isProfile =
+        pathname === '/subscription' ||
+        pathname === '/settings' ||
+        pathname === '/report' ||
+        pathname === '/verify' ||
+        (isDriverDash &&
+          (currentTab === 'settings' ||
+            currentTab === 'subscription' ||
+            currentTab === 'documents' ||
+            currentTab === 'reviews'));
 
       return [
         {
@@ -176,155 +203,11 @@ function MobileNavBarContent() {
           tabKey: 'requests',
         },
         {
-          label: 'Duty',
-          href: '/driver?tab=availability',
-          icon: Clock,
-          isActive: isDuty,
-          tabKey: 'availability',
-        },
-        {
-          label: 'Inbox',
-          href: '/inbox',
-          icon: MessageSquare,
-          isActive: isInbox,
-        },
-        {
-          label: 'Profile',
-          href: '/settings',
-          icon: User,
-          isActive: isProfile,
-        },
-      ];
-    }
-
-    // 4. MOVERS / COMMERCIAL CARGO PROVIDER (/provider - Matching Page 26)
-    // Only apply provider portal tabs when on /provider with commercial cargo subtype
-    if (
-      pathname.startsWith('/provider') &&
-      activeUser?.providerSubtype === 'COMMERCIAL_CARGO'
-    ) {
-      const isHome = currentTab === 'overview' || (!searchParams.get('tab') && !runtimeTab);
-      const isTrucks = currentTab === 'fleet';
-      const isPricing = currentTab === 'pricing';
-      const isInbox = pathname === '/inbox';
-      const isAccount = pathname === '/settings';
-
-      return [
-        {
-          label: 'Home',
-          href: '/provider?tab=overview',
-          icon: Home,
-          isActive: isHome,
-          tabKey: 'overview',
-        },
-        {
-          label: 'Trucks',
-          href: '/provider?tab=fleet',
-          icon: Truck,
-          isActive: isTrucks,
-          tabKey: 'fleet',
-        },
-        {
-          label: 'Rates',
-          href: '/provider?tab=pricing',
-          icon: Wallet,
-          isActive: isPricing,
-          tabKey: 'pricing',
-        },
-        {
-          label: 'Inbox',
-          href: '/inbox',
-          icon: MessageSquare,
-          isActive: isInbox,
-        },
-        {
-          label: 'Profile',
-          href: '/settings',
-          icon: User,
-          isActive: isAccount,
-        },
-      ];
-    }
-
-    // 5. PICK & DROP / SHUTTLE PROVIDER (/provider - Matching Page 25)
-    // Only apply provider portal tabs when on /provider
-    if (
-      pathname.startsWith('/provider') &&
-      (activeUser?.providerSubtype === 'PICK_AND_DROP' || !activeUser?.providerSubtype)
-    ) {
-      const isHome = currentTab === 'overview' || (!searchParams.get('tab') && !runtimeTab);
-      const isRoutes = currentTab === 'routes';
-      const isTimings = currentTab === 'pricing';
-      const isInbox = pathname === '/inbox';
-      const isAccount = pathname === '/settings';
-
-      return [
-        {
-          label: 'Home',
-          href: '/provider?tab=overview',
-          icon: Home,
-          isActive: isHome,
-          tabKey: 'overview',
-        },
-        {
-          label: 'Routes',
-          href: '/provider?tab=routes',
-          icon: Navigation,
-          isActive: isRoutes,
-          tabKey: 'routes',
-        },
-        {
-          label: 'Timings',
-          href: '/provider?tab=pricing',
-          icon: Clock,
-          isActive: isTimings,
-          tabKey: 'pricing',
-        },
-        {
-          label: 'Inbox',
-          href: '/inbox',
-          icon: MessageSquare,
-          isActive: isInbox,
-        },
-        {
-          label: 'Profile',
-          href: '/settings',
-          icon: User,
-          isActive: isAccount,
-        },
-      ];
-    }
-
-    // 6. OWNER / CAR RENTAL LISTER (/lister - Matching Page 14)
-    if (pathname.startsWith('/lister')) {
-      const isLister = pathname === '/lister';
-      const isDashboard = isLister && (currentTab === 'overview' || (!searchParams.get('tab') && !runtimeTab));
-      const isRequests = isLister && currentTab === 'requests';
-      const isCars = isLister && (currentTab === 'fleet' || currentTab === 'add_vehicle');
-      const isInbox = pathname === '/inbox';
-      const isAccount = pathname === '/settings';
-
-      return [
-        {
-          label: 'Dashboard',
-          href: '/lister?tab=overview',
-          icon: LayoutDashboard,
-          isActive: isDashboard,
-          tabKey: 'overview',
-        },
-        {
-          label: 'Requests',
-          href: '/lister?tab=requests',
-          icon: CalendarCheck,
-          isActive: isRequests,
-          tabKey: 'requests',
-        },
-        {
-          label: 'My cars',
-          href: '/lister?tab=fleet',
-          icon: Car,
-          isActive: isCars,
-          tabKey: 'fleet',
+          label: 'Duty Log',
+          href: '/driver?tab=ledger',
+          icon: BookOpen,
+          isActive: isSalesLog,
+          tabKey: 'ledger',
         },
         {
           label: 'Inbox',
@@ -334,9 +217,245 @@ function MobileNavBarContent() {
         },
         {
           label: 'Account',
-          href: '/settings',
+          href: '/driver?tab=settings',
+          icon: User,
+          isActive: isProfile,
+          tabKey: 'settings',
+        },
+      ];
+    }
+
+    // 4. MOVERS / COMMERCIAL CARGO PROVIDER (/provider + partner utility screens)
+    if (
+      (pathname.startsWith('/provider') || (activeUser?.role === 'PROVIDER' && isPartnerUtilityRoute)) &&
+      activeUser?.providerSubtype === 'COMMERCIAL_CARGO'
+    ) {
+      const isProvDash = pathname.startsWith('/provider');
+      const isHome = isProvDash && (currentTab === 'overview' || (!searchParams.get('tab') && !runtimeTab));
+      const isTrucks = isProvDash && (currentTab === 'fleet' || currentTab === 'pricing');
+      const isSalesLog = isProvDash && currentTab === 'ledger';
+      const isInbox = pathname === '/inbox';
+      const isAccount =
+        pathname === '/subscription' ||
+        pathname === '/settings' ||
+        pathname === '/report' ||
+        pathname === '/verify' ||
+        (isProvDash && (currentTab === 'settings' || currentTab === 'subscription'));
+
+      return [
+        {
+          label: 'Home',
+          href: '/provider?mode=commercial_cargo&tab=overview',
+          icon: Home,
+          isActive: isHome,
+          tabKey: 'overview',
+        },
+        {
+          label: 'Trucks',
+          href: '/provider?mode=commercial_cargo&tab=fleet',
+          icon: Truck,
+          isActive: isTrucks,
+          tabKey: 'fleet',
+        },
+        {
+          label: 'Job Log',
+          href: '/provider?mode=commercial_cargo&tab=ledger',
+          icon: BookOpen,
+          isActive: isSalesLog,
+          tabKey: 'ledger',
+        },
+        {
+          label: 'Inbox',
+          href: '/inbox',
+          icon: MessageSquare,
+          isActive: isInbox,
+        },
+        {
+          label: 'Account',
+          href: '/provider?mode=commercial_cargo&tab=settings',
           icon: User,
           isActive: isAccount,
+          tabKey: 'settings',
+        },
+      ];
+    }
+
+    // 5. PICK & DROP / SHUTTLE PROVIDER (/provider + partner utility screens)
+    if (
+      (pathname.startsWith('/provider') || (activeUser?.role === 'PROVIDER' && isPartnerUtilityRoute)) &&
+      (activeUser?.providerSubtype === 'PICK_AND_DROP' || !activeUser?.providerSubtype)
+    ) {
+      const isProvDash = pathname.startsWith('/provider');
+      const isHome = isProvDash && (currentTab === 'overview' || (!searchParams.get('tab') && !runtimeTab));
+      const isRoutes = isProvDash && currentTab === 'routes';
+      const isSalesLog = isProvDash && currentTab === 'ledger';
+      const isInbox = pathname === '/inbox';
+      const isAccount =
+        pathname === '/subscription' ||
+        pathname === '/settings' ||
+        pathname === '/report' ||
+        pathname === '/verify' ||
+        (isProvDash && (currentTab === 'settings' || currentTab === 'subscription'));
+
+      return [
+        {
+          label: 'Home',
+          href: '/provider?mode=pick_and_drop&tab=overview',
+          icon: Home,
+          isActive: isHome,
+          tabKey: 'overview',
+        },
+        {
+          label: 'Routes',
+          href: '/provider?mode=pick_and_drop&tab=routes',
+          icon: Navigation,
+          isActive: isRoutes,
+          tabKey: 'routes',
+        },
+        {
+          label: 'Pass Log',
+          href: '/provider?mode=pick_and_drop&tab=ledger',
+          icon: BookOpen,
+          isActive: isSalesLog,
+          tabKey: 'ledger',
+        },
+        {
+          label: 'Inbox',
+          href: '/inbox',
+          icon: MessageSquare,
+          isActive: isInbox,
+        },
+        {
+          label: 'Account',
+          href: '/provider?mode=pick_and_drop&tab=settings',
+          icon: User,
+          isActive: isAccount,
+          tabKey: 'settings',
+        },
+      ];
+    }
+
+    // 5B. INTERCITY CITY-TO-CITY OPERATOR (/intercity + partner utility screens)
+    if (
+      pathname.startsWith('/intercity') ||
+      (activeUser?.role === 'PROVIDER' && activeUser?.providerSubtype === 'CITY_TO_CITY' && isPartnerUtilityRoute)
+    ) {
+      const isIntercityDash = pathname.startsWith('/intercity');
+      const isRoutes =
+        isIntercityDash &&
+        (currentTab === 'routes' ||
+          currentTab === 'fleet' ||
+          (!searchParams.get('tab') && !runtimeTab && !pathname.includes('?')));
+      const isRequests = isIntercityDash && (currentTab === 'inquiries' || currentTab === 'analytics');
+      const isSalesLog = isIntercityDash && currentTab === 'ledger';
+      const isInbox = pathname === '/inbox';
+      const isAccount =
+        pathname === '/subscription' ||
+        pathname === '/settings' ||
+        pathname === '/report' ||
+        pathname === '/verify' ||
+        (isIntercityDash && (currentTab === 'settings' || currentTab === 'billing'));
+
+      return [
+        {
+          label: 'Routes',
+          href: '/intercity?tab=routes',
+          icon: Navigation,
+          isActive: isRoutes,
+          tabKey: 'routes',
+        },
+        {
+          label: 'Requests',
+          href: '/intercity?tab=inquiries',
+          icon: CalendarCheck,
+          isActive: isRequests,
+          tabKey: 'inquiries',
+        },
+        {
+          label: 'Trip Log',
+          href: '/intercity?tab=ledger',
+          icon: BookOpen,
+          isActive: isSalesLog,
+          tabKey: 'ledger',
+        },
+        {
+          label: 'Inbox',
+          href: '/inbox',
+          icon: MessageSquare,
+          isActive: isInbox,
+        },
+        {
+          label: 'Account',
+          href: '/intercity?tab=settings',
+          icon: User,
+          isActive: isAccount,
+          tabKey: 'settings',
+        },
+      ];
+    }
+
+    // 6. OWNER / CAR RENTAL LISTER (/lister + partner utility screens)
+    if (
+      pathname.startsWith('/lister') ||
+      ((activeUser?.role === 'LISTER' || (activeUser?.role as string) === 'OWNER') && isPartnerUtilityRoute)
+    ) {
+      const isLister = pathname === '/lister';
+      const isDashboard =
+        isLister &&
+        (currentTab === 'overview' ||
+          currentTab === 'requests' ||
+          currentTab === 'analytics' ||
+          (!searchParams.get('tab') && !runtimeTab));
+      const isSalesLog = isLister && currentTab === 'ledger';
+      const isCars =
+        isLister &&
+        (currentTab === 'fleet' ||
+          currentTab === 'add_vehicle' ||
+          currentTab === 'availability' ||
+          currentTab === 'team');
+      const isInbox = pathname === '/inbox';
+      const isAccount =
+        pathname === '/subscription' ||
+        pathname === '/settings' ||
+        pathname === '/report' ||
+        pathname === '/verify' ||
+        (isLister &&
+          (currentTab === 'settings' || currentTab === 'subscription' || currentTab === 'profile'));
+
+      return [
+        {
+          label: 'Home',
+          href: '/lister?tab=overview',
+          icon: LayoutDashboard,
+          isActive: isDashboard,
+          tabKey: 'overview',
+        },
+        {
+          label: 'My Cars',
+          href: '/lister?tab=fleet',
+          icon: Car,
+          isActive: isCars,
+          tabKey: 'fleet',
+        },
+        {
+          label: 'Sales Log',
+          href: '/lister?tab=ledger',
+          icon: BookOpen,
+          isActive: isSalesLog,
+          tabKey: 'ledger',
+        },
+        {
+          label: 'Inbox',
+          href: '/inbox',
+          icon: MessageSquare,
+          isActive: isInbox,
+        },
+        {
+          label: 'Account',
+          href: '/lister?tab=settings',
+          icon: User,
+          isActive: isAccount,
+          tabKey: 'settings',
         },
       ];
     }
@@ -378,10 +497,23 @@ function MobileNavBarContent() {
 
   const tabs = getTabs();
 
+  const navTone: RoleThemeTone =
+    pathname === '/driver' || (activeUser?.role === 'DRIVER' && isPartnerUtilityRoute)
+      ? 'sky'
+      : pathname.startsWith('/intercity') ||
+        (activeUser?.role === 'PROVIDER' && activeUser?.providerSubtype === 'CITY_TO_CITY' && isPartnerUtilityRoute)
+      ? 'teal'
+      : pathname.startsWith('/provider') || (activeUser?.role === 'PROVIDER' && isPartnerUtilityRoute)
+      ? activeUser?.providerSubtype === 'COMMERCIAL_CARGO'
+        ? 'orange'
+        : 'violet'
+      : 'emerald';
+  const navTheme = getRoleTheme(navTone);
+
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="md:hidden fixed bottom-2.5 left-3 right-3 z-50 rounded-full bg-[#0B6B4F] text-white px-2 py-1.5 shadow-[0_12px_32px_rgba(11,107,79,0.38)] border border-emerald-700/40 flex items-center justify-between gap-1"
+      className={`md:hidden fixed bottom-2.5 left-3 right-3 z-50 rounded-full ${navTheme.navBg} text-white px-2 py-1.5 ${navTheme.navShadow} border ${navTheme.navBorder} flex items-center justify-between gap-1`}
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;
@@ -401,6 +533,14 @@ function MobileNavBarContent() {
                   window.dispatchEvent(new CustomEvent('safarpk_lister_switch_tab', { detail: { tab: tab.tabKey } }));
                 } else if (pathname === '/provider') {
                   window.dispatchEvent(new CustomEvent('safarpk_provider_switch_tab', { detail: { tab: tab.tabKey } }));
+                } else if (pathname === '/customer') {
+                  window.dispatchEvent(new CustomEvent('safarpk_customer_switch_tab', { detail: { tab: tab.tabKey } }));
+                } else if (pathname === '/agent') {
+                  window.dispatchEvent(new CustomEvent('safarpk_agent_switch_tab', { detail: { tab: tab.tabKey } }));
+                } else if (pathname === '/admin') {
+                  window.dispatchEvent(new CustomEvent('safarpk_admin_switch_tab', { detail: { tab: tab.tabKey } }));
+                } else if (pathname === '/intercity') {
+                  window.dispatchEvent(new CustomEvent('safarpk_intercity_switch_tab', { detail: { tab: tab.tabKey } }));
                 }
               } else {
                 setRuntimeTab(null);
@@ -408,8 +548,8 @@ function MobileNavBarContent() {
             }}
             className={`flex items-center justify-center gap-1.5 rounded-full transition-colors duration-100 active:scale-95 min-h-[42px] touch-manipulation select-none ${
               tab.isActive
-                ? 'bg-white text-[#0B6B4F] font-extrabold px-3.5 py-2 shadow-sm shrink-0 whitespace-nowrap'
-                : 'flex-1 min-w-0 text-emerald-100/90 hover:text-white hover:bg-white/10 px-2 py-2'
+                ? `bg-white ${navTheme.activeTabText} font-extrabold px-3.5 py-2 shadow-sm shrink-0 whitespace-nowrap`
+                : `flex-1 min-w-0 ${navTheme.navIdleText} hover:text-white hover:bg-white/10 px-2 py-2`
             }`}
           >
             <Icon className={`${isAction && !tab.isActive ? 'w-5 h-5 text-emerald-200' : 'w-4 h-4'} stroke-[2.2] shrink-0`} />

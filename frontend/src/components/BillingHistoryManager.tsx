@@ -40,9 +40,16 @@ import {
   UserRole,
 } from '@/data/userAuth';
 import { SubscriptionPricingSection } from './SubscriptionPricingSection';
+import {
+  TID_PENDING_MARKER,
+  formatTransactionRefDisplay,
+  isPendingTransactionRef,
+} from '@/lib/paymentSlipOcr';
+import { useBrandName } from '@/hooks/useSiteBranding';
+import { getRoleTheme, RoleThemeTone } from '@/lib/roleTheme';
 
 interface BillingHistoryManagerProps {
-  role: 'LISTER' | 'DRIVER' | 'PICK_AND_DROP' | 'SHIFTING' | 'PROVIDER';
+  role: 'LISTER' | 'DRIVER' | 'CITY_TO_CITY' | 'PICK_AND_DROP' | 'SHIFTING' | 'PROVIDER';
   roleTitle?: string;
   businessName?: string;
   initialPlanName?: string;
@@ -53,11 +60,26 @@ export function BillingHistoryManager({
   role,
   roleTitle = 'Fleet Lister',
   businessName,
-  initialPlanName = 'Professional Fleet Hub (15 Vehicles)',
+  initialPlanName = 'Partner Subscription Pass',
 }: BillingHistoryManagerProps) {
-  const accountRole: UserRole = role === 'PICK_AND_DROP' || role === 'SHIFTING' ? 'PROVIDER' : role;
+  const accountRole: UserRole =
+    role === 'CITY_TO_CITY' || role === 'PICK_AND_DROP' || role === 'SHIFTING' ? 'PROVIDER' : role;
   const pricingRole = role === 'LISTER' ? 'CAR_RENTAL' : role;
+  const roleTone: RoleThemeTone =
+    role === 'DRIVER'
+      ? 'sky'
+      : role === 'CITY_TO_CITY'
+      ? 'teal'
+      : role === 'PICK_AND_DROP'
+      ? 'violet'
+      : role === 'SHIFTING'
+      ? 'orange'
+      : 'emerald';
+  const theme = getRoleTheme(roleTone);
+  const roleScrollClass = theme.scrollClass;
+  const primaryBtnClass = `${theme.btnBg} text-white`;
   const [currentUser, setCurrentUser] = useState<RegisteredUser | null>(null);
+  const brandName = useBrandName();
   const [payments, setPayments] = useState<SubscriptionPaymentRecord[]>([]);
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'CONFIRMED' | 'PENDING' | 'FAILED'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -124,10 +146,9 @@ export function BillingHistoryManager({
       .then((data) => {
         if (data?.success && Array.isArray(data.subscriptions)) {
           setDbSubs(data.subscriptions);
-          // Merge approved & rejected DB subscriptions into Invoices & Payment History
+          // Merge ALL Neon DB subscriptions (ACTIVE, PENDING_APPROVAL, REJECTED, EXPIRED) into Invoices & Payment History
           const u = getActiveUser();
           const settled: SubscriptionPaymentRecord[] = data.subscriptions
-            .filter((s: any) => s.status !== 'PENDING_APPROVAL')
             .map((s: any) => ({
               id: String(s.id),
               userId: String(s.user_id || u?.id || ''),
@@ -141,18 +162,37 @@ export function BillingHistoryManager({
               currency: 'PKR',
               symbol: 'Rs',
               paymentMode: s.payment_mode || 'Bank Transfer',
-              paymentRef: s.payment_reference || String(s.id).slice(0, 8).toUpperCase(),
+              paymentRef: isPendingTransactionRef(s.payment_reference)
+                ? TID_PENDING_MARKER
+                : String(s.payment_reference).trim(),
               date: s.updated_at || s.created_at || new Date().toISOString(),
-              status: s.status === 'ACTIVE' ? 'CONFIRMED' : 'FAILED',
-              recordedBy: 'Super Admin Verification',
+              status:
+                s.status === 'ACTIVE'
+                  ? 'CONFIRMED'
+                  : s.status === 'PENDING_APPROVAL'
+                  ? 'PENDING'
+                  : 'FAILED',
+              recordedBy: s.status === 'PENDING_APPROVAL' ? `Pending ${brandName} Review` : `${brandName} Verification`,
               slipUrl: s.payment_slip_url || undefined,
-              notes: s.status === 'REJECTED' ? (s.rejection_reason || 'Payment rejected by Super Admin.') : 'Approved & Activated',
+              rejectionReason: s.status === 'REJECTED' ? (s.rejection_reason || `Payment could not be verified by ${brandName}.`) : undefined,
+              notes:
+                s.status === 'REJECTED'
+                  ? (s.rejection_reason || `Payment could not be verified by ${brandName}.`)
+                  : s.status === 'PENDING_APPROVAL'
+                  ? 'Awaiting verification'
+                  : 'Approved & Activated',
             }));
-          if (settled.length > 0) {
+              if (settled.length > 0) {
             setPayments((prev) => {
               const seenIds = new Set(settled.map((x) => x.id));
-              const seenRefs = new Set(settled.map((x) => x.paymentRef).filter(Boolean));
-              const localOnly = prev.filter((p) => !seenIds.has(p.id) && !seenRefs.has(p.paymentRef));
+              const seenRefs = new Set(
+                settled
+                  .map((x) => x.paymentRef)
+                  .filter((r) => Boolean(r) && !isPendingTransactionRef(r))
+              );
+              const localOnly = prev.filter(
+                (p) => !seenIds.has(p.id) && (isPendingTransactionRef(p.paymentRef) || !seenRefs.has(p.paymentRef))
+              );
               return [...settled, ...localOnly];
             });
           }
@@ -176,31 +216,47 @@ export function BillingHistoryManager({
     setDbSubBusyId(null);
   };
 
-  // Active plan details (ALWAYS prefer live Neon DB active subscription)
-  const activeDbSub = dbSubs.find((s: any) => s.status === 'ACTIVE');
+  // Active plan details (ALWAYS prefer live Neon DB active, non-expired subscription)
+  const activeDbSub = dbSubs.find(
+    (s: any) => s.status === 'ACTIVE' && (!s.expires_at || new Date(s.expires_at).getTime() > Date.now())
+  );
+  const pendingDbSub = dbSubs.find((s: any) => s.status === 'PENDING_APPROVAL');
+  const rejectedDbSub = !activeDbSub && !pendingDbSub ? dbSubs.find((s: any) => s.status === 'REJECTED') : null;
   const activePlanName =
     activeDbSub?.catalog_plan_name ||
     activeDbSub?.plan_name ||
+    pendingDbSub?.catalog_plan_name ||
+    pendingDbSub?.plan_name ||
     currentUser?.subscription?.planName ||
     initialPlanName;
   const lastPayment = payments[0] || null;
 
-  // Subscription live status calculation
-  const isPendingVerification =
-    (!activeDbSub && currentUser?.subscription?.status === 'PENDING_APPROVAL') ||
-    (!activeDbSub && lastPayment?.status === 'PENDING' && currentUser?.subscription?.status !== 'ACTIVE');
-
-  const isFailedPayment =
-    (!activeDbSub && currentUser?.subscription?.status === ('FAILED' as any)) ||
-    (!activeDbSub && lastPayment?.status === 'FAILED' && currentUser?.subscription?.status !== 'ACTIVE');
-
+  // Subscription live status calculation (strictly truthful — never default unsubscribed to Active!)
   const isSubscriptionActive =
     Boolean(activeDbSub) ||
-    (currentUser?.subscription?.status === 'ACTIVE' && lastPayment?.status !== 'PENDING');
+    (!isLoadingSubs &&
+      dbSubs.length === 0 &&
+      currentUser?.subscription?.status === 'ACTIVE' &&
+      lastPayment?.status !== 'PENDING');
 
-  // Calculate next renewal / expiry date (ALWAYS prefer live Neon DB expires_at!)
+  const isPendingVerification =
+    !isSubscriptionActive &&
+    (Boolean(pendingDbSub) ||
+      currentUser?.subscription?.status === 'PENDING_APPROVAL' ||
+      lastPayment?.status === 'PENDING');
+
+  const isFailedPayment =
+    !isSubscriptionActive &&
+    !isPendingVerification &&
+    (Boolean(rejectedDbSub) ||
+      currentUser?.subscription?.status === ('FAILED' as any) ||
+      lastPayment?.status === 'FAILED');
+
+  // Calculate next renewal / expiry date (NEVER invent a fake +28 days expiry when unsubscribed!)
   const nextRenewalDate = useMemo(() => {
-    const activeDb = dbSubs.find((s: any) => s.status === 'ACTIVE');
+    const activeDb = dbSubs.find(
+      (s: any) => s.status === 'ACTIVE' && (!s.expires_at || new Date(s.expires_at).getTime() > Date.now())
+    );
     const latestDb = activeDb || dbSubs[0];
     if (latestDb?.expires_at) {
       const d = new Date(latestDb.expires_at);
@@ -219,9 +275,7 @@ export function BillingHistoryManager({
     if (currentUser?.subscription?.renewsOn) {
       return currentUser.subscription.renewsOn;
     }
-    const d = new Date();
-    d.setDate(d.getDate() + 28);
-    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return 'Not Subscribed';
   }, [currentUser, dbSubs]);
 
   const isAnnual = useMemo(() => {
@@ -236,8 +290,12 @@ export function BillingHistoryManager({
 
   const billingLabel = isAnnual ? 'Annual Subscription Payment' : 'Monthly Subscription Payment';
   const cycleLabel = isAnnual ? 'Billed Annually' : 'Billed Monthly';
-  const activeDbSubForQuota = dbSubs.find((s: any) => s.status === 'ACTIVE');
-  const quotaCount = activeDbSubForQuota?.max_listings_quota ?? activeDbSubForQuota?.max_quota ?? currentUser?.subscription?.quota ?? (role === 'DRIVER' ? 1 : 15);
+  const activeDbSubForQuota = dbSubs.find(
+    (s: any) => s.status === 'ACTIVE' && (!s.expires_at || new Date(s.expires_at).getTime() > Date.now())
+  );
+  const quotaCount = isSubscriptionActive
+    ? Number(activeDbSubForQuota?.max_listings_quota ?? activeDbSubForQuota?.max_quota ?? currentUser?.subscription?.quota ?? 1)
+    : 0;
   const quotaDisplay = `${quotaCount} ${quotaCount === 1 ? 'Listing' : 'Listings'}`;
   const isPausedOrExpired =
     (dbSubs.length > 0 && !activeDbSubForQuota && (dbSubs[0]?.status === 'PAUSED' || dbSubs[0]?.status === 'EXPIRED')) ||
@@ -252,7 +310,8 @@ export function BillingHistoryManager({
       if (filterStatus === 'FAILED' && p.status !== 'FAILED') return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const matchRef = (p.paymentRef || '').toLowerCase().includes(q);
+        const displayRef = formatTransactionRefDisplay(p.paymentRef).toLowerCase();
+        const matchRef = (p.paymentRef || '').toLowerCase().includes(q) || displayRef.includes(q);
         const matchPlan = (p.planName || '').toLowerCase().includes(q);
         const matchId = (p.id || '').toLowerCase().includes(q);
         if (!matchRef && !matchPlan && !matchId) return false;
@@ -299,7 +358,7 @@ export function BillingHistoryManager({
     <div className="space-y-6">
       {/* 1. Status Banner: Active, Pending Verification, or Failed */}
       {isPendingVerification ? (
-        <div className="bg-gradient-to-br from-amber-950 via-slate-900 to-amber-950 text-white rounded-3xl p-5 sm:p-7 shadow-lg border border-amber-600/40 relative overflow-hidden">
+        <div className="bg-slate-900 bg-gradient-to-br from-amber-950 via-slate-900 to-amber-950 text-white rounded-3xl p-5 sm:p-7 shadow-lg border border-amber-600/40 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
@@ -309,7 +368,10 @@ export function BillingHistoryManager({
                   <span>Payment Verification In Progress</span>
                 </span>
                 <span className="text-xs font-semibold text-slate-300">
-                  Ref: <strong className="font-mono text-amber-200">{lastPayment?.paymentRef || 'PENDING-DEPOSIT'}</strong>
+                  Ref:{' '}
+                  <strong className="font-mono text-amber-200">
+                    {formatTransactionRefDisplay(pendingDbSub?.payment_reference ?? lastPayment?.paymentRef)}
+                  </strong>
                 </span>
               </div>
 
@@ -318,7 +380,7 @@ export function BillingHistoryManager({
               </h2>
 
               <p className="text-xs sm:text-sm text-amber-100/90 max-w-xl leading-relaxed">
-                Your payment slip and transaction proof have been submitted to Rido Finance. Super Admin or your City Agent is verifying the bank deposit. Your listings and quota will be unlocked immediately upon confirmation.
+                Your payment slip and transaction proof have been submitted to {brandName} Billing. The {brandName} verification team is confirming your deposit. Your listings and quota will unlock immediately upon confirmation.
               </p>
             </div>
 
@@ -345,7 +407,7 @@ export function BillingHistoryManager({
           </div>
         </div>
       ) : isFailedPayment ? (
-        <div className="bg-gradient-to-br from-rose-950 via-slate-900 to-rose-950 text-white rounded-3xl p-5 sm:p-7 shadow-lg border border-rose-600/40 relative overflow-hidden">
+        <div className="bg-slate-900 bg-gradient-to-br from-rose-950 via-slate-900 to-rose-950 text-white rounded-3xl p-5 sm:p-7 shadow-lg border border-rose-600/40 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
@@ -394,13 +456,67 @@ export function BillingHistoryManager({
             ))}
           </div>
         </div>
+      ) : !isSubscriptionActive ? (
+        <div className="bg-slate-900 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950 text-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-lg border border-amber-500/35 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[11px] uppercase tracking-wider font-extrabold text-amber-300 bg-amber-500/15 border border-amber-400/40 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{isPausedOrExpired ? 'Subscription Expired / Paused' : 'No Active Subscription Pass'}</span>
+                </span>
+                <span className="text-xs font-semibold text-slate-300">
+                  Account: <strong className="text-white">{businessName || currentUser?.name || 'Partner'}</strong>
+                </span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-black text-white">
+                Activate Your {roleTitle} Pass
+              </h2>
+              <p className="text-xs text-slate-300 max-w-xl leading-relaxed">
+                Choose a subscription package to publish your listings LIVE on the public marketplace, unlock your Encrypted Public Showroom Link, and start receiving direct customer WhatsApp &amp; booking calls.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={openPaymentModal}
+                className={`h-10 px-4 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shadow-md cursor-pointer ${primaryBtnClass}`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Choose Package &amp; Activate</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPlansSection(!showPlansSection)}
+                className="h-10 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 text-xs font-bold transition cursor-pointer"
+              >
+                {showPlansSection ? 'Hide Packages' : 'Compare Packages'}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-3 border-t border-white/10 text-xs">
+            <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+              <span className="text-[10px] text-slate-400 block">Current Status</span>
+              <span className="font-black text-amber-300 mt-0.5 block">Pass Required</span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+              <span className="text-[10px] text-slate-400 block">Live Quota</span>
+              <span className="font-black text-white mt-0.5 block">0 Live Listings</span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 col-span-2 sm:col-span-1">
+              <span className="text-[10px] text-slate-400 block">Public Showroom</span>
+              <span className="font-bold text-slate-300 mt-0.5 block">Unlocks Automatically on Approval</span>
+            </div>
+          </div>
+        </div>
       ) : (
-        <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-3xl p-5 sm:p-7 shadow-lg border border-slate-700/60 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className={`bg-slate-900 bg-gradient-to-br ${theme.heroGradient} text-white rounded-3xl p-5 sm:p-7 shadow-lg border ${theme.navBorder} relative overflow-hidden`}>
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs uppercase tracking-wider font-extrabold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+                <span className={`text-xs uppercase tracking-wider font-extrabold ${theme.darkAccentText} bg-white/10 border border-white/20 px-2.5 py-0.5 rounded-full flex items-center gap-1.5`}>
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                   Active Subscription
                 </span>
@@ -423,7 +539,7 @@ export function BillingHistoryManager({
               <button
                 type="button"
                 onClick={openPaymentModal}
-                className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-2 shadow-md cursor-pointer active:scale-95"
+                className={`h-10 px-4 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-md cursor-pointer active:scale-95 ${primaryBtnClass}`}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Renew / Pay Plan</span>
@@ -434,7 +550,7 @@ export function BillingHistoryManager({
                 onClick={() => setShowPlansSection(!showPlansSection)}
                 className="h-10 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 text-xs font-bold transition flex items-center gap-2 cursor-pointer active:scale-95"
               >
-                <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
+                <ArrowUpRight className={`w-3.5 h-3.5 ${theme.darkAccentText}`} />
                 <span>{showPlansSection ? 'Hide Plans' : 'Change / Upgrade Plan'}</span>
               </button>
             </div>
@@ -456,7 +572,7 @@ export function BillingHistoryManager({
                 </div>
               ) : (
                 <div>
-                  <span className="text-base sm:text-lg font-black text-emerald-400 block mt-0.5">
+                  <span className={`text-base sm:text-lg font-black ${theme.darkAccentText} block mt-0.5`}>
                     {(() => {
                       const activeDb = dbSubs.find((s: any) => s.status === 'ACTIVE');
                       const isTrialLocal =
@@ -497,7 +613,7 @@ export function BillingHistoryManager({
               <span className="text-base sm:text-lg font-black text-white block mt-0.5">
                 {quotaDisplay}
               </span>
-              <span className="text-[10px] text-emerald-400 font-semibold block">Unlimited WhatsApp Clicks</span>
+              <span className={`text-[10px] ${theme.darkAccentText} font-semibold block`}>Unlimited WhatsApp Clicks</span>
             </div>
 
             <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
@@ -516,7 +632,14 @@ export function BillingHistoryManager({
                 })()}
               </span>
               <span className="text-[10px] text-slate-400 block truncate">
-                Ref: {dbSubs.find((s: any) => s.status === 'ACTIVE')?.payment_reference || currentUser?.subscription?.paymentRef || lastPayment?.paymentRef || 'ACTIVE'}
+                Ref:{' '}
+                {(() => {
+                  const activeRef =
+                    dbSubs.find((s: any) => s.status === 'ACTIVE')?.payment_reference ||
+                    currentUser?.subscription?.paymentRef ||
+                    lastPayment?.paymentRef;
+                  return formatTransactionRefDisplay(activeRef);
+                })()}
               </span>
             </div>
           </div>
@@ -588,7 +711,7 @@ export function BillingHistoryManager({
             </h3>
             <a
               href="/subscription"
-              className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-bold"
+              className={`px-3 py-1.5 rounded-lg ${primaryBtnClass} text-xs font-bold`}
             >
               + New Subscription
             </a>
@@ -610,10 +733,19 @@ export function BillingHistoryManager({
                         PENDING_APPROVAL
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-600 mt-0.5">
-                      Ref: <span className="font-mono font-bold">{s.payment_reference || 'N/A'}</span> ·{' '}
-                      {s.payment_mode || 'Bank Transfer'} · PKR{' '}
-                      {Number(s.amount_paid_pkr || s.price_pkr || 0).toLocaleString()}
+                    <p className="text-[11px] text-slate-600 mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <span>Ref:</span>
+                      {isPendingTransactionRef(s.payment_reference) ? (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">
+                          ⏳ Transaction ID Pending
+                        </span>
+                      ) : (
+                        <span className="font-mono font-bold text-slate-900">{s.payment_reference}</span>
+                      )}
+                      <span>
+                        · {s.payment_mode || 'Bank Transfer'} · PKR{' '}
+                        {Number(s.amount_paid_pkr || s.price_pkr || 0).toLocaleString()}
+                      </span>
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -644,7 +776,7 @@ export function BillingHistoryManager({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
             <h3 className="font-heading font-extrabold text-base text-slate-900 flex items-center gap-2">
-              <Receipt className="w-4 h-4 text-emerald-600" />
+              <Receipt className={`w-4 h-4 ${theme.btnText}`} />
               <span>Invoices & Payment History</span>
             </h3>
             <p className="text-xs text-slate-500">
@@ -661,7 +793,7 @@ export function BillingHistoryManager({
                 placeholder="Search by invoice # or ref..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-8 pl-8 pr-3 text-xs rounded-lg border border-slate-200 bg-slate-50 outline-none focus:border-emerald-500 focus:bg-white w-44 sm:w-48 transition"
+                className={`h-8 pl-8 pr-3 text-xs rounded-lg border border-slate-200 bg-slate-50 outline-none ${theme.ringFocus} focus:bg-white w-44 sm:w-48 transition`}
               />
             </div>
 
@@ -772,11 +904,17 @@ export function BillingHistoryManager({
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5 gap-2">
                       <span className="font-medium text-slate-700">{p.paymentMode}</span>
-                      <span className="font-mono text-[10px] text-slate-400 truncate max-w-[140px]">
-                        Ref: {p.paymentRef}
-                      </span>
+                      {isPendingTransactionRef(p.paymentRef) ? (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">
+                          Transaction ID Pending
+                        </span>
+                      ) : (
+                        <span className="font-mono text-[10px] text-slate-500 truncate max-w-[160px]">
+                          Ref: {p.paymentRef}
+                        </span>
+                      )}
                     </div>
 
                     {p.rejectionReason && (
@@ -794,7 +932,7 @@ export function BillingHistoryManager({
                         onClick={() => setSelectedInvoice(p)}
                         className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Receipt className="w-3.5 h-3.5 text-emerald-700" />
+                        <Receipt className={`w-3.5 h-3.5 ${theme.btnText}`} />
                         <span>View Invoice</span>
                       </button>
 
@@ -802,10 +940,10 @@ export function BillingHistoryManager({
                         <button
                           type="button"
                           onClick={() => setSelectedSlipModal(p.slipUrl!)}
-                          className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-xs font-bold transition flex items-center gap-1 border border-emerald-200 cursor-pointer"
+                          className={`px-2.5 py-1.5 ${theme.badgePill} rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer`}
                           title="View Deposit Slip"
                         >
-                          <ImageIcon className="w-3.5 h-3.5 text-emerald-600" />
+                          <ImageIcon className={`w-3.5 h-3.5 ${theme.btnText}`} />
                           <span>Slip</span>
                         </button>
                       )}
@@ -877,13 +1015,19 @@ export function BillingHistoryManager({
                       </td>
                       <td className="py-3 px-3">
                         <span className="font-bold text-slate-900 block">{p.planName}</span>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-[10px] text-slate-400 font-mono">Ref: {p.paymentRef}</span>
+                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                          {isPendingTransactionRef(p.paymentRef) ? (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                              ⏳ Transaction ID Pending
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-500 font-mono">Ref: {p.paymentRef}</span>
+                          )}
                           {p.slipUrl && (
                             <button
                               type="button"
                               onClick={() => setSelectedSlipModal(p.slipUrl!)}
-                              className="text-[10px] text-emerald-700 hover:underline font-bold flex items-center gap-0.5"
+                              className={`text-[10px] ${theme.btnText} hover:underline font-bold flex items-center gap-0.5`}
                             >
                               <ImageIcon className="w-2.5 h-2.5" />
                               <span>Slip Attached</span>
@@ -936,7 +1080,7 @@ export function BillingHistoryManager({
                               <button
                                 type="button"
                                 onClick={() => setSelectedInvoice(p)}
-                                className="p-1.5 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition cursor-pointer"
+                                className={`p-1.5 text-slate-600 ${theme.hoverSoft} rounded-lg transition cursor-pointer`}
                                 title="View Official Invoice"
                               >
                                 <Eye className="w-4 h-4" />
@@ -944,7 +1088,7 @@ export function BillingHistoryManager({
                               <button
                                 type="button"
                                 onClick={() => setSelectedInvoice(p)}
-                                className="p-1.5 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition cursor-pointer"
+                                className={`p-1.5 text-slate-600 ${theme.hoverSoft} rounded-lg transition cursor-pointer`}
                                 title="Print / Download Receipt"
                               >
                                 <Download className="w-4 h-4" />
@@ -964,15 +1108,15 @@ export function BillingHistoryManager({
 
       {/* 4. Upgrade Plans Collapsible Section */}
       {showPlansSection && (
-        <div className="bg-white rounded-2xl border border-emerald-200 p-4 sm:p-6 shadow-sm space-y-4 animate-calm-in">
+        <div className={`bg-white rounded-2xl border ${theme.softBorder} p-4 sm:p-6 shadow-sm space-y-4 animate-calm-in`}>
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <h3 className="font-heading font-extrabold text-base text-slate-900 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-600" />
-                <span>Upgrade Fleet Tier & Increase Vehicle Quota</span>
+                <Sparkles className={`w-4 h-4 ${theme.btnText}`} />
+                <span>Upgrade {roleTitle} Package &amp; Quota</span>
               </h3>
               <p className="text-xs text-slate-500">
-                Choose a higher listing capacity plan to list more vehicles and dominate customer searches.
+                Choose a higher capacity package to publish more listings and boost your visibility.
               </p>
             </div>
             <button
@@ -998,16 +1142,16 @@ export function BillingHistoryManager({
 
       {/* 5. Printable / Downloadable Official Invoice Modal (Fully responsive, clean print) */}
       {selectedInvoice && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="w-full max-w-xl bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden my-4 sm:my-8 flex flex-col max-h-[92vh]">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="rido-app-sheet w-full sm:max-w-xl bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]">
             {/* Modal Actions Header */}
             <div className="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between print:hidden shrink-0">
-              <span className="text-xs font-bold font-mono">Invoice Preview & Download</span>
+              <span className="text-xs font-bold font-mono">Invoice Preview &amp; Download</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs active:scale-95"
+                  className={`px-3 py-1.5 ${primaryBtnClass} rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs active:scale-95`}
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print / PDF</span>
@@ -1015,21 +1159,21 @@ export function BillingHistoryManager({
                 <button
                   type="button"
                   onClick={() => setSelectedInvoice(null)}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg transition"
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg transition cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
 
-            {/* Formal Invoice Document Area (Scrollable if needed on small phones) */}
-            <div className="p-5 sm:p-8 space-y-6 text-[#101828] overflow-y-auto">
+            {/* Formal Invoice Document Area */}
+            <div className={`p-5 sm:p-8 space-y-6 text-[#101828] overflow-y-auto flex-1 ${roleScrollClass}`}>
               {/* Invoice Head */}
               <div className="flex items-start justify-between border-b border-slate-200 pb-5 gap-3">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="w-7 h-7 rounded-lg bg-[#0B6B4F] text-white flex items-center justify-center font-extrabold text-sm">
-                      S
+                    <span className={`w-7 h-7 rounded-lg ${theme.solidLogoBox} flex items-center justify-center font-extrabold text-sm`}>
+                      R
                     </span>
                     <span className="font-heading font-black text-xl tracking-tight text-[#101828]">
                       Rido
@@ -1077,7 +1221,14 @@ export function BillingHistoryManager({
                 <div>
                   <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Payment Details</span>
                   <span className="text-slate-700 block">Method: <strong className="text-slate-900">{selectedInvoice.paymentMode}</strong></span>
-                  <span className="text-slate-700 block font-mono">Ref ID: {selectedInvoice.paymentRef}</span>
+                  <span className="text-slate-700 block font-mono">
+                    Ref ID:{' '}
+                    {isPendingTransactionRef(selectedInvoice.paymentRef) ? (
+                      <span className="font-sans font-bold text-amber-700">Transaction ID Pending</span>
+                    ) : (
+                      selectedInvoice.paymentRef
+                    )}
+                  </span>
                   <span className="text-slate-500 block">Processed by: {selectedInvoice.recordedBy}</span>
                   {selectedInvoice.slipUrl && (
                     <button
@@ -1170,19 +1321,20 @@ export function BillingHistoryManager({
 
       {/* 6. Attached Deposit Slip Fullscreen Modal */}
       {selectedSlipModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="relative max-w-lg w-full bg-slate-900 rounded-3xl overflow-hidden border border-slate-700 shadow-2xl p-4 space-y-3">
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="rido-app-sheet relative sm:max-w-lg w-full bg-slate-900 rounded-t-3xl sm:rounded-3xl overflow-hidden border border-slate-700 shadow-2xl p-4 space-y-3">
+            <div className="w-10 h-1.5 rounded-full bg-slate-700 mx-auto mb-1 sm:hidden" />
             <div className="flex items-center justify-between text-white pb-2 border-b border-slate-800">
               <span className="text-xs font-bold font-mono">Payment Proof Slip / Screenshot</span>
               <button
                 type="button"
                 onClick={() => setSelectedSlipModal(null)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg"
+                className="p-1 text-slate-400 hover:text-white rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="max-h-[70vh] overflow-auto flex items-center justify-center bg-black/40 rounded-2xl p-2">
+            <div className="max-h-[70vh] overflow-auto rido-scroll-dark flex items-center justify-center bg-black/40 rounded-2xl p-2">
               <img
                 src={selectedSlipModal}
                 alt="Payment slip screenshot"
@@ -1204,16 +1356,17 @@ export function BillingHistoryManager({
 
       {/* 7. Renewal & Payment Submission Modal (Mandatory Slip Upload & Auto Ref Extraction) */}
       {showRenewModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 sm:p-7 space-y-4 animate-calm-in my-6 max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className={`rido-app-sheet w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl p-5 sm:p-7 space-y-4 max-h-[92dvh] sm:max-h-[88vh] overflow-y-auto ${roleScrollClass}`}>
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto -mt-2 mb-1 sm:hidden" />
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="font-heading font-black text-lg text-slate-900 flex items-center gap-2">
-                  <CreditCard className="w-5 h-5 text-emerald-600" />
+                  <CreditCard className={`w-5 h-5 ${theme.btnText}`} />
                   <span>Renew Subscription Pass</span>
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Upload transfer slip or enter transaction ID to submit for admin verification.
+                  Upload transfer slip or enter transaction ID to submit for {brandName} verification.
                 </p>
               </div>
               <button
@@ -1251,7 +1404,7 @@ export function BillingHistoryManager({
                     }}
                     className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
                       paymentChannel === item.id
-                        ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600'
+                        ? theme.selectedCard
                         : 'border-slate-200 bg-white hover:bg-slate-50'
                     }`}
                   >
@@ -1339,7 +1492,7 @@ export function BillingHistoryManager({
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
                   <span>Upload Payment Slip / Screenshot <span className="text-rose-500">*</span></span>
-                  <span className="text-[10px] font-normal text-slate-400">JPG, PNG, WebP (Max 5MB)</span>
+                  <span className="text-[10px] font-normal text-slate-400">All Images, iPhone HEIC &amp; PDF (Max 3MB)</span>
                 </label>
 
                 <input
@@ -1392,10 +1545,10 @@ export function BillingHistoryManager({
                 ) : (
                   <div
                     onClick={() => fileInputRef.current?.click()}
-                    className="p-4 border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/30 rounded-2xl flex flex-col items-center justify-center cursor-pointer transition text-center group"
+                    className={`p-4 border-2 border-dashed border-slate-300 ${theme.hoverBorder} bg-slate-50 rounded-2xl flex flex-col items-center justify-center cursor-pointer transition text-center group`}
                   >
-                    <div className="w-10 h-10 rounded-full bg-slate-200 group-hover:bg-emerald-100 flex items-center justify-center mb-1.5 transition">
-                      <Upload className="w-5 h-5 text-slate-600 group-hover:text-emerald-700" />
+                    <div className={`w-10 h-10 rounded-full ${theme.iconBox} flex items-center justify-center mb-1.5 transition`}>
+                      <Upload className="w-5 h-5" />
                     </div>
                     <span className="text-xs font-bold text-slate-800">
                       Tap to upload bank receipt / payment slip
@@ -1420,18 +1573,18 @@ export function BillingHistoryManager({
                   placeholder="e.g. TID-982145 or RAAST-882910"
                   value={transactionRef}
                   onChange={(e) => setTransactionRef(e.target.value)}
-                  className="w-full h-11 px-3 border border-slate-200 rounded-xl text-xs font-mono font-bold bg-white outline-none focus:border-emerald-600 shadow-2xs"
+                  className={`w-full h-11 px-3 border border-slate-200 rounded-xl text-xs font-mono font-bold bg-white outline-none ${theme.ringFocus} shadow-2xs`}
                 />
                 <span className="text-[10px] text-slate-400 block mt-1">
                   Enter the transaction reference from your bank or wallet receipt.
                 </span>
               </div>
 
-              {/* Notice regarding Admin verification */}
+              {/* Notice regarding verification */}
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-800 flex items-start gap-2">
                 <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Admin Verification Queue:</strong> Once submitted, status remains <strong>Pending Verification</strong> until Super Admin or City Agent checks the bank credit. Quota activates immediately after approval.
+                  <strong>{brandName} Verification:</strong> Once submitted, status remains <strong>Pending Verification</strong> until the {brandName} billing team confirms the transfer. Quota activates immediately after approval.
                 </span>
               </div>
 
@@ -1443,7 +1596,7 @@ export function BillingHistoryManager({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-10 px-5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow cursor-pointer active:scale-95 disabled:opacity-50"
+                  className={`h-10 px-5 ${primaryBtnClass} rounded-xl text-xs font-bold transition shadow cursor-pointer active:scale-95 disabled:opacity-50`}
                 >
                   {isSubmitting ? 'Submitting...' : 'Submit Payment for Verification'}
                 </button>

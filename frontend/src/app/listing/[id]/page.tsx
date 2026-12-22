@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
-import { recordLead, recordClickEvent, recordIpInquiry } from '@/data/activityTracker';
+import { recordLead, recordClickEvent } from '@/data/activityTracker';
 import { getActiveUser, setActiveUser, isListingPaused } from '@/data/userAuth';
 import { CARS_DATA } from '@/data/marketplaceData';
 import {
@@ -22,6 +22,7 @@ import { startOrOpenConversation, getWhatsAppTargetUrl } from '@/data/chatEngine
 import { getStoreSlugForOwner } from '@/data/storefrontEngine';
 import { useCountry } from '@/app/context/CountryContext';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
   DETAIL_PAGE_CANVAS_CLASS,
   DETAIL_CARD_CLASS,
@@ -117,6 +118,9 @@ interface VehicleDetail {
   hostWhatsapp: string;
   hostResponseTime?: string;
   ownerId?: string;
+  isVerified?: boolean;
+  isFeatured?: boolean;
+  isTopTrusted?: boolean;
 }
 
 const VEHICLE_CATALOG: Record<string, VehicleDetail> = {
@@ -457,7 +461,7 @@ function resolveCatalogItem(id: string): VehicleDetail | null {
       ],
       description: `Clean and well-maintained ${found.name} in ${found.city}. Available for daily, weekly, or monthly rental with direct host support.`,
       images: [found.image || 'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?w=800&auto=format&fit=crop&q=80'],
-      hostName: found.owner || 'Rido Verified Host',
+      hostName: found.owner || 'Fleet Host',
       hostPhone: found.phone || '+92 300 1234567',
       hostWhatsapp: (found.whatsapp || '923001234567').replace(/\D/g, ''),
       hostResponseTime: 'Replies in ~5 minutes',
@@ -565,7 +569,7 @@ export default function ListingDetailPage() {
                       'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?w=600&auto=format&fit=crop&q=80',
                     ],
               youtubeUrl: found.youtubeUrl || undefined,
-              hostName: found.shopName || 'Rido Verified Host',
+              hostName: found.shopName || 'Fleet Host',
               hostPhone: found.phone || '+92 300 1234567',
               hostWhatsapp: (found.phone || '923001234567').replace(/\D/g, ''),
               hostResponseTime: 'Replies in ~8 minutes',
@@ -582,41 +586,116 @@ export default function ListingDetailPage() {
       .then((data) => {
         if (data && data.success && data.listing) {
           const l = data.listing;
+          const specs = l.listing_specs && typeof l.listing_specs === 'object' ? l.listing_specs : {};
+          const rawScope = String(l.service_scope || l.service_mode || specs.serviceScope || '').toUpperCase();
+          const hydratedScope: 'BOTH' | 'WITH_DRIVER' | 'WITHOUT_DRIVER' =
+            rawScope === 'WITH_DRIVER'
+              ? 'WITH_DRIVER'
+              : rawScope === 'WITHOUT_DRIVER' || rawScope === 'SELF_DRIVE'
+              ? 'WITHOUT_DRIVER'
+              : rawScope === 'BOTH'
+              ? 'BOTH'
+              : l.with_driver === true
+              ? 'BOTH'
+              : 'WITHOUT_DRIVER';
+          const daily = Number(l.daily_rate_pkr) || 5000;
+          const driverRate =
+            Number(l.with_driver_rate_pkr) > 0
+              ? Number(l.with_driver_rate_pkr)
+              : Number(specs.withDriverRate) > 0
+              ? Number(specs.withDriverRate)
+              : daily + 2500;
+          const weekly =
+            Number(l.weekly_rate_pkr) > 0
+              ? Number(l.weekly_rate_pkr)
+              : Number(specs.weeklyRate) > 0
+              ? Number(specs.weeklyRate)
+              : undefined;
+          const monthly =
+            Number(l.monthly_rate_pkr) > 0
+              ? Number(l.monthly_rate_pkr)
+              : Number(specs.monthlyRate) > 0
+              ? Number(specs.monthlyRate)
+              : undefined;
+          const seatsCount =
+            Number(l.seats) > 0
+              ? Number(l.seats)
+              : Number(l.seating_capacity) > 0
+              ? Number(l.seating_capacity)
+              : Number(specs.seats) > 0
+              ? Number(specs.seats)
+              : 5;
+          const hydratedFeatures =
+            Array.isArray(l.features) && l.features.length > 0
+              ? l.features
+              : Array.isArray(specs.features) && specs.features.length > 0
+              ? specs.features
+              : [
+                  'Chilled Air Conditioning',
+                  'Comprehensive Insurance Included',
+                  'Direct Host Fleet Support',
+                ];
           setCar({
             id: l.id,
             ref: l.registration_number || `LST-${l.id.slice(0, 8).toUpperCase()}`,
             title: l.title,
             category: l.category || 'Sedan',
-            bodyType: l.category || 'Standard',
+            bodyType: specs.bodyType || l.category || 'Standard',
             year: l.model_year || 2024,
             city: l.city || 'Karachi',
             area: l.pickup_address || `${l.city} Fleet Hub`,
-            dailyRate: Number(l.daily_rate_pkr) || 5000,
-            dailyRateWithDriver: (Number(l.daily_rate_pkr) || 5000) + 2500,
-            serviceScope: l.with_driver ? 'WITH_DRIVER' : 'BOTH',
-            insuranceIncluded: true,
-            insuranceType: 'Comprehensive Insurance Included',
-            deposit: 25000,
+            dailyRate: daily,
+            dailyRateWithDriver: driverRate,
+            weeklyRate: weekly,
+            monthlyRate: monthly,
+            mileageDaily: specs.mileageDaily || undefined,
+            mileageWeekly: specs.mileageWeekly || undefined,
+            mileageMonthly: specs.mileageMonthly || undefined,
+            extraKmRate: specs.extraKmRate || undefined,
+            extraKmRateNum:
+              specs.extraKmRateNum !== undefined && specs.extraKmRateNum !== ''
+                ? Number(specs.extraKmRateNum)
+                : specs.extraKmRate
+                ? Number(String(specs.extraKmRate).replace(/\D/g, '')) || undefined
+                : undefined,
+            serviceScope: hydratedScope,
+            fuelIncluded: Boolean(specs.fuelIncluded),
+            fuelKmAllowance: specs.fuelKmAllowance || undefined,
+            insuranceIncluded: specs.insuranceIncluded ?? true,
+            insuranceType: specs.insuranceType || 'Comprehensive Insurance Included',
+            deposit:
+              specs.deposit !== undefined && specs.deposit !== '' && Number(specs.deposit) >= 0
+                ? Number(specs.deposit)
+                : 25000,
             transmission: l.transmission || 'Automatic',
             fuelType: l.fuel_type || 'Petrol',
-            seats: 5,
-            doors: 4,
-            bags: '2 large bags',
-            features: [
-              'Chilled Air Conditioning',
-              'Comprehensive Insurance Included',
-              'Direct Host Fleet Support',
-            ],
-            description: `Official verified fleet listing on Rido: ${l.title} in ${l.city}. Fully maintained and sanitized.`,
+            engineCapacity: specs.engineCapacity || undefined,
+            horsepower: specs.horsepower || undefined,
+            seats: seatsCount,
+            doors: Number(specs.doors) > 0 ? Number(specs.doors) : 4,
+            bags: specs.bags || '2 large bags',
+            minAge: Number(specs.minAge) > 0 ? Number(specs.minAge) : undefined,
+            exteriorColor: l.color || specs.exteriorColor || undefined,
+            interiorColor: specs.interiorColor || undefined,
+            interiorFeatures: Array.isArray(specs.interiorFeatures) ? specs.interiorFeatures : undefined,
+            safetyFeatures: Array.isArray(specs.safetyFeatures) ? specs.safetyFeatures : undefined,
+            exteriorFeatures: Array.isArray(specs.exteriorFeatures) ? specs.exteriorFeatures : undefined,
+            comfortFeatures: Array.isArray(specs.comfortFeatures) ? specs.comfortFeatures : undefined,
+            infotainmentFeatures: Array.isArray(specs.infotainmentFeatures) ? specs.infotainmentFeatures : undefined,
+            features: hydratedFeatures,
+            description: l.description || `Fleet listing on Rido: ${l.title} in ${l.city}. Well maintained and ready for booking.`,
             images: Array.isArray(l.image_gallery) && l.image_gallery.length > 0
               ? l.image_gallery
               : ['https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?w=800&auto=format&fit=crop&q=80'],
             youtubeUrl: l.youtube_url || undefined,
-            hostName: l.owner_name || 'Verified Fleet Partner',
+            hostName: l.business_name || l.owner_name || 'Fleet Partner',
             hostPhone: l.owner_phone || '+92 300 1234567',
             hostWhatsapp: (l.owner_phone || '923001234567').replace(/\D/g, ''),
             hostResponseTime: 'Replies in ~5 minutes',
             ownerId: l.owner_id,
+            isVerified: Boolean(l.is_verified_partner),
+            isFeatured: Boolean(l.is_featured || l.ad_tier === 'FEATURED'),
+            isTopTrusted: Boolean(l.is_top_trusted),
           });
         }
       })
@@ -624,11 +703,14 @@ export default function ListingDetailPage() {
       .finally(() => setIsResolving(false));
   }, [listingId]);
 
-  // Track listing VIEW in Neon DB analytics
+  // Track listing VIEW in Neon DB analytics (once per loaded listing ID)
+  const trackedViewIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!car?.id) return;
+    if (!car?.id || trackedViewIdRef.current === car.id) return;
+    trackedViewIdRef.current = car.id;
     fetch('/api/track-click', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       keepalive: true,
       body: JSON.stringify({
@@ -652,14 +734,7 @@ export default function ListingDetailPage() {
   const [policiesOpen, setPoliciesOpen] = useState(false);
 
   const scrollToBooking = () => {
-    if (typeof window !== 'undefined') {
-      const el = document.getElementById('booking-section');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
-    }
-    setStep(1);
+    handleBookVehicleClick();
   };
 
   useEffect(() => {
@@ -704,9 +779,11 @@ export default function ListingDetailPage() {
   const [customerNote, setCustomerNote] = useState('');
   const [savedInfoLoaded, setSavedInfoLoaded] = useState(false);
 
-  // Self-drive OCR Licence State
+  // Self-drive Licence Upload State
   const [licenceUploaded, setLicenceUploaded] = useState(false);
+  const [licenceUploading, setLicenceUploading] = useState(false);
   const [licenceFileName, setLicenceFileName] = useState('');
+  const [licenceDocUrl, setLicenceDocUrl] = useState('');
   const [ocrLicenceNumber, setOcrLicenceNumber] = useState('');
   const [ocrExpiry, setOcrExpiry] = useState('');
   const [cnicNumber, setCnicNumber] = useState('');
@@ -900,26 +977,55 @@ export default function ListingDetailPage() {
     setCnicNumber(formatted);
   };
 
-  // Simulate OCR Scan of driving licence
-  const handleSimulatedLicenceUpload = () => {
-    setLicenceUploaded(true);
-    setLicenceFileName('Driving_Licence_Front.jpg');
-    setOcrLicenceNumber('LHR-DL-492019-B');
-    setOcrExpiry('14 Oct 2028');
+  // Real Driving Licence File Upload to /api/upload
+  const handleRealLicenceUpload = async (file: File) => {
+    if (!getActiveUser()) {
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : `/listing/${listingId}`;
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
+    setLicenceUploading(true);
     setValidationError('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'safarpk/documents');
+      fd.append('documentType', 'LICENSE');
+      if (ocrLicenceNumber.trim()) {
+        fd.append('documentNumber', ocrLicenceNumber.trim());
+      }
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        credentials: 'include',
+        body: fd,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.secureUrl) {
+        setValidationError(data?.error || 'Could not upload driving licence. Please try again.');
+        return;
+      }
+      setLicenceDocUrl(String(data.secureUrl));
+      setLicenceFileName(file.name);
+      setLicenceUploaded(true);
+    } catch {
+      setValidationError('Network error while uploading driving licence.');
+    } finally {
+      setLicenceUploading(false);
+    }
   };
 
   const handleBookVehicleClick = () => {
     if (!car) return;
-    recordIpInquiry({
-      listingId: car.id,
-      listingTitle: car.title,
-      listerPhone: car.hostPhone,
-      listerName: car.hostName,
-      listerId: car.ownerId,
-      ctaType: 'BOOK_VEHICLE',
-      city: car.city,
-    });
+    const user = getActiveUser();
+    if (!user) {
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : `/listing/${car.id}`;
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
+    if (car.ownerId && user.id === car.ownerId) {
+      router.push('/inbox');
+      return;
+    }
     recordClickEvent({
       clickType: 'BOOKING_CLICK',
       targetId: car.id,
@@ -927,6 +1033,7 @@ export default function ListingDetailPage() {
       targetCategory: 'CAR_RENTAL',
       targetOwnerId: car.ownerId,
       targetOwnerName: car.hostName,
+      targetOwnerPhone: car.hostPhone,
       city: car.city,
     });
     setStep(1);
@@ -934,28 +1041,14 @@ export default function ListingDetailPage() {
 
   const handleDirectHostCall = () => {
     if (!car) return;
-    recordIpInquiry({
+    recordLead({
+      providerId: car.ownerId,
       listingId: car.id,
       listingTitle: car.title,
       listerPhone: car.hostPhone,
-      listerName: car.hostName,
-      listerId: car.ownerId,
-      ctaType: 'CALL',
-      city: car.city,
-    });
-    recordClickEvent({
-      clickType: 'CALL_CLICK',
-      targetId: car.id,
-      targetTitle: car.title,
-      targetCategory: 'CAR_RENTAL',
       targetOwnerId: car.ownerId,
       targetOwnerName: car.hostName,
-      city: car.city,
-    });
-    recordLead({
-      listingId: car.id,
-      listingTitle: car.title,
-      listerPhone: car.hostPhone,
+      targetOwnerPhone: car.hostPhone,
       customerCity: car.city,
       type: 'DIRECT_CALL',
       notes: `Direct phone call initiated from vehicle page for ${car.title}`,
@@ -984,20 +1077,11 @@ export default function ListingDetailPage() {
       return;
     }
 
-    if (user.role === 'LISTER' || user.role === 'DRIVER' || user.role === 'PROVIDER') {
+    if (car.ownerId && user.id === car.ownerId) {
       router.push('/inbox');
       return;
     }
 
-    recordIpInquiry({
-      listingId: car.id,
-      listingTitle: car.title,
-      listerPhone: car.hostPhone,
-      listerName: car.hostName,
-      listerId: car.ownerId,
-      ctaType: 'IN_APP_CHAT',
-      city: car.city,
-    });
     recordClickEvent({
       clickType: 'CHAT_CLICK',
       targetId: car.id,
@@ -1005,6 +1089,7 @@ export default function ListingDetailPage() {
       targetCategory: 'CAR_RENTAL',
       targetOwnerId: car.ownerId,
       targetOwnerName: car.hostName,
+      targetOwnerPhone: car.hostPhone,
       city: car.city,
     });
 
@@ -1040,28 +1125,14 @@ export default function ListingDetailPage() {
 
   const handleInstantWhatsAppChat = () => {
     if (!car) return;
-    recordIpInquiry({
+    recordLead({
+      providerId: car.ownerId,
       listingId: car.id,
       listingTitle: car.title,
       listerPhone: car.hostPhone,
-      listerName: car.hostName,
-      listerId: car.ownerId,
-      ctaType: 'WHATSAPP',
-      city: car.city,
-    });
-    recordClickEvent({
-      clickType: 'WHATSAPP_CLICK',
-      targetId: car.id,
-      targetTitle: car.title,
-      targetCategory: 'CAR_RENTAL',
       targetOwnerId: car.ownerId,
       targetOwnerName: car.hostName,
-      city: car.city,
-    });
-    recordLead({
-      listingId: car.id,
-      listingTitle: car.title,
-      listerPhone: car.hostPhone,
+      targetOwnerPhone: car.hostPhone,
       customerCity: car.city,
       type: 'WHATSAPP',
       notes: `Instant direct WhatsApp inquiry without login for ${car.title}`,
@@ -1138,12 +1209,14 @@ export default function ListingDetailPage() {
         body: JSON.stringify({
           listerId: car.ownerId,
           vehicleId: car.id,
-          serviceType: 'CAR_RENTAL',
+          listingTitle: car.title,
+          serviceType: 'RENT_A_CAR',
           startDate: pickupDate,
           endDate: returnDate,
           pickupLocation: car.city,
           dropoffLocation: car.city,
           totalAmountPkr: totalAmt,
+          customerCnic: cnicNumber.trim() || undefined,
           specialRequests: withDriver ? 'With professional captain' : 'Self-drive',
         }),
       });
@@ -1158,22 +1231,18 @@ export default function ListingDetailPage() {
       return;
     }
 
-    // 4. Record Lead & Analytics
+    // 4. Record Lead (also dispatches single canonical /api/track-click)
     recordLead({
+      providerId: car.ownerId,
       listingId: car.id,
       listingTitle: car.title,
       listerPhone: car.hostPhone,
+      targetOwnerId: car.ownerId,
+      targetOwnerName: car.hostName,
+      targetOwnerPhone: car.hostPhone,
       customerCity: car.city,
       type: 'BOOKING_REQUEST',
       notes: `Pending booking request & chat for ${car.title} (Ref: ${bookingRef})`,
-    });
-    recordClickEvent({
-      clickType: 'BOOK_VEHICLE',
-      targetId: car.id,
-      targetTitle: car.title,
-      targetCategory: 'CAR_RENTAL',
-      targetOwnerName: car.hostName,
-      city: car.city,
     });
 
     // 5. Start / Open Direct In-App Chat
@@ -1194,7 +1263,7 @@ export default function ListingDetailPage() {
 
       convId = startOrOpenConversation({
         currentUser: activeU,
-        partnerId: 'usr-demo-lister',
+        partnerId: car.ownerId || 'usr-lister-1',
         partnerName: car.hostName,
         partnerRole: 'LISTER',
         partnerPhone: car.hostPhone,
@@ -1219,27 +1288,7 @@ export default function ListingDetailPage() {
       });
     } catch (e) {}
 
-    // 6. Sync with backend API
-    if (typeof window !== 'undefined') {
-      fetch(`${getApiBaseUrl()}/bookings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          bookingRef,
-          isGuest: !getActiveUser(),
-          customerName: customerName.trim(),
-          customerPhone: customerPhone.trim(),
-          customerCnic: cnicNumber.trim() || undefined,
-          serviceCategory: 'CAR_RENTAL',
-          listingId: car.id,
-          startDate: pickupDate,
-          endDate: returnDate,
-          pickupCity: car.city,
-          withDriver,
-          totalAmount: totalAmt,
-        }),
-      }).catch(() => {});
-    }
+    // Booking is already stored authoritatively in Neon DB via /api/bookings above
 
     // 7. Optional WhatsApp Launch if requested
     if (openWhatsAppAlso) {
@@ -1526,6 +1575,17 @@ export default function ListingDetailPage() {
           <div className="flex flex-col gap-8">
             <div className="flex flex-col gap-2.5">
               <div className="flex items-center gap-2 flex-wrap">
+                {car.isTopTrusted && (
+                  <span className="px-3 py-1 rounded-full bg-slate-950 text-amber-300 border border-amber-400/70 text-xs font-black uppercase">
+                    👑 #1 Top Trusted
+                  </span>
+                )}
+                {car.isFeatured && (
+                  <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-black uppercase">
+                    ★ Featured
+                  </span>
+                )}
+                <BlueVerifiedBadge verified={Boolean(car.isVerified)} showText />
                 <span className="px-3 py-1 rounded-full bg-[#E9F3EE] text-[#0B6B4F] text-xs font-bold">
                   Registered fleet partner
                 </span>
@@ -1893,7 +1953,7 @@ export default function ListingDetailPage() {
                         <span>Features & Equipment</span>
                       </h2>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-800 border border-purple-200">
-                        Verified Inclusions
+                        Equipment List
                       </span>
                     </div>
                     {/* Summary preview of features */}
@@ -2033,7 +2093,8 @@ export default function ListingDetailPage() {
             <UnifiedHostCard
               hostName={car.hostName}
               storeHref={`/store/${getStoreSlugForOwner(car.hostName)}`}
-              subtitle={`Rido Certified Fleet Partner · ${car.hostResponseTime || 'Replies quickly'}`}
+              isVerified={Boolean(car.isVerified)}
+              subtitle={`Fleet Partner · ${car.hostResponseTime || 'Replies quickly'}`}
             />
 
             {/* 5. About This Vehicle (Collapsible Accordion) */}
@@ -2194,9 +2255,24 @@ export default function ListingDetailPage() {
                   <span className="text-xs text-slate-500 font-medium">/ day</span>
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
-                Direct Host
-              </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {car.isTopTrusted && (
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-slate-950 text-amber-300 border border-amber-400/70">
+                    👑 #1 Trusted
+                  </span>
+                )}
+                {car.isFeatured && (
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-gradient-to-r from-amber-500 to-orange-600 text-white">
+                    ★ Featured
+                  </span>
+                )}
+                <BlueVerifiedBadge verified={Boolean(car.isVerified)} showText />
+                {!car.isVerified && (
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
+                    Direct Host
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Compact Dates Picker with Real Calendar Trigger & Past Dates Disabled */}
@@ -2340,15 +2416,25 @@ export default function ListingDetailPage() {
                 1) Primary: Book & Message in App Chat
                 2) Secondary: WhatsApp & Call */}
             <div className="flex flex-col gap-2 pt-1">
-              {/* Step 1: Primary Booking via In-App Chat */}
-              <button
-                type="button"
-                onClick={handleDirectChat}
-                className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm hover:shadow active:scale-[0.99]"
-              >
-                <MessageSquare className="w-4 h-4 text-emerald-200 shrink-0" />
-                <span>Book &amp; Chat with Host</span>
-              </button>
+              {/* Step 1: Primary Booking Wizard + Direct Chat with Host */}
+              <div className="grid grid-cols-[1.25fr_1fr] gap-2">
+                <button
+                  type="button"
+                  onClick={handleBookVehicleClick}
+                  className="h-11 px-3 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm hover:shadow active:scale-[0.99]"
+                >
+                  <CalendarCheck className="w-4 h-4 text-emerald-200 shrink-0" />
+                  <span>Book Now</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDirectChat}
+                  className="h-11 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#0B6B4F] font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-[0.99]"
+                >
+                  <MessageSquare className="w-4 h-4 text-[#0B6B4F] shrink-0" />
+                  <span>Chat with Host</span>
+                </button>
+              </div>
 
               {/* Step 2: Secondary Direct Options (WhatsApp + Call) */}
               <div className="grid grid-cols-2 gap-2">
@@ -2441,32 +2527,58 @@ export default function ListingDetailPage() {
                         <span>Self-Drive Requirement</span>
                       </div>
 
-                      {/* Licence Upload / OCR */}
+                      {/* Real Licence File Upload + Licence Number Input */}
                       {effectiveLicenceReq !== 'Off' && (
-                        <div className="space-y-1">
-                          <span className="text-[11px] font-semibold text-slate-600">Driving Licence *</span>
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] font-semibold text-slate-600 block">
+                            {licenceDocTitle} *
+                          </span>
+                          <input
+                            type="text"
+                            value={ocrLicenceNumber}
+                            onChange={(e) => setOcrLicenceNumber(e.target.value)}
+                            placeholder="Enter Driving Licence Number (e.g. LHR-2024-88219)"
+                            className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-mono text-xs text-slate-900 outline-none focus:border-emerald-600"
+                          />
                           {!licenceUploaded ? (
-                            <button
-                              type="button"
-                              onClick={handleSimulatedLicenceUpload}
-                              className="w-full py-2.5 px-3 border border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 hover:bg-emerald-50 text-xs font-bold text-emerald-800 flex items-center justify-center gap-2 transition cursor-pointer"
-                            >
+                            <label className="w-full py-2.5 px-3 border border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 hover:bg-emerald-50 text-xs font-bold text-emerald-800 flex items-center justify-center gap-2 transition cursor-pointer">
                               <Upload className="w-3.5 h-3.5" />
-                              <span>Upload Driving Licence Photo</span>
-                            </button>
+                              <span>{licenceUploading ? 'Uploading Driving Licence...' : 'Upload Driving Licence Photo / PDF'}</span>
+                              <input
+                                type="file"
+                                accept="image/*,application/pdf"
+                                className="hidden"
+                                disabled={licenceUploading}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  e.target.value = '';
+                                  if (f) void handleRealLicenceUpload(f);
+                                }}
+                              />
+                            </label>
                           ) : (
-                            <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center justify-between">
-                              <span className="flex items-center gap-1.5">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                                {ocrLicenceNumber} (Verified)
+                            <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center justify-between gap-2">
+                              <span className="flex items-center gap-1.5 truncate">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                <span className="truncate">
+                                  {licenceFileName || 'Driving Licence Uploaded'}
+                                  {licenceDocUrl ? ' ✓' : ''}
+                                </span>
                               </span>
-                              <button
-                                type="button"
-                                onClick={handleSimulatedLicenceUpload}
-                                className="text-[11px] underline text-slate-600"
-                              >
+                              <label className="text-[11px] underline text-slate-600 cursor-pointer shrink-0">
                                 Change
-                              </button>
+                                <input
+                                  type="file"
+                                  accept="image/*,application/pdf"
+                                  className="hidden"
+                                  disabled={licenceUploading}
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0];
+                                    e.target.value = '';
+                                    if (f) void handleRealLicenceUpload(f);
+                                  }}
+                                />
+                              </label>
                             </div>
                           )}
                         </div>
@@ -2547,8 +2659,8 @@ export default function ListingDetailPage() {
           onCall={handleDirectHostCall}
           onChat={handleDirectChat}
           onWhatsApp={handleInstantWhatsAppChat}
-          onBook={handleDirectChat}
-          bookLabel="Book"
+          onBook={handleBookVehicleClick}
+          bookLabel="Book Now"
           phoneTitle={hostPhoneRevealed ? `Call host directly: ${car.hostPhone}` : 'Click to call host'}
         />
       )}

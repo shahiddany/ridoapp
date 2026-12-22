@@ -28,12 +28,17 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   themeColor: "#0B6B4F",
+  colorScheme: "light",
 };
 
 export const metadata: Metadata = {
   title: "Rido — Worldwide Vehicle Rental & Mobility Marketplace",
   description: "Enterprise multi-vendor vehicle rental, commuter pick & drop, city-to-city rides, and cargo moving worldwide.",
   manifest: "/manifest.json",
+  other: {
+    "color-scheme": "light only",
+    "supported-color-schemes": "light",
+  },
   icons: {
     icon: "/icon.svg",
     apple: "/icon.svg",
@@ -51,11 +56,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
+        suppressHydrationWarning
         className={`${fontInter.variable} ${fontHeading.variable} ${fontMono.variable} antialiased`}
       >
-        <Providers>{children}</Providers>
+        <div id="rido-app-root" suppressHydrationWarning>
+          <Providers>{children}</Providers>
+        </div>
       </body>
     </html>
   );

@@ -173,8 +173,23 @@ export function BookingsAndHistoryPanel({
     <div className="flex-1 overflow-y-auto p-3 space-y-3">
       {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
       {rows === null && !error && (
-        <div className="flex items-center gap-2 text-xs text-slate-500 py-4">
-          <Loader2 className="w-4 h-4 animate-spin" /> Loading...
+        <div className="space-y-2.5 py-2">
+          {[1, 2, 3].map((idx) => (
+            <div key={idx} className="p-3 rounded-xl border border-slate-200/80 bg-white space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-1.5 flex-1">
+                  <div className="h-3.5 w-20 rounded bg-slate-200 animate-pulse" />
+                  <div className="h-3.5 w-36 rounded bg-slate-200 animate-pulse" />
+                  <div className="h-2.5 w-44 rounded bg-slate-100 animate-pulse" />
+                </div>
+                <div className="h-5 w-20 rounded-full bg-slate-100 animate-pulse shrink-0" />
+              </div>
+              <div className="flex items-center justify-between pt-1">
+                <div className="h-3.5 w-20 rounded bg-slate-200 animate-pulse" />
+                <div className="h-7 w-24 rounded-lg bg-emerald-100/70 animate-pulse" />
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

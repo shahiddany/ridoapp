@@ -283,7 +283,8 @@ export function logLeadEvent(
   serviceType: string = 'CAR_RENTAL',
   userId?: string,
   deviceId?: string,
-  metadata?: Record<string, any>
+  metadata?: Record<string, any>,
+  skipServerAnalyticsPost?: boolean
 ): boolean {
   if (typeof window === 'undefined') return false;
 
@@ -328,19 +329,32 @@ export function logLeadEvent(
     }
     localStorage.setItem(STORAGE_LEAD_EVENTS_KEY, JSON.stringify(rawEvents));
 
-    // Persist event to backend database analytics
-    fetch(`${getApiBaseUrl()}/analytics/track`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        eventType: eventType.toLowerCase(),
-        listingId: targetId,
-        customerId: effUserId || undefined,
-        visitorId: effDeviceId,
-        serviceType,
-        metadata,
-      }),
-    }).catch(() => {});
+    // Persist event to Next.js Neon DB analytics (/api/track-click) unless caller already sends it
+    if (!skipServerAnalyticsPost) {
+      const mappedCtaType =
+        eventType === 'WHATSAPP_CLICK'
+          ? 'WHATSAPP'
+          : eventType === 'CALL_CLICK'
+            ? 'CALL'
+            : eventType === 'REQUEST'
+              ? 'BOOK_VEHICLE'
+              : 'VIEW';
+      fetch('/api/track-click', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ctaType: mappedCtaType,
+          listingId: targetId,
+          listingTitle: String(metadata?.listingTitle || metadata?.title || 'Marketplace Listing'),
+          listerPhone: String(metadata?.listerPhone || metadata?.phone || ''),
+          listerName: String(metadata?.listerName || metadata?.ownerName || 'Verified Host'),
+          listerId: String(metadata?.listerId || metadata?.ownerId || ''),
+          category: serviceType,
+          city: String(metadata?.city || 'Pakistan'),
+        }),
+      }).catch(() => {});
+    }
 
     // Dispatch custom events
     window.dispatchEvent(
@@ -603,23 +617,32 @@ export function recordLead(inputData: RecordLeadInput): MarketplaceLead {
     canonicalType = 'REQUEST';
   }
 
-  // 1. Log deduplicated event in background
-  logLeadEvent(canonicalType, targetId, serviceType, inputData.userId);
+  // 1. Log deduplicated event locally (do NOT send duplicate /api/track-click here)
+  logLeadEvent(canonicalType, targetId, serviceType, inputData.userId, undefined, undefined, true);
 
   // Persist lead to Neon PostgreSQL in background
   if (typeof window !== 'undefined') {
+    const apiActionType =
+      canonicalType === 'CALL_CLICK'
+        ? 'CALL'
+        : canonicalType === 'REQUEST'
+        ? 'BOOKING'
+        : 'WHATSAPP';
+    const candidateProviderId = inputData.providerId || inputData.listerId || inputData.targetOwnerId || (inputData.userId && inputData.userId !== targetId ? inputData.userId : undefined);
     fetch('/api/leads', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       keepalive: true,
       body: JSON.stringify({
-        listingId: targetId,
+        listingId: targetId !== 'item-1' && targetId !== 'item-unknown' ? targetId : (inputData.listingId || inputData.userId || targetId),
         listingTitle: leadData.targetTitle,
         category: String(serviceType).toLowerCase(),
+        providerId: candidateProviderId,
         providerName: leadData.targetOwnerName,
         customerName: leadData.customerName,
         customerPhone: leadData.customerPhone,
-        actionType: canonicalType,
+        actionType: apiActionType,
         city: leadData.customerCity || '',
         notes: leadData.notes,
       }),
@@ -713,7 +736,15 @@ export function recordClickEvent(
   const isShortCall = typeof eventDataOrId === 'string';
   const eventData: Omit<MarketplaceClickEvent, 'id' | 'timestamp'> = isShortCall
     ? {
-        clickType: (clickTypeParam === 'CALL' ? 'CALL_CLICK' : 'WHATSAPP_CLICK') as any,
+        clickType: (
+          clickTypeParam === 'CALL'
+            ? 'CALL_CLICK'
+            : clickTypeParam === 'BOOKING'
+            ? 'BOOKING_CLICK'
+            : clickTypeParam === 'CHAT'
+            ? 'CHAT_CLICK'
+            : 'WHATSAPP_CLICK'
+        ) as any,
         targetId: eventDataOrId,
         targetTitle: 'Listing',
         targetCategory: 'LISTER',
@@ -727,14 +758,14 @@ export function recordClickEvent(
     canonicalType = 'WHATSAPP_CLICK';
   } else if (cType === 'CALL_CLICK' || clickTypeParam === 'CALL') {
     canonicalType = 'CALL_CLICK';
-  } else if (cType === 'BOOKING_CLICK') {
+  } else if (cType === 'BOOKING_CLICK' || clickTypeParam === 'BOOKING') {
     canonicalType = 'REQUEST';
   } else if (cType === 'VIEW_DETAILS') {
     canonicalType = 'VIEW';
   }
 
-  // Log deduplicated event in background
-  logLeadEvent(canonicalType, eventData.targetId, eventData.targetCategory || 'CAR_RENTAL');
+  // Log deduplicated event locally without firing a second /api/track-click request
+  logLeadEvent(canonicalType, eventData.targetId, eventData.targetCategory || 'CAR_RENTAL', undefined, undefined, undefined, true);
 
   const newEvent: MarketplaceClickEvent = {
     id: `clk-${Date.now()}-${Math.floor(Math.random() * 900)}`,
@@ -793,14 +824,17 @@ export function recordClickEvent(
   else if (cType === 'CHAT_CLICK') ipCta = 'IN_APP_CHAT';
 
   if (ipCta && typeof window !== 'undefined') {
-    recordIpInquiry({
-      listingId: eventData.targetId,
-      listingTitle: eventData.targetTitle,
-      listerName: eventData.targetOwnerName,
-      listerId: eventData.targetOwnerId,
-      ctaType: ipCta,
-      city: eventData.city,
-    });
+    recordIpInquiry(
+      {
+        listingId: eventData.targetId,
+        listingTitle: eventData.targetTitle,
+        listerName: eventData.targetOwnerName,
+        listerId: eventData.targetOwnerId,
+        ctaType: ipCta,
+        city: eventData.city,
+      },
+      true
+    );
   }
 
   return newEvent;
@@ -932,18 +966,21 @@ export function saveAllIpInquiries(inquiries: IpInquiryRecord[]): void {
 /**
  * Records an individual CTA click inquiry with client IP tracking
  */
-export function recordIpInquiry(input: {
-  listingId: string;
-  listingTitle?: string;
-  listerPhone?: string;
-  listerName?: string;
-  listerId?: string;
-  ctaType: TrackedCtaType;
-  city?: string;
-  clientIp?: string;
-  userId?: string;
-  userRole?: string;
-}): IpInquiryRecord {
+export function recordIpInquiry(
+  input: {
+    listingId: string;
+    listingTitle?: string;
+    listerPhone?: string;
+    listerName?: string;
+    listerId?: string;
+    ctaType: TrackedCtaType;
+    city?: string;
+    clientIp?: string;
+    userId?: string;
+    userRole?: string;
+  },
+  skipServerPost?: boolean
+): IpInquiryRecord {
   const detectedIp = input.clientIp || getClientDetectedIp();
   const activeU = getActiveUser();
 
@@ -971,10 +1008,11 @@ export function recordIpInquiry(input: {
       saveAllIpInquiries(all);
     } catch {}
 
-    // Asynchronously notify backend /api/track-click for server-side IP tracking
-    if (typeof fetch !== 'undefined') {
+    // Asynchronously notify backend /api/track-click for server-side IP tracking unless already posted
+    if (!skipServerPost && typeof fetch !== 'undefined') {
       fetch('/api/track-click', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(record),
       }).catch(() => {});

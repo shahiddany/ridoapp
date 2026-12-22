@@ -2,7 +2,10 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { InAppUserGuide } from '@/components/InAppUserGuide';
+import { InAppUserGuide, DashboardTabScrollAnchor } from '@/components/InAppUserGuide';
+import { NotificationBellButton } from '@/components/NotificationBellButton';
+import { DashboardPageSkeleton } from '@/components/DashboardPageSkeleton';
+import { MobileDashboardNavHub, MobileDashboardGroup } from '@/components/MobileDashboardNavHub';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -33,214 +36,170 @@ import {
   Sparkles,
   Lock,
   BarChart2,
+  BookOpen,
 } from 'lucide-react';
 import { AnalyticsReportHub } from '@/components/AnalyticsReportHub';
+import { PartnerIntelligenceHub } from '@/components/PartnerIntelligenceHub';
+import { StaffTicketThreadDrawer } from '@/components/StaffTicketThreadDrawer';
 import { SubscriptionFollowUpDesk } from '@/components/SubscriptionFollowUpDesk';
 import { SlipVerifyModal } from '@/components/SlipVerifyModal';
-import { isSubscriptionFollowUpEnabled } from '@/data/subscriptionLeads';
+import {
+  ConciergePartnerManagerModal,
+  ConciergeTabMode,
+} from '@/components/ConciergePartnerManagerModal';
+import { AdminMultiCategoryListingsPanel } from '@/components/AdminMultiCategoryListingsPanel';
+import { ListingInspectionApprovalModal } from '@/components/ListingInspectionApprovalModal';
+import {
+  TID_PENDING_MARKER,
+  formatTransactionRefDisplay,
+  isPendingTransactionRef,
+} from '@/lib/paymentSlipOcr';
+import {
+  isSubscriptionFollowUpEnabled,
+  setSubscriptionFollowUpEnabled,
+} from '@/data/subscriptionLeads';
 import { getAgentAnalyticsPermission } from '@/data/analyticsEngine';
 import { API_BASE, formatPKR, maskCnic, maskPhone } from '@/lib/api';
 import {
-  getAllRegisteredUsers,
-  saveAllRegisteredUsers,
   RegisteredUser,
-  assignUserToAgent,
-  logUserActivity,
-  incrementUserMetrics,
-  getActiveUser,
   setActiveUser,
   logoutActiveUser,
-  getUserDashboardPath,
-  getAllSubscriptionPayments,
-  approveSubscriptionPayment,
-  rejectSubscriptionPayment,
   SubscriptionPaymentRecord,
-  toggleUserSubscriptionPause,
-  toggleUserProfileDeactivation,
-  getPausedListingIds,
-  isListingPaused,
-  toggleListingPause,
 } from '@/data/userAuth';
-import { hasAgentPermission, ENTERPRISE_PERMISSION_TREE } from '@/data/agentPermissions';
+import { hasAgentPermission } from '@/data/agentPermissions';
 import {
-  getAllLeads,
-  updateLead,
   MarketplaceLead,
 } from '@/data/activityTracker';
 import {
   getFeaturedAdIds,
   toggleFeaturedAd,
-  MAX_FEATURED_ADS,
   getAgentFeaturedPermission,
 } from '@/data/featuredAds';
-import {
-  CARS_DATA,
-  DRIVERS_DATA,
-  CITY_RIDES_DATA,
-  SHUTTLES_DATA,
-  MOVERS_DATA,
-} from '@/data/marketplaceData';
 
-const REGISTERED_AGENTS_CATALOG: RegisteredUser[] = [
-  {
-    id: 'ag-1',
-    name: 'Kashif Raza',
-    phone: '+92 300 4455661',
-    email: 'kashif.raza@safarpk.com',
-    password: 'password123',
-    city: 'Lahore',
-    countryCode: 'PK',
-    role: 'AGENT',
-    employeeId: 'AGY-PK-101',
-    desk: 'Punjab & Islamabad Desk',
-    permissions: [
-      'customer.view',
-      'customer.search',
-      'customer.view_details',
-      'customer.view_bookings',
-      'listing.view',
-      'listing.search',
-      'listing.approve',
-      'listing.reject',
-      'listing.activate',
-      'listing.edit',
-      'driver.view',
-      'driver.search',
-      'driver.verify_docs',
-      'driver.approve',
-      'payment.view',
-      'payment.view_proof',
-      'payment.approve',
-      'booking.view',
-      'booking.search',
-      'booking.view_details',
-      'booking.view_contact',
-      'complaint.view',
-      'complaint.assign',
-      'complaint.respond',
-      'complaint.resolve',
-      'reports.view_dashboard',
-      'reports.export',
-      'platform.featured',
-    ],
-    registeredAt: '2026-01-01T09:00:00Z',
-    metrics: { viewCount: 0, leadsCount: 0, clickCount: 0, lastActive: '2026-11-14T10:00:00Z' },
-    activities: [],
-    subscription: { status: 'ACTIVE', quota: 0, usedQuota: 0 },
-  },
-  {
-    id: 'ag-2',
-    name: 'Ayesha Khan',
-    phone: '+92 321 5566772',
-    email: 'ayesha.khan@safarpk.com',
-    password: 'password123',
-    city: 'Karachi',
-    countryCode: 'PK',
-    role: 'AGENT',
-    employeeId: 'AGY-PK-102',
-    desk: 'Karachi & Sindh Desk',
-    permissions: [
-      'listing.view',
-      'listing.search',
-      'listing.approve',
-      'listing.reject',
-      'listing.activate',
-      'driver.view',
-      'driver.search',
-      'driver.verify_docs',
-      'customer.view',
-      'customer.search',
-      'booking.view',
-      'booking.search',
-      'reports.view_dashboard',
-    ],
-    registeredAt: '2026-01-05T09:00:00Z',
-    metrics: { viewCount: 0, leadsCount: 0, clickCount: 0, lastActive: '2026-11-14T09:30:00Z' },
-    activities: [],
-    subscription: { status: 'ACTIVE', quota: 0, usedQuota: 0 },
-  },
-  {
-    id: 'ag-3',
-    name: 'Bilal Ahmed',
-    phone: '+92 333 6677883',
-    email: 'bilal.ahmed@safarpk.com',
-    password: 'password123',
-    city: 'Islamabad',
-    countryCode: 'PK',
-    role: 'AGENT',
-    employeeId: 'AGY-PK-103',
-    desk: 'Verification & Compliance Desk',
-    permissions: [
-      'driver.view',
-      'driver.search',
-      'driver.verify_docs',
-      'driver.approve',
-      'customer.view',
-      'customer.search',
-      'customer.view_details',
-      'payment.view',
-      'payment.view_proof',
-      'complaint.view',
-      'complaint.respond',
-    ],
-    registeredAt: '2026-01-10T09:00:00Z',
-    metrics: { viewCount: 0, leadsCount: 0, clickCount: 0, lastActive: '2026-11-14T08:00:00Z' },
-    activities: [],
-    subscription: { status: 'ACTIVE', quota: 0, usedQuota: 0 },
-  },
-];
+const AGENT_PERM_SYNONYMS: Record<string, string[]> = {
+  'subscription.approve': ['payment.approve', 'approve', 'verify', 'billing.manage'],
+  'subscription.reject': ['payment.reject', 'approve', 'verify', 'billing.manage'],
+  'billing.manage': ['payment.approve', 'payment.reject', 'payment.view', 'approve'],
+  'payment.approve': ['subscription.approve', 'approve', 'verify', 'billing.manage'],
+  'payment.reject': ['subscription.reject', 'approve', 'verify', 'billing.manage'],
+  'payment.view': ['payment.view_proof', 'payment.history', 'view', 'billing.manage'],
+  'platform.featured': ['listing.approve', 'edit'],
+  'customer.verify_kyc': ['driver.verify_docs', 'driver.approve', 'verify'],
+  'driver.verify_docs': ['customer.verify_kyc', 'driver.approve', 'verify'],
+  'customer.view': ['customer.search', 'customer.view_details', 'view'],
+  'customer.edit': ['edit'],
+  'customer.suspend': ['pause'],
+  'listing.view': ['listing.search', 'view'],
+  'listing.approve': ['approve'],
+  'listing.reject': ['approve'],
+  'listing.suspend': ['pause'],
+  'listing.activate': ['pause', 'approve'],
+  'listing.edit': ['edit'],
+  'listing.create': ['edit'],
+  'booking.view': ['booking.search', 'booking.view_details', 'view'],
+  'complaint.view': ['view', 'contact'],
+  'complaint.respond': ['contact'],
+  'complaint.resolve': ['contact', 'approve'],
+  'complaint.assign': ['contact'],
+  'partner.intelligence': ['reports.view_dashboard', 'reports.view_lister', 'analytics'],
+  'reports.view_dashboard': ['analytics'],
+  'reports.export': ['export'],
+};
 
 export default function AgentDashboardPage() {
   const [currentUser, setCurrentUser] = useState<RegisteredUser | null>(null);
-  const [authEmail, setAuthEmail] = useState('kashif.raza@safarpk.com');
-  const [authPassword, setAuthPassword] = useState('password123');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [isAuthLoaded, setIsAuthLoaded] = useState(false);
+  const [subscriptionFollowupEnabled, setSubscriptionFollowupEnabledState] = useState<boolean>(() =>
+    isSubscriptionFollowUpEnabled()
+  );
 
   useEffect(() => {
-    const user = getActiveUser();
-    if (user && user.role !== 'AGENT') {
-      if (typeof window !== 'undefined') {
-        window.location.replace(getUserDashboardPath(user));
+    let cancelled = false;
+    Promise.all([
+      fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+      fetch('/api/settings', { credentials: 'include', cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]).then(([authData, settingsData]) => {
+      if (cancelled) return;
+      if (settingsData?.settings && typeof settingsData.settings.subscriptionFollowupEnabled === 'boolean') {
+        setSubscriptionFollowupEnabledState(settingsData.settings.subscriptionFollowupEnabled);
+        setSubscriptionFollowUpEnabled(settingsData.settings.subscriptionFollowupEnabled);
       }
-      return;
-    }
-    if (user && user.role === 'AGENT') {
-      setCurrentUser(user);
-    }
-    setIsAuthLoaded(true);
+      if (
+        authData?.authenticated &&
+        authData?.user &&
+        (authData.user.role === 'AGENT' || authData.user.role === 'SUPER_ADMIN')
+      ) {
+        setActiveUser(authData.user);
+        setCurrentUser(authData.user);
+      } else {
+        logoutActiveUser();
+        setCurrentUser(null);
+      }
+      setIsAuthLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const handleAgentLogin = (agentDirect?: RegisteredUser) => {
+  const handleAgentLogin = async () => {
     setAuthError('');
-    if (agentDirect) {
-      setActiveUser(agentDirect);
-      setCurrentUser(agentDirect);
+    const loginIdentifier = authEmail.trim();
+    const loginPassword = authPassword;
+    if (!loginIdentifier || !loginPassword) {
+      setAuthError('Please enter your staff email/phone and password.');
       return;
     }
-    const allUsers = getAllRegisteredUsers();
-    const found = allUsers.find(
-      (u) =>
-        u.role === 'AGENT' &&
-        (u.email?.toLowerCase() === authEmail.toLowerCase().trim() ||
-          u.phone === authEmail.trim() ||
-          u.employeeId?.toLowerCase() === authEmail.toLowerCase().trim())
-    ) || REGISTERED_AGENTS_CATALOG.find(
-      (u) =>
-        u.email?.toLowerCase() === authEmail.toLowerCase().trim() ||
-        u.phone === authEmail.trim() ||
-        u.employeeId?.toLowerCase() === authEmail.toLowerCase().trim()
-    );
-
-    if (!found) {
-      setAuthError('No staff agent account found with these credentials.');
-      return;
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: loginIdentifier, password: loginPassword }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success && data?.user) {
+        if (data.user.role !== 'AGENT' && data.user.role !== 'SUPER_ADMIN') {
+          logoutActiveUser();
+          setCurrentUser(null);
+          setAuthError('This account does not have Rido Staff Agent access.');
+          return;
+        }
+        const [meData, settingsData] = await Promise.all([
+          fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+          fetch('/api/settings', { credentials: 'include', cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+        ]);
+        if (settingsData?.settings && typeof settingsData.settings.subscriptionFollowupEnabled === 'boolean') {
+          setSubscriptionFollowupEnabledState(settingsData.settings.subscriptionFollowupEnabled);
+          setSubscriptionFollowUpEnabled(settingsData.settings.subscriptionFollowupEnabled);
+        }
+        const verifiedUser = meData?.authenticated && meData?.user ? meData.user : data.user;
+        setActiveUser(verifiedUser);
+        setCurrentUser(verifiedUser);
+        setAuthPassword('');
+        return;
+      }
+      setAuthError(data?.error || 'Invalid staff agent credentials.');
+    } catch {
+      setAuthError('Network error while authenticating with Neon DB.');
     }
-    setActiveUser(found);
-    setCurrentUser(found);
   };
 
-  const handleAgentLogout = () => {
+  const handleAgentLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch {}
     logoutActiveUser();
     setCurrentUser(null);
   };
@@ -255,6 +214,7 @@ export default function AgentDashboardPage() {
     | 'drivers'
     | 'complaints'
     | 'featured_ads'
+    | 'partner_intel'
     | 'analytics'
     | 'profile'
   >('assigned_leads');
@@ -273,9 +233,32 @@ export default function AgentDashboardPage() {
     window.history.replaceState(window.history.state, '', url.pathname + url.search);
   }, [activeTab]);
 
-  const currentAgent = currentUser || REGISTERED_AGENTS_CATALOG[0];
+  useEffect(() => {
+    const onSwitchTab = (e: Event) => {
+      const next = (e as CustomEvent)?.detail?.tab;
+      if (next) setActiveTab(next);
+    };
+    window.addEventListener('safarpk_agent_switch_tab', onSwitchTab);
+    return () => window.removeEventListener('safarpk_agent_switch_tab', onSwitchTab);
+  }, []);
+
+  const currentAgent: RegisteredUser = currentUser || {
+    id: '',
+    name: 'Rido Staff',
+    phone: '',
+    city: 'Pakistan',
+    countryCode: 'PK',
+    role: 'AGENT',
+    employeeId: 'RIDO-STAFF',
+    desk: 'Regional Desk',
+    permissions: [],
+    registeredAt: '',
+    metrics: { viewCount: 0, leadsCount: 0, clickCount: 0, lastActive: '' },
+    activities: [],
+    subscription: { status: 'ACTIVE', quota: 0, usedQuota: 0 },
+  };
   const agentName = `${currentAgent.name} (${currentAgent.desk || 'Regional Desk'})`;
-  const agentStaffId = currentAgent.employeeId || 'AGY-PK-101';
+  const agentStaffId = currentAgent.employeeId || (currentAgent.id ? `STF-${currentAgent.id.slice(0, 6).toUpperCase()}` : 'RIDO-STAFF');
   const agentRole = 'Verification & Operations Staff';
 
   // Dynamic Registered Users & Leads System
@@ -307,6 +290,12 @@ export default function AgentDashboardPage() {
   };
 
   const handleAgentUpdateCustomerIssue = async (ticket: any, nextStatus: string, remarksText?: string) => {
+    const trimmedRemarks = (remarksText || '').trim();
+    if (nextStatus === 'CLOSED' && trimmedRemarks.length < 3) {
+      setAgentNotice('⚠️ Please enter a Close Reason in the remarks box (or use Close Ticket With Reason) before closing.');
+      setTimeout(() => setAgentNotice(null), 4000);
+      return;
+    }
     setTicketBusyId(ticket.id);
     try {
       const res = await fetch('/api/tickets', {
@@ -316,7 +305,8 @@ export default function AgentDashboardPage() {
         body: JSON.stringify({
           id: ticket.id,
           customerStatus: nextStatus,
-          ...(remarksText !== undefined && remarksText.trim() ? { resolutionNotes: remarksText.trim() } : {}),
+          ...(nextStatus === 'CLOSED' ? { status: 'CLOSED', closeReason: trimmedRemarks } : {}),
+          ...(trimmedRemarks ? { resolutionNotes: trimmedRemarks } : {}),
         }),
       });
       const data = await res.json().catch(() => null);
@@ -335,26 +325,61 @@ export default function AgentDashboardPage() {
     setTicketBusyId(null);
   };
 
-  // Moderation & Listing Pause State
-  const [pausedListingIds, setPausedListingIds] = useState<string[]>([]);
+  // Moderation & Live Neon DB Listings State
+  const [dbAllMarketplaceListings, setDbAllMarketplaceListings] = useState<any[]>([]);
+  const [moderationBusyId, setModerationBusyId] = useState<string | null>(null);
   const [moderationSearch, setModerationSearch] = useState('');
   const [moderationStatusFilter, setModerationStatusFilter] = useState<'ALL' | 'LIVE' | 'PAUSED'>('ALL');
 
-  const handleToggleListingPause = (listingId: string, listingRef?: string) => {
-    const res = toggleListingPause(listingId, agentStaffId, listingRef);
-    setPausedListingIds(getPausedListingIds());
-    setAgentNotice(res.message);
+  const handleToggleListingPause = async (listing: any) => {
+    const nextOp = listing.isPaused ? 'RESUME' : 'PAUSE';
+    setModerationBusyId(String(listing.id));
+    try {
+      const res = await fetch('/api/admin/concierge', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'LISTING_STATUS',
+          partnerId: listing.partnerId || undefined,
+          listingId: listing.id,
+          serviceCategory: listing.serviceCategory || 'CAR_RENTAL',
+          operation: nextOp,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setDbAllMarketplaceListings((prev) =>
+          prev.map((item) =>
+            String(item.id) === String(listing.id) ? { ...item, is_paused: nextOp === 'PAUSE' } : item
+          )
+        );
+        setAgentNotice(
+          nextOp === 'PAUSE'
+            ? `⏸️ "${listing.title}" paused on Rido marketplace.`
+            : `▶️ "${listing.title}" resumed and LIVE on Rido marketplace.`
+        );
+        setActionNotice(
+          nextOp === 'PAUSE'
+            ? `⏸️ "${listing.title}" paused in Neon DB.`
+            : `▶️ "${listing.title}" resumed and published LIVE in Neon DB.`
+        );
+      } else {
+        const errMsg = `⚠️ ${data?.error || `Could not ${nextOp.toLowerCase()} listing.`}`;
+        setAgentNotice(errMsg);
+        setActionNotice(errMsg);
+      }
+    } catch {
+      setActionNotice('⚠️ Network error while updating listing pause status.');
+    }
+    setModerationBusyId(null);
     setTimeout(() => setAgentNotice(null), 3500);
+    setTimeout(() => setActionNotice(null), 4000);
   };
 
-  // Staff Agents list combining dynamic registered agents with seed catalogue
+  // Staff Agents list from live Neon DB
   const allStaffAgents = useMemo(() => {
-    const dynAgents = registeredUsers.filter((u) => u.role === 'AGENT');
-    const seen = new Set(dynAgents.map((u) => u.email?.toLowerCase() || u.phone || u.id));
-    const seeds = REGISTERED_AGENTS_CATALOG.filter(
-      (s) => !seen.has(s.email?.toLowerCase() || s.phone || s.id)
-    );
-    return [...dynAgents, ...seeds];
+    return registeredUsers.filter((u) => u.role === 'AGENT');
   }, [registeredUsers]);
 
   // Featured Ads State for Agent
@@ -365,28 +390,48 @@ export default function AgentDashboardPage() {
   const [hasAnalyticsPerm, setHasAnalyticsPerm] = useState<boolean>(true);
 
   // Staff Account Self-Service State (Private to agent)
+  const [staffCurrentPassword, setStaffCurrentPassword] = useState('');
   const [staffNewPassword, setStaffNewPassword] = useState('');
   const [staffConfirmPassword, setStaffConfirmPassword] = useState('');
 
-  const handleUpdateStaffPassword = () => {
-    if (!staffNewPassword || staffNewPassword.length < 6) {
-      alert('Password must be at least 6 characters long.');
+  const handleUpdateStaffPassword = async () => {
+    if (!staffCurrentPassword.trim()) {
+      alert('Please enter your current password to confirm this change.');
+      return;
+    }
+    if (
+      !staffNewPassword ||
+      staffNewPassword.length < 8 ||
+      !/[A-Za-z]/.test(staffNewPassword) ||
+      !/\d/.test(staffNewPassword)
+    ) {
+      alert('New password must be minimum 8 characters with at least 1 letter & 1 number.');
       return;
     }
     if (staffNewPassword !== staffConfirmPassword) {
       alert('Passwords do not match. Please re-enter.');
       return;
     }
-    const allUsers = getAllRegisteredUsers();
-    const me = allUsers.find((u) => u.id === currentAgent.id || u.phone === currentAgent.phone);
-    if (me) {
-      me.password = staffNewPassword;
-      saveAllRegisteredUsers(allUsers);
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword: staffCurrentPassword, newPassword: staffNewPassword }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        alert(data?.error || 'Failed to update staff password in Neon DB.');
+        return;
+      }
+      setStaffCurrentPassword('');
+      setStaffNewPassword('');
+      setStaffConfirmPassword('');
+      setActionNotice('✓ Your staff account password has been updated securely in Neon DB.');
+      setTimeout(() => setActionNotice(null), 4000);
+    } catch {
+      alert('Network error while updating staff password.');
     }
-    setStaffNewPassword('');
-    setStaffConfirmPassword('');
-    setActionNotice('✓ Your staff account password has been updated securely.');
-    setTimeout(() => setActionNotice(null), 4000);
   };
 
   useEffect(() => {
@@ -433,64 +478,43 @@ export default function AgentDashboardPage() {
   };
 
   const allMarketplaceListings = useMemo(() => {
-    return [
-      ...CARS_DATA.map((c) => ({
-        id: c.id,
-        title: c.name,
-        service: 'CAR_RENTAL' as const,
-        serviceLabel: 'Rent a car',
-        category: c.category,
-        city: c.city,
-        owner: c.owner,
-        price: `PKR ${c.priceNum.toLocaleString()} /day`,
-        image: c.image as string | undefined,
-      })),
-      ...DRIVERS_DATA.map((d) => ({
-        id: d.id,
-        title: d.name,
-        service: 'DRIVER' as const,
-        serviceLabel: 'Hire a driver',
-        category: 'Captain',
-        city: d.city,
-        owner: d.name,
-        price: d.city12,
-        image: undefined as string | undefined,
-      })),
-      ...CITY_RIDES_DATA.map((r) => ({
-        id: r.id,
-        title: `${r.fromCity} ➔ ${r.toCity} (${r.car})`,
-        service: 'CITY_TO_CITY' as const,
-        serviceLabel: 'City to city',
-        category: 'Intercity Ride',
-        city: `${r.fromCity} - ${r.toCity}`,
-        owner: r.op,
-        price: `PKR ${r.one.toLocaleString()} one-way`,
-        image: undefined as string | undefined,
-      })),
-      ...SHUTTLES_DATA.map((s) => ({
-        id: s.id,
-        title: `${s.from} ➔ ${s.to}`,
-        service: 'PICK_AND_DROP' as const,
-        serviceLabel: 'Pick & drop',
-        category: s.van,
-        city: s.city,
-        owner: s.op,
-        price: `${s.fare} /month`,
-        image: undefined as string | undefined,
-      })),
-      ...MOVERS_DATA.map((m) => ({
-        id: m.id,
-        title: m.name,
-        service: 'MOVERS' as const,
-        serviceLabel: 'Home shifting',
-        category: m.trucks,
-        city: m.city,
-        owner: m.name,
-        price: m.base,
-        image: undefined as string | undefined,
-      })),
-    ];
-  }, []);
+    const labelMap: Record<string, string> = {
+      CAR_RENTAL: 'Rent a car',
+      DRIVER: 'Hire a driver',
+      CITY_TO_CITY: 'City to city',
+      PICK_AND_DROP: 'Pick & drop',
+      SHIFTING: 'Home shifting',
+    };
+    return dbAllMarketplaceListings
+      .filter((item: any) => item.moderation_status !== 'REJECTED')
+      .map((item: any) => {
+        const svcCat = String(item.service_category || 'CAR_RENTAL').toUpperCase();
+        const rateNum = Number(item.rate_pkr ?? item.daily_rate_pkr ?? 0);
+        const rateUnit = item.rate_unit || '/day';
+        const firstImg =
+          Array.isArray(item.image_gallery) && item.image_gallery.length > 0 ? item.image_gallery[0] : undefined;
+        return {
+          id: String(item.id),
+          partnerId: item.partner_id ? String(item.partner_id) : '',
+          title: String(item.title || 'Marketplace Listing'),
+          service: (svcCat === 'SHIFTING' ? 'MOVERS' : svcCat) as
+            | 'CAR_RENTAL'
+            | 'DRIVER'
+            | 'CITY_TO_CITY'
+            | 'PICK_AND_DROP'
+            | 'MOVERS',
+          serviceCategory: svcCat,
+          serviceLabel: labelMap[svcCat] || 'Marketplace',
+          category: String(item.sub_type || svcCat),
+          city: String(item.city || 'Pakistan'),
+          owner: String(item.partner_name || item.owner_name || 'Rido Partner'),
+          price: `PKR ${formatPKR(rateNum)} ${rateUnit}`,
+          image: firstImg as string | undefined,
+          isPaused: Boolean(item.is_paused),
+          moderationStatus: String(item.moderation_status || 'APPROVED'),
+        };
+      });
+  }, [dbAllMarketplaceListings]);
 
   const filteredAgentFeaturedListings = useMemo(() => {
     return allMarketplaceListings
@@ -521,41 +545,92 @@ export default function AgentDashboardPage() {
       });
   }, [allMarketplaceListings, featuredFilter, featuredSearch, featuredIds]);
 
+  const loadAgentDbUsersAndLeads = async () => {
+    try {
+      const [usersRes, leadsRes] = await Promise.all([
+        fetch(`/api/admin/users?t=${Date.now()}`, { cache: 'no-store', credentials: 'include' }).then((r) => (r.ok ? r.json() : null)),
+        fetch(`/api/leads?t=${Date.now()}`, { cache: 'no-store', credentials: 'include' }).then((r) => (r.ok ? r.json() : null)),
+      ]);
+      if (usersRes?.success && Array.isArray(usersRes.users)) {
+        setRegisteredUsers(
+          usersRes.users.map((u: any) => ({
+            id: String(u.id),
+            name: u.full_name || u.business_name || 'User',
+            businessName: u.business_name || undefined,
+            phone: u.phone || '',
+            phoneVerified: Boolean(u.phone_verified),
+            email: u.email || undefined,
+            city: u.city || 'Pakistan',
+            countryCode: u.country_code || 'PK',
+            role: u.role,
+            providerSubtype: u.provider_subtype || undefined,
+            kycStatus: u.kyc_status || 'UNVERIFIED',
+            isDeactivated: Boolean(u.is_deactivated),
+            assignedAgentId: u.assigned_agent_id || undefined,
+            assignedAgentName: u.assigned_agent_name || undefined,
+            registeredAt: u.created_at || new Date().toISOString(),
+            metrics: {
+              viewCount: Number(u.clicks_count || 0),
+              leadsCount: Number(u.leads_count || 0),
+              clickCount: Number(u.clicks_count || 0),
+              lastActive: u.updated_at || u.created_at || new Date().toISOString(),
+            },
+            staffNotes: u.staff_notes || undefined,
+            subscription: {
+              id: u.subscription_id || undefined,
+              status: u.subscription_status || (u.role === 'CUSTOMER' ? 'ACTIVE' : 'UNSUBSCRIBED'),
+              planName: u.subscription_plan_name || undefined,
+              quota: Number(u.subscription_quota || 0),
+              usedQuota: Number(u.listing_count || 0),
+              expiresAt: u.subscription_expires_at || undefined,
+            } as any,
+          }))
+        );
+      }
+      if (leadsRes?.success && Array.isArray(leadsRes.leads)) {
+        setMarketplaceLeads(
+          leadsRes.leads.map((l: any) => ({
+            id: String(l.id),
+            leadRef: `LD-${String(l.id).slice(0, 6).toUpperCase()}`,
+            leadType:
+              l.action_type === 'CALL'
+                ? 'DIRECT_CALL'
+                : l.action_type === 'QUOTE'
+                ? 'CARGO_QUOTE'
+                : l.action_type === 'BOOKING'
+                ? 'BOOKING_REQUEST'
+                : 'WHATSAPP',
+            customerName: l.customer_name || 'Visitor',
+            customerPhone: l.customer_phone || '',
+            customerCity: l.city || 'Pakistan',
+            targetId: l.listing_id || '',
+            targetTitle: l.listing_title || l.targetTitle || 'Listing Inquiry',
+            targetRole:
+              String(l.category || '').toUpperCase() === 'DRIVER'
+                ? 'DRIVER'
+                : ['CITY_TO_CITY', 'PICK_AND_DROP', 'SHIFTING', 'MOVERS'].includes(String(l.category || '').toUpperCase())
+                ? 'PROVIDER'
+                : 'LISTER',
+            targetOwnerName: l.provider_name || 'Rido Partner',
+            targetOwnerPhone: l.provider_phone || '',
+            targetOwnerId: l.provider_id || undefined,
+            assignedAgentId: l.assigned_agent_id || undefined,
+            assignedAgentName: l.assigned_agent_name || undefined,
+            amount: 0,
+            status: (l.status === 'CLOSED' ? 'LOST' : l.status === 'QUALIFIED' ? 'CONTACTED' : l.status || 'NEW') as any,
+            createdAt: l.created_at || new Date().toISOString(),
+            notes: l.notes || '',
+          }))
+        );
+      }
+    } catch {}
+  };
+
   useEffect(() => {
-    // Load initial users, leads, and paused listings
-    setRegisteredUsers(getAllRegisteredUsers());
-    setMarketplaceLeads(getAllLeads());
-    setPausedListingIds(getPausedListingIds());
-
-    const handleUsersUpdate = () => {
-      setRegisteredUsers(getAllRegisteredUsers());
-    };
-    const handleLeadsUpdate = () => {
-      setMarketplaceLeads(getAllLeads());
-    };
-    const handlePauseUpdate = () => {
-      setPausedListingIds(getPausedListingIds());
-    };
-
-    window.addEventListener('safarpk_users_updated', handleUsersUpdate);
-    window.addEventListener('safarpk_user_registered', handleUsersUpdate);
-    window.addEventListener('safarpk_user_subscription_updated', handleUsersUpdate);
-    window.addEventListener('safarpk_user_profile_updated', handleUsersUpdate);
-    window.addEventListener('safarpk_listing_pause_updated', handlePauseUpdate);
-    window.addEventListener('safarpk_leads_updated', handleLeadsUpdate);
-    window.addEventListener('storage', handleUsersUpdate);
-    window.addEventListener('storage', handlePauseUpdate);
-    return () => {
-      window.removeEventListener('safarpk_users_updated', handleUsersUpdate);
-      window.removeEventListener('safarpk_user_registered', handleUsersUpdate);
-      window.removeEventListener('safarpk_user_subscription_updated', handleUsersUpdate);
-      window.removeEventListener('safarpk_user_profile_updated', handleUsersUpdate);
-      window.removeEventListener('safarpk_listing_pause_updated', handlePauseUpdate);
-      window.removeEventListener('safarpk_leads_updated', handleLeadsUpdate);
-      window.removeEventListener('storage', handleUsersUpdate);
-      window.removeEventListener('storage', handlePauseUpdate);
-    };
-  }, []);
+    if (currentUser) {
+      loadAgentDbUsersAndLeads();
+    }
+  }, [currentUser]);
 
   // Caller & Dispute Search Desk State
   const [callerSearchQuery, setCallerSearchQuery] = useState('');
@@ -579,7 +654,7 @@ export default function AgentDashboardPage() {
     }
   }, []);
 
-  const handleResolveCallerDispute = (callerId: string, callerName?: string) => {
+  const handleResolveCallerDispute = async (callerId: string, callerName?: string) => {
     const updatedMap = {
       ...resolvedCallerIds,
       [callerId]: {
@@ -589,76 +664,110 @@ export default function AgentDashboardPage() {
     };
     try {
       localStorage.setItem('safarpk_resolved_callers', JSON.stringify(updatedMap));
-    } catch (e) {
-      // ignore
-    }
+    } catch {}
     setResolvedCallerIds(updatedMap);
 
-    // 1. Update callerDirectory state
-    setCallerDirectory((prev) =>
-      prev.map((c) =>
-        c.id === callerId
-          ? { ...c, activeComplaint: null, verificationStatus: 'VERIFIED (Agent Cleared)' }
-          : c
-      )
-    );
+    await fetch('/api/admin/users', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: callerId, kycStatus: 'VERIFIED' }),
+    }).catch(() => {});
 
-    // 2. Update registeredUsers (and persist to localStorage so it stays verified everywhere!)
-    const allUsers = getAllRegisteredUsers();
-    const matchedUser = allUsers.find((u) => u.id === callerId);
-    if (matchedUser) {
-      matchedUser.subscription.status = 'ACTIVE';
-      matchedUser.subscription.rejectionReason = undefined;
-      matchedUser.kycStatus = 'VERIFIED';
-      matchedUser.subscription.approvedAt = new Date().toISOString();
-      saveAllRegisteredUsers(allUsers);
-      setRegisteredUsers([...allUsers]);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('safarpk_auth_state_changed'));
-      }
-    }
+    await loadAgentDbUsersAndLeads();
 
-    // 3. Update active modal if open
     setSelectedCallerModal((prev: any) => {
       if (prev && prev.id === callerId) {
         return {
           ...prev,
           activeComplaint: null,
           verificationStatus: 'VERIFIED (Agent Cleared)',
-          bookingStatus: 'ACTIVE_PLAN',
         };
       }
       return prev;
     });
 
-    setCallerNotice(`✓ Issue marked resolved & clearance granted for ${callerName || 'caller'} by ${agentName}.`);
+    setCallerNotice(`✓ Issue marked resolved & KYC clearance saved to Neon DB for ${callerName || 'caller'} by ${agentName}.`);
   };
 
-  // Agent Granular Permissions (derived dynamically from Super Admin RBAC)
-  const agentPermsList = Array.isArray((currentAgent as any)?.permissions) ? (currentAgent as any).permissions : [];
+  // Agent Granular Permissions (derived dynamically from Super Admin RBAC in Neon DB: permissions + uiPermissions)
+  const agentPermsList: string[] = useMemo(() => {
+    const rawPerms = (currentAgent as any)?.permissions;
+    const rawUiPerms = (currentAgent as any)?.uiPermissions;
+    const pList: string[] = Array.isArray(rawPerms)
+      ? rawPerms.map(String)
+      : rawPerms && typeof rawPerms === 'object'
+      ? Object.keys(rawPerms).filter((k) => Boolean(rawPerms[k]))
+      : [];
+    const uList: string[] = Array.isArray(rawUiPerms)
+      ? rawUiPerms.map(String)
+      : rawUiPerms && typeof rawUiPerms === 'object'
+      ? Object.keys(rawUiPerms).filter((k) => Boolean(rawUiPerms[k]))
+      : [];
+    return Array.from(new Set([...pList, ...uList]));
+  }, [currentAgent]);
+
+  const hasPerm = (key: string): boolean => {
+    if (currentUser?.role === 'SUPER_ADMIN') return true;
+    if (hasAgentPermission(agentPermsList, key)) return true;
+    if (agentPermsList.includes('all')) return true;
+    const syns = AGENT_PERM_SYNONYMS[key] || [];
+    return syns.some((s) => agentPermsList.includes(s));
+  };
+
   const permissions = {
-    canVerifyCnic: hasAgentPermission(agentPermsList, 'customer.verify_kyc'),
-    canVerifyLicense: hasAgentPermission(agentPermsList, 'driver.verify_docs'),
-    canEditCustomer: hasAgentPermission(agentPermsList, 'customer.edit'),
-    canEditLister: hasAgentPermission(agentPermsList, 'listing.edit'),
-    canCreateListerManual: hasAgentPermission(agentPermsList, 'customer.create'),
-    canApproveSubscription: hasAgentPermission(agentPermsList, 'payment.approve') || hasAgentPermission(agentPermsList, 'subscription.approve'),
-    canDeleteListings: hasAgentPermission(agentPermsList, 'listing.delete'),
-    canViewUnmaskedData: hasAgentPermission(agentPermsList, 'customer.view_unmasked'),
+    canVerifyCnic: hasPerm('customer.verify_kyc') || hasPerm('driver.verify_docs'),
+    canVerifyLicense: hasPerm('driver.verify_docs') || hasPerm('driver.approve'),
+    canEditCustomer: hasPerm('customer.edit'),
+    canEditLister: hasPerm('listing.edit'),
+    canCreateListerManual: hasPerm('listing.create') || hasPerm('customer.create'),
+    canApproveSubscription: hasPerm('payment.approve') || hasPerm('subscription.approve'),
+    canManageFeatured: hasPerm('platform.featured'),
+    canDeleteListings: false, // Agents never permanently delete records
+    canViewUnmaskedData: hasPerm('customer.view_details') || hasPerm('platform.audit_logs'),
   };
 
-  // Pending Vehicle Listings Queue
-  const [pendingListings, setPendingListings] = useState<any[]>([]);
+  useEffect(() => {
+    setHasFeaturedPerm(hasPerm('platform.featured') || getAgentFeaturedPermission(currentAgent.id));
+    setHasAnalyticsPerm(hasPerm('reports.export'));
+  }, [agentPermsList, currentAgent.id]);
+
+  const [agentConciergeTarget, setAgentConciergeTarget] = useState<{
+    partnerId: string;
+    tab: ConciergeTabMode;
+  } | null>(null);
+  const [inspectingAgentListing, setInspectingAgentListing] = useState<any | null>(null);
+  const [highlightedAgentListingId, setHighlightedAgentListingId] = useState<string | null>(null);
+
+  // Live Neon DB Subscription Plans Catalog (for Walk-in Lister onboarding)
+  const [dbSubscriptionPlans, setDbSubscriptionPlans] = useState<any[]>([]);
+  const [uploadingWalkinSlip, setUploadingWalkinSlip] = useState(false);
 
   // Live Dynamic Subscription Ledger from Neon DB
   const [subscriptionLedger, setSubscriptionLedger] = useState<SubscriptionPaymentRecord[]>([]);
-  const [agentSlipModal, setAgentSlipModal] = useState<{ url: string; amount: number } | null>(null);
+  const [agentSlipModal, setAgentSlipModal] = useState<{
+    url?: string | null;
+    urls?: string[];
+    amount: number;
+    subscriptionId?: string;
+    currentReference?: string | null;
+    status?: string;
+    partnerName?: string;
+    partnerPhone?: string;
+    planName?: string;
+    paymentMode?: string;
+  } | null>(null);
+  const [agentTidInputs, setAgentTidInputs] = useState<Record<string, string>>({});
+  const [ledgerTidFilter, setLedgerTidFilter] = useState<'ALL' | 'TID_PENDING'>('ALL');
 
   useEffect(() => {
     const syncLedger = () => {
       fetch('/api/subscriptions', { credentials: 'include', cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
+          if (data?.success && Array.isArray(data.plans)) {
+            setDbSubscriptionPlans(data.plans);
+          }
           if (data?.success && Array.isArray(data.subscriptions)) {
             setSubscriptionLedger(
               data.subscriptions.map((s: any) => ({
@@ -674,11 +783,14 @@ export default function AgentDashboardPage() {
                 currency: 'PKR',
                 symbol: 'Rs',
                 paymentMode: s.payment_mode || 'Bank Transfer',
-                paymentRef: s.payment_reference || String(s.id).slice(0, 8).toUpperCase(),
+                paymentRef: isPendingTransactionRef(s.payment_reference)
+                  ? TID_PENDING_MARKER
+                  : String(s.payment_reference).trim(),
                 date: s.updated_at || s.created_at || new Date().toISOString(),
                 status: s.status === 'ACTIVE' ? 'CONFIRMED' : s.status === 'REJECTED' ? 'FAILED' : 'PENDING',
                 recordedBy: 'Neon DB',
                 slipUrl: s.payment_slip_url || undefined,
+                slipUrls: Array.isArray(s.payment_slip_urls) && s.payment_slip_urls.length > 0 ? s.payment_slip_urls : undefined,
               }))
             );
           }
@@ -751,11 +863,72 @@ export default function AgentDashboardPage() {
         })
         .catch(() => {});
 
-      fetch(`/api/listings?includePaused=true&status=PENDING_APPROVAL&t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          const list = Array.isArray(data?.listings) ? data.listings : Array.isArray(data) ? data : [];
-          const pendingOnly = list.filter(
+      Promise.all([
+        fetch(`/api/listings?includePaused=true&status=PENDING_APPROVAL&t=${Date.now()}`, { cache: 'no-store', credentials: 'include' }).then((r) => (r.ok ? r.json() : null)),
+        fetch(`/api/drivers?includePaused=true&status=PENDING_APPROVAL&t=${Date.now()}`, { cache: 'no-store', credentials: 'include' }).then((r) => (r.ok ? r.json() : null)),
+        fetch(`/api/intercity?includePaused=true&status=PENDING_APPROVAL&t=${Date.now()}`, { cache: 'no-store', credentials: 'include' }).then((r) => (r.ok ? r.json() : null)),
+        fetch(`/api/shuttles?includePaused=true&status=PENDING_APPROVAL&t=${Date.now()}`, { cache: 'no-store', credentials: 'include' }).then((r) => (r.ok ? r.json() : null)),
+        fetch(`/api/movers?includePaused=true&status=PENDING_APPROVAL&t=${Date.now()}`, { cache: 'no-store', credentials: 'include' }).then((r) => (r.ok ? r.json() : null)),
+      ])
+        .then(([vData, dData, iData, sData, mData]) => {
+          const vehicles = (Array.isArray(vData?.listings) ? vData.listings : Array.isArray(vData) ? vData : []).map((l: any) => ({
+            ...l,
+            _serviceEndpoint: 'listings',
+            service_category: 'CAR_RENTAL',
+            partner_id: l.partner_id || l.owner_id,
+            subscription_status: l.subscription_status || 'UNSUBSCRIBED',
+          }));
+          const drivers = (Array.isArray(dData?.drivers) ? dData.drivers : []).map((d: any) => ({
+            ...d,
+            _serviceEndpoint: 'drivers',
+            service_category: 'DRIVER',
+            partner_id: d.partner_id || d.user_id,
+            title: d.full_name || d.name || 'Driver Profile',
+            category: 'DRIVER',
+            owner_name: d.partner_name || d.full_name || d.name,
+            owner_phone: d.partner_phone || d.driver_phone || d.phone,
+            daily_rate_pkr: d.daily_12h_rate_pkr,
+            subscription_status: d.subscription_status || 'UNSUBSCRIBED',
+          }));
+          const intercity = (Array.isArray(iData?.trips) ? iData.trips : []).map((t: any) => ({
+            ...t,
+            _serviceEndpoint: 'intercity',
+            service_category: 'CITY_TO_CITY',
+            partner_id: t.partner_id || t.provider_id,
+            title: `${t.origin_city} → ${t.destination_city}`,
+            category: 'CITY_TO_CITY',
+            city: t.origin_city,
+            owner_name: t.partner_name || t.operator_name || t.provider_name,
+            owner_phone: t.partner_phone || t.phone || t.provider_phone,
+            daily_rate_pkr: t.per_seat_fare_pkr,
+            subscription_status: t.subscription_status || 'UNSUBSCRIBED',
+          }));
+          const shuttles = (Array.isArray(sData?.shuttles) ? sData.shuttles : []).map((s: any) => ({
+            ...s,
+            _serviceEndpoint: 'shuttles',
+            service_category: 'PICK_AND_DROP',
+            partner_id: s.partner_id || s.provider_id,
+            title: s.route_name || 'Pick & Drop Route',
+            category: 'PICK_AND_DROP',
+            owner_name: s.partner_name || s.operator || s.operator_name,
+            owner_phone: s.partner_phone || s.operator_phone || s.phone,
+            daily_rate_pkr: s.monthly_fare_pkr,
+            subscription_status: s.subscription_status || 'UNSUBSCRIBED',
+          }));
+          const movers = (Array.isArray(mData?.movers) ? mData.movers : []).map((m: any) => ({
+            ...m,
+            _serviceEndpoint: 'movers',
+            service_category: 'SHIFTING',
+            partner_id: m.partner_id || m.provider_id,
+            title: m.company_name || 'Mover Fleet',
+            category: 'SHIFTING',
+            owner_name: m.partner_name || m.company_name,
+            owner_phone: m.partner_phone || m.phone || m.owner_phone,
+            daily_rate_pkr: m.base_rate_pkr,
+            subscription_status: m.subscription_status || 'UNSUBSCRIBED',
+          }));
+          const combined = [...vehicles, ...drivers, ...intercity, ...shuttles, ...movers];
+          const pendingOnly = combined.filter(
             (l: any) => (l.moderation_status || l.approval_status || l.status) === 'PENDING_APPROVAL'
           );
           const nextIds = new Set<string>(pendingOnly.map((l: any) => String(l.id)));
@@ -765,7 +938,7 @@ export default function AgentDashboardPage() {
               playAgentAlertChime();
               if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
                 new Notification('New Listing Request 🔔', {
-                  body: `${newlyArrived[0].owner_name || 'Partner'} posted "${newlyArrived[0].title || 'Vehicle'}" for approval.`,
+                  body: `${newlyArrived[0].owner_name || 'Partner'} posted "${newlyArrived[0].title || 'Listing'}" for approval.`,
                 });
               }
             }
@@ -775,19 +948,28 @@ export default function AgentDashboardPage() {
         })
         .catch(() => {});
 
-      fetch(`/api/listings?includePaused=true&status=REJECTED&t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
+      fetch(`/api/admin/concierge?mode=all_listings&t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          const list = Array.isArray(data?.listings) ? data.listings : Array.isArray(data) ? data : [];
-          setDbRejectedListings(list);
-        })
-        .catch(() => {});
-
-      fetch(`/api/listings?includePaused=true&status=APPROVED&t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          const list = Array.isArray(data?.listings) ? data.listings : Array.isArray(data) ? data : [];
-          setDbApprovedListings(list);
+          const all = Array.isArray(data?.listings) ? data.listings : [];
+          const endpointMap: Record<string, string> = {
+            CAR_RENTAL: 'listings',
+            DRIVER: 'drivers',
+            CITY_TO_CITY: 'intercity',
+            PICK_AND_DROP: 'shuttles',
+            SHIFTING: 'movers',
+          };
+          const normalized = all.map((item: any) => ({
+            ...item,
+            _serviceEndpoint: endpointMap[item.service_category] || 'listings',
+            category: item.service_category || item.sub_type || 'CAR_RENTAL',
+            owner_name: item.partner_name || item.partner_contact_name,
+            owner_phone: item.partner_phone,
+            daily_rate_pkr: item.rate_pkr,
+          }));
+          setDbAllMarketplaceListings(normalized);
+          setDbRejectedListings(normalized.filter((x: any) => x.moderation_status === 'REJECTED'));
+          setDbApprovedListings(normalized.filter((x: any) => x.moderation_status === 'APPROVED'));
         })
         .catch(() => {});
     };
@@ -816,111 +998,218 @@ export default function AgentDashboardPage() {
     phone: '+92 300 ',
     city: 'Lahore',
     category: 'CAR_RENTAL',
-    selectedPlan: 'PROFESSIONAL_FLEET', // Starter (3,500), Professional (12,000), Enterprise (30,000)
-    officialTariff: 12000,
-    collectedFee: 12000,
+    selectedPlanId: '',
+    selectedPlan: '',
+    quota: 10,
+    officialTariff: 0,
+    collectedFee: 0,
     paymentMethod: 'JAZZCASH_TILL',
     trnRef: '',
-    paymentSlipUrl: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=600&auto=format&fit=crop&q=80',
-    paymentSlipName: 'jazzcash_receipt_stamp.jpg',
+    paymentSlipUrl: '',
+    paymentSlipName: '',
   });
 
-  const handlePlanChange = (plan: string) => {
-    let tariff = 12000;
-    if (plan === 'STARTER') tariff = 3500;
-    if (plan === 'PROFESSIONAL_FLEET') tariff = 12000;
-    if (plan === 'ENTERPRISE_HUB') tariff = 30000;
+  const walkinFilteredPlans = useMemo(() => {
+    const cat = manualListerForm.category;
+    const expectedRole = cat === 'DRIVER' ? 'DRIVER' : cat === 'CAR_RENTAL' ? 'LISTER' : 'PROVIDER';
+    const matching = dbSubscriptionPlans.filter((p: any) => {
+      if (p.is_active === false) return false;
+      const pCat = String(p.service_category || '').toUpperCase();
+      const pRole = String(p.target_role || '').toUpperCase();
+      if (pCat && pCat === cat) return true;
+      if (cat === 'COMMERCIAL_CARGO' && (pCat === 'MOVERS' || pCat === 'SHIFTING')) return true;
+      if (!pCat && pRole === expectedRole) return true;
+      return pRole === expectedRole;
+    });
+    return matching.length > 0 ? matching : dbSubscriptionPlans.filter((p: any) => p.is_active !== false);
+  }, [dbSubscriptionPlans, manualListerForm.category]);
+
+  useEffect(() => {
+    if (walkinFilteredPlans.length === 0) return;
+    const alreadyValid = walkinFilteredPlans.some(
+      (p: any) => String(p.id) === String(manualListerForm.selectedPlanId)
+    );
+    if (!alreadyValid) {
+      const first = walkinFilteredPlans[0];
+      const tariff = Number(first.price_pkr ?? 0);
+      setManualListerForm((prev) => ({
+        ...prev,
+        selectedPlanId: String(first.id),
+        selectedPlan: String(first.plan_name || 'Partner Plan'),
+        quota: Number(first.max_listings_quota || 10),
+        officialTariff: tariff,
+        collectedFee: tariff,
+      }));
+    }
+  }, [walkinFilteredPlans, manualListerForm.selectedPlanId]);
+
+  const handlePlanChange = (planId: string) => {
+    const found = walkinFilteredPlans.find((p: any) => String(p.id) === String(planId)) ||
+      dbSubscriptionPlans.find((p: any) => String(p.id) === String(planId));
+    if (!found) return;
+    const tariff = Number(found.price_pkr ?? 0);
     setManualListerForm((prev) => ({
       ...prev,
-      selectedPlan: plan,
+      selectedPlanId: String(found.id),
+      selectedPlan: String(found.plan_name || 'Partner Plan'),
+      quota: Number(found.max_listings_quota || 10),
       officialTariff: tariff,
       collectedFee: tariff,
     }));
   };
 
-  const handleManualListerSubmit = (e: React.FormEvent) => {
+  const handleWalkinSlipFileUpload = async (file: File | null) => {
+    if (!file) return;
+    setUploadingWalkinSlip(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'safarpk/documents');
+      fd.append('documentType', 'PAYMENT_SLIP');
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        credentials: 'include',
+        body: fd,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success || (!data?.secureUrl && !data?.url)) {
+        alert(data?.error || 'Could not upload payment receipt slip.');
+        setUploadingWalkinSlip(false);
+        return;
+      }
+      setManualListerForm((prev) => ({
+        ...prev,
+        paymentSlipUrl: String(data.secureUrl || data.url),
+        paymentSlipName: file.name,
+      }));
+    } catch {
+      alert('Network error while uploading payment slip.');
+    }
+    setUploadingWalkinSlip(false);
+  };
+
+  const handleManualListerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!manualListerForm.businessName || !manualListerForm.ownerCnic || !manualListerForm.trnRef) {
       alert('Please fill all required fields and enter the Payment Transaction Reference.');
       return;
     }
-
-    // Stealth Audit Logging (Invisible to the agent)
-    try {
-      const isFeeDiscrepant = manualListerForm.collectedFee < manualListerForm.officialTariff;
-      const stealthLog = {
-        id: `stl-${Date.now()}`,
-        timestamp: new Date().toLocaleString('en-PK', { timeZone: 'Asia/Karachi' }) + ' PKT',
-        agentName,
-        staffId: agentStaffId,
-        branch: 'Lahore Desk',
-        ipAddress: '192.168.1.18 (Terminal-LHR-01)',
-        actionType: 'MANUAL_LISTER_CREATE',
-        actionDesc: `Created Lister Profile: "${manualListerForm.businessName}" (${manualListerForm.city})`,
-        targetEntity: `Lister: ${manualListerForm.businessName}`,
-        officialTariff: manualListerForm.officialTariff,
-        feeReported: manualListerForm.collectedFee,
-        isSuspicious: isFeeDiscrepant,
-        suspicionReason: isFeeDiscrepant
-          ? `CRITICAL TARIFF DEFICIT (-PKR ${formatPKR(manualListerForm.officialTariff - manualListerForm.collectedFee)}): Agent reported PKR ${formatPKR(manualListerForm.collectedFee)} against mandatory PKR ${formatPKR(manualListerForm.officialTariff)} tariff. Verify possible unauthorized discount or offline side-arrangement.`
-          : 'Tariff Reconciled (100% schedule match)',
-        paymentMethod: manualListerForm.paymentMethod,
-        trnRef: manualListerForm.trnRef,
-        paymentProofUrl: manualListerForm.paymentSlipUrl,
-      };
-
-      if (typeof window !== 'undefined') {
-        const existingLogs = JSON.parse(localStorage.getItem('safarpk_stealth_audit_logs') || '[]');
-        localStorage.setItem('safarpk_stealth_audit_logs', JSON.stringify([stealthLog, ...existingLogs]));
-      }
-    } catch (err) {
-      // silently proceed
+    if (!manualListerForm.selectedPlanId) {
+      alert('Please select a valid Neon DB subscription package.');
+      return;
+    }
+    if (Number(manualListerForm.collectedFee) > 0 && !manualListerForm.paymentSlipUrl) {
+      alert('Please upload the authentic payment receipt slip before onboarding.');
+      return;
     }
 
-    setActionNotice(`✅ Lister Profile "${manualListerForm.businessName}" successfully registered! Payment proof TX-${manualListerForm.trnRef} archived.`);
-    setManualListerForm({
-      businessName: '',
-      ownerName: '',
-      ownerCnic: '',
-      phone: '+92 300 ',
-      city: 'Lahore',
-      category: 'CAR_RENTAL',
-      selectedPlan: 'PROFESSIONAL_FLEET',
-      officialTariff: 12000,
-      collectedFee: 12000,
-      paymentMethod: 'JAZZCASH_TILL',
-      trnRef: '',
-      paymentSlipUrl: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=600&auto=format&fit=crop&q=80',
-      paymentSlipName: 'jazzcash_receipt_stamp.jpg',
-    });
-    setTimeout(() => setActionNotice(null), 4000);
-  };
-
-  const handleApproveDbListing = async (id: string, title?: string) => {
     try {
-      const res = await fetch(`/api/listings/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
+      const roleForApi =
+        manualListerForm.category === 'DRIVER'
+          ? 'DRIVER'
+          : manualListerForm.category === 'CAR_RENTAL'
+          ? 'LISTER'
+          : 'PROVIDER';
+      const subtypeForApi =
+        roleForApi === 'PROVIDER'
+          ? manualListerForm.category === 'PICK_AND_DROP'
+            ? 'PICK_AND_DROP'
+            : manualListerForm.category === 'CITY_TO_CITY'
+            ? 'CITY_TO_CITY'
+            : 'COMMERCIAL_CARGO'
+          : undefined;
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          moderationStatus: 'APPROVED',
-          approvalStatus: 'APPROVED',
-          status: 'LIVE',
+          name: manualListerForm.ownerName || manualListerForm.businessName,
+          businessName: manualListerForm.businessName,
+          phone: manualListerForm.phone,
+          password: 'Rido@2026',
+          city: manualListerForm.city,
+          role: roleForApi,
+          ...(subtypeForApi ? { providerSubtype: subtypeForApi } : {}),
+          planId: manualListerForm.selectedPlanId,
+          planName: manualListerForm.selectedPlan,
+          quota: manualListerForm.quota,
+          amountPaid: manualListerForm.collectedFee,
+          paymentMode: manualListerForm.paymentMethod,
+          paymentRef: manualListerForm.trnRef,
+          paymentSlipUrl: manualListerForm.paymentSlipUrl || undefined,
+          notes: `Onboarded by Agent ${agentName} (CNIC: ${manualListerForm.ownerCnic})`,
         }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        alert(data?.error || 'Could not onboard lister in Neon DB.');
+        return;
+      }
+      await loadAgentDbUsersAndLeads();
+      window.dispatchEvent(new Event('safarpk_ledger_updated'));
+      setActionNotice(`✅ Lister Profile "${manualListerForm.businessName}" saved to Neon DB with active package! (Default Password: Rido@2026)`);
+      const firstPlan = walkinFilteredPlans[0];
+      const defaultTariff = Number(firstPlan?.price_pkr ?? 0);
+      setManualListerForm({
+        businessName: '',
+        ownerName: '',
+        ownerCnic: '',
+        phone: '+92 300 ',
+        city: 'Lahore',
+        category: 'CAR_RENTAL',
+        selectedPlanId: firstPlan ? String(firstPlan.id) : '',
+        selectedPlan: firstPlan ? String(firstPlan.plan_name || '') : '',
+        quota: Number(firstPlan?.max_listings_quota || 10),
+        officialTariff: defaultTariff,
+        collectedFee: defaultTariff,
+        paymentMethod: 'JAZZCASH_TILL',
+        trnRef: '',
+        paymentSlipUrl: '',
+        paymentSlipName: '',
+      });
+      setTimeout(() => setActionNotice(null), 4500);
+    } catch {
+      alert('Network error while onboarding lister.');
+    }
+  };
+
+  const handleApproveDbListing = async (id: string, title?: string, serviceEndpoint?: string) => {
+    try {
+      const targetItem =
+        dbPendingListings.find((x) => String(x.id) === String(id)) ||
+        dbRejectedListings.find((x) => String(x.id) === String(id));
+      const ep = serviceEndpoint || targetItem?._serviceEndpoint || 'listings';
+      const url = ep === 'listings' ? `/api/listings/${encodeURIComponent(id)}` : `/api/${ep}`;
+      const payload =
+        ep === 'listings'
+          ? {
+              moderationStatus: 'APPROVED',
+              approvalStatus: 'APPROVED',
+              status: 'LIVE',
+            }
+          : {
+              id,
+              moderationStatus: 'APPROVED',
+              isPaused: false,
+              ...(ep === 'shuttles' ? { isActive: true } : {}),
+            };
+      const res = await fetch(url, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         setDbPendingListings((prev) => prev.filter((l) => l.id !== id));
         setDbRejectedListings((prev) => prev.filter((l) => l.id !== id));
-        setActionNotice(`✅ Vehicle Listing "${title || id}" APPROVED & Published LIVE on Rido.`);
+        setActionNotice(`✅ Listing "${title || id}" APPROVED & Published LIVE on Rido.`);
+        setTimeout(() => setActionNotice(null), 4000);
+      } else {
+        const err = await res.json().catch(() => null);
+        setActionNotice(`⚠️ ${err?.error || 'Could not approve listing.'}`);
         setTimeout(() => setActionNotice(null), 4000);
       }
     } catch {}
-  };
-
-  const handleApproveListing = (id: string, ref: string) => {
-    setPendingListings(pendingListings.filter((l) => l.id !== id));
-    setActionNotice(`✅ Vehicle Listing ${ref} APPROVED & Published LIVE on Rido.`);
-    setTimeout(() => setActionNotice(null), 4000);
   };
 
   const handleRejectListing = async () => {
@@ -928,24 +1217,34 @@ export default function AgentDashboardPage() {
     const reasonText = (rejectionReason || '').trim() || 'Did not meet listing requirements.';
     if (rejectingItem.isDbListing) {
       try {
-        const res = await fetch(`/api/listings/${encodeURIComponent(rejectingItem.id)}`, {
+        const ep = rejectingItem._serviceEndpoint || 'listings';
+        const url = ep === 'listings' ? `/api/listings/${encodeURIComponent(rejectingItem.id)}` : `/api/${ep}`;
+        const payload =
+          ep === 'listings'
+            ? {
+                moderationStatus: 'REJECTED',
+                approvalStatus: 'REJECTED',
+                status: 'REJECTED',
+                moderationNote: reasonText,
+                pauseReason: reasonText,
+              }
+            : {
+                id: rejectingItem.id,
+                moderationStatus: 'REJECTED',
+                isPaused: true,
+                ...(ep === 'shuttles' ? { isActive: false } : {}),
+                moderationNote: reasonText,
+              };
+        const res = await fetch(url, {
           method: 'PATCH',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            moderationStatus: 'REJECTED',
-            approvalStatus: 'REJECTED',
-            status: 'REJECTED',
-            moderationNote: reasonText,
-            pauseReason: reasonText,
-          }),
+          body: JSON.stringify(payload),
         });
         if (res.ok) {
           setDbPendingListings((prev) => prev.filter((l) => l.id !== rejectingItem.id));
         }
       } catch {}
-    } else {
-      setPendingListings(pendingListings.filter((l) => l.id !== rejectingItem.id));
     }
 
     const phone = rejectingItem.listerPhone?.replace(/[^0-9]/g, '');
@@ -959,66 +1258,162 @@ export default function AgentDashboardPage() {
     setTimeout(() => setActionNotice(null), 4000);
   };
 
-  const handleApprovePayment = (id: string, ref: string) => {
-    approveSubscriptionPayment(id, currentAgent.name || 'Field Agent');
-    setSubscriptionLedger(getAllSubscriptionPayments());
-    setActionNotice(`✅ Subscription Payment ${ref} verified & approved! Lister account quota updated.`);
-    setTimeout(() => setActionNotice(null), 4000);
+  const handleApprovePayment = async (id: string, ref: string, tidOverride?: string): Promise<boolean> => {
+    const candidateTid = (tidOverride ?? agentTidInputs[id] ?? '').trim().toUpperCase();
+    try {
+      const res = await fetch('/api/subscriptions', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id,
+          action: 'APPROVE',
+          ...(candidateTid && !isPendingTransactionRef(candidateTid) ? { paymentReference: candidateTid } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setDbPendingSubs((prev) => prev.filter((s) => String(s.id) !== String(id)));
+        window.dispatchEvent(new Event('safarpk_ledger_updated'));
+        const finalRefLabel = candidateTid || formatTransactionRefDisplay(ref);
+        setActionNotice(`✅ Subscription Payment (${finalRefLabel}) verified & approved in Neon DB!`);
+        setTimeout(() => setActionNotice(null), 4000);
+        return true;
+      } else {
+        setActionNotice(`⚠️ ${data?.error || 'Could not approve subscription payment.'}`);
+        setTimeout(() => setActionNotice(null), 5000);
+        throw new Error(data?.error || 'Could not approve subscription payment.');
+      }
+    } catch (err: any) {
+      throw err;
+    }
   };
 
-  const handleRejectPayment = (id: string, ref: string) => {
-    const reason = prompt('Enter rejection reason for this payment:', 'Bank credit not received / blurry invalid slip');
-    if (reason) {
-      rejectSubscriptionPayment(id, currentAgent.name || 'Field Agent', reason);
-      setSubscriptionLedger(getAllSubscriptionPayments());
-      setActionNotice(`❌ Subscription Payment ${ref} marked failed. Reason: ${reason}`);
+  const handleSaveAgentTidOnly = async (id: string, tidValue: string) => {
+    const clean = tidValue.trim().toUpperCase();
+    if (clean.length < 4) {
+      setActionNotice('⚠️ Please enter a valid Transaction ID (minimum 4 characters).');
+      setTimeout(() => setActionNotice(null), 3500);
+      return;
+    }
+    try {
+      const res = await fetch('/api/subscriptions', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, action: 'UPDATE_TID', paymentReference: clean }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        window.dispatchEvent(new Event('safarpk_ledger_updated'));
+        setActionNotice(`✅ Transaction ID "${clean}" recorded in Neon DB!`);
+      } else {
+        setActionNotice(`⚠️ ${data?.error || 'Failed to save Transaction ID.'}`);
+      }
       setTimeout(() => setActionNotice(null), 4000);
-    }
+    } catch {}
   };
 
-  const handleUpdateLeadStatus = (leadId: string, newStatus: MarketplaceLead['status']) => {
-    const updated = updateLead(leadId, { status: newStatus });
-    if (updated) {
-      setMarketplaceLeads(getAllLeads());
-      setActionNotice(`✅ Lead status changed to "${newStatus}" for ${updated.customerName || updated.leadRef}`);
-      setTimeout(() => setActionNotice(null), 3000);
-    }
+  const handleRejectPayment = async (id: string, ref: string, reasonOverride?: string) => {
+    const reason =
+      reasonOverride ||
+      prompt('Enter rejection reason for this payment:', 'Bank credit not received / blurry invalid slip');
+    if (!reason) return;
+    try {
+      const res = await fetch('/api/subscriptions', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, action: 'REJECT', rejectionReason: reason }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setDbPendingSubs((prev) => prev.filter((s) => String(s.id) !== String(id)));
+        window.dispatchEvent(new Event('safarpk_ledger_updated'));
+        setActionNotice(`❌ Subscription Payment ${ref} rejected in Neon DB. Reason: ${reason}`);
+      } else {
+        setActionNotice(`⚠️ ${data?.error || 'Could not reject subscription payment.'}`);
+      }
+      setTimeout(() => setActionNotice(null), 4000);
+    } catch {}
   };
 
-  const handleAddLeadNote = (leadId: string) => {
+  const handleUpdateLeadStatus = async (leadId: string, newStatus: MarketplaceLead['status']) => {
+    const apiStatus = newStatus === 'LOST' ? 'CLOSED' : newStatus;
+    try {
+      const res = await fetch('/api/leads', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: leadId, status: apiStatus }),
+      });
+      if (res.ok) {
+        await loadAgentDbUsersAndLeads();
+        setActionNotice(`✅ Lead status changed to "${newStatus}" in Neon DB.`);
+        setTimeout(() => setActionNotice(null), 3000);
+      }
+    } catch {}
+  };
+
+  const handleAddLeadNote = async (leadId: string) => {
     const note = leadNoteInputs[leadId]?.trim();
     if (!note) return;
     const lead = marketplaceLeads.find((l) => l.id === leadId);
     const existing = lead?.notes ? `${lead.notes}\n` : '';
     const updatedNotes = `${existing}[${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${currentAgent.name}]: ${note}`;
-    updateLead(leadId, { notes: updatedNotes });
-    setMarketplaceLeads(getAllLeads());
-    setLeadNoteInputs({ ...leadNoteInputs, [leadId]: '' });
-    setActionNotice(`📝 Progress note saved to lead.`);
-    setTimeout(() => setActionNotice(null), 3000);
+    try {
+      const res = await fetch('/api/leads', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: leadId, notes: updatedNotes }),
+      });
+      if (res.ok) {
+        await loadAgentDbUsersAndLeads();
+        setLeadNoteInputs({ ...leadNoteInputs, [leadId]: '' });
+        setActionNotice(`📝 Progress note saved to Neon DB.`);
+        setTimeout(() => setActionNotice(null), 3000);
+      }
+    } catch {}
   };
 
-  const handleAddUserActivityNote = (userId: string) => {
+  const handleAddUserActivityNote = async (userId: string) => {
     const note = userNoteInputs[userId]?.trim();
     if (!note) return;
-    logUserActivity(userId, {
-      type: 'PROFILE_UPDATED',
-      title: `Staff Agent Log (${currentAgent.name})`,
-      description: note,
-      meta: { agentId: currentAgent.id, staffId: currentAgent.staffId },
-    });
-    setRegisteredUsers(getAllRegisteredUsers());
-    setUserNoteInputs({ ...userNoteInputs, [userId]: '' });
-    setActionNotice(`📝 Account interaction logged successfully.`);
-    setTimeout(() => setActionNotice(null), 3000);
+    const stamped = `[${new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} - ${currentAgent.name}]: ${note}`;
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, staffNote: stamped }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setActionNotice(`⚠️ ${data?.error || 'Could not save CRM note in Neon DB.'}`);
+        setTimeout(() => setActionNotice(null), 4000);
+        return;
+      }
+      await loadAgentDbUsersAndLeads();
+      setUserNoteInputs({ ...userNoteInputs, [userId]: '' });
+      setActionNotice('📝 Account CRM note saved to Neon DB.');
+      setTimeout(() => setActionNotice(null), 3000);
+    } catch {
+      setActionNotice('⚠️ Network error while saving CRM note.');
+      setTimeout(() => setActionNotice(null), 4000);
+    }
   };
+
+  if (!isAuthLoaded) {
+    return <DashboardPageSkeleton darkHeader />;
+  }
 
   if (isAuthLoaded && !currentUser) {
     return (
       <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
         <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
           <div className="w-12 h-12 rounded-2xl bg-[#0B6B4F] text-white flex items-center justify-center font-black text-2xl mx-auto shadow-lg">
-            S
+            R
           </div>
           <h2 className="mt-4 text-2xl font-heading font-black text-white">
             Rido Agent & Staff Desk
@@ -1030,49 +1425,24 @@ export default function AgentDashboardPage() {
 
         <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
           <div className="bg-slate-950 border border-slate-800 py-8 px-6 sm:px-8 rounded-3xl shadow-2xl space-y-6">
-            {/* Quick Switcher for Testing Registered Staff */}
-            <div className="p-3 bg-slate-900/90 rounded-2xl border border-slate-800 space-y-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                ⚡ Select Authorized Staff Identity:
-              </span>
-              <div className="flex flex-col gap-1.5">
-                {allStaffAgents.map((ag) => (
-                  <button
-                    key={ag.id}
-                    type="button"
-                    onClick={() => handleAgentLogin(ag)}
-                    className="p-2.5 rounded-xl border border-slate-800 bg-slate-950 hover:bg-emerald-950/40 hover:border-emerald-600/60 text-left transition flex items-center justify-between text-xs cursor-pointer"
-                  >
-                    <div>
-                      <strong className="text-white block">{ag.name}</strong>
-                      <span className="text-[11px] text-slate-400">{ag.employeeId} · {ag.desk}</span>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
-                      Sign In ➔
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Custom Credentials Form */}
+            {/* Authenticated Staff Credentials Form */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleAgentLogin();
               }}
-              className="space-y-4 pt-2 border-t border-slate-800/80"
+              className="space-y-4"
             >
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1">
-                  Agent Email or Staff ID
+                  Agent Email, Username or Phone
                 </label>
                 <input
                   type="text"
                   required
                   value={authEmail}
                   onChange={(e) => setAuthEmail(e.target.value)}
-                  placeholder="e.g. kashif.raza@safarpk.com"
+                  placeholder="Enter your staff email or username"
                   className="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs outline-none focus:border-emerald-500"
                 />
               </div>
@@ -1124,9 +1494,9 @@ export default function AgentDashboardPage() {
           <div className="flex items-center gap-2 sm:gap-3">
             <Link href="/" className="flex items-center gap-2">
               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#0B6B4F] text-white flex items-center justify-center font-black text-base sm:text-lg shadow-sm shrink-0">
-                S
+                R
               </div>
-              <span className="font-extrabold text-base sm:text-xl text-white tracking-tight">Staff Desk</span>
+              <span className="font-extrabold text-base sm:text-xl text-white tracking-tight">Rido Staff Desk</span>
             </Link>
             <span className="hidden sm:inline-block text-[11px] sm:text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800 truncate max-w-[200px]">
               ID: {agentStaffId} · {currentAgent.desk || 'Operations Desk'}
@@ -1134,6 +1504,7 @@ export default function AgentDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <NotificationBellButton activeUser={currentUser} darkTrigger />
             <span className="text-xs text-slate-300 hidden md:inline">
               Officer: <strong className="text-white">{currentAgent.name}</strong>
             </span>
@@ -1159,14 +1530,13 @@ export default function AgentDashboardPage() {
         {(() => {
           const myUsers = registeredUsers.filter((u) => u.assignedAgentId === currentAgent.id);
           const myLeads = marketplaceLeads.filter((l) => l.assignedAgentId === currentAgent.id);
-          const perms = currentAgent.permissions || [];
 
           const navMenuItems: { id: any; label: string; icon: any; badge?: any }[] = [
             { id: 'assigned_leads', label: '🎯 Assigned Leads & Tasks', icon: Target, badge: myLeads.length + myUsers.length },
           ];
 
-          // Subscription Follow-Up Leads (enabled by default; Super Admin can hide/show)
-          if (isSubscriptionFollowUpEnabled()) {
+          // Subscription Follow-Up Leads (hydrated from /api/settings; Super Admin can hide/show)
+          if (subscriptionFollowupEnabled) {
             const unsubscribedCount = registeredUsers.filter(
               (u) =>
                 u.role !== 'CUSTOMER' &&
@@ -1182,107 +1552,100 @@ export default function AgentDashboardPage() {
             });
           }
 
-          if (hasAgentPermission(perms, 'listing.view') || hasAgentPermission(perms, 'listing.approve')) {
-            navMenuItems.push({ id: 'listings', label: 'Listing Approvals Queue', icon: Car, badge: pendingListings.length });
+          if (hasPerm('listing.view') || hasPerm('listing.approve')) {
+            navMenuItems.push({ id: 'listings', label: 'Listing Approvals Queue', icon: Car, badge: dbPendingListings.length });
           }
-          if (hasAgentPermission(perms, 'driver.view') || hasAgentPermission(perms, 'driver.verify_docs')) {
-            navMenuItems.push({ id: 'drivers', label: 'Driver License Audits', icon: User, badge: 3 });
+          if (hasPerm('driver.view') || hasPerm('driver.verify_docs')) {
+            const pendingDriverCount = registeredUsers.filter(
+              (u) => u.role === 'DRIVER' && u.kycStatus !== 'VERIFIED'
+            ).length;
+            navMenuItems.push({
+              id: 'drivers',
+              label: 'Driver License Audits',
+              icon: User,
+              badge: pendingDriverCount > 0 ? pendingDriverCount : undefined,
+            });
           }
-          if (hasAgentPermission(perms, 'payment.view') || hasAgentPermission(perms, 'payment.approve')) {
+          if (hasPerm('payment.view') || hasPerm('payment.approve')) {
             navMenuItems.push({ id: 'payments', label: 'Payment Verifications', icon: CreditCard, badge: pendingPayments.length });
           }
-          if (hasAgentPermission(perms, 'customer.view') || hasAgentPermission(perms, 'booking.view')) {
+          if (hasPerm('customer.view') || hasPerm('booking.view')) {
             navMenuItems.push({ id: 'lookup', label: '🔍 Caller & Dispute Search Desk', icon: Search });
           }
-          if (hasAgentPermission(perms, 'listing.create')) {
+          if (hasPerm('listing.create')) {
             navMenuItems.push({ id: 'manual_lister', label: '➕ Register Walk-in Lister', icon: PlusCircle });
           }
-          if (hasAgentPermission(perms, 'complaint.view')) {
-            navMenuItems.push({ id: 'complaints', label: 'Customer Complaints', icon: AlertCircle, badge: 1 });
+          if (hasPerm('complaint.view')) {
+            const openTicketsCount = dbCustomerTickets.filter(
+              (t: any) => t.status !== 'RESOLVED' && t.status !== 'CLOSED' && t.customer_status !== 'RESOLVED'
+            ).length;
+            navMenuItems.push({
+              id: 'complaints',
+              label: 'Support & Complaints',
+              icon: AlertCircle,
+              badge: openTicketsCount > 0 ? openTicketsCount : dbCustomerTickets.length || undefined,
+            });
           }
-          if (hasAgentPermission(perms, 'platform.featured')) {
-            navMenuItems.push({ id: 'featured_ads', label: '⭐ Featured & Promoted (Top 9)', icon: Sparkles, badge: `${featuredIds.length}/9` });
+          if (hasPerm('platform.featured') || hasPerm('listing.create') || hasPerm('listing.edit')) {
+            navMenuItems.push({ id: 'featured_ads', label: '⭐ Featured & Partner Listings', icon: Sparkles });
           }
-          if (hasAgentPermission(perms, 'reports.view_dashboard')) {
+          if (hasPerm('partner.intelligence') || hasPerm('reports.view_dashboard')) {
+            navMenuItems.push({ id: 'partner_intel', label: '📒 Partner Coaching & Sales Logs', icon: BookOpen });
+          }
+          if (hasPerm('reports.view_dashboard')) {
             navMenuItems.push({ id: 'analytics', label: '📊 Analytics Hub', icon: BarChart2, badge: 'Active' });
           }
           navMenuItems.push({ id: 'profile', label: '👤 My Account', icon: User });
 
+          const byIds = (ids: string[]) =>
+            navMenuItems
+              .filter((item) => ids.includes(item.id))
+              .map((item) => ({
+                ...item,
+                label: String(item.label)
+                  .replace(/^[^A-Za-z0-9+]+/, '')
+                  .replace(' Queue', '')
+                  .replace(' Desk', '')
+                  .trim(),
+              }));
+
+          const agentMobileGroups: MobileDashboardGroup[] = [
+            {
+              id: 'tasks_group',
+              label: 'Leads',
+              icon: Target,
+              items: byIds(['assigned_leads', 'subscription_leads', 'manual_lister']),
+            },
+            {
+              id: 'approvals_group',
+              label: 'Approvals',
+              icon: ShieldCheck,
+              items: byIds(['listings', 'drivers', 'payments']),
+            },
+            {
+              id: 'support_group',
+              label: 'Support',
+              icon: Search,
+              items: byIds(['lookup', 'complaints']),
+            },
+            {
+              id: 'desk_group',
+              label: 'Desk',
+              icon: User,
+              items: byIds(['partner_intel', 'featured_ads', 'analytics', 'profile']),
+            },
+          ].filter((g) => g.items.length > 0);
+
           return (
             <>
-              {/* Mobile Quick Section Switcher & App-style Tab Scrollbar (< lg screens) */}
-              <div className="lg:hidden col-span-1 w-full space-y-2 py-1">
-                {/* Mobile Section Dropdown */}
-                <div className="bg-white p-2.5 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center text-xs shrink-0 font-bold">
-                      🎯
-                    </span>
-                    <div className="min-w-0">
-                      <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">
-                        Agent Desk Section
-                      </span>
-                      <span className="text-xs font-black text-[#101828] truncate block">
-                        {navMenuItems.find((i) => i.id === activeTab)?.label}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="relative shrink-0">
-                    <select
-                      value={activeTab}
-                      onChange={(e) => setActiveTab(e.target.value as any)}
-                      className="opacity-0 absolute inset-0 w-full h-full cursor-pointer z-10"
-                      aria-label="Switch agent section"
-                    >
-                      {navMenuItems.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.label} {item.badge ? `(${item.badge})` : ''}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 flex items-center gap-1.5 shadow-2xs pointer-events-none"
-                    >
-                      <span>Switch</span>
-                      <span className="text-xs text-slate-400">▾</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Horizontal App-Style Scrollable Pill Bar */}
-                <div className="w-full overflow-x-auto no-scrollbar py-0.5">
-                  <div className="flex items-center gap-1.5 min-w-max bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs">
-                    {navMenuItems.map((item) => {
-                      const Icon = item.icon;
-                      const active = activeTab === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          onClick={() => setActiveTab(item.id as any)}
-                          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer active:scale-95 ${
-                            active
-                              ? 'bg-[#0B6B4F] text-white shadow-sm'
-                              : 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                          }`}
-                        >
-                          <Icon className="w-3.5 h-3.5 shrink-0" />
-                          <span>{item.label}</span>
-                          {item.badge !== undefined && (
-                            <span
-                              className={`px-1.5 py-0.2 rounded-md text-[10px] font-bold ${
-                                active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-700'
-                              }`}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+              {/* Mobile Grouped Native App Hub (< lg screens — RBAC-aware, zero clutter) */}
+              <div className="lg:hidden col-span-1 w-full py-1">
+                <MobileDashboardNavHub
+                  tone="emerald"
+                  activeTab={activeTab}
+                  onSelectTab={(tabId) => setActiveTab(tabId as any)}
+                  groups={agentMobileGroups}
+                />
               </div>
 
               {/* Desktop Sidebar Nav (Hidden on Mobile) */}
@@ -1325,34 +1688,34 @@ export default function AgentDashboardPage() {
 
         {/* Canvas */}
         <main className="lg:col-span-3 space-y-6">
-          <InAppUserGuide role="AGENT" />
-          {(dbPendingSubs.length > 0 || pendingPayments.length > 0 || pendingListings.length > 0) && (
+          <DashboardTabScrollAnchor activeTab={activeTab} />
+          {(dbPendingSubs.length > 0 || dbPendingListings.length > 0) && (
             <section className="rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#D92D20] text-white animate-pulse">
                   PRIORITY
                 </span>
                 <div className="text-xs sm:text-sm font-extrabold text-[#101828]">
-                  Pending Actions: {dbPendingSubs.length + pendingPayments.length} Subscription(s) · {pendingListings.length} Listing(s)
+                  Pending Actions: {dbPendingSubs.length} Subscription(s) · {dbPendingListings.length} Listing(s)
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                {(dbPendingSubs.length + pendingPayments.length) > 0 && (
+                {dbPendingSubs.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setActiveTab('payments')}
                     className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-bold cursor-pointer"
                   >
-                    Review Payments ({dbPendingSubs.length + pendingPayments.length})
+                    Review Payments ({dbPendingSubs.length})
                   </button>
                 )}
-                {pendingListings.length > 0 && (
+                {dbPendingListings.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setActiveTab('listings')}
                     className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
                   >
-                    Review Listings ({pendingListings.length})
+                    Review Listings ({dbPendingListings.length})
                   </button>
                 )}
               </div>
@@ -1369,7 +1732,7 @@ export default function AgentDashboardPage() {
           {activeTab === 'assigned_leads' && (
             <div className="space-y-6">
               {/* Desk Identity & Real-time Metrics Banner */}
-              <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 rounded-3xl p-6 text-white shadow-xl">
+              <div className="bg-slate-900 bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 rounded-3xl p-6 text-white shadow-xl border border-slate-800">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-2xl">
@@ -1511,13 +1874,15 @@ export default function AgentDashboardPage() {
                     ) : (
                       <div className="space-y-3">
                         {filteredLeads.map((lead) => {
-                          const cleanPhone = lead.customerPhone?.replace(/[^0-9]/g, '') || '';
+                          const leadListingTitle = (lead as any).listing_title || lead.targetTitle || 'Listing Inquiry';
+                          const leadCustomerPhone = (lead as any).customer_phone || lead.customerPhone || '';
+                          const cleanPhone = leadCustomerPhone.replace(/[^0-9]/g, '') || '';
                           const waLink = `https://wa.me/${cleanPhone}?text=Hello%20${encodeURIComponent(
                             lead.customerName || 'Customer'
                           )},%20this%20is%20${encodeURIComponent(
                             currentAgent.name
-                          )}%20from%20SafarPK.%20I%20am%20following%20up%20on%20your%20inquiry%20for%20${encodeURIComponent(
-                            lead.targetTitle || 'vehicle booking'
+                          )}%20from%20Rido%20Support.%20I%20am%20following%20up%20on%20your%20inquiry%20for%20${encodeURIComponent(
+                            leadListingTitle
                           )}.`;
 
                           return (
@@ -1575,7 +1940,7 @@ export default function AgentDashboardPage() {
                                   <span className="text-[10px] text-slate-400 font-bold uppercase block">Customer</span>
                                   <strong className="text-slate-900 text-sm">{lead.customerName || 'Anonymous Visitor'}</strong>
                                   <div className="flex items-center gap-2 mt-1">
-                                    <span className="font-mono font-bold text-slate-700">{lead.customerPhone}</span>
+                                    <span className="font-mono font-bold text-slate-700">{leadCustomerPhone || 'No phone'}</span>
                                     {cleanPhone && (
                                       <div className="flex items-center gap-1.5">
                                         <a
@@ -1587,7 +1952,7 @@ export default function AgentDashboardPage() {
                                           <MessageCircle className="w-3 h-3" /> WhatsApp
                                         </a>
                                         <a
-                                          href={`tel:${lead.customerPhone}`}
+                                          href={`tel:${leadCustomerPhone}`}
                                           className="px-2 py-0.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[10px] flex items-center gap-1"
                                         >
                                           <PhoneCall className="w-3 h-3" /> Call
@@ -1599,9 +1964,9 @@ export default function AgentDashboardPage() {
 
                                 <div>
                                   <span className="text-[10px] text-slate-400 font-bold uppercase block">Target Vehicle / Captain</span>
-                                  <strong className="text-slate-900">{lead.targetTitle || 'Marketplace General'}</strong>
+                                  <strong className="text-slate-900">{leadListingTitle}</strong>
                                   <div className="text-[11px] text-slate-600 mt-0.5">
-                                    <span>Lister: {lead.targetOwnerPhone || lead.listerPhone || 'Direct Platform'}</span>
+                                    <span>Partner: {lead.targetOwnerName || lead.targetOwnerPhone || lead.listerPhone || 'Rido Partner'}</span>
                                     {(lead.amount || lead.quotedAmount) ? (
                                       <span className="ml-2 font-mono font-bold text-emerald-700">
                                         Rs. {(lead.amount || lead.quotedAmount)?.toLocaleString()}
@@ -1732,12 +2097,11 @@ export default function AgentDashboardPage() {
                               </div>
                             </div>
 
-                            {/* Recent Activity Log */}
-                            {u.activities && u.activities.length > 0 && (
+                            {/* Recent CRM Notes (Neon DB) */}
+                            {(u as any).staffNotes && (
                               <div className="text-[11px] bg-slate-100/70 p-2.5 rounded-xl text-slate-700 space-y-1">
-                                <span className="text-[10px] font-bold text-slate-500 uppercase block">Latest Activity:</span>
-                                <div className="font-semibold text-slate-800">{u.activities[u.activities.length - 1].title}</div>
-                                <div className="text-[10px] text-slate-500">{u.activities[u.activities.length - 1].description}</div>
+                                <span className="text-[10px] font-bold text-slate-500 uppercase block">CRM Notes:</span>
+                                <div className="text-[11px] text-slate-700 font-mono whitespace-pre-wrap">{(u as any).staffNotes}</div>
                               </div>
                             )}
 
@@ -1766,7 +2130,7 @@ export default function AgentDashboardPage() {
                               <a
                                 href={`https://wa.me/${u.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(
                                   u.name
-                                )},%20this%20is%20${encodeURIComponent(currentAgent.name)}%20from%20SafarPK%20account%20support.`}
+                                )},%20this%20is%20${encodeURIComponent(currentAgent.name)}%20from%20Rido%20Support.`}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="p-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition cursor-pointer"
@@ -1786,7 +2150,7 @@ export default function AgentDashboardPage() {
           )}
 
           {/* TAB: SUBSCRIPTION FOLLOW-UP LEADS (UNSUBSCRIBED REGISTRATIONS) */}
-          {activeTab === 'subscription_leads' && (
+          {activeTab === 'subscription_leads' && subscriptionFollowupEnabled && (
             <SubscriptionFollowUpDesk
               currentRole="AGENT"
               agentName={currentAgent.name}
@@ -1823,7 +2187,7 @@ export default function AgentDashboardPage() {
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div>
                     <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-2">
-                      <span>Pending Vehicle Listings Queue ({dbPendingListings.length + pendingListings.length})</span>
+                      <span>Pending Vehicle Listings Queue ({dbPendingListings.length})</span>
                       {dbPendingListings.length > 0 && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
                           {dbPendingListings.length} Live DB Request{dbPendingListings.length > 1 ? 's' : ''}
@@ -1836,7 +2200,7 @@ export default function AgentDashboardPage() {
                   </div>
                 </div>
 
-                {dbPendingListings.length === 0 && pendingListings.length === 0 ? (
+                {dbPendingListings.length === 0 ? (
                   <div className="py-8 text-center text-slate-400 text-xs">
                     ✓ All pending listings have been reviewed and audited.
                   </div>
@@ -1846,21 +2210,65 @@ export default function AgentDashboardPage() {
                       const hasValidSub =
                         l.subscription_status === 'ACTIVE' &&
                         (!l.subscription_expires_at || new Date(l.subscription_expires_at) > new Date());
+                      const isRowHighlighted = highlightedAgentListingId === String(l.id);
                       return (
-                        <div key={l.id} className="p-4 rounded-2xl border-2 border-amber-200 bg-amber-50/40 space-y-3">
+                        <div
+                          key={l.id}
+                          className={`p-4 rounded-2xl border-2 space-y-3 transition ${
+                            isRowHighlighted
+                              ? 'border-[#0B6B4F] ring-4 ring-emerald-100 bg-emerald-50/40'
+                              : 'border-amber-200 bg-amber-50/40'
+                          }`}
+                        >
                           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                             <div className="flex items-start gap-3">
-                              <img
-                                src={(Array.isArray(l.image_gallery) && l.image_gallery[0]) || 'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?w=600&auto=format&fit=crop&q=80'}
-                                alt={l.title || 'Vehicle'}
-                                className="w-24 h-16 object-cover rounded-xl border border-slate-200"
-                              />
+                              {Array.isArray(l.image_gallery) && l.image_gallery[0] && !String(l.image_gallery[0]).includes('images.unsplash.com') ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHighlightedAgentListingId(String(l.id));
+                                    setInspectingAgentListing(l);
+                                  }}
+                                  className="w-24 h-16 overflow-hidden rounded-xl border border-slate-200 shrink-0 cursor-pointer"
+                                >
+                                  <img
+                                    src={l.image_gallery[0]}
+                                    alt={l.title || 'Vehicle'}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHighlightedAgentListingId(String(l.id));
+                                    setInspectingAgentListing(l);
+                                  }}
+                                  className="w-24 h-16 rounded-xl bg-[#E9F3EE] border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
+                                >
+                                  <Car className="w-6 h-6 text-[#0B6B4F]" />
+                                </button>
+                              )}
                               <div>
                                 <div className="flex flex-wrap items-center gap-2">
+                                  {isRowHighlighted && (
+                                    <span className="px-2 py-0.5 rounded bg-[#0B6B4F] text-white text-[10px] font-black uppercase">
+                                      ● Last Inspected
+                                    </span>
+                                  )}
                                   <span className="font-mono text-xs font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
                                     {l.registration_number || 'LIVE DB'}
                                   </span>
-                                  <h4 className="font-bold text-sm text-slate-900">{l.title || 'Vehicle Listing'}</h4>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setHighlightedAgentListingId(String(l.id));
+                                      setInspectingAgentListing(l);
+                                    }}
+                                    className="font-bold text-sm text-slate-900 hover:text-[#0B6B4F] text-left cursor-pointer"
+                                  >
+                                    {l.title || 'Vehicle Listing'}
+                                  </button>
                                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${hasValidSub ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
                                     {hasValidSub ? 'Sub: ACTIVE' : `Sub: ${l.subscription_status || 'UNSUBSCRIBED'}`}
                                   </span>
@@ -1882,28 +2290,19 @@ export default function AgentDashboardPage() {
                             <div className="flex flex-wrap items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setExpandedAgentListingId(expandedAgentListingId === String(l.id) ? null : String(l.id))}
-                                className="px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl text-xs font-bold cursor-pointer"
+                                onClick={() => {
+                                  setHighlightedAgentListingId(String(l.id));
+                                  setInspectingAgentListing(l);
+                                }}
+                                className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
                               >
-                                {expandedAgentListingId === String(l.id) ? '▲ Hide Details' : '👁️ View Details'}
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Inspect Details &amp; Approve</span>
                               </button>
-                              {hasValidSub ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleApproveDbListing(l.id, l.title)}
-                                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-xs transition cursor-pointer"
-                                >
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
-                                  <span>Approve &amp; Make LIVE</span>
-                                </button>
-                              ) : (
-                                <span className="px-3 py-2 bg-slate-100 text-amber-700 border border-amber-200 rounded-xl text-[11px] font-bold">
-                                  🔒 Subscription Pending
-                                </span>
-                              )}
                               <button
                                 type="button"
                                 onClick={() => {
+                                  setHighlightedAgentListingId(String(l.id));
                                   setRejectionReason('');
                                   setRejectingItem({
                                     ...l,
@@ -1960,69 +2359,12 @@ export default function AgentDashboardPage() {
                         </div>
                       );
                     })}
-                    {pendingListings.map((l) => (
-                      <div key={l.id} className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
-                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                          <div className="flex items-start gap-3">
-                            <img src={l.img} alt={l.vehicleTitle} className="w-24 h-16 object-cover rounded-xl border border-slate-200" />
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono text-xs font-bold text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                                  {l.listingRef}
-                                </span>
-                                <h4 className="font-bold text-sm text-slate-900">{l.vehicleTitle}</h4>
-                              </div>
-                              <p className="text-xs text-slate-500 mt-1">
-                                Lister: <strong>{l.listerName}</strong> ({l.listerPhone}) · City: {l.city}
-                              </p>
-                              <span className="text-xs font-black text-slate-900 mt-1 block">Daily Rent: PKR {formatPKR(l.dailyRate)}</span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => handleApproveListing(l.id, l.listingRef)}
-                              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-xs transition cursor-pointer"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Approve & Make LIVE</span>
-                            </button>
-                            <button
-                              onClick={() => setRejectingItem(l)}
-                              className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold flex items-center gap-1 transition cursor-pointer"
-                            >
-                              <XCircle className="w-3.5 h-3.5" />
-                              <span>Reject with Notice</span>
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Extracted OCR Verification Grid */}
-                        <div className="p-3 bg-white rounded-xl border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                          <div>
-                            <span className="text-[10px] text-slate-400 font-semibold block">Excise Reg #</span>
-                            <span className="font-mono font-bold text-slate-800">{l.regNumber}</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 font-semibold block">Chassis #</span>
-                            <span className="font-mono font-bold text-slate-800">{l.chassisNumber}</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 font-semibold block">Engine #</span>
-                            <span className="font-mono font-bold text-slate-800">{l.engineNumber}</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 font-semibold block">Owner CNIC</span>
-                            <span className="font-mono font-bold text-slate-800">{maskCnic(l.ownerCnic)}</span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
                   </div>
                 )}
               </div>
 
-              {/* SECTION A2: REJECTED / CANCELLED LISTINGS HISTORY & RE-APPROVAL */}
+              {/* SECTION A2: REJECTED / CANCELLED LISTINGS HISTORY & RE-APPROVAL (GATED ON listing.approve) */}
+              {hasPerm('listing.approve') && (
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div>
@@ -2067,26 +2409,24 @@ export default function AgentDashboardPage() {
                             <strong>Reason:</strong> {l.moderation_note || l.pause_reason || 'No reason recorded'}
                           </p>
                         </div>
-                        {hasValidSub ? (
-                          <button
-                            type="button"
-                            onClick={() => handleApproveDbListing(l.id, l.title)}
-                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>✓ Re-Approve &amp; Make LIVE</span>
-                          </button>
-                        ) : (
-                          <span className="px-3 py-2 bg-slate-100 text-amber-700 border border-amber-200 rounded-xl text-[11px] font-bold shrink-0">
-                            🔒 Subscription Pending
-                          </span>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHighlightedAgentListingId(String(l.id));
+                            setInspectingAgentListing(l);
+                          }}
+                          className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Inspect &amp; Re-Approve</span>
+                        </button>
                       </div>
                       );
                     })}
                   </div>
                 )}
               </div>
+              )}
 
               {/* SECTION B: ALL MARKETPLACE LISTINGS & PAUSE / RESUME MODERATION */}
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-5">
@@ -2138,7 +2478,7 @@ export default function AgentDashboardPage() {
                 <div className="space-y-3">
                   {(() => {
                     const filtered = allMarketplaceListings.filter((l) => {
-                      const isPaused = pausedListingIds.includes(l.id);
+                      const isPaused = l.isPaused;
                       if (moderationStatusFilter === 'LIVE' && isPaused) return false;
                       if (moderationStatusFilter === 'PAUSED' && !isPaused) return false;
                       if (!moderationSearch.trim()) return true;
@@ -2160,7 +2500,7 @@ export default function AgentDashboardPage() {
                     }
 
                     return filtered.map((l) => {
-                      const isPaused = pausedListingIds.includes(l.id);
+                      const isPaused = l.isPaused;
                       return (
                         <div
                           key={l.id}
@@ -2179,7 +2519,7 @@ export default function AgentDashboardPage() {
                               </div>
                             )}
                             <div>
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <h4 className="font-bold text-slate-900 text-sm">{l.title}</h4>
                                 <span
                                   className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -2188,7 +2528,7 @@ export default function AgentDashboardPage() {
                                       : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                                   }`}
                                 >
-                                  {isPaused ? '⏸️ PAUSED BY AGENT' : '✅ LIVE ON MARKETPLACE'}
+                                  {isPaused ? '⏸️ PAUSED' : '✅ LIVE ON MARKETPLACE'}
                                 </span>
                               </div>
                               <p className="text-[11px] text-slate-500 mt-0.5">
@@ -2198,17 +2538,26 @@ export default function AgentDashboardPage() {
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleListingPause(l.id, l.title)}
-                              className={`px-3.5 py-2 rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs ${
-                                isPaused
-                                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                                  : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'
-                              }`}
-                            >
-                              <span>{isPaused ? '▶️ Resume Listing (Make Live)' : '⏸️ Pause Listing'}</span>
-                            </button>
+                            {(hasPerm('listing.suspend') || hasPerm('listing.activate') || hasPerm('listing.edit')) && (
+                              <button
+                                type="button"
+                                disabled={moderationBusyId === l.id}
+                                onClick={() => handleToggleListingPause(l)}
+                                className={`px-3.5 py-2 rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs disabled:opacity-50 ${
+                                  isPaused
+                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                    : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'
+                                }`}
+                              >
+                                <span>
+                                  {moderationBusyId === l.id
+                                    ? 'Updating...'
+                                    : isPaused
+                                    ? '▶️ Resume Listing (Make Live)'
+                                    : '⏸️ Pause Listing'}
+                                </span>
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
@@ -2249,13 +2598,21 @@ export default function AgentDashboardPage() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {pendingPayments.map((p) => (
-                      <div key={p.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-slate-300 transition">
+                    {pendingPayments.map((p) => {
+                      const pendingTid = isPendingTransactionRef(p.paymentRef);
+                      return (
+                      <div key={p.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:border-slate-300 transition">
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono text-xs font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
-                              {p.paymentRef}
-                            </span>
+                            {pendingTid ? (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                                ⏳ Transaction ID Pending
+                              </span>
+                            ) : (
+                              <span className="font-mono text-xs font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
+                                {p.paymentRef}
+                              </span>
+                            )}
                             <h4 className="font-bold text-xs text-slate-900">{p.planName}</h4>
                             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                               {p.paymentMode}
@@ -2266,26 +2623,52 @@ export default function AgentDashboardPage() {
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          {p.slipUrl ? (
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <input
+                            type="text"
+                            value={agentTidInputs[p.id] ?? (!pendingTid ? p.paymentRef : '')}
+                            onChange={(e) => setAgentTidInputs((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                            placeholder={pendingTid ? 'Partner left TID blank' : 'Entered TID'}
+                            className="h-8 px-2.5 rounded-xl border border-slate-300 bg-white text-xs font-mono font-bold text-slate-900 outline-none focus:border-emerald-600 w-40"
+                          />
+
+                          {(agentTidInputs[p.id] || (!pendingTid && p.paymentRef)) && (
                             <button
                               type="button"
-                              onClick={() => setAgentSlipModal({ url: p.slipUrl!, amount: Number(p.amountPaid || 0) })}
-                              className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition flex items-center gap-1 cursor-pointer"
+                              onClick={() => {
+                                const val = (agentTidInputs[p.id] ?? p.paymentRef ?? '').trim();
+                                if (val) navigator.clipboard?.writeText(val);
+                                setActionNotice(`📋 Copied Transaction ID: ${val}`);
+                                setTimeout(() => setActionNotice(null), 2500);
+                              }}
+                              className="px-2.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition cursor-pointer"
+                              title="Copy Transaction ID"
                             >
-                              <Eye className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>View Slip</span>
+                              📋 Copy
                             </button>
-                          ) : (
-                            <span className="text-[10px] text-slate-400 font-mono">Ref Only</span>
                           )}
 
                           <button
                             type="button"
-                            onClick={() => handleApprovePayment(p.id, p.paymentRef)}
-                            className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer active:scale-95"
+                            onClick={() => {
+                              const typed = agentTidInputs[p.id]?.trim();
+                              setAgentSlipModal({
+                                url: p.slipUrl || null,
+                                urls: p.slipUrls,
+                                amount: Number(p.amountPaid || 0),
+                                subscriptionId: p.id,
+                                currentReference: typed || p.paymentRef,
+                                status: p.status,
+                                partnerName: p.businessName || p.userName,
+                                partnerPhone: p.phone,
+                                planName: p.planName,
+                                paymentMode: p.paymentMode,
+                              });
+                            }}
+                            className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer active:scale-95 flex items-center gap-1"
                           >
-                            Verify & Activate
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Verify TID, Check DB &amp; Activate</span>
                           </button>
 
                           <button
@@ -2297,71 +2680,6 @@ export default function AgentDashboardPage() {
                           </button>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* SECTION A2: REJECTED / CANCELLED LISTINGS HISTORY & RE-APPROVAL */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                  <div>
-                    <h3 className="font-extrabold text-base text-slate-900">
-                      Rejected / Cancelled Listings History ({dbRejectedListings.length})
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Review rejected listings and reasons. If any listing was rejected by mistake, you can re-approve it here.
-                    </p>
-                  </div>
-                  <span className="text-xs font-bold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200 self-start sm:self-auto">
-                    {dbApprovedListings.length} Approved Live
-                  </span>
-                </div>
-
-                {dbRejectedListings.length === 0 ? (
-                  <div className="py-6 text-center text-slate-400 text-xs">
-                    No rejected listings in history right now.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {dbRejectedListings.map((l: any) => {
-                      const hasValidSub =
-                        l.subscription_status === 'ACTIVE' &&
-                        (!l.subscription_expires_at || new Date(l.subscription_expires_at) > new Date());
-                      return (
-                      <div key={l.id} className="p-4 rounded-2xl border border-rose-200 bg-rose-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-sm text-slate-900">{l.title || 'Vehicle Listing'}</span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-                              REJECTED / CANCELLED
-                            </span>
-                            <span className="text-[11px] text-slate-500">
-                              {l.category || 'VEHICLE'} · {l.city || 'Pakistan'}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-600">
-                            Partner: <strong>{l.owner_name || l.business_name || 'Partner'}</strong> ({l.owner_phone || 'N/A'}) · PKR {formatPKR(Number(l.daily_rate_pkr || 0))}/day
-                          </p>
-                          <p className="text-xs text-rose-700">
-                            <strong>Reason:</strong> {l.moderation_note || l.pause_reason || 'No reason recorded'}
-                          </p>
-                        </div>
-                        {hasValidSub ? (
-                          <button
-                            type="button"
-                            onClick={() => handleApproveDbListing(l.id, l.title)}
-                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>✓ Re-Approve &amp; Make LIVE</span>
-                          </button>
-                        ) : (
-                          <span className="px-3 py-2 bg-slate-100 text-amber-700 border border-amber-200 rounded-xl text-[11px] font-bold shrink-0">
-                            🔒 Subscription Pending
-                          </span>
-                        )}
-                      </div>
                       );
                     })}
                   </div>
@@ -2370,90 +2688,182 @@ export default function AgentDashboardPage() {
 
               {/* 2. Platform Full Financial History Ledger (Agent View) */}
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
                   <div>
                     <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-2">
                       <Receipt className="w-4 h-4 text-slate-600" />
                       <span>All Platform Transactions Ledger ({subscriptionLedger.length})</span>
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Complete history of confirmed, pending, and failed subscription transactions.
+                      Complete history of confirmed, pending, and failed subscription transactions. Click any slip to verify or enter a pending Transaction ID.
                     </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setLedgerTidFilter('ALL')}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                        ledgerTidFilter === 'ALL'
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      All ({subscriptionLedger.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLedgerTidFilter('TID_PENDING')}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                        ledgerTidFilter === 'TID_PENDING'
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100'
+                      }`}
+                    >
+                      ⏳ TID Pending (
+                      {subscriptionLedger.filter((p) => isPendingTransactionRef(p.paymentRef)).length})
+                    </button>
                   </div>
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs min-w-[700px]">
+                  <table className="w-full text-left text-xs min-w-[760px]">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-bold uppercase text-[10px]">
                         <th className="py-2.5 px-3">Subscriber</th>
                         <th className="py-2.5 px-3">Plan</th>
                         <th className="py-2.5 px-3">Amount</th>
-                        <th className="py-2.5 px-3">Channel & Ref</th>
+                        <th className="py-2.5 px-3">Channel &amp; Transaction ID</th>
                         <th className="py-2.5 px-3">Date</th>
                         <th className="py-2.5 px-3">Status</th>
-                        <th className="py-2.5 px-3 text-right">Slip</th>
+                        <th className="py-2.5 px-3 text-right">Slip / TID</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-medium">
-                      {subscriptionLedger.map((p) => (
-                        <tr key={p.id} className="hover:bg-slate-50 transition">
-                          <td className="py-2.5 px-3">
-                            <span className="font-bold text-slate-900 block">{p.userName}</span>
-                            <span className="text-[10px] text-slate-400">{p.phone}</span>
-                          </td>
-                          <td className="py-2.5 px-3 text-slate-700">{p.planName}</td>
-                          <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
-                            PKR {formatPKR(p.amountPaid)}
-                          </td>
-                          <td className="py-2.5 px-3">
-                            <span className="block text-slate-800">{p.paymentMode}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">Ref: {p.paymentRef}</span>
-                          </td>
-                          <td className="py-2.5 px-3 text-slate-500 text-[11px] whitespace-nowrap">
-                            {new Date(p.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                          </td>
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            {p.status === 'CONFIRMED' ? (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                ✓ Paid & Active
-                              </span>
-                            ) : p.status === 'PENDING' ? (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 animate-pulse">
-                                ⏳ Pending Review
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-                                ✕ Failed
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3 text-right">
-                            {p.slipUrl ? (
+                      {subscriptionLedger
+                        .filter((p) =>
+                          ledgerTidFilter === 'TID_PENDING' ? isPendingTransactionRef(p.paymentRef) : true
+                        )
+                        .map((p) => {
+                          const pendingTid = isPendingTransactionRef(p.paymentRef);
+                          return (
+                          <tr key={p.id} className="hover:bg-slate-50 transition">
+                            <td className="py-2.5 px-3">
+                              <span className="font-bold text-slate-900 block">{p.userName}</span>
+                              <span className="text-[10px] text-slate-400">{p.phone}</span>
+                            </td>
+                            <td className="py-2.5 px-3 text-slate-700">{p.planName}</td>
+                            <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
+                              PKR {formatPKR(p.amountPaid)}
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <span className="block text-slate-800">{p.paymentMode}</span>
+                              {pendingTid ? (
+                                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">
+                                    ⏳ Transaction ID Pending
+                                  </span>
+                                  {!p.slipUrl && (
+                                    <div className="flex items-center gap-1">
+                                      <input
+                                        type="text"
+                                        value={agentTidInputs[p.id] || ''}
+                                        onChange={(e) =>
+                                          setAgentTidInputs((prev) => ({ ...prev, [p.id]: e.target.value }))
+                                        }
+                                        placeholder="Enter TID"
+                                        className="h-6 px-2 rounded border border-slate-300 text-[10px] font-mono w-28"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSaveAgentTidOnly(p.id, agentTidInputs[p.id] || '')}
+                                        className="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold cursor-pointer"
+                                      >
+                                        Save
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-[10px] text-slate-500 font-mono">Ref: {p.paymentRef}</span>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3 text-slate-500 text-[11px] whitespace-nowrap">
+                              {new Date(p.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                            </td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">
+                              {p.status === 'CONFIRMED' ? (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                  ✓ Paid &amp; Active
+                                </span>
+                              ) : p.status === 'PENDING' ? (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 animate-pulse">
+                                  ⏳ Pending Review
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                  ✕ Failed
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3 text-right">
                               <button
                                 type="button"
-                                onClick={() => setAgentSlipModal({ url: p.slipUrl!, amount: Number(p.amountPaid || 0) })}
-                                className="p-1 text-emerald-700 hover:text-emerald-900 transition"
-                                title="View Slip"
+                                onClick={() =>
+                                  setAgentSlipModal({
+                                    url: p.slipUrl || null,
+                                    urls: p.slipUrls,
+                                    amount: Number(p.amountPaid || 0),
+                                    subscriptionId: p.id,
+                                    currentReference: p.paymentRef,
+                                    status: p.status,
+                                    partnerName: p.businessName || p.userName,
+                                    partnerPhone: p.phone,
+                                    planName: p.planName,
+                                    paymentMode: p.paymentMode,
+                                  })
+                                }
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                                  pendingTid
+                                    ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300'
+                                    : 'text-emerald-700 hover:bg-emerald-50'
+                                }`}
+                                title="Inspect Payment, Check DB & Record TID"
                               >
-                                <Eye className="w-4 h-4" />
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>{pendingTid ? 'Enter TID' : p.slipUrl ? 'Slip & TID' : 'Check TID'}</span>
                               </button>
-                            ) : (
-                              <span className="text-slate-300 text-[10px]">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                          </tr>
+                          );
+                        })}
                     </tbody>
                   </table>
                 </div>
               </div>
 
-              {/* Agent Slip Verification Modal */}
+              {/* Agent Slip Verification & Duplicate Fraud Check Modal */}
               {agentSlipModal && (
                 <SlipVerifyModal
-                  slipUrl={agentSlipModal.url}
+                  slipUrl={agentSlipModal.url || null}
+                  slipUrls={agentSlipModal.urls}
                   expectedAmountPkr={agentSlipModal.amount}
+                  subscriptionId={agentSlipModal.subscriptionId}
+                  currentReference={agentSlipModal.currentReference}
+                  subscriptionStatus={agentSlipModal.status}
+                  partnerName={agentSlipModal.partnerName}
+                  partnerPhone={agentSlipModal.partnerPhone}
+                  planName={agentSlipModal.planName}
+                  paymentMode={agentSlipModal.paymentMode}
+                  onReferenceSaved={(newRef) => {
+                    window.dispatchEvent(new Event('safarpk_ledger_updated'));
+                    setAgentSlipModal((prev) => (prev ? { ...prev, currentReference: newRef } : null));
+                  }}
+                  onApproveWithTid={async (subId, tidToSave) => {
+                    await handleApprovePayment(subId, agentSlipModal.currentReference || '', tidToSave);
+                  }}
+                  onRejectSubscription={async (subId, reason) => {
+                    await handleRejectPayment(subId, agentSlipModal.currentReference || '', reason);
+                  }}
                   onClose={() => setAgentSlipModal(null)}
                 />
               )}
@@ -2555,6 +2965,7 @@ export default function AgentDashboardPage() {
                         fbrNtn: undefined,
                         activeListingsCount: u.subscription?.usedQuota || 0,
                         subscriptionPlan: u.subscription?.planName || undefined,
+                        subscriptionId: (u.subscription as any)?.id || undefined,
                         isSubPaused: u.subscription?.status === 'PAUSED',
                         isDeactivated: !!u.isDeactivated,
                       };
@@ -2767,48 +3178,94 @@ export default function AgentDashboardPage() {
                         </span>
 
                         <div className="flex items-center gap-1.5 flex-wrap">
+                          {caller.role !== 'CUSTOMER' &&
+                            (permissions.canApproveSubscription ||
+                              permissions.canManageFeatured ||
+                              permissions.canCreateListerManual ||
+                              permissions.canEditLister) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAgentConciergeTarget({
+                                    partnerId: caller.id,
+                                    tab: permissions.canApproveSubscription
+                                      ? 'package'
+                                      : permissions.canManageFeatured
+                                      ? 'featured'
+                                      : 'listings',
+                                  })
+                                }
+                                className="px-2.5 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white font-extrabold text-xs transition cursor-pointer flex items-center gap-1"
+                              >
+                                <Sparkles className="w-3 h-3" />
+                                <span>Manage Partner (Plan · Featured · Ads)</span>
+                              </button>
+                            )}
                           {/* Pause / Resume Subscription (Available to Agent & Super Admin) */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const res = toggleUserSubscriptionPause(caller.id, agentStaffId);
-                              setRegisteredUsers(getAllRegisteredUsers());
-                              setCallerNotice(res.message);
-                              setTimeout(() => setCallerNotice(null), 3500);
-                            }}
-                            className={`px-2.5 py-1.5 rounded-lg font-bold text-xs border transition cursor-pointer flex items-center gap-1 ${
-                              caller.isSubPaused
-                                ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'
-                                : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
-                            }`}
-                            title={caller.isSubPaused ? 'Resume user subscription' : 'Pause user subscription'}
-                          >
-                            <span>{caller.isSubPaused ? '▶️ Resume Sub' : '⏸️ Pause Sub'}</span>
-                          </button>
+                          {caller.subscriptionId && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const isPaused = caller.isSubPaused;
+                                const res = await fetch('/api/subscriptions', {
+                                  method: 'PATCH',
+                                  credentials: 'include',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ id: caller.subscriptionId, action: isPaused ? 'RESUME' : 'PAUSE' }),
+                                });
+                                if (res.ok) {
+                                  await loadAgentDbUsersAndLeads();
+                                  setCallerNotice(`✓ Subscription ${isPaused ? 'RESUMED' : 'PAUSED'} in Neon DB.`);
+                                } else {
+                                  setCallerNotice('⚠️ You lack permission to pause/resume subscriptions.');
+                                }
+                                setTimeout(() => setCallerNotice(null), 3500);
+                              }}
+                              className={`px-2.5 py-1.5 rounded-lg font-bold text-xs border transition cursor-pointer flex items-center gap-1 ${
+                                caller.isSubPaused
+                                  ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'
+                                  : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                              }`}
+                              title={caller.isSubPaused ? 'Resume user subscription' : 'Pause user subscription'}
+                            >
+                              <span>{caller.isSubPaused ? '▶️ Resume Sub' : '⏸️ Pause Sub'}</span>
+                            </button>
+                          )}
 
-                          {/* Deactivate / Reactivate Profile (Strict: No user deletion) */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const willDeact = !caller.isDeactivated;
-                              const reason = willDeact
-                                ? prompt('Reason for profile deactivation:', 'Violation of Rido Policy')
-                                : undefined;
-                              if (willDeact && reason === null) return;
-                              const res = toggleUserProfileDeactivation(caller.id, reason || undefined, agentStaffId);
-                              setRegisteredUsers(getAllRegisteredUsers());
-                              setCallerNotice(res.message);
-                              setTimeout(() => setCallerNotice(null), 3500);
-                            }}
-                            className={`px-2.5 py-1.5 rounded-lg font-bold text-xs border transition cursor-pointer flex items-center gap-1 ${
-                              caller.isDeactivated
-                                ? 'bg-emerald-100 text-emerald-900 border-emerald-300 hover:bg-emerald-200'
-                                : 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100'
-                            }`}
-                            title={caller.isDeactivated ? 'Reactivate profile' : 'Deactivate profile'}
-                          >
-                            <span>{caller.isDeactivated ? '✅ Reactivate' : '🚫 Deactivate'}</span>
-                          </button>
+                          {/* Deactivate / Reactivate Profile (Strict: customer.suspend RBAC & No user deletion) */}
+                          {hasPerm('customer.suspend') && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const willDeact = !caller.isDeactivated;
+                                const reason = willDeact
+                                  ? prompt('Reason for profile deactivation:', 'Violation of Rido Policy')
+                                  : undefined;
+                                if (willDeact && reason === null) return;
+                                const res = await fetch('/api/admin/users', {
+                                  method: 'PATCH',
+                                  credentials: 'include',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ userId: caller.id, isDeactivated: willDeact }),
+                                });
+                                if (res.ok) {
+                                  await loadAgentDbUsersAndLeads();
+                                  setCallerNotice(`✓ Profile ${willDeact ? 'DEACTIVATED' : 'REACTIVATED'} in Neon DB.`);
+                                } else {
+                                  setCallerNotice('⚠️ You lack permission to deactivate profiles.');
+                                }
+                                setTimeout(() => setCallerNotice(null), 3500);
+                              }}
+                              className={`px-2.5 py-1.5 rounded-lg font-bold text-xs border transition cursor-pointer flex items-center gap-1 ${
+                                caller.isDeactivated
+                                  ? 'bg-emerald-100 text-emerald-900 border-emerald-300 hover:bg-emerald-200'
+                                  : 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100'
+                              }`}
+                              title={caller.isDeactivated ? 'Reactivate profile' : 'Deactivate profile'}
+                            >
+                              <span>{caller.isDeactivated ? '✅ Reactivate' : '🚫 Deactivate'}</span>
+                            </button>
+                          )}
 
                           <button
                             type="button"
@@ -2819,7 +3276,7 @@ export default function AgentDashboardPage() {
                             <span>Inspect Full Record</span>
                           </button>
                           <a
-                            href={`https://wa.me/${caller.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(caller.name)},%20this%20is%20Agent%20Farhan%20from%20SafarPK%20Compliance%20Desk%20regarding%20your%20account.`}
+                            href={`https://wa.me/${caller.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(caller.name)},%20this%20is%20${encodeURIComponent(currentAgent.name)}%20from%20Rido%20Support%20regarding%20your%20account.`}
                             target="_blank"
                             rel="noreferrer"
                             className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition"
@@ -2908,30 +3365,71 @@ export default function AgentDashboardPage() {
                   </div>
                 </div>
 
-                {/* Subscription Plan & Tariff */}
+                {/* Partner Service Category & Live Neon DB Subscription Plan */}
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
-                  <span className="font-black text-slate-800 block text-xs">Assigned Subscription Plan & Fee Schedule:</span>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {[
-                      { id: 'STARTER', name: 'Starter Fleet (1-2 Cars)', price: 3500 },
-                      { id: 'PROFESSIONAL_FLEET', name: 'Professional Fleet (15 Cars)', price: 12000 },
-                      { id: 'ENTERPRISE_HUB', name: 'Enterprise Hub (50 Cars)', price: 30000 },
-                    ].map((plan) => (
-                      <button
-                        key={plan.id}
-                        type="button"
-                        onClick={() => handlePlanChange(plan.id)}
-                        className={`p-3 rounded-xl border text-left cursor-pointer transition ${
-                          manualListerForm.selectedPlan === plan.id
-                            ? 'bg-blue-50 border-blue-600 text-blue-900 ring-2 ring-blue-500/20'
-                            : 'bg-white border-slate-200 text-slate-700'
-                        }`}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Partner Service Category *</label>
+                      <select
+                        value={manualListerForm.category}
+                        onChange={(e) =>
+                          setManualListerForm((prev) => ({
+                            ...prev,
+                            category: e.target.value,
+                            selectedPlanId: '',
+                          }))
+                        }
+                        className="w-full p-2.5 border border-slate-300 rounded-xl font-semibold bg-white"
                       >
-                        <strong className="block text-xs">{plan.name}</strong>
-                        <span className="text-xs font-bold text-emerald-700">PKR {formatPKR(plan.price)} / mo</span>
-                      </button>
-                    ))}
+                        <option value="CAR_RENTAL">Rent a Car Fleet (LISTER)</option>
+                        <option value="DRIVER">Chauffeur / Driver (DRIVER)</option>
+                        <option value="CITY_TO_CITY">City-to-City Rides (PROVIDER)</option>
+                        <option value="PICK_AND_DROP">Pick &amp; Drop Shuttle (PROVIDER)</option>
+                        <option value="COMMERCIAL_CARGO">Movers &amp; Cargo Shifting (PROVIDER)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Neon DB Subscription Package *</label>
+                      <select
+                        required
+                        value={manualListerForm.selectedPlanId}
+                        onChange={(e) => handlePlanChange(e.target.value)}
+                        className="w-full p-2.5 border border-slate-300 rounded-xl font-semibold bg-white"
+                      >
+                        {walkinFilteredPlans.length === 0 ? (
+                          <option value="">Loading live packages from Neon DB...</option>
+                        ) : (
+                          walkinFilteredPlans.map((plan: any) => (
+                            <option key={plan.id} value={String(plan.id)}>
+                              {plan.plan_name} — PKR {formatPKR(Number(plan.price_pkr || 0))} ({plan.max_listings_quota || 1} slots)
+                            </option>
+                          ))
+                        )}
+                      </select>
+                    </div>
                   </div>
+
+                  {walkinFilteredPlans.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {walkinFilteredPlans.map((plan: any) => (
+                        <button
+                          key={plan.id}
+                          type="button"
+                          onClick={() => handlePlanChange(String(plan.id))}
+                          className={`p-3 rounded-xl border text-left cursor-pointer transition ${
+                            String(manualListerForm.selectedPlanId) === String(plan.id)
+                              ? 'bg-blue-50 border-blue-600 text-blue-900 ring-2 ring-blue-500/20'
+                              : 'bg-white border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          <strong className="block text-xs">{plan.plan_name}</strong>
+                          <span className="text-xs font-bold text-emerald-700">
+                            PKR {formatPKR(Number(plan.price_pkr || 0))} · {plan.max_listings_quota || 1} listings
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                     <div>
@@ -2993,22 +3491,38 @@ export default function AgentDashboardPage() {
                     </div>
                   </div>
 
-                  {/* Payment Slip Upload Preview */}
-                  <div className="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <FileCheck className="w-5 h-5 text-emerald-600" />
-                      <div>
-                        <span className="font-bold text-slate-800 block text-xs">{manualListerForm.paymentSlipName}</span>
-                        <span className="text-[10px] text-slate-400">Attached Payment Voucher Slip (Verified)</span>
+                  {/* Real Payment Slip Upload via /api/upload */}
+                  <div className="p-3 bg-white border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <FileCheck className={`w-5 h-5 shrink-0 ${manualListerForm.paymentSlipUrl ? 'text-emerald-600' : 'text-slate-400'}`} />
+                      <div className="min-w-0">
+                        <span className="font-bold text-slate-800 block text-xs truncate">
+                          {uploadingWalkinSlip
+                            ? 'Uploading receipt to secure storage...'
+                            : manualListerForm.paymentSlipName || 'No payment receipt uploaded yet'}
+                        </span>
+                        <span className="text-[10px] text-slate-400">
+                          {manualListerForm.paymentSlipUrl
+                            ? 'Verified Payment Voucher Slip Uploaded'
+                            : 'Upload JPG, PNG, WebP, HEIC, or PDF receipt (max 3MB)'}
+                        </span>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => alert('Using verified electronic payment slip.')}
-                      className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold"
-                    >
-                      Change Slip
-                    </button>
+                    <label className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shrink-0">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{manualListerForm.paymentSlipUrl ? 'Replace Receipt' : 'Upload Receipt'}</span>
+                      <input
+                        type="file"
+                        accept="image/*,application/pdf"
+                        disabled={uploadingWalkinSlip}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] || null;
+                          handleWalkinSlipFileUpload(file);
+                          e.target.value = '';
+                        }}
+                        className="hidden"
+                      />
+                    </label>
                   </div>
                 </div>
 
@@ -3025,21 +3539,69 @@ export default function AgentDashboardPage() {
             </div>
           )}
 
-          {/* TAB 4: DRIVER LICENSE AUDITS */}
+          {/* TAB 4: DRIVER LICENSE AUDITS (REAL REGISTERED DRIVERS — ZERO DUMMY DATA) */}
           {activeTab === 'drivers' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <h3 className="font-extrabold text-base text-slate-900">Driver License Compliance Audits</h3>
-              <p className="text-xs text-slate-500">Cross-reference provincial traffic police driving licenses and police character certificates.</p>
-
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs flex items-center justify-between">
-                <div>
-                  <strong className="text-slate-900 block">Tariq Mahmood (LHR-DL-449102)</strong>
-                  <span className="text-[11px] text-slate-500">LTV / HTV Commercial License · Expiry: 2028-11-20</span>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                  ✓ Document on Record
-                </span>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-2xs space-y-4">
+              <div>
+                <h3 className="font-heading font-extrabold text-base text-slate-900">Driver Licence Compliance Audits</h3>
+                <p className="text-xs text-slate-500">Live registered captains and driving licence verification status.</p>
               </div>
+
+              {registeredUsers.filter((u) => u.role === 'DRIVER').length === 0 ? (
+                <div className="p-6 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-500">
+                  No registered independent drivers awaiting licence audit right now.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {registeredUsers
+                    .filter((u) => u.role === 'DRIVER')
+                    .map((drv) => (
+                      <div key={drv.id} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <strong className="text-slate-900 block truncate">
+                            {drv.name} {drv.licenseNumber ? `(${drv.licenseNumber})` : ''}
+                          </strong>
+                          <span className="text-[11px] text-slate-500 block truncate">
+                            {drv.city || 'Pakistan'} · {drv.phone || drv.email || 'Registered Captain'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              drv.kycStatus === 'VERIFIED' || drv.licenseUploaded
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {drv.kycStatus === 'VERIFIED' || drv.licenseUploaded ? 'Verified' : 'In Review'}
+                          </span>
+                          {permissions.canVerifyLicense && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const nextKyc = drv.kycStatus === 'VERIFIED' ? 'UNVERIFIED' : 'VERIFIED';
+                                const res = await fetch('/api/admin/users', {
+                                  method: 'PATCH',
+                                  credentials: 'include',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ userId: drv.id, kycStatus: nextKyc }),
+                                });
+                                if (res.ok) {
+                                  await loadAgentDbUsersAndLeads();
+                                  setActionNotice(`✓ Driver ${drv.name} KYC set to ${nextKyc} in Neon DB.`);
+                                  setTimeout(() => setActionNotice(null), 3000);
+                                }
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold cursor-pointer"
+                            >
+                              {drv.kycStatus === 'VERIFIED' ? 'Revoke KYC' : '✓ Verify Licence'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -3049,10 +3611,10 @@ export default function AgentDashboardPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div>
                   <h3 className="font-extrabold text-base text-slate-900">
-                    Customer Complaints &amp; Assigned Issues ({dbCustomerTickets.length})
+                    Support, Fraud, Guidance &amp; Feedback Desk ({dbCustomerTickets.length})
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Live Neon DB customer issues assigned by Super Admin or submitted by customers. Customer status updates &amp; remarks notify the customer directly.
+                    Live Neon DB tickets for Rido technical/profile help, subscription payments, fraud reports, missing-info mediation, feature guidance &amp; user suggestions.
                   </p>
                 </div>
                 <button
@@ -3089,12 +3651,34 @@ export default function AgentDashboardPage() {
                               }`}>
                                 {(t.customer_status || t.status || 'OPEN').replace(/_/g, ' ')}
                               </span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                                {t.priority || 'MEDIUM'}
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                String(t.category || '').includes('FRAUD')
+                                  ? 'bg-rose-100 text-rose-800'
+                                  : String(t.category || '') === 'FEEDBACK_SUGGESTION'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : String(t.category || '') === 'HOW_TO_USE_GUIDE'
+                                      ? 'bg-sky-100 text-sky-800'
+                                      : 'bg-slate-100 text-slate-700'
+                              }`}>
+                                {t.priority || 'MEDIUM'} · {String(t.category || 'GENERAL').replace(/_/g, ' ')}
                               </span>
+                              {t.user_role && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                  {t.user_role}
+                                </span>
+                              )}
+                              {t.booking_ref && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                  Ref: {t.booking_ref}
+                                </span>
+                              )}
                             </div>
                             <p className="text-slate-700">
-                              Customer: <strong>{t.reporter_name || 'Customer'}</strong> · Phone: <span className="font-mono">{t.reporter_phone || 'N/A'}</span>
+                              User: <strong>{t.user_business_name || t.user_name || t.reporter_name || 'Customer'}</strong>
+                              {' · '}Phone: <span className="font-mono font-bold">{t.user_phone || t.reporter_phone || 'N/A'}</span>
+                              {(t.user_email || t.reporter_email) && (
+                                <span className="ml-2">· Email: <strong>{t.user_email || t.reporter_email}</strong></span>
+                              )}
                               {t.assigned_agent_name && (
                                 <span className="ml-2 text-sky-700 font-semibold">· Assigned to: {t.assigned_agent_name}</span>
                               )}
@@ -3103,6 +3687,13 @@ export default function AgentDashboardPage() {
                               <span className="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">Reported Issue Details:</span>
                               {t.description}
                             </div>
+                            <StaffTicketThreadDrawer
+                              ticketId={t.id}
+                              attachmentUrl={t.attachment_url}
+                              ticket={t}
+                              onTicketUpdated={loadAgentTickets}
+                              dark={false}
+                            />
                           </div>
                         </div>
 
@@ -3127,7 +3718,9 @@ export default function AgentDashboardPage() {
 
                           <div className="md:col-span-2">
                             <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                              Agent Remarks / Resolution Note (Shown in Customer Notification)
+                              {currentCustStatus === 'CLOSED'
+                                ? 'Mandatory Close Reason * (Saved & Sent to User)'
+                                : 'Agent Remarks / Resolution Note (Shown in User Notification)'}
                             </label>
                             <div className="flex flex-col sm:flex-row gap-2">
                               <input
@@ -3247,9 +3840,19 @@ export default function AgentDashboardPage() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-700 block">New Password</label>
+                    <label className="text-[11px] font-bold text-slate-700 block">Current Password *</label>
+                    <input
+                      type="password"
+                      placeholder="Enter current password"
+                      value={staffCurrentPassword}
+                      onChange={(e) => setStaffCurrentPassword(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold outline-none focus:bg-white focus:border-emerald-600 transition"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-slate-700 block">New Password *</label>
                     <input
                       type="password"
                       placeholder="••••••••••••"
@@ -3259,7 +3862,7 @@ export default function AgentDashboardPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-700 block">Confirm Password</label>
+                    <label className="text-[11px] font-bold text-slate-700 block">Confirm Password *</label>
                     <input
                       type="password"
                       placeholder="••••••••••••"
@@ -3271,8 +3874,8 @@ export default function AgentDashboardPage() {
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                  <span className="text-[11px] text-slate-400">
-                    Minimum 6 characters. Kept private to your staff session.
+                  <span className="text-[11px] text-slate-500">
+                    Minimum 8 characters with 1 letter &amp; 1 number
                   </span>
                   <button
                     type="button"
@@ -3297,314 +3900,150 @@ export default function AgentDashboardPage() {
             </div>
           )}
 
-          {/* TAB 7: FEATURED & PROMOTED ADS (SUPER ADMIN DELEGATED AUTHORITY) */}
+          {/* TAB 7: LIVE NEON DB FEATURED & PARTNER LISTINGS CONCIERGE DESK */}
           {activeTab === 'featured_ads' && (
             <div className="space-y-6">
-              {/* Header Banner & Slot Status */}
-              <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
-                <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                  <div className="space-y-1.5 max-w-xl">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-900 text-xs font-black uppercase tracking-wider">
-                      <Sparkles className="w-3.5 h-3.5 fill-current" />
-                      <span>Promoted Ads Desk · Top 9 Slots</span>
-                    </div>
-                    <h2 className="text-2xl font-heading font-black">
-                      Featured Listings Showcase Management
-                    </h2>
-                    <p className="text-xs text-blue-200 leading-relaxed">
-                      Assigned agents can promote verified listings to the top of public category search results. Each newly featured listing automatically shifts to <strong>Slot #1 (Top Priority)</strong>.
-                    </p>
+              {!permissions.canManageFeatured && !permissions.canCreateListerManual && !permissions.canEditLister ? (
+                <div className="bg-white rounded-3xl border border-amber-200 p-8 shadow-xs text-center space-y-3">
+                  <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+                    <Lock className="w-7 h-7" />
                   </div>
-
-                  <div className="bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-2xl text-center shrink-0 min-w-[180px]">
-                    <div className="text-3xl font-black font-heading text-amber-300">
-                      {featuredIds.length} / {MAX_FEATURED_ADS}
-                    </div>
-                    <div className="text-[11px] font-bold text-blue-200 uppercase tracking-wider mt-0.5">
-                      Slots Occupied
-                    </div>
-                    <div className="text-[10px] text-blue-300 mt-1">
-                      {MAX_FEATURED_ADS - featuredIds.length} slots available
-                    </div>
-                  </div>
-                </div>
-
-                {/* Authority Status Pill */}
-                <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between flex-wrap gap-2 text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="text-blue-300">Operational Desk:</span>
-                    <span className="font-bold text-white">{currentAgent.name} ({currentAgent.staffId})</span>
-                  </div>
-                  <div>
-                    {hasFeaturedPerm ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px] font-bold">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                        <span>Super Admin Authorization Active</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30 text-[11px] font-bold">
-                        <Lock className="w-3 h-3 text-rose-400" />
-                        <span>Permission Locked by Super Admin</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {!hasFeaturedPerm ? (
-                /* Locked State if Super Admin has not granted authority */
-                <div className="bg-white rounded-3xl border border-amber-200 p-8 shadow-xs text-center space-y-4">
-                  <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
-                    <Lock className="w-8 h-8" />
-                  </div>
-                  <h3 className="text-lg font-heading font-extrabold text-slate-900">
-                    Featured Ads Permission Not Assigned
+                  <h3 className="text-base font-extrabold text-slate-900">
+                    Featured Ads &amp; Listing Concierge Authority Not Assigned
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
-                    Your agent desk account (<strong>{currentAgent.name}</strong>) currently does not have authority to edit or promote Featured Ads. The Super Admin must enable <strong>&ldquo;Promote & Feature Ads (Top 9 slots)&rdquo;</strong> in the Staff Agents & Access console.
+                  <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                    Your staff account does not currently have Super Admin permission to manage Featured Ads or publish partner listings.
                   </p>
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('profile')}
-                      className="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition"
-                    >
-                      View Current Agent Permissions
-                    </button>
-                  </div>
                 </div>
               ) : (
-                /* Authorized Management Desk */
-                <div className="space-y-6">
-                  {/* 9 Slots Visualizer Grid */}
-                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
-                    <div className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center justify-between">
-                      <span>Top 9 Priority Slots Visualizer:</span>
-                      <span className="text-[11px] text-slate-500 font-normal">
-                        Order reflects public marketplace display priority (Slot #1 is top-most)
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-9 gap-2">
-                      {Array.from({ length: MAX_FEATURED_ADS }).map((_, slotIdx) => {
-                        const adId = featuredIds[slotIdx];
-                        const matchedItem = adId
-                          ? allMarketplaceListings.find((l) => l.id === adId)
-                          : null;
-
-                        return (
-                          <div
-                            key={slotIdx}
-                            className={`p-2.5 rounded-xl border text-xs flex flex-col justify-between min-h-[72px] transition ${
-                              matchedItem
-                                ? 'bg-amber-50 border-amber-300 text-amber-900'
-                                : 'bg-slate-50 border-slate-200 text-slate-400'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between text-[11px] font-bold">
-                              <span className={matchedItem ? 'text-amber-700' : 'text-slate-400'}>
-                                Slot #{slotIdx + 1}
-                              </span>
-                              {matchedItem && <Sparkles className="w-3 h-3 text-amber-500 fill-current" />}
-                            </div>
-
-                            {matchedItem ? (
-                              <div
-                                className="truncate font-bold text-slate-900 text-[11px] mt-1"
-                                title={matchedItem.title}
-                              >
-                                {matchedItem.title}
-                              </div>
-                            ) : (
-                              <span className="text-[10px] italic text-slate-400 mt-1">Empty</span>
-                            )}
-
-                            {matchedItem && (
-                              <button
-                                type="button"
-                                onClick={() => handleToggleFeaturedAgent(matchedItem.id, matchedItem.title)}
-                                className="text-[10px] font-bold text-rose-600 hover:text-rose-800 underline text-left mt-1 cursor-pointer"
-                              >
-                                Remove
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Listings Inventory Table with Search & Category Filters */}
-                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                      {/* Filter Chips */}
-                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-                        {[
-                          { id: 'ALL', label: `All (${allMarketplaceListings.length})` },
-                          { id: 'FEATURED_ONLY', label: `★ Featured (${featuredIds.length})` },
-                          { id: 'CAR_RENTAL', label: 'Cars' },
-                          { id: 'DRIVER', label: 'Drivers' },
-                          { id: 'CITY_TO_CITY', label: 'City to City' },
-                          { id: 'PICK_AND_DROP', label: 'Shuttles' },
-                          { id: 'MOVERS', label: 'Movers' },
-                        ].map((btn) => {
-                          const active = featuredFilter === btn.id;
-                          return (
-                            <button
-                              key={btn.id}
-                              type="button"
-                              onClick={() => setFeaturedFilter(btn.id)}
-                              className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap ${
-                                active
-                                  ? 'bg-blue-600 text-white shadow-2xs'
-                                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                              }`}
-                            >
-                              {btn.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Search */}
-                      <div className="relative min-w-[220px]">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          placeholder="Search title, city, owner..."
-                          value={featuredSearch}
-                          onChange={(e) => setFeaturedSearch(e.target.value)}
-                          className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-blue-500"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Table */}
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs text-slate-700">
-                        <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
-                          <tr>
-                            <th className="py-2.5 px-3">Slot / Rank</th>
-                            <th className="py-2.5 px-3">Listing</th>
-                            <th className="py-2.5 px-3">Service & City</th>
-                            <th className="py-2.5 px-3">Owner / Driver</th>
-                            <th className="py-2.5 px-3">Price</th>
-                            <th className="py-2.5 px-3 text-right">Promotion Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {filteredAgentFeaturedListings.length > 0 ? (
-                            filteredAgentFeaturedListings.map((item) => {
-                              const isFeatured = featuredIds.includes(item.id);
-                              const slotIdx = featuredIds.indexOf(item.id);
-                              const isSlotsFull = featuredIds.length >= MAX_FEATURED_ADS;
-
-                              return (
-                                <tr
-                                  key={item.id}
-                                  className={`hover:bg-slate-50/80 transition ${
-                                    isFeatured ? 'bg-amber-50/40' : ''
-                                  }`}
-                                >
-                                  <td className="py-3 px-3 font-semibold">
-                                    {isFeatured ? (
-                                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-400 text-slate-900 shadow-2xs">
-                                        <Sparkles className="w-3 h-3 fill-current" />
-                                        <span>Slot #{slotIdx + 1}</span>
-                                      </span>
-                                    ) : (
-                                      <span className="text-slate-400 font-medium">Standard</span>
-                                    )}
-                                  </td>
-
-                                  <td className="py-3 px-3">
-                                    <div className="flex items-center gap-2.5">
-                                      {item.image ? (
-                                        <img
-                                          src={item.image}
-                                          alt={item.title}
-                                          className="w-10 h-10 rounded-lg object-cover border border-slate-200"
-                                        />
-                                      ) : (
-                                        <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center font-bold text-slate-500 border border-slate-200">
-                                          {item.service === 'DRIVER' ? 'DRV' : item.service === 'MOVERS' ? 'MOV' : 'RIDE'}
-                                        </div>
-                                      )}
-                                      <div className="min-w-0">
-                                        <div className="font-extrabold text-slate-900 truncate max-w-xs">
-                                          {item.title}
-                                        </div>
-                                        <div className="text-[10px] text-slate-400 font-mono">
-                                          {item.id} · {item.category}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </td>
-
-                                  <td className="py-3 px-3">
-                                    <span className="font-bold text-slate-800 block">{item.serviceLabel}</span>
-                                    <span className="text-slate-500">{item.city}</span>
-                                  </td>
-
-                                  <td className="py-3 px-3 font-medium text-slate-800">
-                                    {item.owner}
-                                  </td>
-
-                                  <td className="py-3 px-3 font-extrabold text-[#0B6B4F]">
-                                    {item.price}
-                                  </td>
-
-                                  <td className="py-3 px-3 text-right">
-                                    {isFeatured ? (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleToggleFeaturedAgent(item.id, item.title)}
-                                        className="px-3 py-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 font-bold text-xs transition cursor-pointer"
-                                      >
-                                        Remove from Featured
-                                      </button>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        disabled={isSlotsFull}
-                                        onClick={() => handleToggleFeaturedAgent(item.id, item.title)}
-                                        className={`px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ml-auto ${
-                                          isSlotsFull
-                                            ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                            : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
-                                        }`}
-                                        title={isSlotsFull ? 'Max 9 slots filled' : 'Promote to Slot #1 Top'}
-                                      >
-                                        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                                        <span>{isSlotsFull ? 'Slots Full' : 'Feature to Top (#1)'}</span>
-                                      </button>
-                                    )}
-                                  </td>
-                                </tr>
-                              );
-                            })
-                          ) : (
-                            <tr>
-                              <td colSpan={6} className="py-8 text-center text-slate-400 italic">
-                                No listings matching filters
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
+                <AdminMultiCategoryListingsPanel
+                  mode={permissions.canCreateListerManual || permissions.canEditLister ? 'ALL_LISTINGS' : 'FEATURED_ONLY'}
+                  partners={registeredUsers
+                    .filter((u) => u.role !== 'CUSTOMER' && u.role !== 'AGENT' && u.role !== 'SUPER_ADMIN')
+                    .map((u) => ({
+                      id: u.id,
+                      full_name: u.name,
+                      business_name: u.businessName,
+                      phone: u.phone,
+                    }))}
+                  isSuperAdmin={false}
+                  canManageListings={permissions.canCreateListerManual || permissions.canEditLister}
+                  canGrantFeatured={permissions.canManageFeatured}
+                  canDeleteListings={false}
+                  onOpenConcierge={(pid, tab) => setAgentConciergeTarget({ partnerId: pid, tab })}
+                  onNotice={(msg) => {
+                    setActionNotice(msg);
+                    setTimeout(() => setActionNotice(null), 4000);
+                  }}
+                />
               )}
             </div>
           )}
+
+          {activeTab === 'partner_intel' &&
+            (hasPerm('partner.intelligence') || hasPerm('reports.view_dashboard')) && (
+              <PartnerIntelligenceHub darkTheme={false} />
+            )}
+
+          <InAppUserGuide role="AGENT" />
         </main>
       </div>
 
+      {/* Agent Full Listing Inspection & Approval Popup Modal */}
+      {inspectingAgentListing && (
+        <ListingInspectionApprovalModal
+          listing={{
+            ...inspectingAgentListing,
+            partner_id:
+              inspectingAgentListing.partner_id ||
+              inspectingAgentListing.owner_id ||
+              inspectingAgentListing.user_id ||
+              inspectingAgentListing.provider_id,
+            partner_name:
+              inspectingAgentListing.partner_name ||
+              inspectingAgentListing.business_name ||
+              inspectingAgentListing.owner_name ||
+              'Partner',
+            partner_phone:
+              inspectingAgentListing.partner_phone ||
+              inspectingAgentListing.owner_phone ||
+              inspectingAgentListing.phone,
+          }}
+          isSuperAdmin={false}
+          canManageListings={true}
+          canGrantFeatured={permissions.canManageFeatured}
+          onClose={() => setInspectingAgentListing(null)}
+          onOpenPartnerConcierge={(pid, tab) => setAgentConciergeTarget({ partnerId: pid, tab })}
+          onRunOperation={async (item, op, reason) => {
+            if (op === 'APPROVE') {
+              await handleApproveDbListing(item.id, item.title, item._serviceEndpoint);
+              setInspectingAgentListing(null);
+            } else {
+              const cat =
+                item.service_category ||
+                (item._serviceEndpoint === 'drivers'
+                  ? 'DRIVER'
+                  : item._serviceEndpoint === 'intercity'
+                  ? 'CITY_TO_CITY'
+                  : item._serviceEndpoint === 'shuttles'
+                  ? 'PICK_AND_DROP'
+                  : item._serviceEndpoint === 'movers'
+                  ? 'SHIFTING'
+                  : 'CAR_RENTAL');
+              const res = await fetch('/api/admin/concierge', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'LISTING_STATUS',
+                  partnerId: item.partner_id || item.owner_id || item.user_id || item.provider_id,
+                  listingId: item.id,
+                  serviceCategory: cat,
+                  operation: op,
+                  reason,
+                }),
+              });
+              const data = await res.json().catch(() => null);
+              if (res.ok && data?.success) {
+                setActionNotice(`✅ "${item.title || 'Listing'}" updated (${op}) in Neon DB.`);
+                setInspectingAgentListing(null);
+                loadAgentDbUsersAndLeads();
+              } else {
+                setActionNotice(`⚠️ ${data?.error || `Failed to ${op} listing.`}`);
+              }
+              setTimeout(() => setActionNotice(null), 4000);
+            }
+          }}
+        />
+      )}
+
+      {/* RBAC-Gated Agent Concierge Partner Manager Modal */}
+      {agentConciergeTarget && (
+        <ConciergePartnerManagerModal
+          partnerId={agentConciergeTarget.partnerId}
+          initialTab={agentConciergeTarget.tab}
+          permissions={{
+            isSuperAdmin: false,
+            canAssignPackage: permissions.canApproveSubscription,
+            canGrantFeatured: permissions.canManageFeatured,
+            canManageListings: permissions.canCreateListerManual || permissions.canEditLister,
+            canDeleteListings: false,
+          }}
+          onClose={() => setAgentConciergeTarget(null)}
+          onSuccess={(msg) => {
+            setActionNotice(msg);
+            setTimeout(() => setActionNotice(null), 4500);
+            loadAgentDbUsersAndLeads();
+            window.dispatchEvent(new Event('safarpk_ledger_updated'));
+          }}
+        />
+      )}
+
       {/* Rejection Modal */}
       {rejectingItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="rido-app-sheet bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto rido-scroll-emerald">
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto -mt-2 mb-1 sm:hidden" />
             <h3 className="font-black text-base text-slate-900">
               Reject Listing: {rejectingItem.listingRef}
             </h3>
@@ -3646,13 +4085,14 @@ export default function AgentDashboardPage() {
       {/* CALLER INSPECTION & DISPUTE RESOLUTION MODAL */}
       {selectedCallerModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4"
           onClick={() => setSelectedCallerModal(null)}
         >
           <div
-            className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-100 my-auto text-xs"
+            className="rido-app-sheet bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-100 max-h-[90dvh] overflow-y-auto rido-scroll-emerald text-xs"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto -mt-2 mb-1 sm:hidden" />
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
@@ -3753,52 +4193,67 @@ export default function AgentDashboardPage() {
             <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <span className="font-bold text-[11px] text-slate-800 block">Staff Moderation Controls:</span>
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const res = toggleUserSubscriptionPause(selectedCallerModal.id, agentStaffId);
-                    setRegisteredUsers(getAllRegisteredUsers());
-                    setSelectedCallerModal({
-                      ...selectedCallerModal,
-                      isSubPaused: res.isPaused,
-                    });
-                    setCallerNotice(res.message);
-                    setTimeout(() => setCallerNotice(null), 3500);
-                  }}
-                  className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs border transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                    selectedCallerModal.isSubPaused
-                      ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'
-                      : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'
-                  }`}
-                >
-                  <span>{selectedCallerModal.isSubPaused ? '▶️ Resume Subscription' : '⏸️ Pause Subscription'}</span>
-                </button>
+                {selectedCallerModal.subscriptionId && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const isPaused = selectedCallerModal.isSubPaused;
+                      const res = await fetch('/api/subscriptions', {
+                        method: 'PATCH',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: selectedCallerModal.subscriptionId, action: isPaused ? 'RESUME' : 'PAUSE' }),
+                      });
+                      if (res.ok) {
+                        await loadAgentDbUsersAndLeads();
+                        setSelectedCallerModal({ ...selectedCallerModal, isSubPaused: !isPaused });
+                        setCallerNotice(`✓ Subscription ${isPaused ? 'RESUMED' : 'PAUSED'} in Neon DB.`);
+                      }
+                      setTimeout(() => setCallerNotice(null), 3500);
+                    }}
+                    className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs border transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                      selectedCallerModal.isSubPaused
+                        ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'
+                        : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span>{selectedCallerModal.isSubPaused ? '▶️ Resume Subscription' : '⏸️ Pause Subscription'}</span>
+                  </button>
+                )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    const willDeact = !selectedCallerModal.isDeactivated;
-                    const reason = willDeact
-                      ? prompt('Reason for profile deactivation:', 'Violation of Rido Policy')
-                      : undefined;
-                    if (willDeact && reason === null) return;
-                    const res = toggleUserProfileDeactivation(selectedCallerModal.id, reason || undefined, agentStaffId);
-                    setRegisteredUsers(getAllRegisteredUsers());
-                    setSelectedCallerModal({
-                      ...selectedCallerModal,
-                      isDeactivated: res.isDeactivated,
-                    });
-                    setCallerNotice(res.message);
-                    setTimeout(() => setCallerNotice(null), 3500);
-                  }}
-                  className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs border transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                    selectedCallerModal.isDeactivated
-                      ? 'bg-emerald-100 text-emerald-900 border-emerald-300 hover:bg-emerald-200'
-                      : 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100'
-                  }`}
-                >
-                  <span>{selectedCallerModal.isDeactivated ? '✅ Reactivate Profile' : '🚫 Deactivate Profile'}</span>
-                </button>
+                {hasPerm('customer.suspend') && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const willDeact = !selectedCallerModal.isDeactivated;
+                      const reason = willDeact
+                        ? prompt('Reason for profile deactivation:', 'Violation of Rido Policy')
+                        : undefined;
+                      if (willDeact && reason === null) return;
+                      const res = await fetch('/api/admin/users', {
+                        method: 'PATCH',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userId: selectedCallerModal.id, isDeactivated: willDeact }),
+                      });
+                      if (res.ok) {
+                        await loadAgentDbUsersAndLeads();
+                        setSelectedCallerModal({ ...selectedCallerModal, isDeactivated: willDeact });
+                        setCallerNotice(`✓ Profile ${willDeact ? 'DEACTIVATED' : 'REACTIVATED'} in Neon DB.`);
+                      } else {
+                        setCallerNotice('⚠️ You lack permission to deactivate profiles.');
+                      }
+                      setTimeout(() => setCallerNotice(null), 3500);
+                    }}
+                    className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs border transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                      selectedCallerModal.isDeactivated
+                        ? 'bg-emerald-100 text-emerald-900 border-emerald-300 hover:bg-emerald-200'
+                        : 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100'
+                    }`}
+                  >
+                    <span>{selectedCallerModal.isDeactivated ? '✅ Reactivate Profile' : '🚫 Deactivate Profile'}</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -3826,7 +4281,7 @@ export default function AgentDashboardPage() {
                   </button>
                 )}
                 <a
-                  href={`https://wa.me/${selectedCallerModal.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(selectedCallerModal.name)},%20this%20is%20Agent%20Farhan%20from%20SafarPK%20following%20up%20on%20your%20call.`}
+                  href={`https://wa.me/${selectedCallerModal.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(selectedCallerModal.name)},%20this%20is%20${encodeURIComponent(currentAgent.name)}%20from%20Rido%20Support%20following%20up%20on%20your%20call.`}
                   target="_blank"
                   rel="noreferrer"
                   className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5"

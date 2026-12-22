@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   try {
     const sql = getNeonSqlClient();
 
-    const [profileRows, listingRows, eventRows, bookingRows, topListingRows] = await Promise.all([
+    const [profileRows, listingRows, eventRows, bookingRows, topListingRows, ledgerRows] = await Promise.all([
       sql`
         SELECT phone, full_name, business_name, city
         FROM users
@@ -61,6 +61,15 @@ export async function GET(req: NextRequest) {
         ORDER BY views DESC, v.created_at DESC
         LIMIT 5;
       `,
+      sql`
+        SELECT
+          COUNT(*)::int AS total_entries,
+          COUNT(*) FILTER (WHERE rental_status IN ('ACTIVE', 'OVERDUE'))::int AS active_out,
+          COALESCE(SUM(agreed_amount_pkr) FILTER (WHERE rental_status <> 'CANCELLED' AND DATE_TRUNC('month', handover_at) = DATE_TRUNC('month', NOW())), 0)::float AS month_sales_pkr,
+          COALESCE(SUM(agreed_amount_pkr) FILTER (WHERE rental_status <> 'CANCELLED'), 0)::float AS all_time_sales_pkr
+        FROM partner_rental_ledger
+        WHERE partner_id = ${session.id}::uuid;
+      `.catch(() => [{ total_entries: 0, active_out: 0, month_sales_pkr: 0, all_time_sales_pkr: 0 }]),
     ]);
 
     const profile = profileRows[0] || {};
@@ -81,6 +90,13 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    const ledger = ledgerRows[0] || {
+      total_entries: 0,
+      active_out: 0,
+      month_sales_pkr: 0,
+      all_time_sales_pkr: 0,
+    };
+
     return NextResponse.json(
       {
         success: true,
@@ -91,6 +107,12 @@ export async function GET(req: NextRequest) {
           phone: profile.phone || null,
         },
         listings,
+        ledger: {
+          totalEntries: Number(ledger.total_entries || 0),
+          activeOut: Number(ledger.active_out || 0),
+          monthSalesPkr: Number(ledger.month_sales_pkr || 0),
+          allTimeSalesPkr: Number(ledger.all_time_sales_pkr || 0),
+        },
         last30Days: {
           views: events.VIEW || 0,
           whatsappClicks: events.WHATSAPP || 0,

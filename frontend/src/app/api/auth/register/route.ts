@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
 
     const {
       name,
+      fullName,
       phone,
       email,
       password,
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
       providerSubtype,
     } = body as Record<string, unknown>;
 
-    const cleanName = sanitizePlainText(name, 100);
+    const cleanName = sanitizePlainText(name ?? fullName, 100);
     if (cleanName.length < 2) {
       return jsonError('Full name (at least 2 characters) and phone number are required.', 400);
     }
@@ -102,82 +103,99 @@ export async function POST(req: NextRequest) {
 
     const cleanCity = sanitizePlainText(city, 50) || 'Karachi';
     const cleanBusiness = businessName ? sanitizePlainText(businessName, 150) : null;
-    const nameParts = cleanName.split(/\s+/);
-    const backendUserType =
-      cleanRole === 'PROVIDER'
-        ? 'BUSINESS_LISTER'
-        : cleanRole === 'LISTER'
-          ? cleanBusiness
-            ? 'BUSINESS_LISTER'
-            : 'INDIVIDUAL_LISTER'
-          : cleanRole;
+    const sql = getNeonSqlClient();
 
-    let backendResponse: {
-      success: boolean;
-      data: { user: { id: string; phone: string; email?: string | null }; accessToken?: string };
-    };
+    // Check if WhatsApp OTP verification is required by system_settings (`whatsapp_verification`) or already verified in otp_verifications
+    let waOtpRequired = false;
     try {
-      backendResponse = await postBackendJson('/auth/register', {
-        phone: normPhone.waStandard,
-        phoneCountryCode: '+92',
-        email: cleanEmail,
-        password,
-        userType: backendUserType,
-        countryCode: 'PK',
-        profileData: {
-          firstName: nameParts[0],
-          lastName: nameParts.slice(1).join(' ') || nameParts[0],
-          displayName: cleanBusiness || cleanName,
-          businessName: cleanBusiness || undefined,
-          city: cleanCity,
-          providerSubtype: cleanSubtype || undefined,
-        },
-      });
-    } catch (error) {
-      if (error instanceof BackendApiError && error.status >= 400 && error.status < 500) {
-        return jsonError(error.message, error.status);
+      const settingRows = await sql`
+        SELECT key, value
+        FROM system_settings
+        WHERE key IN ('whatsapp_verification', 'whatsapp_verification_enabled', 'general_settings')
+        LIMIT 5;
+      `;
+      for (const sr of settingRows) {
+        if (
+          sr.value === true ||
+          sr.value?.enabled === true ||
+          sr.value?.whatsappVerificationEnabled === true
+        ) {
+          waOtpRequired = true;
+        }
       }
-      // Fallback: Register directly in Neon DB when standalone NestJS backend is not running
-      const sql = getNeonSqlClient();
-      const existing = await sql`
-        SELECT id FROM users
-        WHERE (phone = ${normPhone.waStandard} OR (${cleanEmail}::text IS NOT NULL AND LOWER(email::text) = LOWER(${cleanEmail})))
-          AND deleted_at IS NULL
+    } catch {}
+
+    let isOtpVerifiedInDb = false;
+    try {
+      const otpRows = await sql`
+        SELECT id FROM otp_verifications
+        WHERE (phone = ${normPhone.waStandard} OR phone = ${normPhone.local} OR phone = ${normPhone.plusStandard})
+          AND status = 'VERIFIED'
+        ORDER BY updated_at DESC NULLS LAST, created_at DESC
         LIMIT 1;
       `;
-      if (existing.length > 0) {
-        return jsonError('An account with this phone number or email already exists.', 409);
-      }
-      const passwordHash = hashPasswordV2(String(password));
-      const inserted = await sql`
-        INSERT INTO users (phone, email, password_hash, full_name, business_name, role, provider_subtype, city, country_code, kyc_status, created_at, updated_at)
-        VALUES (
-          ${normPhone.waStandard},
-          ${cleanEmail},
-          ${passwordHash},
-          ${cleanName},
-          ${cleanBusiness},
-          ${cleanRole}::user_role_enum,
-          ${cleanSubtype}::provider_subtype_enum,
-          ${cleanCity},
-          'PK',
-          'UNVERIFIED'::kyc_status_enum,
-          NOW(),
-          NOW()
-        )
-        RETURNING id, phone, email;
-      `;
-      backendResponse = {
-        success: true,
-        data: {
-          user: {
-            id: String(inserted[0].id),
-            phone: String(inserted[0].phone),
-            email: inserted[0].email ? String(inserted[0].email) : null,
-          },
-        },
-      };
+      isOtpVerifiedInDb = otpRows.length > 0;
+    } catch {}
+
+    if (waOtpRequired && !isOtpVerifiedInDb) {
+      return jsonError('WhatsApp OTP verification is required before registering.', 400);
     }
+
+    const existing = await sql`
+      SELECT id FROM users
+      WHERE (
+        phone IN (${normPhone.waStandard}, ${normPhone.local}, ${normPhone.plusStandard}, ${normPhone.clean})
+        OR (${cleanEmail}::text IS NOT NULL AND LOWER(email::text) = LOWER(${cleanEmail}))
+      )
+        AND deleted_at IS NULL
+      UNION ALL
+      SELECT id FROM platform_staff
+      WHERE (
+        phone IN (${normPhone.waStandard}, ${normPhone.local}, ${normPhone.plusStandard}, ${normPhone.clean})
+        OR (${cleanEmail}::text IS NOT NULL AND LOWER(email::text) = LOWER(${cleanEmail}))
+      )
+      LIMIT 1;
+    `;
+    if (existing.length > 0) {
+      return jsonError('An account with this phone number or email already exists.', 409);
+    }
+
+    const passwordHash = hashPasswordV2(String(password));
+    const inserted = await sql`
+      INSERT INTO users (
+        phone, email, password_hash, full_name, business_name,
+        role, provider_subtype, city, country_code, kyc_status,
+        phone_verified, created_at, updated_at
+      )
+      VALUES (
+        ${normPhone.waStandard},
+        ${cleanEmail},
+        ${passwordHash},
+        ${cleanName},
+        ${cleanBusiness},
+        ${cleanRole}::user_role_enum,
+        ${cleanSubtype}::provider_subtype_enum,
+        ${cleanCity},
+        'PK',
+        'UNVERIFIED'::kyc_status_enum,
+        ${isOtpVerifiedInDb},
+        NOW(),
+        NOW()
+      )
+      RETURNING id, phone, email, phone_verified;
+    `;
+
+    const backendResponse = {
+      success: true,
+      data: {
+        user: {
+          id: String(inserted[0].id),
+          phone: String(inserted[0].phone),
+          email: inserted[0].email ? String(inserted[0].email) : null,
+        },
+        accessToken: undefined as string | undefined,
+      },
+    };
 
     const userId = backendResponse.data.user.id;
 

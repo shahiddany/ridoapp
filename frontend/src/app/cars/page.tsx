@@ -22,6 +22,7 @@ import {
 import { AppHeader } from '@/components/AppHeader';
 import { MobileNavBar } from '@/components/MobileNavBar';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import { CARS_DATA, VehicleCardItem } from '@/data/marketplaceData';
 import { isListingPaused, getActiveUser } from '@/data/userAuth';
 import {
@@ -122,13 +123,15 @@ function CarsDirectoryContent() {
               price: `PKR ${rate.toLocaleString()}`,
               priceNum: rate,
               rating: 4.8,
-              owner: l.business_name || l.owner_name || 'Verified Host',
+              owner: l.business_name || l.owner_name || 'Fleet Host',
               phone: l.owner_phone || '+92 300 1234567',
               whatsapp: (l.owner_phone || '923001234567').replace(/\D/g, ''),
               image: img,
               img,
               tint: '#DCEBE3',
               isFeaturedDb: Boolean(l.is_featured === true || l.ad_tier === 'FEATURED'),
+              isVerified: Boolean(l.is_verified_partner),
+              isTopTrusted: Boolean(l.is_top_trusted),
             } as any;
           });
           setDbCars(mapped);
@@ -249,6 +252,12 @@ function CarsDirectoryContent() {
       if (sortBy === 'price_low') return a.priceNum - b.priceNum;
       if (sortBy === 'price_high') return b.priceNum - a.priceNum;
       if (sortBy === 'rating') return (b.rating || 4.5) - (a.rating || 4.5);
+      const aTop = Boolean((a as any).isTopTrusted);
+      const bTop = Boolean((b as any).isTopTrusted);
+      if (aTop !== bTop) return aTop ? -1 : 1;
+      const aFeat = Boolean((a as any).isFeaturedDb);
+      const bFeat = Boolean((b as any).isFeaturedDb);
+      if (aFeat !== bFeat) return aFeat ? -1 : 1;
       return 0; // recommended default
     });
   }, [allCars, selectedCity, selectedCategory, selectedTransmission, searchQuery, sortBy]);
@@ -391,22 +400,14 @@ function CarsDirectoryContent() {
                 {selectedCity === 'All Cities' ? 'Car Rentals in Pakistan' : `Rent a Car in ${selectedCity}`}
               </h1>
               <p className="text-xs sm:text-sm text-[#475467] mt-1">
-                Browse verified direct fleet rentals. Zero advance holding, direct WhatsApp & phone contact with owners.
+                Browse direct fleet rentals with instant WhatsApp &amp; phone contact with owners.
               </p>
             </div>
-            <span className="px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-800 font-bold text-xs border border-emerald-200">
-              {filteredCars.length} Verified Cars Available
-            </span>
           </div>
         </div>
 
-        {/* Results Count & Sort Bar */}
-        <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="font-bold text-slate-700">
-            Showing <strong className="text-emerald-800 font-extrabold">{filteredCars.length}</strong> vehicles
-            {selectedCity !== 'All Cities' && ` in ${selectedCity}`}
-          </span>
-
+        {/* Sort Bar (listing count hidden) */}
+        <div className="flex items-center justify-end gap-3 text-xs">
           <div className="flex items-center gap-2">
             <span className="text-slate-500 font-semibold hidden sm:inline">Sort by:</span>
             <select
@@ -483,10 +484,20 @@ function CarsDirectoryContent() {
                 `Hello ${car.owner}, I found your ${car.name} (${car.city}) on Rido. Is it available for rent?`
               );
 
+              const isTopTrusted = Boolean((car as any).isTopTrusted);
+              const isFeatured = Boolean((car as any).isFeaturedDb);
+              const isVerified = Boolean((car as any).isVerified);
+
               return (
                 <div
                   key={car.id}
-                  className="bg-white rounded-[20px] p-3 flex flex-col gap-3 border border-[#EEF0F2] shadow-2xs hover:shadow-md hover:border-emerald-300 transition group"
+                  className={`bg-white rounded-[20px] p-3 flex flex-col gap-3 transition group ${
+                    isTopTrusted
+                      ? 'border-2 border-amber-500 ring-2 ring-amber-300/60 shadow-md bg-gradient-to-b from-amber-50/70 to-white'
+                      : isFeatured
+                      ? 'border-2 border-amber-400 ring-2 ring-amber-200/40 shadow-md bg-gradient-to-b from-amber-50/40 to-white'
+                      : 'border border-[#EEF0F2] shadow-2xs hover:shadow-md hover:border-emerald-300'
+                  }`}
                 >
                   {/* Image & Badges */}
                   <div className="relative w-full h-44 rounded-2xl bg-slate-100 overflow-hidden shrink-0">
@@ -510,10 +521,22 @@ function CarsDirectoryContent() {
                       {car.city}
                     </span>
 
-                    {/* Category Badge */}
-                    <span className="absolute left-2.5 top-2.5 px-2 py-0.5 rounded-lg bg-black/60 text-[10px] font-bold text-white shadow-xs backdrop-blur-xs">
-                      {car.category}
-                    </span>
+                    {/* Category, Top Trusted & Featured Badges */}
+                    <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5 flex-wrap">
+                      {isTopTrusted && (
+                        <span className="px-2 py-0.5 rounded-full bg-slate-950 text-amber-300 border border-amber-400/70 text-[10px] font-black uppercase shadow-xs">
+                          👑 #1 Top Trusted
+                        </span>
+                      )}
+                      {isFeatured && (
+                        <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-[10px] font-black uppercase text-white shadow-xs">
+                          ★ Featured
+                        </span>
+                      )}
+                      <span className="px-2 py-0.5 rounded-lg bg-black/60 text-[10px] font-bold text-white shadow-xs backdrop-blur-xs">
+                        {car.category}
+                      </span>
+                    </div>
 
                     {/* Wishlist Heart Button */}
                     <button
@@ -541,7 +564,7 @@ function CarsDirectoryContent() {
                       </Link>
 
                       {/* Host & Rating */}
-                      <div className="flex items-center gap-1.5 mt-2 text-xs">
+                      <div className="flex items-center gap-1.5 mt-2 text-xs flex-wrap">
                         <span className="flex items-center gap-1 font-bold text-amber-500">
                           ★ {car.rating || 4.8}
                         </span>
@@ -549,6 +572,7 @@ function CarsDirectoryContent() {
                         <span className="font-semibold text-emerald-800 truncate">
                           {car.owner}
                         </span>
+                        <BlueVerifiedBadge verified={isVerified} showText size={14} />
                       </div>
                     </div>
 

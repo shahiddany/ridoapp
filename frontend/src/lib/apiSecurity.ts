@@ -358,9 +358,43 @@ export function normalizePakistaniPhone(raw: unknown): {
   return { clean: digits, waStandard, local, plusStandard, isValid };
 }
 
+const STAFF_PERMISSION_SYNONYMS: Record<string, string[]> = {
+  'subscription.approve': ['payment.approve', 'approve', 'verify', 'billing.manage'],
+  'subscription.reject': ['payment.reject', 'approve', 'verify', 'billing.manage'],
+  'billing.manage': ['payment.approve', 'payment.reject', 'payment.view', 'approve'],
+  'payment.approve': ['subscription.approve', 'approve', 'verify', 'billing.manage'],
+  'payment.reject': ['subscription.reject', 'approve', 'verify', 'billing.manage'],
+  'payment.view': ['payment.view_proof', 'payment.history', 'view', 'billing.manage'],
+  'promo.manage': ['platform.promos', 'promo'],
+  'platform.promos': ['promo.manage', 'promo'],
+  'platform.featured': ['listing.approve', 'edit'],
+  'customer.verify_kyc': ['driver.verify_docs', 'driver.approve', 'verify'],
+  'driver.verify_docs': ['customer.verify_kyc', 'driver.approve', 'verify'],
+  'customer.view': ['customer.search', 'customer.view_details', 'view'],
+  'customer.edit': ['edit'],
+  'customer.suspend': ['pause'],
+  'listing.view': ['listing.search', 'view'],
+  'listing.approve': ['approve'],
+  'listing.reject': ['approve'],
+  'listing.suspend': ['pause'],
+  'listing.activate': ['pause', 'approve'],
+  'listing.edit': ['edit'],
+  'listing.create': ['edit'],
+  'booking.view': ['booking.search', 'booking.view_details', 'view'],
+  'booking.update_status': ['approve', 'edit'],
+  'complaint.view': ['view', 'contact'],
+  'complaint.respond': ['contact'],
+  'complaint.resolve': ['contact', 'approve'],
+  'complaint.assign': ['contact'],
+  'partner.intelligence': ['reports.view_dashboard', 'reports.view_lister', 'analytics'],
+  'reports.view_dashboard': ['analytics'],
+  'reports.export': ['export'],
+};
+
 /**
  * Checks whether an authenticated staff member holds at least one of the required permissions.
- * SUPER_ADMIN always passes; AGENT checks platform_staff.is_active + permissions / ui_permissions.
+ * SUPER_ADMIN always passes; AGENT checks platform_staff.is_active + permissions / ui_permissions
+ * (with fallback to users table role = 'AGENT' and full permission synonym support).
  */
 export async function hasStaffPermission(
   sql: any,
@@ -377,12 +411,43 @@ export async function hasStaffPermission(
       WHERE id::text = ${session.id}
       LIMIT 1;
     `;
-    if (rows.length === 0 || !rows[0].is_active) return false;
 
-    const perms = rows[0].permissions;
-    const uiPerms = rows[0].ui_permissions;
+    let perms: any = null;
+    let uiPerms: any = null;
 
-    if (perms && !Array.isArray(perms) && perms.all === true) return true;
+    if (rows.length > 0) {
+      if (!rows[0].is_active) return false;
+      perms = rows[0].permissions;
+      uiPerms = rows[0].ui_permissions;
+    } else {
+      // Fallback for legacy AGENT accounts stored in users table
+      const userRows = await sql`
+        SELECT role, is_blocked, is_deactivated, deleted_at, role_preferences
+        FROM users
+        WHERE id::text = ${session.id}
+        LIMIT 1;
+      `.catch(() => []);
+      if (
+        userRows.length === 0 ||
+        userRows[0].role !== 'AGENT' ||
+        userRows[0].is_blocked ||
+        userRows[0].is_deactivated ||
+        userRows[0].deleted_at
+      ) {
+        return false;
+      }
+      perms = userRows[0].role_preferences?.permissions || [
+        'customer.view',
+        'customer.search',
+        'listing.view',
+        'booking.view',
+        'complaint.view',
+        'complaint.respond',
+      ];
+      uiPerms = userRows[0].role_preferences?.uiPermissions || {};
+    }
+
+    if (perms && !Array.isArray(perms) && (perms.all === true || perms['*'] === true)) return true;
 
     const permList: string[] = Array.isArray(perms)
       ? perms.map(String)
@@ -397,8 +462,14 @@ export async function hasStaffPermission(
       : [];
 
     const combined = new Set([...permList, ...uiList]);
-    if (combined.has('all')) return true;
-    return requiredKeys.some((k) => combined.has(k));
+    if (combined.has('all') || combined.has('*') || combined.has('super_admin')) return true;
+
+    for (const reqKey of requiredKeys) {
+      if (combined.has(reqKey)) return true;
+      const synonyms = STAFF_PERMISSION_SYNONYMS[reqKey] || [];
+      if (synonyms.some((syn) => combined.has(syn))) return true;
+    }
+    return false;
   } catch {
     return false;
   }

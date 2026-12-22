@@ -177,8 +177,13 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
       })
       .catch(() => {});
 
-    const applyFaviconAndTitle = (brandingData: { portalName?: string; faviconUrl?: string }) => {
+    const applyFaviconAndTitle = (brandingData: { portalName?: string; faviconUrl?: string; primaryColorHex?: string }) => {
       if (typeof document === 'undefined') return;
+      const primaryColor =
+        brandingData?.primaryColorHex && /^#[0-9A-Fa-f]{6}$/.test(brandingData.primaryColorHex.trim())
+          ? brandingData.primaryColorHex.trim()
+          : '#0B6B4F';
+      document.documentElement.style.setProperty('--brand-primary', primaryColor);
       const fav = brandingData?.faviconUrl?.trim();
       if (fav) {
         let iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -196,8 +201,8 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         }
         appleLink.href = fav;
       }
-      if (brandingData?.portalName && document.title.includes('Rido')) {
-        document.title = document.title.replace(/Rido|Rido/g, brandingData.portalName);
+      if (brandingData?.portalName && document.title) {
+        document.title = document.title.replace(/\bRido\b/g, brandingData.portalName);
       }
     };
     applyFaviconAndTitle(getSiteBranding());

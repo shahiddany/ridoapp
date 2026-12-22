@@ -25,7 +25,7 @@ export function OfflineStatusBanner() {
       className={`w-full relative select-none transition-all duration-200 ${
         !isOnline
           ? 'bg-[#0F172A] border-b border-slate-800 text-amber-300'
-          : 'bg-emerald-50 dark:bg-[#064E3B] border-b border-emerald-300 dark:border-emerald-600 text-[#0B6B4F] dark:text-emerald-200'
+          : 'bg-emerald-50 border-b border-emerald-300 text-[#0B6B4F]'
       }`}
     >
       <div className="max-w-7xl mx-auto py-1.5 px-4 flex items-center justify-center gap-1.5 text-xs font-bold animate-in fade-in duration-200 text-center">
@@ -36,10 +36,10 @@ export function OfflineStatusBanner() {
           </>
         ) : (
           <>
-            <div className="w-4 h-4 rounded-full bg-[#0B6B4F]/10 dark:bg-emerald-400/20 flex items-center justify-center shrink-0">
-              <Wifi className="w-3 h-3 text-[#0B6B4F] dark:text-emerald-300" />
+            <div className="w-4 h-4 rounded-full bg-[#0B6B4F]/10 flex items-center justify-center shrink-0">
+              <Wifi className="w-3 h-3 text-[#0B6B4F]" />
             </div>
-            <span data-testid="online-status-text" className="font-extrabold text-[#0B6B4F] dark:text-emerald-200">
+            <span data-testid="online-status-text" className="font-extrabold text-[#0B6B4F]">
               Internet connection restored · Back online
             </span>
           </>

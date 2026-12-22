@@ -1,184 +1,227 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
+import { getActiveUser } from '@/data/userAuth';
+import {
+  DEFAULT_HELP_CENTER_CONFIG,
+  HelpCenterConfig,
+  HelpCenterTopic,
+  normalizeHelpCenterConfig,
+} from '@/data/helpCenterConfig';
 import {
   Search,
   ChevronDown,
   ChevronUp,
-  MessageSquare,
   Phone,
-  FileText,
   ShieldCheck,
   CreditCard,
   Car,
   Calendar,
-  AlertCircle,
+  HelpCircle,
+  Truck,
+  Navigation,
+  Edit3,
 } from 'lucide-react';
 
-interface FaqItem {
-  q: string;
-  a: string;
-  topic: string;
+function resolveTopicIcon(iconKey: HelpCenterTopic['iconKey']) {
+  switch (iconKey) {
+    case 'calendar':
+      return Calendar;
+    case 'car':
+      return Car;
+    case 'credit-card':
+      return CreditCard;
+    case 'shield':
+      return ShieldCheck;
+    case 'phone':
+      return Phone;
+    case 'truck':
+      return Truck;
+    case 'navigation':
+      return Navigation;
+    default:
+      return HelpCircle;
+  }
 }
 
-const FAQS: FaqItem[] = [
-  {
-    topic: 'booking',
-    q: 'How does booking work on Rido?',
-    a: 'Rido connects you directly with the vehicle host or driver. When you find a car or service, submit your booking request with your contact details (and licence for self-drive). The request goes directly to the owner on WhatsApp and into your Rido inbox. You agree and pay the host directly at vehicle pick-up.',
-  },
-  {
-    topic: 'booking',
-    q: 'Do I pay online or in cash?',
-    a: 'Rido is a direct marketplace — zero online rental payments are processed by us. You pay the vehicle owner or driver directly in cash or bank transfer at the time of vehicle handover.',
-  },
-  {
-    topic: 'booking',
-    q: 'What documents do I need to rent self-drive?',
-    a: 'For self-drive rentals in Pakistan, you need your original computerized National Identity Card (CNIC) or Passport, and a valid Pakistani driving licence (or international permit). Rido requires you to upload your driving licence before sending a self-drive request so the host can pre-verify you.',
-  },
-  {
-    topic: 'listing',
-    q: 'How do I list my car, shuttle or moving truck?',
-    a: 'Tap "+ List your vehicle" in the top menu or create an account as an Owner, Driver, Shuttle Operator, or Mover. You will complete a 3-step listing process (specs, photos, registration book smart card) and subscribe to a membership pass.',
-  },
-  {
-    topic: 'plans',
-    q: 'How much does a subscription plan cost?',
-    a: 'Lister plans start from Rs. 3,500/month (Was Rs. 5,000) for private hosts with up to 2 cars, and Rs. 12,000/month for fleet owners with up to 15 vehicles. Independent chauffeurs can join for Rs. 2,000/month. You keep 100% of all rental proceeds directly from customers.',
-  },
-  {
-    topic: 'plans',
-    q: 'How do Promo Codes work on Rido?',
-    a: 'You can apply promo codes at checkout for instant discounts (e.g. 20% off) or free extra validity (e.g. +14 days free). Promo codes are geo-fenced per country and automatically recalculate your total savings with clear WAS - NOW price comparisons.',
-  },
-  {
-    topic: 'docs',
-    q: 'Why are document fields locked after upload?',
-    a: 'To prevent fraud and maintain marketplace integrity, all identification and registration fields are scanned via OCR from genuine documents and locked against manual typing. If your name or number was misread, simply upload a clearer photo.',
-  },
-];
-
 export default function HelpPage() {
-  const [selectedTopic, setSelectedTopic] = useState('booking');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [config, setConfig] = useState<HelpCenterConfig>(DEFAULT_HELP_CENTER_CONFIG);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [selectedTopic, setSelectedTopic] = useState<string>('booking');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [openFaqId, setOpenFaqId] = useState<string | null>(DEFAULT_HELP_CENTER_CONFIG.faqs[0]?.id || null);
+  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
 
-  const topics = [
-    { id: 'booking', label: 'Booking & Requests', icon: Calendar },
-    { id: 'listing', label: 'Listing Your Vehicle', icon: Car },
-    { id: 'plans', label: 'Plans & Promo Codes', icon: CreditCard },
-    { id: 'docs', label: 'Documents & Verification', icon: ShieldCheck },
-  ];
+  useEffect(() => {
+    const u = getActiveUser();
+    setIsSuperAdmin(u?.role === 'SUPER_ADMIN');
 
-  const filteredFaqs = FAQS.filter((f) => {
-    if (searchQuery.trim()) {
-      return (
-        f.q.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        f.a.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
-    return f.topic === selectedTopic;
-  });
+    fetch(`/api/settings?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.settings?.helpCenterConfig) {
+          const normalized = normalizeHelpCenterConfig(data.settings.helpCenterConfig);
+          setConfig(normalized);
+          if (normalized.topics[0]?.id) {
+            setSelectedTopic(normalized.topics[0].id);
+          }
+          const firstInTopic = normalized.faqs.find((f) => f.topic === (normalized.topics[0]?.id || 'booking'));
+          setOpenFaqId(firstInTopic?.id || normalized.faqs[0]?.id || null);
+        }
+      })
+      .catch(() => { })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filteredFaqs = useMemo(() => {
+    return config.faqs.filter((f) => {
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        return f.q.toLowerCase().includes(q) || f.a.toLowerCase().includes(q);
+      }
+      return f.topic === selectedTopic;
+    });
+  }, [config.faqs, searchQuery, selectedTopic]);
+
+  const cleanWaDigits = (config.whatsappNumber || '').replace(/[^0-9]/g, '') || '923000723275';
+  const cleanTelHref = (config.phoneNumber || '').replace(/[^0-9+]/g, '') || '+9242111723275';
 
   return (
     <div className="min-h-screen bg-white font-sans text-[#101828] flex flex-col">
       <AppHeader />
 
-      <main className="flex-1 max-w-[1100px] w-full mx-auto px-4 sm:px-8 py-8 md:py-14 flex flex-col gap-8">
-        <div className="flex flex-col gap-1 sm:gap-1.5">
-          <h1 className="font-heading font-extrabold text-lg sm:text-2xl md:text-3xl lg:text-4xl text-[#101828] tracking-tight leading-tight">
-            Help centre & FAQs
-          </h1>
-          <p className="text-[#475467] text-xs sm:text-sm md:text-base leading-relaxed">
-            Answers for renters, vehicle owners, independent drivers, shuttles and movers.
-          </p>
+      <main className="flex-1 max-w-[1100px] w-full mx-auto px-4 sm:px-8 py-6 sm:py-10 md:py-14 flex flex-col gap-7 pb-28 md:pb-14">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="flex flex-col gap-1 sm:gap-1.5">
+            <h1 className="font-heading font-extrabold text-lg sm:text-2xl md:text-3xl lg:text-4xl text-[#101828] tracking-tight leading-tight">
+              {config.pageTitle}
+            </h1>
+            <p className="text-[#475467] text-xs sm:text-sm md:text-base leading-relaxed">
+              {config.pageSubtitle}
+            </p>
+          </div>
+
+          {isSuperAdmin && (
+            <Link
+              href="/admin?tab=help_cms"
+              className="self-start inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold shadow-xs transition shrink-0"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Edit Help &amp; FAQs in Super Admin</span>
+            </Link>
+          )}
         </div>
 
         {/* Search Bar */}
-        <div className="flex items-center gap-3 px-4 h-12 sm:h-14 rounded-2xl border border-[#E4E7EC] bg-white shadow-2xs">
-          <Search className="w-5 h-5 text-[#667085]" />
+        <div className="flex items-center gap-3 px-4 h-12 sm:h-14 rounded-2xl border border-[#E4E7EC] bg-white shadow-2xs focus-within:border-[#0B6B4F] transition">
+          <Search className="w-5 h-5 text-[#667085] shrink-0" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search help, e.g. promo code, driving licence, approval, payment..."
-            className="w-full text-sm font-medium text-[#101828] outline-none bg-transparent"
+            placeholder={config.searchPlaceholder}
+            className="w-full text-xs sm:text-sm font-medium text-[#101828] outline-none bg-transparent"
           />
         </div>
 
-        {/* 2-Column FAQs */}
-        <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8 items-start">
-          {/* Topics Sidebar */}
-          <nav aria-label="Help topics" className="flex flex-col gap-1.5">
-            {topics.map((t) => {
-              const active = selectedTopic === t.id && !searchQuery.trim();
-              const Icon = t.icon;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedTopic(t.id);
-                    setSearchQuery('');
-                  }}
-                  className={`flex items-center gap-2.5 h-11 px-3.5 rounded-xl text-xs sm:text-sm font-bold text-left transition cursor-pointer ${
-                    active
-                      ? 'bg-[#E9F3EE] text-[#08513C]'
-                      : 'text-[#475467] hover:bg-slate-50 hover:text-[#101828]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 text-[#0B6B4F]" />
-                  <span>{t.label}</span>
-                </button>
-              );
-            })}
+        {/* 2-Column FAQs (Mobile Horizontal Chips + Desktop Sidebar) */}
+        <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-6 md:gap-8 items-start">
+          {/* Topics Navigation */}
+          <nav aria-label="Help topics" className="flex flex-col gap-2">
+            <div className="flex md:flex-col gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+              {config.topics.map((t) => {
+                const active = selectedTopic === t.id && !searchQuery.trim();
+                const Icon = resolveTopicIcon(t.iconKey);
+                const topicCount = config.faqs.filter((f) => f.topic === t.id).length;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedTopic(t.id);
+                      setSearchQuery('');
+                      const firstFaq = config.faqs.find((f) => f.topic === t.id);
+                      setOpenFaqId(firstFaq?.id || null);
+                    }}
+                    className={`flex items-center justify-between gap-2.5 h-10 sm:h-11 px-3.5 rounded-xl text-xs sm:text-sm font-bold text-left transition cursor-pointer shrink-0 ${active
+                      ? 'bg-[#E9F3EE] text-[#08513C] ring-1 ring-[#0B6B4F]/20'
+                      : 'bg-slate-50 md:bg-transparent text-[#475467] hover:bg-slate-50 hover:text-[#101828]'
+                      }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="w-4 h-4 text-[#0B6B4F] shrink-0" />
+                      <span className="whitespace-nowrap md:whitespace-normal">{t.label}</span>
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${active ? 'bg-[#0B6B4F] text-white' : 'bg-slate-200/70 text-slate-600'
+                        }`}
+                    >
+                      {topicCount}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
-            <Link
-              href="/legal"
-              className="mt-4 text-xs font-bold text-[#0B6B4F] hover:underline px-3.5"
-            >
-              Terms, Privacy & Listing Policies ➔
-            </Link>
+            {config.legalLinkText && (
+              <Link
+                href={config.legalLinkHref || '/legal'}
+                className="mt-1 md:mt-3 text-xs font-bold text-[#0B6B4F] hover:underline px-1 md:px-3.5"
+              >
+                {config.legalLinkText}
+              </Link>
+            )}
           </nav>
 
           {/* Accordion List */}
           <div className="flex flex-col gap-3">
-            {filteredFaqs.map((faq, idx) => {
-              const isOpen = openFaqIdx === idx;
-              return (
+            {loading ? (
+              Array.from({ length: 3 }).map((_, idx) => (
                 <div
-                  key={faq.q}
-                  className="border border-[#EEF0F2] rounded-2xl overflow-hidden bg-white shadow-2xs"
+                  key={idx}
+                  className="border border-[#EEF0F2] rounded-2xl p-5 bg-white animate-pulse space-y-2.5"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 font-heading font-bold text-sm sm:text-base text-[#101828] hover:bg-slate-50 transition cursor-pointer"
-                  >
-                    <span>{faq.q}</span>
-                    {isOpen ? (
-                      <ChevronUp className="w-5 h-5 text-[#667085] shrink-0" />
-                    ) : (
-                      <ChevronDown className="w-5 h-5 text-[#667085] shrink-0" />
-                    )}
-                  </button>
-                  {isOpen && (
-                    <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-[#344054] leading-relaxed border-t border-[#F0F2F4]">
-                      {faq.a}
-                    </div>
-                  )}
+                  <div className="h-4 w-2/3 bg-slate-200 rounded" />
+                  <div className="h-3 w-full bg-slate-100 rounded" />
                 </div>
-              );
-            })}
+              ))
+            ) : (
+              filteredFaqs.map((faq) => {
+                const isOpen = openFaqId === faq.id;
+                return (
+                  <div
+                    key={faq.id}
+                    className="border border-[#EEF0F2] rounded-2xl overflow-hidden bg-white shadow-2xs transition"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                      className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 font-heading font-bold text-sm sm:text-base text-[#101828] hover:bg-slate-50 transition cursor-pointer"
+                    >
+                      <span>{faq.q}</span>
+                      {isOpen ? (
+                        <ChevronUp className="w-5 h-5 text-[#0B6B4F] shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-5 h-5 text-[#667085] shrink-0" />
+                      )}
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-[#344054] leading-relaxed border-t border-[#F0F2F4] whitespace-pre-line">
+                        {faq.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
 
-            {filteredFaqs.length === 0 && (
+            {!loading && filteredFaqs.length === 0 && (
               <div className="p-8 text-center text-sm text-[#667085] border border-dashed border-[#D0D5DD] rounded-2xl">
-                No matching answers found for "{searchQuery}". Try different keywords or contact support below.
+                No matching answers found{searchQuery ? ` for "${searchQuery}"` : ''}. Try different keywords or contact support below.
               </div>
             )}
           </div>
@@ -186,39 +229,42 @@ export default function HelpPage() {
 
         {/* Still Need Help Cards */}
         <div className="pt-6 border-t border-[#EEF0F2] flex flex-col gap-4">
-          <h2 className="font-heading font-bold text-xl text-[#101828]">
-            Still need assistance?
+          <h2 className="font-heading font-bold text-lg sm:text-xl text-[#101828]">
+            {config.stillNeedHelpTitle}
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
             <Link
-              href="/report"
+              href={config.reportCardHref || '/report'}
               className="p-5 rounded-2xl bg-[#101828] text-white flex flex-col gap-1 hover:bg-slate-800 transition"
             >
-              <h4 className="font-bold text-sm">Report a problem</h4>
-              <p className="text-xs text-slate-300">
-                Submit a support ticket · Our staff agent responds directly
-              </p>
+              <h4 className="font-bold text-sm">{config.reportCardTitle}</h4>
+              <p className="text-xs text-slate-300">{config.reportCardSubtitle}</p>
             </Link>
 
-            <a
-              href="https://wa.me/923000723275"
-              target="_blank"
-              rel="noreferrer"
-              className="p-5 rounded-2xl bg-[#E9F3EE] text-[#08513C] flex flex-col gap-1 hover:bg-[#d8ece1] transition"
-            >
-              <h4 className="font-bold text-sm">WhatsApp Helpline</h4>
-              <p className="text-xs text-[#067647]">
-                +92 300 0723 275 · Active 9:00 AM – 9:00 PM PKT
-              </p>
-            </a>
+            {config.whatsappNumber && (
+              <a
+                href={`https://wa.me/${cleanWaDigits}`}
+                target="_blank"
+                rel="noreferrer"
+                className="p-5 rounded-2xl bg-[#E9F3EE] text-[#08513C] flex flex-col gap-1 hover:bg-[#d8ece1] transition"
+              >
+                <h4 className="font-bold text-sm">{config.whatsappCardTitle}</h4>
+                <p className="text-xs text-[#067647]">
+                  {config.whatsappNumber}
+                  {config.whatsappSubtitle ? ` · ${config.whatsappSubtitle}` : ''}
+                </p>
+              </a>
+            )}
 
-            <a
-              href="tel:+9242111723275"
-              className="p-5 rounded-2xl border border-[#EEF0F2] bg-white text-[#101828] flex flex-col gap-1 hover:bg-slate-50 transition shadow-2xs"
-            >
-              <h4 className="font-bold text-sm">Direct Phone Call</h4>
-              <p className="text-xs text-[#667085]">+92 42 111 723 275</p>
-            </a>
+            {config.phoneNumber && (
+              <a
+                href={`tel:${cleanTelHref}`}
+                className="p-5 rounded-2xl border border-[#EEF0F2] bg-white text-[#101828] flex flex-col gap-1 hover:bg-slate-50 transition shadow-2xs"
+              >
+                <h4 className="font-bold text-sm">{config.phoneCardTitle}</h4>
+                <p className="text-xs text-[#667085]">{config.phoneNumber}</p>
+              </a>
+            )}
           </div>
         </div>
       </main>

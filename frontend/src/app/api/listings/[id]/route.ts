@@ -4,6 +4,14 @@ import { getSessionFromRequest } from '@/lib/session';
 import { isValidYouTubeUrl } from '@/lib/youtubeHelper';
 import { checkListingContentSafety } from '@/lib/listingModeration';
 import {
+  syncFeaturedColumnsAndExpiry,
+  checkPartnerFeaturedQuota,
+  boostPartnerFeaturedListing,
+  resolvePartnerEditModeration,
+  notifyPartnerListingModerationDecision,
+  validateAndSanitizeImageGallery,
+} from '@/lib/featuredHelper';
+import {
   NO_STORE_HEADERS,
   jsonError,
   safeApiError,
@@ -23,10 +31,10 @@ export const runtime = 'nodejs';
  */
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
-    const listingId = params.id;
+    const { id: listingId } = await Promise.resolve(context.params);
     if (!isValidUuid(listingId)) {
       return jsonError('Invalid listing ID format.', 400);
     }
@@ -40,15 +48,36 @@ export async function GET(
         v.id, v.owner_id, v.title, v.brand, v.model, v.model_year, v.category,
         v.registration_number, v.city, v.pickup_address, v.daily_rate_pkr,
         v.weekly_rate_pkr, v.monthly_rate_pkr, v.with_driver_rate_pkr,
-        v.with_driver, v.transmission, v.fuel_type, v.seats, v.color,
+        v.with_driver, COALESCE(v.service_scope, CASE WHEN v.with_driver = true THEN 'BOTH' ELSE 'WITHOUT_DRIVER' END) as service_scope, v.listing_specs,
+        v.transmission, v.fuel_type, v.seats, v.color,
         v.description, v.features, v.unavailable_dates,
         v.is_paused, v.pause_reason, v.is_featured, v.approval_status,
         v.moderation_status, v.moderation_note,
         v.image_gallery, v.youtube_url, v.created_at, v.updated_at,
+        COALESCE(v.is_top_trusted, false) as is_top_trusted, v.top_trusted_pinned_at,
         u.full_name as owner_name, u.business_name, u.phone as owner_phone, u.city as owner_city,
-        u.is_blocked as owner_blocked, u.is_deactivated as owner_deactivated
+        u.is_blocked as owner_blocked, u.is_deactivated as owner_deactivated,
+        COALESCE(sub.is_verified_partner, false) as is_verified_partner
       FROM vehicle_listings v
       LEFT JOIN users u ON u.id = v.owner_id
+      LEFT JOIN LATERAL (
+        SELECT (
+          s.status = 'ACTIVE'
+          AND (s.expires_at IS NULL OR s.expires_at > NOW())
+          AND (s.featured_entitlement_expires_at IS NULL OR s.featured_entitlement_expires_at > NOW())
+          AND GREATEST(COALESCE(s.featured_quota, 0), COALESCE(p.featured_quota, 0)) > 0
+          AND (
+            COALESCE(s.includes_verified_badge, false) = true
+            OR COALESCE(p.includes_verified_badge, false) = true
+          )
+        ) AS is_verified_partner
+        FROM user_subscriptions s
+        LEFT JOIN subscription_plans p ON p.id = s.plan_id
+        WHERE s.user_id = v.owner_id
+          AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+        ORDER BY (s.status = 'ACTIVE') DESC, s.expires_at DESC NULLS LAST, s.created_at DESC
+        LIMIT 1
+      ) sub ON true
       WHERE v.id = ${listingId}::uuid
       LIMIT 1;
     `;
@@ -77,8 +106,9 @@ export async function GET(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> | { id: string } }
 ) {
+  const params = await Promise.resolve(context.params);
   const csrfErr = validateCsrfOrigin(req);
   if (csrfErr) return csrfErr;
 
@@ -100,6 +130,10 @@ export async function PATCH(
       isPaused,
       pauseReason,
       dailyRatePkr,
+      weeklyRatePkr,
+      monthlyRatePkr,
+      registrationNumber,
+      pickupAddress,
       title,
       city,
       category,
@@ -107,6 +141,11 @@ export async function PATCH(
       seats,
       description,
       youtubeUrl,
+      unavailableDates,
+      serviceScope,
+      withDriver,
+      withDriverRatePkr,
+      imageGallery,
       moderationStatus,
       moderationNote,
       rejectionReason,
@@ -131,6 +170,28 @@ export async function PATCH(
 
     const sql = getNeonSqlClient();
 
+    // Enforce granular Agent RBAC permissions for listing actions
+    if (session.role === 'AGENT') {
+      const { hasStaffPermission } = await import('@/lib/apiSecurity');
+      const neededPerms: string[] = [];
+      if (moderationStatus !== undefined || moderationNote !== undefined || rejectionReason !== undefined) {
+        neededPerms.push('listing.approve', 'listing.reject');
+      }
+      if (isPaused !== undefined) {
+        neededPerms.push('listing.suspend', 'listing.activate');
+      }
+      if (isFeatured !== undefined || adTier !== undefined) {
+        neededPerms.push('platform.featured', 'listing.approve');
+      }
+      if (neededPerms.length === 0) {
+        neededPerms.push('listing.edit');
+      }
+      const allowed = await hasStaffPermission(sql, session, neededPerms);
+      if (!allowed) {
+        return jsonError('Forbidden: Your staff account does not have permission for this listing action.', 403);
+      }
+    }
+
     const cleanModStatus =
       isAdmin &&
         typeof moderationStatus === 'string' &&
@@ -146,9 +207,19 @@ export async function PATCH(
       !isAdmin &&
       (title !== undefined ||
         dailyRatePkr !== undefined ||
+        weeklyRatePkr !== undefined ||
+        monthlyRatePkr !== undefined ||
+        registrationNumber !== undefined ||
+        pickupAddress !== undefined ||
+        withDriverRatePkr !== undefined ||
+        transmission !== undefined ||
+        seats !== undefined ||
+        youtubeUrl !== undefined ||
+        serviceScope !== undefined ||
         description !== undefined ||
         city !== undefined ||
-        category !== undefined);
+        category !== undefined ||
+        imageGallery !== undefined);
 
     if (isPartnerContentEdit) {
       const editSafety = checkListingContentSafety([
@@ -174,21 +245,23 @@ export async function PATCH(
     }
 
     const safeStaffId = isValidUuid(session.id) ? session.id : null;
-    await sql`
-      ALTER TABLE vehicle_listings
-      ADD COLUMN IF NOT EXISTS moderation_note TEXT,
-      ADD COLUMN IF NOT EXISTS was_previously_approved BOOLEAN DEFAULT false,
-      ADD COLUMN IF NOT EXISTS content_edited_since_approval BOOLEAN DEFAULT false,
-      ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS approved_by_id TEXT,
-      ADD COLUMN IF NOT EXISTS approved_by_name TEXT,
-      ADD COLUMN IF NOT EXISTS approved_by_role TEXT,
-      ADD COLUMN IF NOT EXISTS approval_source TEXT,
-      ADD COLUMN IF NOT EXISTS ad_tier TEXT DEFAULT 'NORMAL',
-      ADD COLUMN IF NOT EXISTS featured_activated_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS featured_expires_at TIMESTAMPTZ;
-    `.catch(() => { });
+    await syncFeaturedColumnsAndExpiry(sql, 'vehicle_listings');
+
+    if ((body as Record<string, unknown>).boostAction === true && safeStaffId) {
+      const bRes = await boostPartnerFeaturedListing(sql, 'vehicle_listings', params.id, safeStaffId);
+      if (!bRes.ok) return jsonError(bRes.error, bRes.status);
+      return NextResponse.json(
+        {
+          success: true,
+          listing: bRes.row,
+          weeklyBoostsUsed: bRes.weeklyBoostsUsed,
+          weeklyBoostQuota: bRes.weeklyBoostQuota,
+          remainingBoosts: bRes.remainingBoosts,
+          resetsAt: bRes.resetsAt,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
 
     const whereAuthorized = isAdmin
       ? sql`id = ${params.id}::uuid`
@@ -204,37 +277,16 @@ export async function PATCH(
 
     if (typeof isFeatured === 'boolean' && !isAdmin) {
       if (isFeatured) {
-        const subRows = await sql`
-          SELECT s.id, s.status, s.expires_at, COALESCE(s.featured_quota, 0) as featured_quota,
-                 COALESCE(p.featured_duration_days, 30) as featured_duration_days
-          FROM user_subscriptions s
-          LEFT JOIN subscription_plans p ON p.id = s.plan_id
-          WHERE s.user_id = ${session.id}::uuid
-            AND s.status = 'ACTIVE'
-            AND (s.expires_at IS NULL OR s.expires_at > NOW())
-          ORDER BY s.created_at DESC
-          LIMIT 1;
-        `.catch(() => []);
-        const activeSub = subRows[0];
-        const allowedFeatured = Number(activeSub?.featured_quota || 0);
-        if (!activeSub || allowedFeatured <= 0) {
-          return jsonError('No Featured Ads quota on your active subscription. Upgrade or add Featured Ads in /subscription.', 403);
+        const qCheck = await checkPartnerFeaturedQuota(sql, session.id, params.id);
+        if (!qCheck.ok) {
+          return jsonError(qCheck.error, qCheck.status);
         }
-        const usedRows = await sql`
-          SELECT COUNT(*)::int as cnt FROM vehicle_listings
-          WHERE owner_id = ${session.id}::uuid AND id <> ${params.id}::uuid AND (is_featured = true OR ad_tier = 'FEATURED');
-        `;
-        const usedCount = Number(usedRows[0]?.cnt || 0);
-        if (usedCount >= allowedFeatured) {
-          return jsonError(`Featured Ads limit reached (${usedCount}/${allowedFeatured}). Un-feature another listing or upgrade your plan.`, 403);
-        }
-        const featDays = Math.max(1, Number(activeSub.featured_duration_days || 30));
         const featRows = await sql`
           UPDATE vehicle_listings
           SET is_featured = true,
               ad_tier = 'FEATURED',
               featured_activated_at = COALESCE(featured_activated_at, NOW()),
-              featured_expires_at = COALESCE(featured_expires_at, NOW() + (${featDays} * INTERVAL '1 day')),
+              featured_expires_at = ${qCheck.featuredExpiresAtIso}::timestamptz,
               updated_at = NOW()
           WHERE id = ${params.id}::uuid AND owner_id = ${safeStaffId}::uuid
           RETURNING *;
@@ -264,12 +316,13 @@ export async function PATCH(
       const ownerSubCheck = await sql`
         SELECT u.role, s.status, s.expires_at
         FROM vehicle_listings v
-        JOIN users u ON u.id = v.owner_id
+        LEFT JOIN users u ON u.id = v.owner_id
         LEFT JOIN LATERAL (
           SELECT status, expires_at
           FROM user_subscriptions
           WHERE user_id = v.owner_id
-          ORDER BY created_at DESC
+            AND COALESCE(purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+          ORDER BY (status = 'ACTIVE' AND (expires_at IS NULL OR expires_at > NOW())) DESC, (status = 'ACTIVE') DESC, expires_at DESC NULLS LAST, created_at DESC
           LIMIT 1
         ) s ON true
         WHERE v.id = ${params.id}::uuid
@@ -337,7 +390,7 @@ export async function PATCH(
         }
       }
     } else if (cleanModStatus === 'REJECTED') {
-      const reasonShort = cleanModerationNote ? sanitizePlainText(cleanModerationNote, 100) : 'Rejected by Admin/Agent';
+      const reasonShort = cleanModerationNote ? sanitizePlainText(cleanModerationNote, 100) : 'Needs revision before publishing';
       updated = await sql`
         UPDATE vehicle_listings
         SET is_paused = true,
@@ -360,22 +413,43 @@ export async function PATCH(
         `.catch(() => { });
       }
     } else {
+      const resubmitRequested = Boolean((body as Record<string, unknown>).resubmitForApproval);
+      const resubmit = await resolvePartnerEditModeration(sql, {
+        table: 'vehicle_listings',
+        listingId: params.id,
+        userId: session.id,
+        userRole: session.role,
+        isContentEdit: isPartnerContentEdit,
+        resubmitRequested,
+        listingTitle: title ? sanitizePlainText(title, 120) : 'Rent-a-Car Listing',
+      });
+      if (!resubmit.ok) {
+        return jsonError(resubmit.error || 'Could not re-submit vehicle listing.', resubmit.status || 403);
+      }
+
+      const nextModStatus = cleanModStatus || resubmit.nextModerationStatus;
       const nextPaused =
-        typeof isPaused === 'boolean'
-          ? isPaused
-          : cleanModStatus && ['CHANGES_REQUESTED', 'SUSPENDED'].includes(cleanModStatus)
-            ? true
-            : isPartnerContentEdit
-              ? true
+        cleanModStatus && ['CHANGES_REQUESTED', 'SUSPENDED'].includes(cleanModStatus)
+          ? true
+          : resubmit.nextPaused !== null
+            ? resubmit.nextPaused
+            : typeof isPaused === 'boolean'
+              ? isPaused
               : null;
       const nextPauseReason =
         pauseReason !== undefined
           ? sanitizePlainText(pauseReason, 100)
-          : isPartnerContentEdit
-            ? 'Edited — Pending Re-Approval'
+          : resubmit.shouldResubmit
+            ? nextModStatus === 'APPROVED'
+              ? null
+              : 'Edited — Pending Re-Approval'
             : null;
-      const nextModStatus = cleanModStatus || (isPartnerContentEdit ? 'PENDING_APPROVAL' : null);
+      const clearModNote = resubmit.clearModerationNote;
       const nextDaily = dailyRatePkr !== undefined ? parsePositiveNumber(dailyRatePkr, 2_000_000) : null;
+      const nextWeekly = weeklyRatePkr !== undefined && weeklyRatePkr !== null ? parsePositiveNumber(weeklyRatePkr, 10_000_000) : null;
+      const nextMonthly = monthlyRatePkr !== undefined && monthlyRatePkr !== null ? parsePositiveNumber(monthlyRatePkr, 25_000_000) : null;
+      const nextReg = registrationNumber !== undefined ? sanitizePlainText(registrationNumber, 40) : null;
+      const nextPickupAddr = pickupAddress !== undefined ? sanitizePlainText(pickupAddress, 250) : null;
       const nextTitle = title ? sanitizePlainText(title, 150) : null;
       const nextCity = city ? sanitizePlainText(city, 50) : null;
       const nextCat = category ? sanitizePlainText(category, 50) : null;
@@ -384,6 +458,66 @@ export async function PATCH(
       const nextDesc = description !== undefined ? sanitizePlainText(description, 2000) : null;
       const nextYt = youtubeUrl !== undefined ? (youtubeUrl ? String(youtubeUrl).trim() : null) : null;
       const nextFeatured = cleanAdTier ? cleanAdTier === 'FEATURED' : null;
+      const nextUnavail = Array.isArray(unavailableDates)
+        ? unavailableDates.map((d) => sanitizePlainText(d, 30)).filter(Boolean).slice(0, 365)
+        : null;
+      const scopeRaw = serviceScope ? String(serviceScope).toUpperCase() : '';
+      const nextScope = ['WITH_DRIVER', 'WITHOUT_DRIVER', 'BOTH'].includes(scopeRaw) ? scopeRaw : null;
+      const nextWithDrv =
+        nextScope !== null
+          ? nextScope === 'WITH_DRIVER' || nextScope === 'BOTH'
+          : typeof withDriver === 'boolean'
+          ? withDriver
+          : null;
+      const nextDrvRate =
+        withDriverRatePkr !== undefined && withDriverRatePkr !== null
+          ? Number(withDriverRatePkr) >= 0
+            ? Number(withDriverRatePkr)
+            : null
+          : null;
+
+      let nextGallery: string[] | null = null;
+      if (imageGallery !== undefined) {
+        const gCheck = validateAndSanitizeImageGallery(imageGallery, {
+          min: 1,
+          max: 5,
+          label: 'vehicle picture',
+        });
+        if (!gCheck.ok) {
+          return jsonError(gCheck.error, 400);
+        }
+        nextGallery = gCheck.images;
+      }
+
+      if (nextPaused === false) {
+        const ownerSubCheck = await sql`
+          SELECT u.role, s.status, s.expires_at
+          FROM vehicle_listings v
+          JOIN users u ON u.id = v.owner_id
+          LEFT JOIN LATERAL (
+            SELECT status, expires_at
+            FROM user_subscriptions
+            WHERE user_id = v.owner_id
+              AND COALESCE(purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+            ORDER BY (status = 'ACTIVE' AND (expires_at IS NULL OR expires_at > NOW())) DESC, (status = 'ACTIVE') DESC, expires_at DESC NULLS LAST, created_at DESC
+            LIMIT 1
+          ) s ON true
+          WHERE v.id = ${params.id}::uuid
+          LIMIT 1;
+        `;
+        if (ownerSubCheck.length > 0) {
+          const ow = ownerSubCheck[0];
+          const isStaffOwner = ow.role === 'SUPER_ADMIN' || ow.role === 'AGENT';
+          const hasActiveSub =
+            ow.status === 'ACTIVE' && (!ow.expires_at || new Date(ow.expires_at) > new Date());
+          if (!isStaffOwner && !hasActiveSub) {
+            return jsonError(
+              `Cannot unpause listing: Partner subscription is ${ow.status || 'UNSUBSCRIBED'} (not ACTIVE).`,
+              403
+            );
+          }
+        }
+      }
 
       updated = isAdmin
         ? await sql`
@@ -392,9 +526,14 @@ export async function PATCH(
               is_paused = COALESCE(${nextPaused}::boolean, is_paused),
               pause_reason = COALESCE(${nextPauseReason}::text, pause_reason),
               moderation_status = COALESCE(${nextModStatus}::text, moderation_status),
+              approval_status = COALESCE(${nextModStatus}::text, approval_status),
               ad_tier = COALESCE(${cleanAdTier}::text, ad_tier),
               is_featured = COALESCE(${nextFeatured}::boolean, is_featured),
               daily_rate_pkr = COALESCE(${nextDaily}::numeric, daily_rate_pkr),
+              weekly_rate_pkr = COALESCE(${nextWeekly}::numeric, weekly_rate_pkr),
+              monthly_rate_pkr = COALESCE(${nextMonthly}::numeric, monthly_rate_pkr),
+              registration_number = COALESCE(${nextReg}::text, registration_number),
+              pickup_address = COALESCE(${nextPickupAddr}::text, pickup_address),
               title = COALESCE(${nextTitle}::text, title),
               city = COALESCE(${nextCity}::text, city),
               category = COALESCE(${nextCat}::text, category),
@@ -402,6 +541,11 @@ export async function PATCH(
               seats = COALESCE(${nextSeats}::int, seats),
               description = COALESCE(${nextDesc}::text, description),
               youtube_url = COALESCE(${nextYt}::text, youtube_url),
+              unavailable_dates = COALESCE(${nextUnavail}::text[], unavailable_dates),
+              service_scope = COALESCE(${nextScope}::text, service_scope),
+              with_driver = COALESCE(${nextWithDrv}::boolean, with_driver),
+              with_driver_rate_pkr = COALESCE(${nextDrvRate}::numeric, with_driver_rate_pkr),
+              image_gallery = COALESCE(${nextGallery}::text[], image_gallery),
               updated_at = NOW()
             WHERE id = ${params.id}::uuid
             RETURNING *;
@@ -410,9 +554,16 @@ export async function PATCH(
             UPDATE vehicle_listings
             SET
               is_paused = COALESCE(${nextPaused}::boolean, is_paused),
-              pause_reason = COALESCE(${nextPauseReason}::text, pause_reason),
+              pause_reason = CASE WHEN ${nextModStatus === 'APPROVED'} THEN NULL ELSE COALESCE(${nextPauseReason}::text, pause_reason) END,
               moderation_status = COALESCE(${nextModStatus}::text, moderation_status),
+              approval_status = COALESCE(${nextModStatus}::text, approval_status),
+              moderation_note = CASE WHEN ${clearModNote} THEN NULL ELSE moderation_note END,
+              created_at = CASE WHEN ${resubmit.resetCreatedAt} THEN NOW() ELSE created_at END,
               daily_rate_pkr = COALESCE(${nextDaily}::numeric, daily_rate_pkr),
+              weekly_rate_pkr = COALESCE(${nextWeekly}::numeric, weekly_rate_pkr),
+              monthly_rate_pkr = COALESCE(${nextMonthly}::numeric, monthly_rate_pkr),
+              registration_number = COALESCE(${nextReg}::text, registration_number),
+              pickup_address = COALESCE(${nextPickupAddr}::text, pickup_address),
               title = COALESCE(${nextTitle}::text, title),
               city = COALESCE(${nextCity}::text, city),
               category = COALESCE(${nextCat}::text, category),
@@ -420,6 +571,11 @@ export async function PATCH(
               seats = COALESCE(${nextSeats}::int, seats),
               description = COALESCE(${nextDesc}::text, description),
               youtube_url = COALESCE(${nextYt}::text, youtube_url),
+              unavailable_dates = COALESCE(${nextUnavail}::text[], unavailable_dates),
+              service_scope = COALESCE(${nextScope}::text, service_scope),
+              with_driver = COALESCE(${nextWithDrv}::boolean, with_driver),
+              with_driver_rate_pkr = COALESCE(${nextDrvRate}::numeric, with_driver_rate_pkr),
+              image_gallery = COALESCE(${nextGallery}::text[], image_gallery),
               updated_at = NOW()
             WHERE id = ${params.id}::uuid AND owner_id = ${safeStaffId}::uuid
             RETURNING *;
@@ -431,30 +587,24 @@ export async function PATCH(
     }
 
     if (cleanModStatus === 'APPROVED' && updated[0].owner_id) {
-      await sql`
-        INSERT INTO notifications (user_id, type, title, message, link_url)
-        VALUES (
-          ${updated[0].owner_id}::uuid,
-          'LISTING_UPDATE',
-          ${`Listing approved: ${updated[0].title || 'Vehicle'}`},
-          'Your vehicle is now live on the marketplace.',
-          '/lister?tab=fleet'
-        );
-      `.catch(() => { });
+      await notifyPartnerListingModerationDecision(sql, {
+        partnerUserId: updated[0].owner_id,
+        decision: 'APPROVED',
+        listingTitle: updated[0].title || 'Vehicle Listing',
+        categoryLabel: 'Vehicle Listing',
+        linkUrl: '/lister?tab=fleet',
+      });
     }
 
     if (cleanModStatus === 'REJECTED' && updated[0].owner_id) {
-      const reasonText = cleanModerationNote || 'Listing did not meet marketplace guidelines.';
-      await sql`
-        INSERT INTO notifications (user_id, type, title, message, link_url)
-        VALUES (
-          ${updated[0].owner_id}::uuid,
-          'LISTING_UPDATE',
-          ${`Listing rejected: ${updated[0].title || 'Vehicle'}`},
-          ${`Reason: ${reasonText}. You can edit and resubmit your listing.`},
-          '/lister?tab=fleet'
-        );
-      `.catch(() => { });
+      await notifyPartnerListingModerationDecision(sql, {
+        partnerUserId: updated[0].owner_id,
+        decision: 'REJECTED',
+        listingTitle: updated[0].title || 'Vehicle Listing',
+        categoryLabel: 'Vehicle Listing',
+        linkUrl: '/lister?tab=fleet',
+        rejectionReason: cleanModerationNote,
+      });
     }
 
     return NextResponse.json({ success: true, listing: updated[0] }, { headers: NO_STORE_HEADERS });
@@ -469,8 +619,9 @@ export async function PATCH(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> | { id: string } }
 ) {
+  const params = await Promise.resolve(context.params);
   const csrfErr = validateCsrfOrigin(req);
   if (csrfErr) return csrfErr;
 
@@ -484,6 +635,15 @@ export async function DELETE(
 
   try {
     const sql = getNeonSqlClient();
+
+    // Enforce granular Agent RBAC permissions for deleting listings
+    if (session.role === 'AGENT') {
+      const { hasStaffPermission } = await import('@/lib/apiSecurity');
+      const allowed = await hasStaffPermission(sql, session, ['listing.edit', 'listing.suspend']);
+      if (!allowed) {
+        return jsonError('Forbidden: Your staff account does not have permission to delete listings.', 403);
+      }
+    }
     const isAdmin = session.role === 'SUPER_ADMIN' || session.role === 'AGENT';
 
     const deleted = await sql`

@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getNeonSqlClient } from '@/lib/db';
 import { logAuditEvent } from '@/lib/auditLogServer';
 import { DEFAULT_PARTNER_CITY_POLICY, PartnerCityPolicy } from '@/data/countries';
+import { normalizeHelpCenterConfig } from '@/data/helpCenterConfig';
 import { DEFAULT_LISTING_MODERATION_POLICY, ListingModerationPolicy } from '@/lib/listingModeration';
+import { normalizeFeaturedAddonPolicy } from '@/lib/featuredHelper';
 import { getClientIp } from '@/lib/rateLimit';
 import { isManualPaymentMethodsInput, publicPaymentMethods } from '@/lib/publicPaymentMethods';
 import {
@@ -64,6 +66,10 @@ const MANAGED_SETTING_KEYS = [
   'payment_methods',
   'country_rules',
   'site_branding',
+  'free_trial_policy',
+  'featured_addon_policy',
+  'help_center_config',
+  'ocr_vision_config',
 ] as const;
 
 const CARD_UPLOAD_POLICIES = ['REQUIRED', 'OPTIONAL', 'HIDDEN'] as const;
@@ -137,6 +143,36 @@ export async function GET() {
         extraSettings.countryRules = r.value;
       } else if (r.key === 'site_branding' && r.value) {
         extraSettings.siteBranding = r.value;
+      } else if (r.key === 'free_trial_policy' && r.value) {
+        extraSettings.freeTrialPolicy = r.value;
+      } else if (r.key === 'featured_addon_policy' && r.value) {
+        extraSettings.featuredAddonPolicy = normalizeFeaturedAddonPolicy(r.value);
+      } else if (r.key === 'help_center_config' && r.value) {
+        extraSettings.helpCenterConfig = normalizeHelpCenterConfig(r.value);
+      } else if (r.key === 'ocr_vision_config' && r.value && typeof r.value === 'object') {
+        const gKey = String(r.value.geminiApiKey || '').trim();
+        const qKey = String(r.value.groqApiKey || '').trim();
+        const xKey = String(r.value.xaiApiKey || '').trim();
+        const oKey = String(r.value.ocrSpaceApiKey || '').trim();
+        const effectiveGroqOrXai = xKey || qKey || process.env.XAI_API_KEY || process.env.GROK_API_KEY || process.env.GROQ_API_KEY || '';
+        const isXaiKey = Boolean(xKey || qKey.startsWith('xai-') || process.env.XAI_API_KEY || process.env.GROK_API_KEY);
+        extraSettings.ocrVisionStatus = {
+          enabled: r.value.enabled !== false,
+          autoVerifyAmountOnCheckout: r.value.autoVerifyAmountOnCheckout !== false,
+          hasGeminiKey: Boolean(gKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY),
+          geminiMasked: gKey ? `${gKey.slice(0, 5)}••••${gKey.slice(-4)}` : process.env.GEMINI_API_KEY ? 'ENV (.env)' : '',
+          hasGroqKey: Boolean(effectiveGroqOrXai),
+          groqProvider: effectiveGroqOrXai ? (isXaiKey ? 'XAI_GROK' : 'GROQ_CLOUD') : null,
+          groqMasked: (xKey || qKey)
+            ? `${(xKey || qKey).slice(0, 5)}••••${(xKey || qKey).slice(-4)}`
+            : process.env.XAI_API_KEY || process.env.GROK_API_KEY || process.env.GROQ_API_KEY
+            ? 'ENV (.env)'
+            : '',
+          hasOcrSpaceKey: Boolean(oKey || process.env.OCR_SPACE_API_KEY),
+          ocrSpaceMasked: oKey ? `${oKey.slice(0, 4)}••••${oKey.slice(-3)}` : process.env.OCR_SPACE_API_KEY ? 'ENV (.env)' : '',
+          builtInTesseractActive: true,
+          updatedAt: r.updated_at || null,
+        };
       } else if (r.key === 'listing_moderation_policy' && r.value) {
         memorySettingsCache.listingModerationPolicy = {
           autoApprovePaidSubscribers: Boolean(r.value.autoApprovePaidSubscribers),
@@ -144,6 +180,30 @@ export async function GET() {
           updatedAt: r.updated_at || new Date().toISOString(),
         };
       }
+    }
+
+    if (!extraSettings.helpCenterConfig) {
+      extraSettings.helpCenterConfig = normalizeHelpCenterConfig(null);
+    }
+    if (!extraSettings.ocrVisionStatus) {
+      const envGroqOrXai = process.env.XAI_API_KEY || process.env.GROK_API_KEY || process.env.GROQ_API_KEY || '';
+      extraSettings.ocrVisionStatus = {
+        enabled: true,
+        autoVerifyAmountOnCheckout: true,
+        hasGeminiKey: Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY),
+        geminiMasked: process.env.GEMINI_API_KEY ? 'ENV (.env)' : '',
+        hasGroqKey: Boolean(envGroqOrXai),
+        groqProvider: envGroqOrXai
+          ? process.env.XAI_API_KEY || process.env.GROK_API_KEY
+            ? 'XAI_GROK'
+            : 'GROQ_CLOUD'
+          : null,
+        groqMasked: envGroqOrXai ? 'ENV (.env)' : '',
+        hasOcrSpaceKey: Boolean(process.env.OCR_SPACE_API_KEY),
+        ocrSpaceMasked: process.env.OCR_SPACE_API_KEY ? 'ENV (.env)' : '',
+        builtInTesseractActive: true,
+        updatedAt: null,
+      };
     }
 
     return NextResponse.json(
@@ -211,7 +271,14 @@ export async function POST(req: NextRequest) {
       body.listingModerationPolicy !== undefined ||
       body.paymentMethods !== undefined ||
       body.countryRules !== undefined ||
-      body.siteBranding !== undefined;
+      body.siteBranding !== undefined ||
+      body.freeTrialPolicy !== undefined ||
+      body.featuredAddonPolicy !== undefined ||
+      body.ocrVisionConfig !== undefined ||
+      body.helpCenterConfig !== undefined ||
+      body.key === 'free_trial_policy' ||
+      body.key === 'featured_addon_policy' ||
+      body.key === 'help_center_config';
 
     if (requiresSuperAdmin && !isSuperAdmin) {
       return jsonError('Forbidden: Only Super Admin can modify platform system settings.', 403);
@@ -418,8 +485,10 @@ export async function POST(req: NextRequest) {
         }
         return '';
       };
+      const rawHex = typeof b.primaryColorHex === 'string' ? b.primaryColorHex.trim() : '';
       const cleanBranding = {
         portalName: sanitizePlainText(b.portalName || 'Rido', 60) || 'Rido',
+        primaryColorHex: /^#[0-9A-Fa-f]{6}$/.test(rawHex) ? rawHex : '#0B6B4F',
         desktopLogoUrl: cleanLogoUrl(b.desktopLogoUrl),
         mobileLogoUrl: cleanLogoUrl(b.mobileLogoUrl),
         splashLogoUrl: cleanLogoUrl(b.splashLogoUrl),
@@ -450,6 +519,124 @@ export async function POST(req: NextRequest) {
       `;
     }
 
+    const rawFreeTrial = body.freeTrialPolicy ?? (body.key === 'free_trial_policy' ? body.value : undefined);
+    if (rawFreeTrial && typeof rawFreeTrial === 'object') {
+      didMutate = true;
+      const ft = rawFreeTrial as Record<string, unknown>;
+      const allowedModes = ['ALL_PARTNERS', 'AFTER_DAYS_UNSUBSCRIBED', 'SPECIFIC_PARTNERS', 'DISABLED'];
+      const modeStr = String(ft.mode || 'ALL_PARTNERS').toUpperCase();
+      const cleanFreeTrial = {
+        enabled: Boolean(ft.enabled),
+        mode: allowedModes.includes(modeStr) ? modeStr : 'ALL_PARTNERS',
+        afterDays: Math.max(1, Math.min(90, Number(ft.afterDays || 3))),
+        allowedUserIds: Array.isArray(ft.allowedUserIds)
+          ? ft.allowedUserIds.map((u) => sanitizePlainText(u, 60)).filter(Boolean).slice(0, 500)
+          : [],
+        updatedAt: nowIso,
+      };
+      await sql`
+        INSERT INTO system_settings (key, value, updated_at)
+        VALUES ('free_trial_policy', ${JSON.stringify(cleanFreeTrial)}::jsonb, NOW())
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
+      `;
+    }
+
+    const rawAddonPolicy = body.featuredAddonPolicy ?? (body.key === 'featured_addon_policy' ? body.value : undefined);
+    if (rawAddonPolicy && typeof rawAddonPolicy === 'object') {
+      didMutate = true;
+      const normalized = normalizeFeaturedAddonPolicy(rawAddonPolicy);
+      const cleanAddonPolicy = {
+        ...normalized,
+        updatedAt: nowIso,
+      };
+      await sql`
+        INSERT INTO system_settings (key, value, updated_at)
+        VALUES ('featured_addon_policy', ${JSON.stringify(cleanAddonPolicy)}::jsonb, NOW())
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
+      `;
+    }
+
+    const rawHelpConfig = body.helpCenterConfig ?? (body.key === 'help_center_config' ? body.value : undefined);
+    if (rawHelpConfig && typeof rawHelpConfig === 'object') {
+      didMutate = true;
+      const cleanHelpConfig = {
+        ...normalizeHelpCenterConfig(rawHelpConfig),
+        updatedAt: nowIso,
+      };
+      await sql`
+        INSERT INTO system_settings (key, value, updated_at)
+        VALUES ('help_center_config', ${JSON.stringify(cleanHelpConfig)}::jsonb, NOW())
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
+      `;
+    }
+
+    if (body.ocrVisionConfig && typeof body.ocrVisionConfig === 'object') {
+      if (!isSuperAdmin) {
+        return jsonError('Forbidden: Only Super Admin can configure OCR Vision API keys.', 403);
+      }
+      didMutate = true;
+      const existingRows = await sql`
+        SELECT value FROM system_settings WHERE key = 'ocr_vision_config' LIMIT 1;
+      `.catch(() => []);
+      const prev = (existingRows[0]?.value && typeof existingRows[0].value === 'object'
+        ? existingRows[0].value
+        : {}) as Record<string, any>;
+      const incoming = body.ocrVisionConfig as Record<string, unknown>;
+
+      const resolveKeyField = (incomingVal: unknown, prevVal: unknown) => {
+        if (incomingVal === null || incomingVal === '__CLEAR__') return '';
+        if (typeof incomingVal === 'string') return sanitizePlainText(incomingVal, 240).trim();
+        return typeof prevVal === 'string' ? prevVal : '';
+      };
+
+      const rawIncomingGroq =
+        incoming.groqApiKey !== undefined ? incoming.groqApiKey : incoming.xaiApiKey;
+
+      const nextCfg = {
+        enabled:
+          typeof incoming.enabled === 'boolean'
+            ? incoming.enabled
+            : prev.enabled !== false,
+        autoVerifyAmountOnCheckout:
+          typeof incoming.autoVerifyAmountOnCheckout === 'boolean'
+            ? incoming.autoVerifyAmountOnCheckout
+            : prev.autoVerifyAmountOnCheckout !== false,
+        geminiApiKey: resolveKeyField(incoming.geminiApiKey, prev.geminiApiKey),
+        groqApiKey: resolveKeyField(rawIncomingGroq, prev.groqApiKey),
+        xaiApiKey:
+          incoming.xaiApiKey !== undefined
+            ? resolveKeyField(incoming.xaiApiKey, prev.xaiApiKey)
+            : typeof prev.xaiApiKey === 'string'
+            ? prev.xaiApiKey
+            : '',
+        ocrSpaceApiKey: resolveKeyField(incoming.ocrSpaceApiKey, prev.ocrSpaceApiKey),
+        updatedAt: nowIso,
+        updatedBy: session.id,
+      };
+
+      await sql`
+        INSERT INTO system_settings (key, value, updated_at)
+        VALUES ('ocr_vision_config', ${JSON.stringify(nextCfg)}::jsonb, NOW())
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
+      `;
+
+      logAuditEvent({
+        actorId: session.id,
+        actorRole: session.role,
+        actionType: 'UPDATE_OCR_VISION_CONFIG',
+        targetResource: 'system_settings/ocr_vision_config',
+        ipAddress: clientIp,
+        userAgent: req.headers.get('user-agent') || null,
+        stateDelta: {
+          enabled: nextCfg.enabled,
+          autoVerifyAmountOnCheckout: nextCfg.autoVerifyAmountOnCheckout,
+          hasGeminiKey: Boolean(nextCfg.geminiApiKey),
+          hasGroqKey: Boolean(nextCfg.groqApiKey || nextCfg.xaiApiKey),
+          hasOcrSpaceKey: Boolean(nextCfg.ocrSpaceApiKey),
+        },
+      }).catch(() => {});
+    }
+
     if (typeof body.addPartnerCustomCity === 'string' && body.addPartnerCustomCity.trim()) {
       didMutate = true;
       if (!isStaff && !isPartner) {
@@ -461,7 +648,7 @@ export async function POST(req: NextRequest) {
       }
       const formattedCity = rawCity.charAt(0).toUpperCase() + rawCity.slice(1);
       if (!isSuperAdmin && !memorySettingsCache.partnerCityPolicy.allowCustomCity) {
-        return jsonError('Custom city addition is disabled by Super Admin.', 403);
+        return jsonError('Custom city addition is currently disabled.', 403);
       }
       const current = memorySettingsCache.partnerCityPolicy;
       if (!current.allowedPartnerCities.some((c) => c.toLowerCase() === formattedCity.toLowerCase())) {

@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ensureLegacyUserRow } from '@/lib/legacyUserMirror';
 import { getNeonSqlClient } from '@/lib/db';
 import { logAuditEvent } from '@/lib/auditLogServer';
+import { syncConfirmedBookingToPartnerLedger } from '@/lib/partnerLedgerSync';
+import {
+  buildBookingStatusNotificationCopy,
+  formatServiceBadgeName,
+  resolveCustomerBookingTabUrl,
+  resolvePartnerBookingTabUrl,
+} from '@/lib/bookingNotificationHelper';
 import {
   jsonError,
   safeApiError,
@@ -69,11 +76,16 @@ export async function GET(req: NextRequest) {
           SELECT b.*,
                  COALESCE(b.customer_name, cu.full_name) as customer_name,
                  COALESCE(b.customer_phone, cu.phone) as customer_phone,
+                 cu.role as customer_role,
+                 cu.business_name as customer_business_name,
+                 cu.provider_subtype as customer_provider_subtype,
                  lu.full_name as lister_name, lu.business_name as lister_business_name, lu.phone as lister_phone,
+                 du.full_name as driver_user_name, du.phone as driver_user_phone,
                  v.title as vehicle_title, v.registration_number as vehicle_reg, v.city as vehicle_city
           FROM bookings b
           LEFT JOIN users cu ON cu.id = b.customer_id
           LEFT JOIN users lu ON lu.id = b.lister_id
+          LEFT JOIN users du ON du.id = b.driver_id
           LEFT JOIN vehicle_listings v ON v.id = b.vehicle_id
           ORDER BY b.created_at DESC
           LIMIT 200;
@@ -82,11 +94,16 @@ export async function GET(req: NextRequest) {
           SELECT b.*,
                  COALESCE(b.customer_name, cu.full_name) as customer_name,
                  COALESCE(b.customer_phone, cu.phone) as customer_phone,
+                 cu.role as customer_role,
+                 cu.business_name as customer_business_name,
+                 cu.provider_subtype as customer_provider_subtype,
                  lu.full_name as lister_name, lu.business_name as lister_business_name, lu.phone as lister_phone,
+                 du.full_name as driver_user_name, du.phone as driver_user_phone,
                  v.title as vehicle_title, v.registration_number as vehicle_reg, v.city as vehicle_city
           FROM bookings b
           LEFT JOIN users cu ON cu.id = b.customer_id
           LEFT JOIN users lu ON lu.id = b.lister_id
+          LEFT JOIN users du ON du.id = b.driver_id
           LEFT JOIN vehicle_listings v ON v.id = b.vehicle_id
           WHERE b.customer_id = ${session.id}::uuid
              OR b.lister_id = ${session.id}::uuid
@@ -251,54 +268,71 @@ export async function POST(req: NextRequest) {
       stateDelta: { serviceType: cleanService, days, totalAmountPkr: verifiedAmount },
     }).catch(() => {});
 
-    const bookingLink = resolvedListerId
-      ? session.role === 'DRIVER'
-        ? '/driver?tab=requests'
-        : '/lister?tab=requests'
-      : '/customer?tab=bookings';
+    const created = inserted[0];
+    const partnerRows = resolvedListerId
+      ? await sql`
+          SELECT id, role, provider_subtype
+          FROM users
+          WHERE id = ${resolvedListerId}::uuid
+          LIMIT 1;
+        `.catch(() => [])
+      : [];
+    const partnerLink = resolvePartnerBookingTabUrl(
+      partnerRows[0]?.role,
+      partnerRows[0]?.provider_subtype,
+      cleanService
+    );
+    const customerLink = resolveCustomerBookingTabUrl(cleanService);
+    const serviceLabel = formatServiceBadgeName(cleanService);
+    const dateRangeStr = `${String(created.start_date).slice(0, 10)}${
+      String(created.end_date).slice(0, 10) !== String(created.start_date).slice(0, 10)
+        ? ` to ${String(created.end_date).slice(0, 10)}`
+        : ''
+    }`;
+
     const recipients = [
-      ...(resolvedListerId ? [{ userId: resolvedListerId, title: 'New booking request' }] : []),
-      ...(isValidUuid(driverId) && driverId !== resolvedListerId
-        ? [{ userId: driverId, title: 'New booking request' }]
+      ...(resolvedListerId
+        ? [
+            {
+              userId: resolvedListerId,
+              title: `📥 New ${serviceLabel} Request (${ref})`,
+              message: `${session.name} requested "${resolvedListingTitle || serviceLabel}" for ${dateRangeStr}. Open requests to accept & confirm.`,
+              linkUrl: partnerLink,
+            },
+          ]
         : []),
-      { userId: session.id, title: 'Booking request sent' },
+      ...(isValidUuid(driverId) && driverId !== resolvedListerId
+        ? [
+            {
+              userId: driverId,
+              title: `📥 New Driver Duty Request (${ref})`,
+              message: `${session.name} requested "${resolvedListingTitle || 'Driver Duty'}" for ${dateRangeStr}. Open requests to accept & confirm.`,
+              linkUrl: '/driver?tab=requests',
+            },
+          ]
+        : []),
+      {
+        userId: session.id,
+        title: `⏳ ${serviceLabel} Request Sent (${ref})`,
+        message: `Your booking request for "${resolvedListingTitle || serviceLabel}" (${dateRangeStr}) was sent to the partner. You will be notified as soon as it is confirmed.`,
+        linkUrl: customerLink,
+      },
     ];
+
     for (const recipient of recipients) {
-      const isCustomer = recipient.userId === session.id;
-      const linkUrl = isCustomer
-        ? '/customer?tab=bookings'
-        : recipient.userId === driverId
-          ? '/driver?tab=requests'
-          : bookingLink;
       await sql`
         INSERT INTO notifications (user_id, type, title, message, link_url, is_read)
         VALUES (
           ${recipient.userId}::uuid,
           'BOOKING_ALERT',
           ${recipient.title},
-          ${isCustomer
-            ? `Your booking request for ${resolvedListingTitle || 'a listing'} was sent.`
-            : `${session.name} requested ${resolvedListingTitle || 'a booking'} (${ref}).`},
-          ${linkUrl},
+          ${recipient.message},
+          ${recipient.linkUrl},
           FALSE
         );
       `.catch((error: unknown) => {
         console.error('Failed to create booking notification:', error);
       });
-    }
-
-    const created = inserted[0];
-    if (created.lister_id) {
-      await sql`
-        INSERT INTO notifications (user_id, type, title, message, link_url)
-        VALUES (
-          ${created.lister_id}::uuid,
-          'BOOKING_REQUEST',
-          ${`New booking request ${created.booking_reference}`},
-          ${`${created.customer_name || 'A customer'} requested ${created.listing_title || 'your vehicle'} from ${String(created.start_date).slice(0, 10)} to ${String(created.end_date).slice(0, 10)}.`},
-          '/lister?tab=requests'
-        );
-      `.catch(() => {});
     }
 
     return NextResponse.json({ success: true, booking: created }, { status: 201, headers: NO_STORE_HEADERS });
@@ -344,9 +378,14 @@ export async function PATCH(req: NextRequest) {
 
     const sql = getNeonSqlClient();
     const existingRows = await sql`
-      SELECT id, booking_reference, listing_title, customer_id, lister_id, driver_id, booking_status
-      FROM bookings
-      WHERE id = ${id}::uuid
+      SELECT b.id, b.booking_reference, b.listing_title, b.service_type,
+             b.customer_id, b.lister_id, b.driver_id, b.booking_status,
+             cu.role AS customer_role, cu.provider_subtype AS customer_subtype,
+             lu.role AS lister_role, lu.provider_subtype AS lister_subtype
+      FROM bookings b
+      LEFT JOIN users cu ON cu.id = b.customer_id
+      LEFT JOIN users lu ON lu.id = b.lister_id
+      WHERE b.id = ${id}::uuid
       LIMIT 1;
     `;
 
@@ -392,6 +431,13 @@ export async function PATCH(req: NextRequest) {
       RETURNING *;
     `;
 
+    if (
+      nextStatus &&
+      ['CONFIRMED', 'ACTIVE', 'COMPLETED'].includes(String(nextStatus).toUpperCase())
+    ) {
+      await syncConfirmedBookingToPartnerLedger(sql, String(id)).catch(() => {});
+    }
+
     logAuditEvent({
       actorId: session.id,
       actorRole: session.role,
@@ -404,26 +450,46 @@ export async function PATCH(req: NextRequest) {
     if (nextStatus && nextStatus !== b.booking_status) {
       const recipients = [b.customer_id, b.lister_id, b.driver_id]
         .filter((userId): userId is string => Boolean(userId) && userId !== session.id);
-      const statusMessage = `Booking ${b.booking_reference || ''} for ${b.listing_title || 'your listing'} is now ${nextStatus}.`.trim();
+      const copy = buildBookingStatusNotificationCopy({
+        nextStatus,
+        bookingRef: b.booking_reference,
+        listingTitle: b.listing_title,
+        serviceType: b.service_type,
+        actorName: session.name,
+        cancellationReason: cancellationReason ? sanitizePlainText(cancellationReason, 250) : null,
+      });
+
       for (const userId of Array.from(new Set(recipients))) {
-        const linkUrl = userId === b.customer_id
-          ? '/customer?tab=bookings'
-          : userId === b.driver_id
-            ? '/driver?tab=requests'
-            : '/lister?tab=requests';
+        const linkUrl =
+          userId === b.customer_id
+            ? String(b.customer_role || 'CUSTOMER').toUpperCase() === 'CUSTOMER'
+              ? resolveCustomerBookingTabUrl(b.service_type)
+              : resolvePartnerBookingTabUrl(b.customer_role, b.customer_subtype, b.service_type)
+            : userId === b.driver_id
+              ? '/driver?tab=requests'
+              : resolvePartnerBookingTabUrl(b.lister_role, b.lister_subtype, b.service_type);
+
         await sql`
           INSERT INTO notifications (user_id, type, title, message, link_url, is_read)
           VALUES (
             ${userId}::uuid,
-            'BOOKING_UPDATE',
-            ${`Booking ${nextStatus.toLowerCase().replaceAll('_', ' ')}`},
-            ${statusMessage},
+            ${copy.notifType},
+            ${copy.title},
+            ${copy.message},
             ${linkUrl},
             FALSE
           );
         `.catch((error: unknown) => {
           console.error('Failed to create booking status notification:', error);
         });
+      }
+
+      if (String(nextStatus).toUpperCase() === 'CONFIRMED' && b.booking_reference) {
+        await sql`
+          UPDATE chat_conversations
+          SET booking_status = 'Confirmed', updated_at = NOW()
+          WHERE booking_ref = ${b.booking_reference};
+        `.catch(() => {});
       }
     }
 

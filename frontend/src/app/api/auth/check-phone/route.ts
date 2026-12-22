@@ -51,12 +51,25 @@ export async function GET(req: NextRequest) {
     if (rawPhone) {
       const norm = normalizePakistaniPhone(rawPhone);
       const userRows = await sql`
-        SELECT id
-        FROM "User"
-        WHERE phone = ${norm.waStandard}
-           OR phone = ${norm.local}
-           OR phone = ${norm.plusStandard}
-           OR phone = ${norm.clean}
+        SELECT id::text AS id
+        FROM users
+        WHERE deleted_at IS NULL
+          AND (
+            phone = ${norm.waStandard}
+            OR phone = ${norm.local}
+            OR phone = ${norm.plusStandard}
+            OR phone = ${norm.clean}
+          )
+        UNION ALL
+        SELECT id::text AS id
+        FROM platform_staff
+        WHERE is_active = true
+          AND (
+            phone = ${norm.waStandard}
+            OR phone = ${norm.local}
+            OR phone = ${norm.plusStandard}
+            OR phone = ${norm.clean}
+          )
         LIMIT 1;
       `;
 
@@ -66,9 +79,13 @@ export async function GET(req: NextRequest) {
     if (rawEmail && !phoneExists) {
       const cleanEmail = rawEmail.toLowerCase();
       const emailRows = await sql`
-        SELECT id
-        FROM "User"
-        WHERE email IS NOT NULL AND LOWER(email) = ${cleanEmail}
+        SELECT id::text AS id
+        FROM users
+        WHERE deleted_at IS NULL AND email IS NOT NULL AND LOWER(email) = ${cleanEmail}
+        UNION ALL
+        SELECT id::text AS id
+        FROM platform_staff
+        WHERE is_active = true AND email IS NOT NULL AND LOWER(email) = ${cleanEmail}
         LIMIT 1;
       `;
       if (emailRows.length > 0) {

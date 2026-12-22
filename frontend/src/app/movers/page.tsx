@@ -19,6 +19,7 @@ import {
 } from '@/data/wishlist';
 import { Phone, MessageSquare, Truck, ArrowRight, ShieldCheck, Check, Search, ChevronDown, Eye, CheckCircle2, Heart } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 
 export default function MoversPage() {
   const router = useRouter();
@@ -56,6 +57,10 @@ export default function MoversPage() {
             const helper = Number(m.per_helper_rate_pkr || 1000);
             return {
               id: m.id,
+              providerId: m.provider_id ? String(m.provider_id) : undefined,
+              serviceScope: m.service_scope || m.category || 'Home Shifting',
+              vehicleSizeTier: m.vehicle_size_tier || m.truck_type || 'Shehzore (2.5 Ton)',
+              maxHelpers: Number(m.max_helpers ?? 6),
               name: m.company_name,
               category: m.category || 'Home Shifting',
               city: m.city || 'Karachi',
@@ -69,7 +74,12 @@ export default function MoversPage() {
               whatsapp: (m.phone || m.owner_phone || '923004412987').replace(/\D/g, ''),
               rating: Number(m.rating || 4.8),
               tint: '#F3E6D3',
-            };
+              image: Array.isArray(m.image_gallery) && m.image_gallery[0] ? String(m.image_gallery[0]) : '',
+              images: Array.isArray(m.image_gallery) ? m.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
+              isFeaturedDb: Boolean(m.is_featured),
+              isTopTrusted: Boolean(m.is_top_trusted),
+              isVerified: Boolean(m.is_verified_partner),
+            } as any;
           });
           setMovers(mapped);
           if (mapped[0]?.id) setSelectedMoverId(mapped[0].id);
@@ -140,7 +150,11 @@ export default function MoversPage() {
 
   const filteredMovers = movers.filter((m) => {
     if (isListingPaused(m.id, m.phone)) return false;
-    if (sizeFilter !== 'ALL' && m.category !== sizeFilter) return false;
+    if (sizeFilter !== 'ALL') {
+      const f = sizeFilter.toLowerCase();
+      const hay = `${m.category} ${(m as any).serviceScope || ''} ${(m as any).vehicleSizeTier || ''} ${m.trucks}`.toLowerCase();
+      if (!hay.includes(f.split(' ')[0])) return false;
+    }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const match =
@@ -148,21 +162,34 @@ export default function MoversPage() {
         m.trucks.toLowerCase().includes(q) ||
         m.city.toLowerCase().includes(q) ||
         m.category.toLowerCase().includes(q) ||
+        ((m as any).serviceScope || '').toLowerCase().includes(q) ||
+        ((m as any).vehicleSizeTier || '').toLowerCase().includes(q) ||
         m.tags.some((t) => t.toLowerCase().includes(q));
       if (!match) return false;
     }
     return true;
+  }).sort((a, b) => {
+    const aTop = Boolean((a as any).isTopTrusted);
+    const bTop = Boolean((b as any).isTopTrusted);
+    if (aTop !== bTop) return aTop ? -1 : 1;
+    const aFeat = Boolean((a as any).isFeaturedDb);
+    const bFeat = Boolean((b as any).isFeaturedDb);
+    if (aFeat !== bFeat) return aFeat ? -1 : 1;
+    return 0;
   });
 
   const handleWhatsApp = (mover: MoverItem) => {
     setSelectedMoverId(mover.id);
     recordLead({
+      providerId: (mover as any).providerId,
       listingId: mover.id,
       listingTitle: `Home Shifting: ${mover.name}`,
       listerPhone: mover.phone,
+      targetRole: 'HOME_SHIFTING',
+      targetOwnerName: mover.name,
+      customerCity: mover.city,
       type: 'WHATSAPP_CLICK',
     });
-    recordClickEvent(mover.id, 'WHATSAPP');
 
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const moverUrl = `${origin}/movers/${mover.id}`;
@@ -174,30 +201,85 @@ export default function MoversPage() {
     setSelectedMoverId(mover.id);
     setRevealedPhones((prev) => ({ ...prev, [mover.id]: true }));
     recordLead({
+      providerId: (mover as any).providerId,
       listingId: mover.id,
       listingTitle: `Home Shifting: ${mover.name}`,
       listerPhone: mover.phone,
+      targetRole: 'HOME_SHIFTING',
+      targetOwnerName: mover.name,
+      customerCity: mover.city,
       type: 'CALL_CLICK',
     });
-    recordClickEvent(mover.id, 'CALL');
     if (revealedPhones[mover.id]) {
       window.location.href = `tel:${mover.phone.replace(/[^0-9+]/g, '')}`;
     }
   };
 
-  const handleSendMove = (mover?: MoverItem) => {
+  const handleSendMove = async (mover?: MoverItem) => {
     const target = mover || selectedMover;
+    if (!target || target.id === 'loading') return;
+    const user = getActiveUser();
+    if (!user) {
+      router.push(`/login?redirect=${encodeURIComponent('/movers')}`);
+      return;
+    }
     setSelectedMoverId(target.id);
 
+    let ref = `SF-${Math.floor(10000 + Math.random() * 90000)}`;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    try {
+          await fetch('/api/movers', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'quote',
+          providerId: (target as any).providerId,
+          city: target.city,
+          serviceType: (target as any).serviceScope || target.category,
+          pickupAddress: `${target.city} Pickup`,
+          dropoffAddress: `${target.city} Destination (~${estimatedKm} km)`,
+          estimatedDistanceKm: estimatedKm,
+          truckType: (target as any).vehicleSizeTier || target.trucks,
+          helpersCount,
+          quotedPricePkr: estimatedCost,
+          customerPhone: user.phone,
+        }),
+      }).catch(() => {});
+
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          listerId: (target as any).providerId,
+          listingId: target.id,
+          listingTitle: `${target.name} (${target.trucks})`,
+          serviceType: 'HOME_SHIFTING',
+          startDate: todayStr,
+          endDate: todayStr,
+          pickupLocation: target.city,
+          dropoffLocation: `${target.city} (~${estimatedKm} km)`,
+          totalAmountPkr: estimatedCost,
+          specialRequests: `${target.category} · ~${estimatedKm} km · ${helpersCount} helper(s)`,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.booking?.booking_reference) {
+        ref = String(data.booking.booking_reference);
+      }
+    } catch {}
+
     recordLead({
+      providerId: (target as any).providerId,
       listingId: target.id,
       listingTitle: `Move Request to ${target.name}`,
       listerPhone: target.phone,
+      targetRole: 'HOME_SHIFTING',
+      targetOwnerName: target.name,
+      customerCity: target.city,
       type: 'BOOKING_REQUEST',
     });
-    recordClickEvent(target.id, 'BOOKING');
-
-    const ref = `SF-${Math.floor(10000 + Math.random() * 90000)}`;
 
     setMovers((prev) =>
       prev.map((m) =>
@@ -422,18 +504,19 @@ export default function MoversPage() {
                 onChange={(e) => setSizeFilter(e.target.value)}
                 className="w-full h-11 pl-3.5 pr-9 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C] transition shadow-2xs appearance-none cursor-pointer"
               >
-                <option value="ALL">All Truck Sizes & Categories</option>
-                <option value="Suzuki Ravi (Mini)">Suzuki Ravi (1 Ton / Mini)</option>
-                <option value="Shehzore (2.5 Ton)">Hyundai Shehzore (2.5 Ton)</option>
-                <option value="Mazda (14-17ft)">Mazda Titan (14-17ft / 5 Ton)</option>
-                <option value="Office Relocation">Office Relocation & Cargo</option>
+                <option value="ALL">All Vehicle Sizes &amp; Shifting Services</option>
+                <option value="Loader">Loader Rickshaw / Mini Pickup</option>
+                <option value="Suzuki">Suzuki Ravi / Bolan (1 Ton Mini)</option>
+                <option value="Shehzore">Hyundai Shehzore (2.5 Ton)</option>
+                <option value="Mazda">Mazda Titan (14-17ft / 5 Ton)</option>
+                <option value="Container">Covered Container / Heavy Commercial Truck</option>
+                <option value="Office">Office &amp; Company Goods Transport</option>
               </select>
               <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-semibold text-[#667085]">
-            <span>Showing {filteredMovers.length} verified moving services</span>
+          <div className="flex items-center justify-end text-xs font-semibold text-[#667085]">
             <span>Click any mover to calculate customized quote</span>
           </div>
 
@@ -449,11 +532,14 @@ export default function MoversPage() {
               ))
             ) : filteredMovers.length === 0 ? (
               <div className="p-8 text-center bg-white rounded-3xl border border-slate-200 text-xs text-slate-500">
-                No verified moving &amp; cargo partners match your filters yet.
+                No moving &amp; cargo partners match your filters yet.
               </div>
             ) : (
             filteredMovers.map((m) => {
               const isSelected = selectedMoverId === m.id;
+              const isTopTrusted = Boolean((m as any).isTopTrusted);
+              const isFeatured = Boolean((m as any).isFeaturedDb);
+              const isVerified = Boolean((m as any).isVerified);
               return (
                 <div
                   key={m.id}
@@ -467,19 +553,48 @@ export default function MoversPage() {
                   className={`rounded-[22px] p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-[96px_1fr_auto] gap-5 items-center transition cursor-pointer ${
                     isSelected
                       ? 'border-2 border-orange-500 bg-[#FFF7ED] shadow-md ring-1 ring-orange-500/20'
+                      : isTopTrusted
+                      ? 'border-2 border-amber-500 ring-2 ring-amber-300/60 bg-gradient-to-b from-amber-50/70 to-white shadow-md'
+                      : isFeatured
+                      ? 'border-2 border-amber-400 bg-gradient-to-b from-amber-50/40 to-white shadow-md'
                       : 'border border-[#EEF0F2] bg-white hover:border-slate-300 hover:shadow-md'
                   }`}
                   title={isSelected ? `Click again to view full profile of ${m.name}` : `Click to calculate quote with ${m.name}`}
                 >
-                  {/* Truck Icon Art */}
-                  <div className="w-24 h-24 rounded-2xl flex items-center justify-center shrink-0 transition bg-[#FDECE4] text-[#C2410C]">
-                    <Truck className="w-12 h-12 stroke-[1.6]" />
-                  </div>
+                  {/* Uploaded Moving Truck Photo or Fallback Truck Icon */}
+                  {Array.isArray((m as any).images) && (m as any).images.length > 0 ? (
+                    <div className="relative w-full sm:w-28 h-36 sm:h-28 rounded-2xl overflow-hidden shrink-0 border border-orange-200/70 bg-slate-100">
+                      <img
+                        src={(m as any).images[0]}
+                        alt={`${m.trucks} — ${m.name}`}
+                        className="w-full h-full object-cover"
+                      />
+                      {(m as any).images.length > 1 && (
+                        <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-bold">
+                          📷 {(m as any).images.length}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="w-24 h-24 rounded-2xl flex items-center justify-center shrink-0 transition bg-[#FDECE4] text-[#C2410C]">
+                      <Truck className="w-12 h-12 stroke-[1.6]" />
+                    </div>
+                  )}
 
                   {/* Company Details */}
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
+                        {isTopTrusted && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-950 text-amber-300 border border-amber-400/70">
+                            👑 #1 Top Trusted
+                          </span>
+                        )}
+                        {isFeatured && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-gradient-to-r from-amber-500 to-orange-600 text-white">
+                            ★ Featured
+                          </span>
+                        )}
                         <Link
                           href={`/movers/${m.id}`}
                           onClick={(e) => e.stopPropagation()}
@@ -487,9 +602,7 @@ export default function MoversPage() {
                         >
                           {m.name}
                         </Link>
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EEF4FF] text-[#1D3A8A]">
-                          ✓ Verified company
-                        </span>
+                        <BlueVerifiedBadge verified={isVerified} showText />
                         <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
                           {m.city}
                         </span>

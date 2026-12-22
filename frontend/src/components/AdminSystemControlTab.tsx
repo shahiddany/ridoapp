@@ -28,6 +28,8 @@ import {
   DEFAULT_LISTING_MODERATION_POLICY,
   ListingModerationPolicy,
 } from '@/lib/listingModeration';
+import { formatTransactionRefDisplay, isPendingTransactionRef } from '@/lib/paymentSlipOcr';
+import { SlipVerifyModal } from '@/components/SlipVerifyModal';
 
 export function AdminSystemControlTab() {
   const [waOtpEnabled, setWaOtpEnabled] = useState(false);
@@ -42,6 +44,13 @@ export function AdminSystemControlTab() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [subTab, setSubTab] = useState<'health' | 'kyc' | 'listings' | 'subscriptions' | 'audit'>('health');
+  const [ocrStatus, setOcrStatus] = useState<any>(null);
+  const [geminiKeyDraft, setGeminiKeyDraft] = useState('');
+  const [groqKeyDraft, setGroqKeyDraft] = useState('');
+  const [ocrSpaceKeyDraft, setOcrSpaceKeyDraft] = useState('');
+  const [isSavingOcrKeys, setIsSavingOcrKeys] = useState(false);
+  const [isTogglingOcrMaster, setIsTogglingOcrMaster] = useState(false);
+  const [verifyingSubModal, setVerifyingSubModal] = useState<any | null>(null);
 
   const loadAll = async () => {
     setLoading(true);
@@ -60,6 +69,9 @@ export function AdminSystemControlTab() {
         }
         if (settingsRes.settings.listingModerationPolicy) {
           setModPolicy(settingsRes.settings.listingModerationPolicy);
+        }
+        if (settingsRes.settings.ocrVisionStatus) {
+          setOcrStatus(settingsRes.settings.ocrVisionStatus);
         }
       } else {
         const s = await fetchSystemSettings().catch(() => null);
@@ -161,7 +173,7 @@ export function AdminSystemControlTab() {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold mb-2">
             <Database className="w-3.5 h-3.5" />
@@ -194,7 +206,7 @@ export function AdminSystemControlTab() {
       )}
 
       {/* WhatsApp OTP Verification Master Switch */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <div className="w-11 h-11 rounded-2xl bg-[#25D366]/15 border border-[#25D366]/30 flex items-center justify-center shrink-0">
             <WhatsAppIcon className="w-6 h-6 text-[#25D366]" />
@@ -234,8 +246,327 @@ export function AdminSystemControlTab() {
         </button>
       </div>
 
+      {/* AI Receipt OCR & Vision Engine (Grok / Groq / Gemini / OCR.space + Master ON/OFF Switch) */}
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Sparkles className="w-4 h-4 text-emerald-400" />
+              <h3 className="text-sm font-extrabold text-white">
+                Smart Bank &amp; Wallet Receipt AI OCR (Transaction ID + Paid Amount)
+              </h3>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                  ocrStatus?.enabled === false
+                    ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                    : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                }`}
+              >
+                {ocrStatus?.enabled === false
+                  ? 'OCR TURNED OFF (MANUAL UPLOAD ONLY)'
+                  : ocrStatus?.hasGroqKey
+                  ? ocrStatus?.groqProvider === 'XAI_GROK'
+                    ? 'GROK VISION AI ACTIVE'
+                    : 'GROQ VISION AI ACTIVE'
+                  : ocrStatus?.hasGeminiKey
+                  ? 'GEMINI VISION AI ACTIVE'
+                  : ocrStatus?.hasOcrSpaceKey
+                  ? 'OCR.SPACE + SERVER OCR ACTIVE'
+                  : 'BUILT-IN SERVER OCR ACTIVE'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Automatically reads Pakistani bank &amp; wallet screenshots (Meezan, Raast, JazzCash, EasyPaisa, SadaPay, NayaPay, HBL, UBL) on checkout to pre-fill the Transaction ID without ever blocking partners. If any external OCR API ever misbehaves, turn it <strong>OFF</strong> instantly with 1 click on the right.
+            </p>
+          </div>
+
+          {/* 1-Click Master ON / OFF Switch for Partner Checkout Receipt OCR */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={ocrStatus?.enabled !== false}
+              disabled={isTogglingOcrMaster}
+              onClick={async () => {
+                const nextEnabled = ocrStatus?.enabled === false;
+                setIsTogglingOcrMaster(true);
+                try {
+                  const res = await fetch('/api/settings', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ocrVisionConfig: { enabled: nextEnabled } }),
+                  });
+                  const data = await res.json().catch(() => null);
+                  if (res.ok && data?.success) {
+                    setOcrStatus((prev: any) => ({ ...(prev || {}), enabled: nextEnabled }));
+                    flashNotice(
+                      nextEnabled
+                        ? 'Receipt Auto-OCR ENABLED on Subscription Checkout!'
+                        : 'Receipt Auto-OCR TURNED OFF — Checkout now uses pure manual slip upload without OCR.'
+                    );
+                    await loadAll();
+                  } else {
+                    flashNotice(data?.error || 'Could not toggle Receipt OCR.');
+                  }
+                } finally {
+                  setIsTogglingOcrMaster(false);
+                }
+              }}
+              className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                ocrStatus?.enabled === false
+                  ? 'bg-[#0B6B4F] hover:bg-emerald-700 text-white'
+                  : 'bg-rose-600 hover:bg-rose-700 text-white'
+              }`}
+            >
+              {isTogglingOcrMaster
+                ? 'Updating...'
+                : ocrStatus?.enabled === false
+                ? 'Enable Receipt Auto-OCR'
+                : 'Turn OFF Receipt OCR'}
+            </button>
+          </div>
+        </div>
+
+        {/* Sub-control: Smart Multi-Slip Amount Shortfall Helper Toggle */}
+        <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-extrabold text-white">
+                Smart Multi-Slip Amount Check on Checkout
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  ocrStatus?.enabled !== false && ocrStatus?.autoVerifyAmountOnCheckout !== false
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-slate-800 text-slate-400'
+                }`}
+              >
+                {ocrStatus?.enabled === false
+                  ? 'PAUSED (OCR OFF)'
+                  : ocrStatus?.autoVerifyAmountOnCheckout !== false
+                  ? 'ON (AI Vision High-Confidence Only)'
+                  : 'OFF (TID Auto-Fill Only)'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              When ON, if AI Vision reads a partial transfer (e.g. Rs. 4,000 paid against Rs. 5,000 due), it politely prompts for a 2nd slip (Rs. 1,000 remaining) without blocking submission. Turn OFF if you want TID auto-fill only.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isTogglingOcrMaster || ocrStatus?.enabled === false}
+            onClick={async () => {
+              const nextAmtCheck = ocrStatus?.autoVerifyAmountOnCheckout === false;
+              setIsTogglingOcrMaster(true);
+              try {
+                const res = await fetch('/api/settings', {
+                  method: 'POST',
+                  credentials: 'include',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    ocrVisionConfig: { autoVerifyAmountOnCheckout: nextAmtCheck },
+                  }),
+                });
+                const data = await res.json().catch(() => null);
+                if (res.ok && data?.success) {
+                  setOcrStatus((prev: any) => ({
+                    ...(prev || {}),
+                    autoVerifyAmountOnCheckout: nextAmtCheck,
+                  }));
+                  flashNotice(
+                    nextAmtCheck
+                      ? 'Smart Multi-Slip Amount Check ENABLED.'
+                      : 'Smart Amount Check turned OFF — OCR will auto-fill Transaction ID only.'
+                  );
+                  await loadAll();
+                } else {
+                  flashNotice(data?.error || 'Could not update amount check setting.');
+                }
+              } finally {
+                setIsTogglingOcrMaster(false);
+              }
+            }}
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold cursor-pointer shrink-0 disabled:opacity-40"
+          >
+            {ocrStatus?.autoVerifyAmountOnCheckout === false
+              ? 'Enable Amount Check'
+              : 'Disable Amount Check'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <div className="flex items-center justify-between gap-1">
+              <span className="font-bold text-white">1. Grok / Groq Vision AI</span>
+              <div className="flex items-center gap-1">
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    ocrStatus?.hasGroqKey
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {ocrStatus?.hasGroqKey ? `Active (${ocrStatus.groqMasked})` : 'Optional'}
+                </span>
+                {ocrStatus?.hasGroqKey && ocrStatus.groqMasked !== 'ENV (.env)' && (
+                  <button
+                    type="button"
+                    title="Remove saved Grok/Groq key"
+                    onClick={async () => {
+                      await fetch('/api/settings', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ocrVisionConfig: { groqApiKey: '__CLEAR__', xaiApiKey: '__CLEAR__' } }),
+                      });
+                      flashNotice('Removed saved Grok/Groq Vision API key.');
+                      await loadAll();
+                    }}
+                    className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 hover:bg-rose-500/30 text-[10px] font-bold cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+            <input
+              type="password"
+              value={groqKeyDraft}
+              onChange={(e) => setGroqKeyDraft(e.target.value)}
+              placeholder={ocrStatus?.hasGroqKey ? 'Paste new gsk_... or xai-... key to replace...' : 'gsk_... (Groq) or xai-... (xAI Grok)'}
+              className="w-full h-9 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-white outline-none focus:border-emerald-400"
+            />
+          </div>
+
+          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <div className="flex items-center justify-between gap-1">
+              <span className="font-bold text-white">2. Google Gemini Flash (Free)</span>
+              <div className="flex items-center gap-1">
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    ocrStatus?.hasGeminiKey
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {ocrStatus?.hasGeminiKey ? `Saved (${ocrStatus.geminiMasked})` : 'Optional'}
+                </span>
+                {ocrStatus?.hasGeminiKey && ocrStatus.geminiMasked !== 'ENV (.env)' && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await fetch('/api/settings', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ocrVisionConfig: { geminiApiKey: '__CLEAR__' } }),
+                      });
+                      flashNotice('Removed saved Gemini API key.');
+                      await loadAll();
+                    }}
+                    className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 hover:bg-rose-500/30 text-[10px] font-bold cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+            <input
+              type="password"
+              value={geminiKeyDraft}
+              onChange={(e) => setGeminiKeyDraft(e.target.value)}
+              placeholder={ocrStatus?.hasGeminiKey ? 'Paste new key to replace...' : 'AIzaSy... (Free from aistudio.google.com)'}
+              className="w-full h-9 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-white outline-none focus:border-emerald-400"
+            />
+          </div>
+
+          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <div className="flex items-center justify-between gap-1">
+              <span className="font-bold text-white">3. OCR.space API (25k/mo Free)</span>
+              <div className="flex items-center gap-1">
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    ocrStatus?.hasOcrSpaceKey
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {ocrStatus?.hasOcrSpaceKey ? `Saved (${ocrStatus.ocrSpaceMasked})` : 'Optional'}
+                </span>
+                {ocrStatus?.hasOcrSpaceKey && ocrStatus.ocrSpaceMasked !== 'ENV (.env)' && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await fetch('/api/settings', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ocrVisionConfig: { ocrSpaceApiKey: '__CLEAR__' } }),
+                      });
+                      flashNotice('Removed saved OCR.space API key.');
+                      await loadAll();
+                    }}
+                    className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 hover:bg-rose-500/30 text-[10px] font-bold cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+            <input
+              type="password"
+              value={ocrSpaceKeyDraft}
+              onChange={(e) => setOcrSpaceKeyDraft(e.target.value)}
+              placeholder={ocrStatus?.hasOcrSpaceKey ? 'Paste new key to replace...' : 'K8... (Free from ocr.space/ocrapi)'}
+              className="w-full h-9 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-white outline-none focus:border-emerald-400"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
+          <span className="text-[11px] text-slate-400">
+            Keys are stored server-side in Neon DB and never exposed to public browsers. Supports both <code className="text-emerald-300">gsk_...</code> (Groq Cloud) and <code className="text-sky-300">xai-...</code> (xAI Grok).
+          </span>
+          <button
+            type="button"
+            disabled={isSavingOcrKeys || (!geminiKeyDraft.trim() && !groqKeyDraft.trim() && !ocrSpaceKeyDraft.trim())}
+            onClick={async () => {
+              setIsSavingOcrKeys(true);
+              try {
+                const payload: Record<string, string> = {};
+                if (geminiKeyDraft.trim()) payload.geminiApiKey = geminiKeyDraft.trim();
+                if (groqKeyDraft.trim()) payload.groqApiKey = groqKeyDraft.trim();
+                if (ocrSpaceKeyDraft.trim()) payload.ocrSpaceApiKey = ocrSpaceKeyDraft.trim();
+                const res = await fetch('/api/settings', {
+                  method: 'POST',
+                  credentials: 'include',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ocrVisionConfig: payload }),
+                });
+                const data = await res.json().catch(() => null);
+                if (res.ok && data?.success) {
+                  setGeminiKeyDraft('');
+                  setGroqKeyDraft('');
+                  setOcrSpaceKeyDraft('');
+                  flashNotice('AI Receipt OCR API key(s) saved to Neon DB and active immediately!');
+                  await loadAll();
+                } else {
+                  flashNotice(data?.error || 'Could not save OCR API keys.');
+                }
+              } finally {
+                setIsSavingOcrKeys(false);
+              }
+            }}
+            className="px-4 py-2 rounded-xl bg-[#0B6B4F] hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer transition disabled:opacity-50"
+          >
+            {isSavingOcrKeys ? 'Saving Keys...' : 'Save AI OCR Keys'}
+          </button>
+        </div>
+      </div>
+
       {/* Partner Operating Cities & Country Control */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 space-y-4">
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-extrabold text-white">
@@ -505,7 +836,7 @@ export function AdminSystemControlTab() {
       {subTab === 'health' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-400 uppercase">Neon PostgreSQL</span>
                 <span
@@ -526,7 +857,7 @@ export function AdminSystemControlTab() {
               </p>
             </div>
 
-            <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-2">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-400 uppercase">Object Storage</span>
                 <span
@@ -559,7 +890,7 @@ export function AdminSystemControlTab() {
               { label: 'Bookings', val: stats.totalBookings ?? 0 },
               { label: 'Customer Leads', val: stats.totalLeads ?? 0 },
             ].map((m) => (
-              <div key={m.label} className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+              <div key={m.label} className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
                 <span className="text-[11px] text-slate-400 font-semibold block">{m.label}</span>
                 <span className="text-2xl font-black text-white mt-1 block">{m.val}</span>
               </div>
@@ -570,7 +901,7 @@ export function AdminSystemControlTab() {
 
       {/* Subtab 2: DB KYC Queue */}
       {subTab === 'kyc' && (
-        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
           <h3 className="text-sm font-extrabold text-white">Partner & Driver KYC Verification (Neon DB)</h3>
           <div className="divide-y divide-slate-800">
             {(overview?.users || [])
@@ -612,11 +943,11 @@ export function AdminSystemControlTab() {
 
       {/* Subtab 3: All 5 Categories Live DB Listings */}
       {subTab === 'listings' && (
-        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
           <h3 className="text-sm font-extrabold text-white">Live Neon DB Inventory Across All 5 Categories</h3>
           <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
             {(overview?.vehicles || []).map((v: any) => (
-              <div key={v.id} className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+              <div key={v.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-bold uppercase text-emerald-400">Rent a Car</span>
                   <p className="text-xs font-bold text-white">{v.title} · {v.city}</p>
@@ -634,7 +965,7 @@ export function AdminSystemControlTab() {
               </div>
             ))}
             {(overview?.drivers || []).map((d: any) => (
-              <div key={d.id} className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+              <div key={d.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-bold uppercase text-sky-400">Driver</span>
                   <p className="text-xs font-bold text-white">{d.full_name} · {d.city}</p>
@@ -652,7 +983,7 @@ export function AdminSystemControlTab() {
               </div>
             ))}
             {(overview?.shuttles || []).map((s: any) => (
-              <div key={s.id} className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+              <div key={s.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-bold uppercase text-purple-400">Pick & Drop</span>
                   <p className="text-xs font-bold text-white">{s.route_name} · {s.city}</p>
@@ -670,7 +1001,7 @@ export function AdminSystemControlTab() {
               </div>
             ))}
             {(overview?.movers || []).map((m: any) => (
-              <div key={m.id} className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+              <div key={m.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-bold uppercase text-orange-400">Movers & Shifting</span>
                   <p className="text-xs font-bold text-white">{m.company_name} · {m.city}</p>
@@ -693,7 +1024,7 @@ export function AdminSystemControlTab() {
 
       {/* Subtab 4: DB Subscriptions */}
       {subTab === 'subscriptions' && (
-        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
           <h3 className="text-sm font-extrabold text-white">Subscription Records (Neon DB)</h3>
           <div className="divide-y divide-slate-800">
             {(overview?.subscriptions || []).map((s: any) => (
@@ -703,24 +1034,45 @@ export function AdminSystemControlTab() {
                     {s.full_name || 'Partner'} · {s.plan_name || 'Plan'} ({s.status})
                   </p>
                   <p className="text-[11px] text-slate-400">
-                    {s.phone} · Quota: {s.current_used_quota}/{s.max_quota} · Ref: {s.payment_reference || 'N/A'}
+                    {s.phone} · Quota: {s.current_used_quota}/{s.max_quota} · Ref:{' '}
+                    <span className={isPendingTransactionRef(s.payment_reference) ? 'text-amber-300 font-bold' : 'font-mono text-slate-200'}>
+                      {formatTransactionRefDisplay(s.payment_reference)}
+                    </span>
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => handleAdminAction('update_subscription', s.id, 'APPROVE', 'Subscription Approved')}
+                    onClick={() => setVerifyingSubModal(s)}
                     className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
                   >
-                    Approve
+                    {s.status === 'ACTIVE' ? 'Slip & TID' : 'Verify TID & Approve'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAdminAction('update_subscription', s.id, 'REJECT', 'Subscription Rejected')}
-                    className="px-3 py-1.5 rounded-lg bg-rose-600/20 text-rose-300 border border-rose-500/30 text-[11px] font-bold cursor-pointer"
-                  >
-                    Reject
-                  </button>
+                  {s.status !== 'REJECTED' && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const reason = prompt('Enter rejection reason for this subscription:', 'Payment could not be verified.');
+                        if (!reason) return;
+                        const res = await fetch('/api/subscriptions', {
+                          method: 'PATCH',
+                          credentials: 'include',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ id: s.id, action: 'REJECT', rejectionReason: reason }),
+                        });
+                        const data = await res.json().catch(() => null);
+                        if (res.ok && data?.success) {
+                          flashNotice('Subscription payment rejected in Neon DB.');
+                          await loadAll();
+                        } else {
+                          flashNotice(data?.error || 'Could not reject subscription.');
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-rose-600/20 text-rose-300 border border-rose-500/30 text-[11px] font-bold cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -730,11 +1082,11 @@ export function AdminSystemControlTab() {
 
       {/* Subtab 5: Audit Logs */}
       {subTab === 'audit' && (
-        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
           <h3 className="text-sm font-extrabold text-white">Tamper-Evident Audit Logs (Neon DB)</h3>
           <div className="space-y-2 max-h-[420px] overflow-y-auto">
             {(overview?.auditLogs || []).map((a: any) => (
-              <div key={a.id} className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-[11px] flex items-center justify-between gap-2">
+              <div key={a.id} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] flex items-center justify-between gap-2">
                 <div>
                   <span className="font-bold text-emerald-400">{a.action_type}</span>
                   <span className="text-slate-400"> · {a.actor_role} · {a.target_resource}</span>
@@ -744,6 +1096,64 @@ export function AdminSystemControlTab() {
             ))}
           </div>
         </div>
+      )}
+
+      {verifyingSubModal && (
+        <SlipVerifyModal
+          slipUrl={verifyingSubModal.payment_slip_url || null}
+          slipUrls={
+            Array.isArray(verifyingSubModal.payment_slip_urls) && verifyingSubModal.payment_slip_urls.length > 0
+              ? verifyingSubModal.payment_slip_urls
+              : verifyingSubModal.payment_slip_url
+              ? [verifyingSubModal.payment_slip_url]
+              : []
+          }
+          expectedAmountPkr={Number(verifyingSubModal.amount_paid_pkr ?? verifyingSubModal.price_pkr ?? 0)}
+          subscriptionId={verifyingSubModal.id}
+          currentReference={verifyingSubModal.payment_reference}
+          subscriptionStatus={verifyingSubModal.status}
+          partnerName={verifyingSubModal.business_name || verifyingSubModal.full_name || 'Partner'}
+          partnerPhone={verifyingSubModal.phone || ''}
+          planName={verifyingSubModal.plan_name || 'Partner Subscription'}
+          paymentMode={verifyingSubModal.payment_mode || 'Bank / Wallet Transfer'}
+          onReferenceSaved={async (newRef) => {
+            setVerifyingSubModal((prev: any) => (prev ? { ...prev, payment_reference: newRef } : null));
+            await loadAll();
+          }}
+          onApproveWithTid={async (subId, tidToSave) => {
+            const res = await fetch('/api/subscriptions', {
+              method: 'PATCH',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                id: subId,
+                action: 'APPROVE',
+                ...(tidToSave && !isPendingTransactionRef(tidToSave) ? { paymentReference: tidToSave } : {}),
+              }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data?.success) {
+              throw new Error(data?.error || 'Could not approve subscription.');
+            }
+            flashNotice('Subscription verified, stacked & ledger confirmed in Neon DB!');
+            await loadAll();
+          }}
+          onRejectSubscription={async (subId, reason) => {
+            const res = await fetch('/api/subscriptions', {
+              method: 'PATCH',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: subId, action: 'REJECT', rejectionReason: reason }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data?.success) {
+              throw new Error(data?.error || 'Could not reject subscription.');
+            }
+            flashNotice('Subscription rejected in Neon DB.');
+            await loadAll();
+          }}
+          onClose={() => setVerifyingSubModal(null)}
+        />
       )}
     </div>
   );

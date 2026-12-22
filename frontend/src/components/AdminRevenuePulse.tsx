@@ -55,12 +55,16 @@ export function AdminRevenuePulse({
   upsellLeads = [],
 }: AdminRevenuePulseProps) {
   const [period, setPeriod] = useState<PulsePeriod>('MONTH');
-  const [customFrom, setCustomFrom] = useState<string>(() => {
+  const [customFrom, setCustomFrom] = useState<string>('');
+  const [customTo, setCustomTo] = useState<string>('');
+
+  React.useEffect(() => {
     const d = new Date();
-    d.setDate(1);
-    return d.toISOString().slice(0, 10);
-  });
-  const [customTo, setCustomTo] = useState<string>(() => new Date().toISOString().slice(0, 10));
+    const today = d.toISOString().slice(0, 10);
+    const first = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
+    setCustomFrom(first);
+    setCustomTo(today);
+  }, []);
 
   const computed = useMemo(() => {
     const now = new Date();
@@ -119,8 +123,24 @@ export function AdminRevenuePulse({
       prevLabel = 'Previous Range';
     }
 
-    const activePaidSubs = subscriptions.filter(
-      (s) => String(s.status || '').toUpperCase() === 'ACTIVE'
+    const activeUserIds =
+      users && users.length > 0
+        ? new Set(users.filter((u: any) => !u.deleted_at).map((u: any) => String(u.id)))
+        : null;
+
+    // Count all approved/paid subscription records across renewals (ACTIVE, EXPIRED, PAUSED with paid > 0),
+    // excluding REJECTED / PENDING_APPROVAL and soft-deleted users so renewals never wipe historical revenue!
+    const paidApprovedSubs = subscriptions.filter((s) => {
+      const st = String(s.status || '').toUpperCase();
+      if (!['ACTIVE', 'EXPIRED', 'PAUSED'].includes(st)) return false;
+      if (s.user_deleted_at || s.deleted_at) return false;
+      if (activeUserIds && s.user_id && !activeUserIds.has(String(s.user_id))) return false;
+      const paidAmt = Number(s.amount_paid_pkr ?? s.amountPaid ?? 0);
+      return paidAmt > 0;
+    });
+
+    const activeSubsOnly = subscriptions.filter(
+      (s) => String(s.status || '').toUpperCase() === 'ACTIVE' && !s.user_deleted_at && !s.deleted_at
     );
 
     const inRange = (dtStr: string | undefined | null, start: Date, end?: Date) => {
@@ -135,15 +155,15 @@ export function AdminRevenuePulse({
       return d >= start;
     };
 
-    const curSubs = activePaidSubs.filter((s) => inRange(s.created_at || s.updated_at, curStart));
-    const prevSubs = activePaidSubs.filter((s) => inRange(s.created_at || s.updated_at, prevStart, prevEnd));
+    const curSubs = paidApprovedSubs.filter((s) => inRange(s.created_at || s.updated_at, curStart));
+    const prevSubs = paidApprovedSubs.filter((s) => inRange(s.created_at || s.updated_at, prevStart, prevEnd));
 
     const sumSubAmt = (arr: any[]) =>
-      arr.reduce((acc, s) => acc + Number(s.amount_paid_pkr ?? s.price_pkr ?? 0), 0);
+      arr.reduce((acc, s) => acc + Number(s.amount_paid_pkr ?? s.amountPaid ?? 0), 0);
 
     const curRevenue = sumSubAmt(curSubs);
     const prevRevenue = sumSubAmt(prevSubs);
-    const allTimeRevenue = sumSubAmt(activePaidSubs);
+    const allTimeRevenue = sumSubAmt(paidApprovedSubs);
 
     const curActivity =
       bookings.filter((b) => inRange(b.created_at, curStart)).length +
@@ -166,7 +186,7 @@ export function AdminRevenuePulse({
         d0.setDate(d0.getDate() - i);
         const d1 = new Date(d0);
         d1.setDate(d1.getDate() + 1);
-        const daySubs = activePaidSubs.filter((s) => inRange(s.created_at || s.updated_at, d0, d1));
+        const daySubs = paidApprovedSubs.filter((s) => inRange(s.created_at || s.updated_at, d0, d1));
         buckets.push({
           label: d0.toLocaleDateString('en-US', { weekday: 'short' }),
           revenue: sumSubAmt(daySubs),
@@ -177,7 +197,7 @@ export function AdminRevenuePulse({
       for (let i = 5; i >= 0; i--) {
         const m0 = new Date(now.getFullYear(), now.getMonth() - i, 1);
         const m1 = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
-        const mSubs = activePaidSubs.filter((s) => inRange(s.created_at || s.updated_at, m0, m1));
+        const mSubs = paidApprovedSubs.filter((s) => inRange(s.created_at || s.updated_at, m0, m1));
         buckets.push({
           label: m0.toLocaleDateString('en-US', { month: 'short' }),
           revenue: sumSubAmt(mSubs),
@@ -188,7 +208,7 @@ export function AdminRevenuePulse({
       for (let i = 3; i >= 0; i--) {
         const y0 = new Date(now.getFullYear() - i, 0, 1);
         const y1 = new Date(now.getFullYear() - i + 1, 0, 1);
-        const ySubs = activePaidSubs.filter((s) => inRange(s.created_at || s.updated_at, y0, y1));
+        const ySubs = paidApprovedSubs.filter((s) => inRange(s.created_at || s.updated_at, y0, y1));
         buckets.push({
           label: String(now.getFullYear() - i),
           revenue: sumSubAmt(ySubs),
@@ -205,6 +225,7 @@ export function AdminRevenuePulse({
       curRevenue,
       prevRevenue,
       allTimeRevenue,
+      activeSubCount: activeSubsOnly.length,
       revDelta: calcDeltaPct(curRevenue, prevRevenue),
       curSubCount: curSubs.length,
       prevSubCount: prevSubs.length,
@@ -311,19 +332,19 @@ export function AdminRevenuePulse({
           />
         </div>
 
-        {/* 2. Paid Subscribers */}
+        {/* 2. Active Subscriptions Count */}
         <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/60 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <span className="text-[11px] font-semibold text-slate-500 block">Paid Subscribers</span>
+            <span className="text-[11px] font-semibold text-slate-500 block">Active Subscriptions</span>
             <strong className="text-lg font-black text-slate-900 block">
-              {computed.curSubCount}
+              {computed.activeSubCount}
             </strong>
             <span
               className={`text-[11px] font-extrabold ${
                 computed.subDelta >= 0 ? 'text-emerald-600' : 'text-rose-600'
               }`}
             >
-              {computed.subDelta >= 0 ? `▲ +${computed.subDelta}%` : `▼ ${computed.subDelta}%`} vs {computed.prevLabel}
+              {computed.curSubCount} paid in period ({computed.subDelta >= 0 ? `+${computed.subDelta}%` : `${computed.subDelta}%`})
             </span>
           </div>
           <Sparkline

@@ -3,7 +3,17 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ListerAutoReplyPanel } from '@/components/ListerAutoReplyPanel';
-import { InAppUserGuide } from '@/components/InAppUserGuide';
+import { SupportTicketsHub } from '@/components/SupportTicketsHub';
+import { PartnerRentalLedgerHub } from '@/components/PartnerRentalLedgerHub';
+import { PartnerAccountHub } from '@/components/PartnerAccountHub';
+import { PartnerHireRidoDriverHub } from '@/components/PartnerHireRidoDriverHub';
+import { InAppUserGuide, DashboardTabScrollAnchor } from '@/components/InAppUserGuide';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
+import { FeaturedUpsellBanner } from '@/components/FeaturedUpsellBanner';
+import { NotificationBellButton } from '@/components/NotificationBellButton';
+import { DashboardPageSkeleton } from '@/components/DashboardPageSkeleton';
+import { ListingApprovalCountdown, ListingLiveStatusStrip } from '@/components/ListingApprovalCountdown';
+import { ListerAccountSettings } from '@/components/lister/ListerAccountSettings';
 import { resolveAllowedPartnerCities, persistPartnerCustomCity } from '@/data/countries';
 import {
   Bus,
@@ -37,6 +47,8 @@ import {
   Phone,
   BarChart2,
   Receipt,
+  BookOpen,
+  RefreshCw,
 } from 'lucide-react';
 import { AnalyticsReportHub } from '@/components/AnalyticsReportHub';
 import { API_BASE, formatPKR, maskPhone } from '@/lib/api';
@@ -55,6 +67,7 @@ import {
   syncSubscriptionExpiries,
 } from '@/data/userAuth';
 import { MobileNavBar } from '@/components/MobileNavBar';
+import { MobileDashboardNavHub, MobileDashboardGroup } from '@/components/MobileDashboardNavHub';
 import { SubscriptionExtensionCelebration } from '@/components/SubscriptionExtensionCelebration';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
 import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
@@ -64,6 +77,8 @@ import {
   getConversationMessages,
   sendChatMessage,
   markConversationAsRead,
+  syncConversationsFromServer,
+  syncMessagesFromServer,
   ChatConversation,
   ChatMessage,
   formatMessageTime,
@@ -71,6 +86,8 @@ import {
   generateOwnerFollowUpWhatsAppText,
 } from '@/data/chatEngine';
 import { CITY_COMMUTE_AREAS } from '@/data/marketplaceData';
+import { useBrandName } from '@/hooks/useSiteBranding';
+import { VehiclePhotoGalleryUploader } from '@/components/VehiclePhotoGalleryUploader';
 
 const DEFAULT_ALMAKKA_FLEET = [
   {
@@ -282,7 +299,20 @@ const DEFAULT_SUBHAN_ROUTES = [
 ];
 
 const VEHICLE_PRESETS = [
-  // Cargo & Moving Presets
+  // Cargo & Moving Presets (Any vehicle size from Mini Loader to 20ft+ Heavy Container)
+  {
+    id: 'p-loader',
+    label: 'Loader Rickshaw (0.5T)',
+    model: 'Loader Rickshaw / Mini Pickup (0.5 Ton)',
+    type: 'CARGO_MOVING',
+    icon: '🛺',
+    tons: 0.5,
+    vol: '80 cu. ft',
+    seats: 2,
+    base: 1800,
+    km: 75,
+    helper: 700,
+  },
   {
     id: 'p-shehzore',
     label: 'Shehzore (2.5T)',
@@ -335,6 +365,19 @@ const VEHICLE_PRESETS = [
     km: 180,
     helper: 1500,
   },
+  {
+    id: 'p-container',
+    label: '20ft Container (12T)',
+    model: '20ft Covered Container Truck (Commercial Goods)',
+    type: 'CARGO_MOVING',
+    icon: '📦',
+    tons: 12.0,
+    vol: '1,200 cu. ft Covered',
+    seats: 3,
+    base: 16500,
+    km: 240,
+    helper: 1800,
+  },
 
   // Commuter Shuttle Presets
   {
@@ -380,7 +423,7 @@ const VEHICLE_PRESETS = [
 
 export default function ServiceProviderDashboardPage() {
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'analytics' | 'pricing' | 'team' | 'fleet' | 'routes' | 'quotes' | 'chats' | 'subscription'
+    'overview' | 'analytics' | 'pricing' | 'team' | 'fleet' | 'routes' | 'quotes' | 'ledger' | 'chats' | 'subscription' | 'settings'
   >('overview');
 
   const hasSyncedProviderTabRef = React.useRef(false);
@@ -397,7 +440,17 @@ export default function ServiceProviderDashboardPage() {
     window.history.replaceState(window.history.state, '', url.pathname + url.search);
   }, [activeTab]);
 
+  React.useEffect(() => {
+    const onSwitchTab = (e: Event) => {
+      const next = (e as CustomEvent)?.detail?.tab;
+      if (next) setActiveTab(next);
+    };
+    window.addEventListener('safarpk_provider_switch_tab', onSwitchTab);
+    return () => window.removeEventListener('safarpk_provider_switch_tab', onSwitchTab);
+  }, []);
+
   // Active Authenticated Provider
+  const brandName = useBrandName();
   const [currentUser, setCurrentUser] = useState<RegisteredUser | null>(null);
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(true);
 
@@ -408,14 +461,36 @@ export default function ServiceProviderDashboardPage() {
   const [providerChatInput, setProviderChatInput] = useState<string>('');
   const [providerChatMobileView, setProviderChatMobileView] = useState<'LIST' | 'CONV'>('LIST');
 
-  // Provider Mode: Distinguish Pick & Drop Shuttles vs Commercial Cargo/Shifting
-  const [providerMode, setProviderMode] = useState<'ALL' | 'PICK_AND_DROP' | 'COMMERCIAL_CARGO' | 'CITY_TO_CITY'>('ALL');
+  // Provider Mode: Strictly Distinguish Pick & Drop Shuttles (Violet) vs Commercial Cargo/Shifting (Orange)
+  // Always initialize deterministically so SSR HTML and initial client hydration HTML match 100%;
+  // `useEffect` resolves `?mode=` / `providerSubtype` immediately while `<DashboardPageSkeleton />` gates initial render.
+  const [providerMode, setProviderMode] = useState<'PICK_AND_DROP' | 'COMMERCIAL_CARGO'>('COMMERCIAL_CARGO');
+  const [isRedirectingOut, setIsRedirectingOut] = useState<boolean>(false);
   const [featuredQuotaLimit, setFeaturedQuotaLimit] = useState<number>(0);
+  const [weeklyBoostQuotaLimit, setWeeklyBoostQuotaLimit] = useState<number>(0);
+  const [isVerifiedPartner, setIsVerifiedPartner] = useState<boolean>(false);
+  const [featuredExpiresAtIso, setFeaturedExpiresAtIso] = useState<string | null>(null);
 
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const mode = params.get('mode');
+      if (mode === 'city_to_city') {
+        setIsRedirectingOut(true);
+        const tabParam = params.get('tab');
+        const nextHref =
+          tabParam === 'subscription'
+            ? '/intercity?tab=billing'
+            : tabParam === 'ledger'
+            ? '/intercity?tab=ledger'
+            : tabParam === 'analytics'
+            ? '/intercity?tab=analytics'
+            : tabParam === 'settings'
+            ? '/intercity?tab=settings'
+            : '/intercity';
+        window.location.replace(nextHref);
+        return;
+      }
       if (mode === 'pick_and_drop') {
         setProviderMode('PICK_AND_DROP');
         setActiveTab('routes');
@@ -424,19 +499,20 @@ export default function ServiceProviderDashboardPage() {
         setActiveTab('pricing');
       }
       const tab = params.get('tab');
-      if (tab && ['overview', 'pricing', 'team', 'fleet', 'routes', 'quotes', 'chats', 'subscription'].includes(tab)) {
+      if (tab && ['overview', 'analytics', 'pricing', 'team', 'fleet', 'routes', 'quotes', 'ledger', 'chats', 'subscription', 'settings'].includes(tab)) {
         setActiveTab(tab as any);
       }
     }
   }, []);
 
-  // Commercial Provider Business State
-  const [companyName, setCompanyName] = useState('Pak Movers & Al-Makkah Logistics');
-  const [managerName, setManagerName] = useState('Haji Abdul Rasheed');
-  const [contactPhone, setContactPhone] = useState('+92 321 4409124');
+  // Commercial Provider Business State (hydrated from authenticated session)
+  const [companyName, setCompanyName] = useState('');
+  const [managerName, setManagerName] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
   const [cityBase, setCityBase] = useState('Lahore');
 
   const [isCustomerBlocked, setIsCustomerBlocked] = React.useState(false);
+  const [sessionTick, setSessionTick] = React.useState(0);
 
   const approvedServices = React.useMemo(() => {
     return currentUser ? getApprovedServicesForUser(currentUser) : ['PICK_AND_DROP', 'HOME_SHIFTING'];
@@ -455,6 +531,7 @@ export default function ServiceProviderDashboardPage() {
         .then((data) => {
           if (data?.authenticated && data?.user) {
             setActiveUser(data.user);
+            setSessionTick((t) => t + 1);
             return;
           }
           window.location.replace('/login?redirect=/provider');
@@ -466,8 +543,23 @@ export default function ServiceProviderDashboardPage() {
     }
 
     if (user.role !== 'PROVIDER') {
+      setIsRedirectingOut(true);
       if (typeof window !== 'undefined') {
         window.location.replace(getUserDashboardPath(user));
+      }
+      return;
+    }
+
+    // City-to-City operators MUST go to their dedicated Teal /intercity dashboard — NEVER render /provider (Shuttles/Movers)
+    const userServices = getApprovedServicesForUser(user);
+    if (
+      user.providerSubtype === 'CITY_TO_CITY' &&
+      !userServices.includes('PICK_AND_DROP') &&
+      !userServices.includes('HOME_SHIFTING')
+    ) {
+      setIsRedirectingOut(true);
+      if (typeof window !== 'undefined') {
+        window.location.replace('/intercity');
       }
       return;
     }
@@ -479,10 +571,16 @@ export default function ServiceProviderDashboardPage() {
         .then((subData) => {
           if (subData?.success && Array.isArray(subData.subscriptions)) {
             const activeSub = subData.subscriptions.find(
-              (s: any) => s.status === 'ACTIVE' && (!s.expires_at || new Date(s.expires_at) > new Date())
+              (s: any) =>
+                String(s.purchase_type || 'SUBSCRIPTION') !== 'FEATURED_ADDON' &&
+                s.status === 'ACTIVE' &&
+                (!s.expires_at || new Date(s.expires_at) > new Date())
             );
             setFeaturedQuotaLimit(Number(activeSub?.featured_quota || 0));
-            const latestSub = activeSub || subData.subscriptions.find((s: any) => s.status === 'PENDING_APPROVAL') || subData.subscriptions[0];
+            setWeeklyBoostQuotaLimit(Number(activeSub?.weekly_boost_quota || 0));
+            setIsVerifiedPartner(Boolean(activeSub?.includes_verified_badge));
+            setFeaturedExpiresAtIso(activeSub?.featured_entitlement_expires_at || activeSub?.expires_at || null);
+            const latestSub = activeSub || subData.subscriptions.find((s: any) => String(s.purchase_type || 'SUBSCRIPTION') !== 'FEATURED_ADDON' && s.status === 'PENDING_APPROVAL') || subData.subscriptions[0];
             if (latestSub) {
               const syncedSub = {
                 ...(user.subscription || {}),
@@ -535,8 +633,10 @@ export default function ServiceProviderDashboardPage() {
       } else if (services.includes('HOME_SHIFTING') && !services.includes('PICK_AND_DROP')) {
         setProviderMode('COMMERCIAL_CARGO');
         setActiveTab((prev) => (prev === 'routes' ? 'pricing' : prev));
-      } else if (user.providerSubtype) {
-        setProviderMode(user.providerSubtype);
+      } else if (user.providerSubtype === 'PICK_AND_DROP') {
+        setProviderMode('PICK_AND_DROP');
+      } else if (user.providerSubtype === 'COMMERCIAL_CARGO') {
+        setProviderMode('COMMERCIAL_CARGO');
       }
 
       // Dynamic Per-Account Isolation & Storage Sync
@@ -589,7 +689,7 @@ export default function ServiceProviderDashboardPage() {
         }
       } catch {}
 
-      // 4. Routes
+      // 4. Routes (Synced with Neon DB /api/shuttles + /api/movers)
       try {
         const savedRoutes = localStorage.getItem(`safarpk_provider_routes_${userKey}`);
         if (savedRoutes) {
@@ -599,33 +699,299 @@ export default function ServiceProviderDashboardPage() {
           setRoutes([]);
         }
       } catch {}
+
+      if (!isDemo && /^[0-9a-f-]{36}$/i.test(String(user.id))) {
+        fetch('/api/profile', { credentials: 'include', cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((pData) => {
+            const prof = pData?.profile;
+            if (!prof) return;
+            if (prof.business_name) setCompanyName(prof.business_name);
+            if (prof.full_name) setManagerName(prof.full_name);
+            if (prof.phone) setContactPhone(prof.phone);
+            if (prof.city) setCityBase(prof.city);
+            const mvRates = prof.role_preferences?.movingRates;
+            if (mvRates && typeof mvRates === 'object') {
+              setRates((prev) => ({
+                ...prev,
+                ratePerKmLocal: Number(mvRates.ratePerKmLocal ?? prev.ratePerKmLocal),
+                ratePerKmIntercity: Number(mvRates.ratePerKmIntercity ?? prev.ratePerKmIntercity),
+                ratePerMazdoor: Number(mvRates.ratePerMazdoor ?? prev.ratePerMazdoor),
+                floorSurchargePerFloor: Number(mvRates.floorSurchargePerFloor ?? prev.floorSurchargePerFloor),
+                includedBaseKm: Number(mvRates.includedBaseKm ?? prev.includedBaseKm),
+              }));
+            }
+            if (Array.isArray(prof.role_preferences?.serviceCoverageCities) && prof.role_preferences.serviceCoverageCities.length > 0) {
+              setServiceCoverageCities(prof.role_preferences.serviceCoverageCities.map(String));
+            }
+          })
+          .catch(() => {});
+
+        fetch(`/api/shuttles?providerId=${encodeURIComponent(user.id)}&includePaused=true`, { credentials: 'include', cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((sData) => {
+            if (sData?.success && Array.isArray(sData.shuttles)) {
+              const dbRoutes = sData.shuttles.map((s: any) => ({
+                id: String(s.id),
+                title: s.route_name,
+                type: 'PICK_AND_DROP',
+                city: s.city,
+                vehicle: s.vehicle_model || 'Toyota HiAce AC',
+                assignedDriver: s.assigned_driver_name || s.operator_name || user.name,
+                driverPhone: s.phone || user.phone,
+                timings: `${s.morning_time_label || s.morning_departure_time || '07:45'} – ${s.evening_time_label || s.evening_return_time || '17:30'}`,
+                capacity: Number(s.total_seats || 14),
+                filledSeats: Math.max(0, Number(s.total_seats || 14) - Number(s.available_seats || 0)),
+                availableSeats: Number(s.available_seats || 0),
+                monthlySeatRate: Number(s.monthly_fare_pkr || 9500),
+                dailySeatRate: Number(s.daily_fare_pkr || 500),
+                category: s.category || 'Office & Corporate',
+                acStatus: s.ac_status || 'Chilled Dual AC',
+                stops: Array.isArray(s.stop_timings) && s.stop_timings.length > 0 ? s.stop_timings : [],
+                images: Array.isArray(s.image_gallery) ? s.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
+                img: Array.isArray(s.image_gallery) && s.image_gallery[0] ? String(s.image_gallery[0]) : '',
+                status: s.moderation_status === 'PENDING_APPROVAL' ? 'PENDING_APPROVAL' : s.moderation_status === 'REJECTED' ? 'REJECTED' : s.is_active ? 'ACTIVE' : 'PAUSED',
+                moderationStatus: s.moderation_status || 'APPROVED',
+                moderationNote: s.moderation_note || '',
+                createdAt: s.created_at || new Date().toISOString(),
+                subscriptionExpiresAt: s.subscription_expires_at || null,
+                isFeatured: Boolean(s.is_featured),
+                weekly_boosts_used: Number(s.weekly_boosts_used || 0),
+                boost_window_started_at: s.boost_window_started_at || null,
+              }));
+              setRoutes(dbRoutes);
+              try {
+                localStorage.removeItem(`safarpk_provider_routes_${userKey}`);
+              } catch {}
+            }
+          })
+          .catch(() => {});
+
+        fetch(`/api/movers?providerId=${encodeURIComponent(user.id)}&includePaused=true`, { credentials: 'include', cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((mData) => {
+            if (mData?.success && Array.isArray(mData.movers)) {
+              const dbTrucks = mData.movers.map((m: any) => {
+                const specs = m.vehicle_specs && typeof m.vehicle_specs === 'object' ? m.vehicle_specs : {};
+                const isShuttleVan = Boolean(specs.isShuttleFleet || specs.truckCategory === 'PASSENGER_SHUTTLE');
+                const resolvedType = isShuttleVan ? 'PASSENGER_SHUTTLE' : (specs.truckCategory || 'CARGO_MOVING');
+                return {
+                  id: String(m.id),
+                  model: m.trucks || m.truck_type || (isShuttleVan ? 'Toyota HiAce Grand Cabin' : 'Hyundai Shehzore D-100'),
+                  type: resolvedType,
+                  reg: specs.reg || m.reg || `MOV-${String(m.id).slice(0, 5).toUpperCase()}`,
+                  capacityTons: isShuttleVan ? null : Number(specs.capacityTons ?? m.capacity_tons ?? 2.5),
+                  capacityCubicFt: specs.capacityCubicFt || m.capacity_cubic_ft || m.truck_type || (isShuttleVan ? '14 Passengers' : '350 cu. ft'),
+                  baseFare: Number(m.base_rate_pkr || 4500),
+                  kmRate: Number(m.per_km_rate_pkr || 120),
+                  helperRate: Number(m.per_helper_rate_pkr || 1000),
+                  driverName: specs.driverName || m.driver_name || 'Unassigned',
+                  baseCity: m.city || user.city || 'Karachi',
+                  images: Array.isArray(m.image_gallery) ? m.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
+                  img: Array.isArray(m.image_gallery) && m.image_gallery[0] ? String(m.image_gallery[0]) : '',
+                  status: m.moderation_status === 'PENDING_APPROVAL' ? 'PENDING_APPROVAL' : m.moderation_status === 'REJECTED' ? 'REJECTED' : m.is_paused ? 'IN_DEPOT' : (isShuttleVan ? 'ON_DAILY_ROUTE' : 'READY_FOR_DISPATCH'),
+                  moderationStatus: m.moderation_status || 'APPROVED',
+                  moderationNote: m.moderation_note || '',
+                  createdAt: m.created_at || new Date().toISOString(),
+                  subscriptionExpiresAt: m.subscription_expires_at || null,
+                  isPaused: Boolean(m.is_paused),
+                  isFeatured: Boolean(m.is_featured),
+                  weekly_boosts_used: Number(m.weekly_boosts_used || 0),
+                  boost_window_started_at: m.boost_window_started_at || null,
+                };
+              });
+              const firstWithRates = mData.movers.find((m: any) => m?.vehicle_specs && (m.vehicle_specs.ratePerKmIntercity || m.vehicle_specs.floorSurchargePerFloor));
+              if (firstWithRates?.vehicle_specs) {
+                setRates((prev) => ({
+                  ...prev,
+                  ratePerKmIntercity: Number(firstWithRates.vehicle_specs.ratePerKmIntercity ?? prev.ratePerKmIntercity),
+                  floorSurchargePerFloor: Number(firstWithRates.vehicle_specs.floorSurchargePerFloor ?? prev.floorSurchargePerFloor),
+                }));
+              }
+              setCommercialFleet(dbTrucks);
+              if (dbTrucks.length > 0) setSelectedCalcVehicleId(dbTrucks[0].id);
+              try {
+                localStorage.removeItem(`safarpk_provider_fleet_${userKey}`);
+              } catch {}
+            }
+          })
+          .catch(() => {});
+
+        fetch('/api/fleet-drivers', { credentials: 'include', cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((fdData) => {
+            if (fdData?.success && Array.isArray(fdData.drivers)) {
+              const dbTeam = fdData.drivers.map((d: any) => ({
+                id: String(d.id),
+                name: d.full_name || 'Fleet Driver',
+                phone: d.phone || '',
+                cnic: d.cnic || '35201-XXXXXXX-X',
+                licenseCategory: d.license_category || 'HTV',
+                assignedVehicleId: d.assigned_vehicle_id ? String(d.assigned_vehicle_id) : '',
+                assignedTruck: d.assigned_vehicle_label || 'Unassigned',
+                status: d.status === 'ON_TRIP' ? 'ON_TRIP' : 'AVAILABLE',
+              }));
+              setDriverTeam(dbTeam);
+              try {
+                localStorage.removeItem(`safarpk_provider_drivers_${userKey}`);
+              } catch {}
+            }
+          })
+          .catch(() => {});
+
+        Promise.all([
+          fetch('/api/bookings', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+          fetch('/api/leads', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+          fetch('/api/movers?mode=quotes', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+        ])
+          .then(([bData, lData, mqData]) => {
+            const dbQuotes: any[] = [];
+            if (mqData?.success && Array.isArray(mqData.quotes)) {
+              for (const mq of mqData.quotes) {
+                dbQuotes.push({
+                  id: String(mq.id),
+                  customerName: mq.customer_phone ? `Client (${mq.customer_phone})` : 'Moving Quote Client',
+                  customerPhone: mq.customer_phone || '',
+                  shiftingType: mq.service_type || 'Home / Commercial Shifting',
+                  fromAddress: mq.pickup_address || user.city || 'Origin',
+                  toAddress: mq.dropoff_address || 'Destination',
+                  distanceKm: Number(mq.estimated_distance_km || 15),
+                  truckRequired: mq.truck_type || 'Shehzore (2.5 Ton)',
+                  helpersNeeded: Number(mq.helpers_count ?? 2),
+                  floorCount: Number(mq.floor_number ?? 0),
+                  date: mq.created_at ? String(mq.created_at).slice(0, 10) : 'Recent',
+                  quotedAmount: Number(mq.quoted_price_pkr || 4500),
+                  estimatedTotal: Number(mq.quoted_price_pkr || 4500),
+                  assignedDriver: 'Unassigned',
+                  status: 'NEW_INQUIRY',
+                });
+              }
+            }
+            if (bData?.success && Array.isArray(bData.bookings)) {
+              for (const b of bData.bookings) {
+                if (b.lister_id === user.id && b.booking_status !== 'DECLINED' && b.booking_status !== 'CANCELLED') {
+                  const amt = Number(b.total_amount_pkr || 4500);
+                  dbQuotes.push({
+                    id: String(b.booking_reference || b.id),
+                    bookingUuid: String(b.id),
+                    isDbBooking: true,
+                    rawBookingStatus: String(b.booking_status || 'PENDING').toUpperCase(),
+                    serviceType: String(b.service_type || ''),
+                    customerName: b.customer_name || 'Verified Client',
+                    customerPhone: b.customer_phone || '',
+                    shiftingType: b.service_type === 'PICK_AND_DROP' ? 'Commuter Pass Request' : 'Home / Goods Shifting',
+                    fromAddress: b.pickup_location || user.city || 'City',
+                    toAddress: b.dropoff_location || 'Destination',
+                    distanceKm: 15,
+                    truckRequired: b.listing_title || 'Commercial Vehicle',
+                    helpersNeeded: 2,
+                    floorCount: 0,
+                    date: b.start_date ? String(b.start_date).slice(0, 10) : 'Scheduled',
+                    bookedAt: b.created_at || null,
+                    confirmedAt: b.confirmed_at || null,
+                    quotedAmount: amt,
+                    estimatedTotal: amt,
+                    assignedDriver: b.assigned_driver_name || 'Unassigned',
+                    status:
+                      b.booking_status === 'COMPLETED'
+                        ? 'COMPLETED'
+                        : b.booking_status === 'CONFIRMED' || b.booking_status === 'ACTIVE'
+                        ? 'CONFIRMED'
+                        : 'NEW_INQUIRY',
+                  });
+                }
+              }
+            }
+            if (lData?.success && Array.isArray(lData.leads)) {
+              for (const ld of lData.leads) {
+                if (ld.provider_id === user.id) {
+                  dbQuotes.push({
+                    id: `LEAD-${String(ld.id).slice(0, 6).toUpperCase()}`,
+                    leadUuid: String(ld.id),
+                    leadStatus: String(ld.status || 'NEW').toUpperCase(),
+                    customerName: ld.customer_name || 'Customer Inquiry',
+                    customerPhone: ld.customer_phone || '',
+                    shiftingType: `${ld.action_type || 'WHATSAPP'} Inquiry`,
+                    fromAddress: ld.city || user.city || 'City',
+                    toAddress: ld.listing_title || 'Direct Request',
+                    distanceKm: 10,
+                    truckRequired: ld.listing_title || 'Service Listing',
+                    helpersNeeded: 0,
+                    floorCount: 0,
+                    date: ld.created_at ? String(ld.created_at).slice(0, 10) : 'Recent',
+                    quotedAmount: 0,
+                    estimatedTotal: 0,
+                    assignedDriver: 'Unassigned',
+                    status: ld.status === 'CONVERTED' ? 'CONFIRMED' : ld.status === 'CONTACTED' ? 'CONTACTED' : 'NEW_INQUIRY',
+                  });
+                }
+              }
+            }
+            if (bData?.success || lData?.success || mqData?.success) {
+              setQuoteRequests(dbQuotes);
+              try {
+                localStorage.removeItem(`safarpk_provider_quotes_${userKey}`);
+              } catch {}
+            }
+          })
+          .catch(() => {});
+      }
     }
+  }, [sessionTick]);
+
+  React.useEffect(() => {
+    const onPartnerSync = () => setSessionTick((t) => t + 1);
+    const poll = window.setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        setSessionTick((t) => t + 1);
+      }
+    }, 8_000);
+    window.addEventListener('rido_partner_listings_sync', onPartnerSync);
+    window.addEventListener('focus', onPartnerSync);
+    return () => {
+      window.clearInterval(poll);
+      window.removeEventListener('rido_partner_listings_sync', onPartnerSync);
+      window.removeEventListener('focus', onPartnerSync);
+    };
   }, []);
 
-  // Sync Provider In-App Chats
+  // Sync Provider In-App Chats from Neon DB
   React.useEffect(() => {
     if (!currentUser) return;
-    const convs = getUserConversations(currentUser);
-    setProviderConversations(convs);
-    if (convs.length > 0 && !activeProviderChatId) {
-      setActiveProviderChatId(convs[0].id);
-    }
+    let active = true;
+    const syncChats = async () => {
+      const convs = await syncConversationsFromServer(currentUser);
+      if (!active) return;
+      setProviderConversations(convs);
+      if (convs.length > 0 && !activeProviderChatId) {
+        setActiveProviderChatId(convs[0].id);
+      }
+    };
+    syncChats();
+    const timer = setInterval(syncChats, 6000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, [currentUser]);
 
   React.useEffect(() => {
-    if (!activeProviderChatId) return;
-    const providerId = currentUser?.id || 'usr-demo-provider';
-    markConversationAsRead(activeProviderChatId, providerId);
-    setProviderChatMessages(getConversationMessages(activeProviderChatId));
-    const activeProvider = currentUser || {
-      id: 'usr-demo-provider',
-      name: managerName,
-      role: 'PROVIDER' as any,
-      phone: contactPhone,
-      city: cityBase,
+    if (!activeProviderChatId || !currentUser) return;
+    let active = true;
+    const syncActiveMsgs = async () => {
+      markConversationAsRead(activeProviderChatId, currentUser.id);
+      const msgs = await syncMessagesFromServer(activeProviderChatId);
+      if (!active) return;
+      setProviderChatMessages(msgs);
+      setProviderConversations(getUserConversations(currentUser));
     };
-    setProviderConversations(getUserConversations(activeProvider as any));
-  }, [activeProviderChatId]);
+    syncActiveMsgs();
+    const timer = setInterval(syncActiveMsgs, 4500);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [activeProviderChatId, currentUser]);
 
   React.useEffect(() => {
     const handleChatUpdate = (e: any) => {
@@ -771,11 +1137,23 @@ export default function ServiceProviderDashboardPage() {
     }
   };
 
-  // Inline Vehicle Rate Updater
+  // Inline Vehicle Rate Updater (Persists to Neon DB /api/movers)
   const handleUpdateVehicleRate = (vehicleId: string, field: 'baseFare' | 'kmRate' | 'helperRate', val: number) => {
     const updated = commercialFleet.map((v) => (v.id === vehicleId ? { ...v, [field]: val } : v));
     updateAndSaveFleet(updated);
-    setRatesSavedNotice(`✅ Updated rate for ${commercialFleet.find((v) => v.id === vehicleId)?.model || 'vehicle'}!`);
+    if (/^[0-9a-f-]{36}$/i.test(String(vehicleId))) {
+      const payload: Record<string, unknown> = { id: vehicleId };
+      if (field === 'baseFare') payload.baseRatePkr = val;
+      if (field === 'kmRate') payload.perKmRatePkr = val;
+      if (field === 'helperRate') payload.perHelperRatePkr = val;
+      fetch('/api/movers', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    }
+    setRatesSavedNotice(`✅ Updated rate for ${commercialFleet.find((v) => v.id === vehicleId)?.model || 'vehicle'} in Neon DB!`);
     setTimeout(() => setRatesSavedNotice(null), 3000);
   };
 
@@ -822,11 +1200,13 @@ export default function ServiceProviderDashboardPage() {
   const [newDriverLicense, setNewDriverLicense] = useState<'LTV' | 'HTV' | 'PSV'>('HTV');
   const [newDriverAssignTruck, setNewDriverAssignTruck] = useState('Unassigned');
 
-  // Live Seat Occupancy Stepper
+  // Live Seat Occupancy Stepper (Persists to Neon DB /api/shuttles)
   const handleAdjustSeats = (routeId: string, delta: number) => {
+    let nextSeatsToPersist: number | null = null;
     const updated = routes.map((r) => {
       if (r.id === routeId) {
         const newAvail = Math.max(0, Math.min(r.capacity, r.availableSeats + delta));
+        nextSeatsToPersist = newAvail;
         const newFilled = r.capacity - newAvail;
         return {
           ...r,
@@ -838,6 +1218,14 @@ export default function ServiceProviderDashboardPage() {
       return r;
     });
     updateAndSaveRoutes(updated);
+    if (nextSeatsToPersist !== null && /^[0-9a-f-]{36}$/i.test(String(routeId))) {
+      fetch('/api/shuttles', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: routeId, availableSeats: nextSeatsToPersist }),
+      }).catch(() => {});
+    }
   };
 
   // Add Route Modal State
@@ -854,10 +1242,29 @@ export default function ServiceProviderDashboardPage() {
   const [newRouteMorningTime, setNewRouteMorningTime] = useState('07:30 AM');
   const [newRouteEveningTime, setNewRouteEveningTime] = useState('05:30 PM');
   const [newRouteStopsText, setNewRouteStopsText] = useState('Saddar (07:15) ➔ Faizabad (07:45) ➔ Blue Area (08:15)');
+  const [quickStopTagInput, setQuickStopTagInput] = useState('');
+  const [newRouteWantFeatured, setNewRouteWantFeatured] = useState(false);
+  const [newRouteImages, setNewRouteImages] = useState<string[]>([]);
+  const [newRouteUploading, setNewRouteUploading] = useState(false);
+  const [editRouteUploading, setEditRouteUploading] = useState(false);
+  const [newTruckWantFeatured, setNewTruckWantFeatured] = useState(false);
+  const [newTruckImages, setNewTruckImages] = useState<string[]>([]);
+  const [newTruckUploading, setNewTruckUploading] = useState(false);
+  const [editTruckUploading, setEditTruckUploading] = useState(false);
+  const [newTruckServiceScope, setNewTruckServiceScope] = useState('Home Shifting & Residential');
+  const [newTruckMaxHelpers, setNewTruckMaxHelpers] = useState(6);
 
-  const handleAddRouteSubmit = (e: React.FormEvent) => {
+  const handleAddRouteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newRouteTitle) return;
+    if (newRouteUploading) {
+      alert('Please wait for your shuttle pictures to finish uploading.');
+      return;
+    }
+    if (newRouteImages.length < 1 || newRouteImages.length > 5) {
+      alert('Please upload at least 1 shuttle / van picture (up to 5 pictures allowed, max 3MB each).');
+      return;
+    }
 
     const parsedStops = newRouteStopsText
       .split(/➔|->|,/)
@@ -867,6 +1274,81 @@ export default function ServiceProviderDashboardPage() {
         stop: s.replace(/\(.*?\)/g, '').trim(),
         time: s.match(/\((.*?)\)/)?.[1] || `${7 + Math.floor(idx / 2)}:${(idx % 2) * 30 || '00'} AM`,
       }));
+
+    if (currentUser && !currentUser.id.startsWith('usr-demo-')) {
+      try {
+        const res = await fetch('/api/shuttles', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            city: newRouteCity,
+            routeName: newRouteTitle,
+            vehicleModel: newRouteVehicle,
+            totalSeats: Number(newRouteCapacity) || 14,
+            availableSeats: Number(newRouteAvailableSeats) || 4,
+            pickupStops: parsedStops.map((p) => p.stop),
+            dropoffStops: parsedStops.slice(-2).map((p) => p.stop),
+            morningDepartureTime: newRouteMorningTime,
+            eveningReturnTime: newRouteEveningTime,
+            monthlyFarePkr: Number(newRouteMonthlyRate) || 9500,
+            dailyFarePkr: Number(newRouteDailyRate) || 500,
+            stopTimings: parsedStops,
+            operatorName: companyName,
+            phone: contactPhone,
+            category: newRouteCategory,
+            assignedDriverName: newRouteDriver,
+            imageGallery: newRouteImages.slice(0, 5),
+            wantFeatured: Boolean(featuredQuotaLimit > 0 && newRouteWantFeatured),
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.shuttle) {
+          alert(data?.error || 'Could not publish shuttle route to database.');
+          return;
+        }
+        const s = data.shuttle;
+        const createdRt = {
+          id: String(s.id),
+          title: s.route_name,
+          type: 'PICK_AND_DROP',
+          city: s.city,
+          vehicle: s.vehicle_model,
+          assignedDriver: newRouteDriver,
+          driverPhone: contactPhone,
+          timings: `${newRouteMorningTime} – ${newRouteEveningTime}`,
+          capacity: Number(s.total_seats) || 14,
+          filledSeats: (Number(s.total_seats) || 14) - (Number(s.available_seats) || 4),
+          availableSeats: Number(s.available_seats) || 4,
+          monthlySeatRate: Number(s.monthly_fare_pkr) || 9500,
+          dailySeatRate: Number(s.daily_fare_pkr) || 500,
+          category: s.category || newRouteCategory,
+          acStatus: 'Chilled Dual AC',
+          stops: parsedStops,
+          images: Array.isArray(s.image_gallery) && s.image_gallery.length > 0 ? s.image_gallery.map(String).filter(Boolean).slice(0, 5) : newRouteImages.slice(0, 5),
+          img: (Array.isArray(s.image_gallery) && s.image_gallery[0]) || newRouteImages[0] || '',
+          status: s.moderation_status === 'PENDING_APPROVAL' ? 'PENDING_APPROVAL' : s.is_active ? 'ACTIVE' : 'PAUSED',
+          moderationStatus: s.moderation_status || 'PENDING_APPROVAL',
+          createdAt: s.created_at || new Date().toISOString(),
+          isFeatured: Boolean(s.is_featured),
+        };
+        updateAndSaveRoutes([createdRt, ...routes]);
+        setShowAddRouteModal(false);
+        setNewRouteTitle('');
+        setNewRouteImages([]);
+        setNewRouteWantFeatured(false);
+        setSaveNotice(
+          s.moderation_status === 'PENDING_APPROVAL'
+            ? '⏳ Commuter route submitted! Our safety review team will approve it within 24 working hours.'
+            : '✅ Commuter route published LIVE on Rido!'
+        );
+        setTimeout(() => setSaveNotice(null), 5000);
+        return;
+      } catch {
+        alert('Network error while publishing commuter route.');
+        return;
+      }
+    }
 
     const newRt = {
       id: `rt-${Date.now()}`,
@@ -978,12 +1460,125 @@ export default function ServiceProviderDashboardPage() {
     setNewTruckReg('');
     setNewTruckCity(cityBase || 'Lahore');
     setNewTruckDriver('Unassigned');
+    setNewTruckImages([]);
     setShowAddTruckModal(true);
   };
 
-  const handleCreateNewTruck = (e: React.FormEvent) => {
+  const handleCreateNewTruck = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (newTruckUploading) {
+      alert('Please wait for your vehicle pictures to finish uploading.');
+      return;
+    }
+    if (newTruckImages.length < 1 || newTruckImages.length > 5) {
+      alert('Please upload at least 1 vehicle picture (up to 5 pictures allowed, max 3MB each).');
+      return;
+    }
     const isShuttle = newTruckType === 'PASSENGER_SHUTTLE';
+    if (currentUser && !currentUser.id.startsWith('usr-demo-')) {
+      try {
+        const cleanReg = newTruckReg.trim().toUpperCase();
+        const capCubic = isShuttle ? `${newTruckSeats || 14} Passengers` : (newTruckCapacityCubicFt || '350 cu. ft');
+        const capTons = isShuttle ? null : (Number(newTruckCapacityTons) || 2.5);
+        const res = await fetch('/api/movers', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            companyName: companyName || currentUser.businessName || currentUser.name || 'Transport Partner',
+            category: isShuttle ? 'Pick & Drop Shuttle Fleet' : (newTruckServiceScope || 'Home Shifting'),
+            serviceScope: isShuttle ? 'Pick & Drop Commuter Shuttle' : (newTruckServiceScope || 'Home Shifting & Commercial Goods'),
+            vehicleSizeTier: isShuttle
+              ? `${newTruckModel.trim() || 'Toyota HiAce'} (${newTruckSeats || 14} Seats)`
+              : `${newTruckModel.trim() || 'Shehzore'} (${capTons} Ton)`,
+            city: newTruckCity || cityBase,
+            trucks: newTruckModel.trim() || (isShuttle ? 'Toyota HiAce Grand Cabin' : 'Hyundai Shehzore Commercial Truck'),
+            truckType: isShuttle
+              ? `${newTruckModel.trim() || 'Toyota HiAce'} (${newTruckSeats || 14} Seats)`
+              : `${newTruckModel.trim() || 'Shehzore'} (${capTons} Ton)`,
+            baseRatePkr: Number(newTruckBaseFare) || (isShuttle ? 3500 : 4500),
+            perKmRatePkr: Number(newTruckKmRate) || (isShuttle ? 100 : 120),
+            perHelperRatePkr: Number(newTruckHelperRate) || (isShuttle ? 0 : 1000),
+            maxHelpers: isShuttle ? 0 : (Number(newTruckMaxHelpers) || 6),
+            serviceAreas: serviceCoverageCities,
+            phone: contactPhone,
+            imageGallery: newTruckImages.slice(0, 5),
+            wantFeatured: Boolean(!isShuttle && featuredQuotaLimit > 0 && newTruckWantFeatured),
+            reg: cleanReg,
+            capacityTons: capTons,
+            capacityCubicFt: capCubic,
+            driverName: newTruckDriver,
+            truckCategory: newTruckType,
+            isShuttleFleet: isShuttle,
+            ratePerKmIntercity: rates.ratePerKmIntercity,
+            floorSurchargePerFloor: rates.floorSurchargePerFloor,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.mover) {
+          alert(data?.error || 'Could not save vehicle to database.');
+          return;
+        }
+        const m = data.mover;
+        const mSpecs = m.vehicle_specs && typeof m.vehicle_specs === 'object' ? m.vehicle_specs : {};
+        const dbVeh = {
+          id: String(m.id),
+          model: m.trucks || newTruckModel,
+          type: newTruckType,
+          reg: mSpecs.reg || cleanReg || `MOV-${String(m.id).slice(0, 5).toUpperCase()}`,
+          capacityTons: isShuttle ? null : Number(mSpecs.capacityTons ?? capTons ?? 2.5),
+          capacityCubicFt: mSpecs.capacityCubicFt || capCubic,
+          baseFare: Number(m.base_rate_pkr) || (isShuttle ? 3500 : 4500),
+          kmRate: Number(m.per_km_rate_pkr) || (isShuttle ? 100 : 120),
+          helperRate: Number(m.per_helper_rate_pkr) || (isShuttle ? 0 : 1000),
+          driverName: mSpecs.driverName || newTruckDriver,
+          baseCity: m.city || cityBase,
+          images: Array.isArray(m.image_gallery) && m.image_gallery.length > 0 ? m.image_gallery.map(String).filter(Boolean).slice(0, 5) : newTruckImages.slice(0, 5),
+          img: (Array.isArray(m.image_gallery) && m.image_gallery[0]) || newTruckImages[0] || '',
+          status: m.moderation_status === 'PENDING_APPROVAL' ? 'PENDING_APPROVAL' : (isShuttle ? 'ON_DAILY_ROUTE' : 'READY_FOR_DISPATCH'),
+          moderationStatus: m.moderation_status || 'APPROVED',
+          createdAt: m.created_at || new Date().toISOString(),
+          isFeatured: Boolean(m.is_featured),
+        };
+        updateAndSaveFleet([dbVeh, ...commercialFleet]);
+        setSelectedCalcVehicleId(dbVeh.id);
+        if (newTruckDriver && newTruckDriver !== 'Unassigned') {
+          const matchedDrv = driverTeam.find((d) => d.name === newTruckDriver);
+          const updatedDrivers = driverTeam.map((d) =>
+            d.name === newTruckDriver ? { ...d, assignedVehicleId: dbVeh.id, assignedTruck: `${dbVeh.model} (${dbVeh.reg})` } : d
+          );
+          updateAndSaveDrivers(updatedDrivers);
+          if (matchedDrv && /^[0-9a-f-]{36}$/i.test(String(matchedDrv.id))) {
+            fetch('/api/fleet-drivers', {
+              method: 'PATCH',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                id: matchedDrv.id,
+                assignedVehicleId: dbVeh.id,
+                assignedVehicleLabel: `${dbVeh.model} (${dbVeh.reg})`,
+              }),
+            }).catch(() => {});
+          }
+        }
+        setShowAddTruckModal(false);
+        setNewTruckImages([]);
+        setNewTruckWantFeatured(false);
+        setSaveNotice(
+          isShuttle
+            ? `✅ Shuttle van "${dbVeh.model}" (${dbVeh.reg}) saved to Neon DB fleet!`
+            : m.moderation_status === 'PENDING_APPROVAL'
+            ? '⏳ Shifting vehicle submitted! Our safety review team will approve it within 24 working hours.'
+            : `✅ Vehicle "${dbVeh.model}" published LIVE on Rido!`
+        );
+        setTimeout(() => setSaveNotice(null), 5000);
+        return;
+      } catch {
+        alert('Network error while saving vehicle to Neon DB.');
+        return;
+      }
+    }
+
     const newVeh = {
       id: `cf-${Date.now()}`,
       model: newTruckModel.trim() || (isShuttle ? 'Toyota HiAce Commercial Shuttle' : 'Hyundai Shehzore Commercial Truck'),
@@ -996,6 +1591,8 @@ export default function ServiceProviderDashboardPage() {
       helperRate: Number(newTruckHelperRate) || (isShuttle ? 500 : 1000),
       driverName: newTruckDriver,
       baseCity: newTruckCity || cityBase,
+      images: newTruckImages.slice(0, 5),
+      img: newTruckImages[0] || '',
       status: isShuttle ? 'ON_DAILY_ROUTE' : 'READY_FOR_DISPATCH',
     };
     const updated = [newVeh, ...commercialFleet];
@@ -1010,25 +1607,107 @@ export default function ServiceProviderDashboardPage() {
     }
 
     setShowAddTruckModal(false);
+    setNewTruckImages([]);
     setSaveNotice(`✅ Vehicle "${newVeh.model}" (${newVeh.reg}) added to your fleet successfully!`);
     setTimeout(() => setSaveNotice(null), 4000);
   };
 
   const handleOpenEditRoute = (route: any) => {
-    setEditingRoute({ ...route });
+    const existingImgs = Array.isArray(route.images) && route.images.length > 0
+      ? route.images.filter(Boolean).slice(0, 5)
+      : route.img
+        ? [route.img]
+        : [];
+    setEditingRoute({ ...route, images: existingImgs, img: existingImgs[0] || route.img || '' });
     setEditRouteStops(route.stops ? route.stops.map((s: any) => ({ ...s })) : []);
   };
 
-  const handleSaveRouteEdit = (e: React.FormEvent) => {
+  const handleSaveRouteEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingRoute) return;
+    if (editRouteUploading) {
+      alert('Please wait for your shuttle pictures to finish uploading.');
+      return;
+    }
+    const editImgs: string[] = Array.isArray(editingRoute.images)
+      ? editingRoute.images.filter(Boolean).slice(0, 5)
+      : editingRoute.img
+        ? [editingRoute.img]
+        : [];
+    if (editImgs.length < 1 || editImgs.length > 5) {
+      alert('Please upload at least 1 shuttle / van picture (up to 5 pictures allowed, max 3MB each).');
+      return;
+    }
+    const wasRejectedRoute = (editingRoute as any).moderationStatus === 'REJECTED';
+    let serverShuttle: any = null;
+    if (/^[0-9a-f-]{36}$/i.test(String(editingRoute.id))) {
+      const [mornPart, evePart] = String(editingRoute.timings || '').split(/–|-/).map((x: string) => x.trim());
+      try {
+        const res = await fetch('/api/shuttles', {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: editingRoute.id,
+            resubmitForApproval: true,
+            routeName: editingRoute.title,
+            city: editingRoute.city,
+            category: editingRoute.category,
+            vehicleModel: editingRoute.vehicle,
+            assignedDriverName: editingRoute.assignedDriver,
+            phone: editingRoute.driverPhone || contactPhone || undefined,
+            wantFeatured: Boolean(editingRoute.isFeatured),
+            totalSeats: Number(editingRoute.capacity) || 14,
+            availableSeats: Number(editingRoute.availableSeats ?? 0),
+            monthlyFarePkr: Number(editingRoute.monthlySeatRate) || 9500,
+            dailyFarePkr: Number(editingRoute.dailySeatRate) || 500,
+            morningDepartureTime: mornPart || undefined,
+            eveningReturnTime: evePart || undefined,
+            pickupStops: editRouteStops.map((s) => s.stop),
+            dropoffStops: editRouteStops.slice(-2).map((s) => s.stop),
+            stopTimings: editRouteStops,
+            imageGallery: editImgs,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          alert(data?.error || 'Could not save shuttle route changes.');
+          return;
+        }
+        serverShuttle = data?.shuttle || null;
+      } catch {
+        alert('Network error while saving shuttle route changes.');
+        return;
+      }
+    }
+    const nextModStatus = serverShuttle?.moderation_status
+      ? String(serverShuttle.moderation_status).toUpperCase()
+      : 'PENDING_APPROVAL';
     const updated = routes.map((r) =>
-      r.id === editingRoute.id ? { ...editingRoute, stops: editRouteStops } : r
+      r.id === editingRoute.id
+        ? {
+            ...editingRoute,
+            stops: editRouteStops,
+            images: editImgs,
+            img: editImgs[0] || '',
+            isFeatured: serverShuttle ? Boolean(serverShuttle.is_featured) : Boolean(editingRoute.isFeatured),
+            moderationStatus: nextModStatus,
+            moderationNote: serverShuttle?.moderation_note || '',
+            createdAt: serverShuttle?.created_at || new Date().toISOString(),
+            status: nextModStatus === 'APPROVED' && serverShuttle?.is_active !== false ? 'ACTIVE' : 'PAUSED',
+          }
+        : r
     );
     updateAndSaveRoutes(updated);
     setEditingRoute(null);
-    setSaveNotice('✅ Route details, stops & scheduled timings updated live!');
-    setTimeout(() => setSaveNotice(null), 3500);
+    setSaveNotice(
+      nextModStatus === 'APPROVED'
+        ? '✅ Route details, photos, stops & timings updated and published LIVE!'
+        : wasRejectedRoute
+          ? '⏳ Revised shuttle route re-submitted to Admin for approval! Safety review completes within 24 working hours.'
+          : '⏳ Route updates saved and sent to Admin for safety review (within 24 working hours).'
+    );
+    setTimeout(() => setSaveNotice(null), 4500);
   };
 
   const handleAddStopToEdit = () => {
@@ -1042,13 +1721,89 @@ export default function ServiceProviderDashboardPage() {
   };
 
   const handleOpenEditTruck = (truck: any) => {
-    setEditingTruck({ ...truck });
+    const existingImgs = Array.isArray(truck.images) && truck.images.length > 0
+      ? truck.images.filter(Boolean).slice(0, 5)
+      : truck.img
+        ? [truck.img]
+        : [];
+    setEditingTruck({ ...truck, images: existingImgs, img: existingImgs[0] || truck.img || '' });
   };
 
-  const handleSaveTruckEdit = (e: React.FormEvent) => {
+  const handleSaveTruckEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingTruck) return;
-    const updated = commercialFleet.map((t: any) => (t.id === editingTruck.id ? { ...editingTruck } : t));
+    if (editTruckUploading) {
+      alert('Please wait for your vehicle pictures to finish uploading.');
+      return;
+    }
+    const editImgs: string[] = Array.isArray(editingTruck.images)
+      ? editingTruck.images.filter(Boolean).slice(0, 5)
+      : editingTruck.img
+        ? [editingTruck.img]
+        : [];
+    if (editImgs.length < 1 || editImgs.length > 5) {
+      alert('Please upload at least 1 vehicle picture (up to 5 pictures allowed, max 3MB each).');
+      return;
+    }
+    const wasRejectedTruck = (editingTruck as any).moderationStatus === 'REJECTED';
+    let serverMover: any = null;
+    if (/^[0-9a-f-]{36}$/i.test(String(editingTruck.id))) {
+      const isShuttleEdit = editingTruck.type === 'PASSENGER_SHUTTLE';
+      try {
+        const res = await fetch('/api/movers', {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: editingTruck.id,
+            resubmitForApproval: !isShuttleEdit,
+            city: editingTruck.baseCity,
+            trucks: editingTruck.model,
+            truckType: isShuttleEdit
+              ? `${editingTruck.model} (${editingTruck.capacityCubicFt || '14 Passengers'})`
+              : `${editingTruck.model} (${editingTruck.capacityTons || 2.5} Ton)`,
+            vehicleSizeTier: isShuttleEdit
+              ? `${editingTruck.model} (${editingTruck.capacityCubicFt || '14 Passengers'})`
+              : `${editingTruck.model} (${editingTruck.capacityTons || 2.5} Ton)`,
+            baseRatePkr: Number(editingTruck.baseFare) || 4500,
+            perKmRatePkr: Number(editingTruck.kmRate) || 120,
+            perHelperRatePkr: Number(editingTruck.helperRate) || (isShuttleEdit ? 0 : 1000),
+            reg: editingTruck.reg,
+            capacityTons: isShuttleEdit ? null : (Number(editingTruck.capacityTons) || 2.5),
+            capacityCubicFt: editingTruck.capacityCubicFt,
+            driverName: editingTruck.driverName,
+            truckCategory: editingTruck.type,
+            isShuttleFleet: isShuttleEdit,
+            imageGallery: editImgs,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          alert(data?.error || 'Could not save vehicle changes.');
+          return;
+        }
+        serverMover = data?.mover || null;
+      } catch {
+        alert('Network error while saving vehicle changes.');
+        return;
+      }
+    }
+    const nextModStatus = serverMover?.moderation_status
+      ? String(serverMover.moderation_status).toUpperCase()
+      : 'PENDING_APPROVAL';
+    const updated = commercialFleet.map((t: any) =>
+      t.id === editingTruck.id
+        ? {
+            ...editingTruck,
+            images: editImgs,
+            img: editImgs[0] || '',
+            moderationStatus: nextModStatus,
+            moderationNote: serverMover?.moderation_note || '',
+            createdAt: serverMover?.created_at || new Date().toISOString(),
+            isPaused: serverMover ? Boolean(serverMover.is_paused) : true,
+          }
+        : t
+    );
     updateAndSaveFleet(updated);
     if (editingTruck.driverName && editingTruck.driverName !== 'Unassigned') {
       const updatedDrivers = driverTeam.map((d) =>
@@ -1059,37 +1814,116 @@ export default function ServiceProviderDashboardPage() {
       updateAndSaveDrivers(updatedDrivers);
     }
     setEditingTruck(null);
-    setSaveNotice('✅ Vehicle specifications, tariff rates & driver allotment updated live!');
-    setTimeout(() => setSaveNotice(null), 3500);
+    setSaveNotice(
+      nextModStatus === 'APPROVED'
+        ? '✅ Vehicle specifications, tariff rates & photos updated LIVE!'
+        : wasRejectedTruck
+          ? '⏳ Revised moving vehicle re-submitted to Admin for approval! Safety review completes within 24 working hours.'
+          : '⏳ Vehicle updates saved and sent to Admin for safety review (within 24 working hours).'
+    );
+    setTimeout(() => setSaveNotice(null), 4500);
   };
 
-  const handleDeleteTruck = (vehicleId: string, modelName: string) => {
+  const handleDeleteTruck = async (vehicleId: string, modelName: string) => {
     if (confirm(`Remove vehicle "${modelName}" from your listed fleet?`)) {
+      if (/^[0-9a-f-]{36}$/i.test(String(vehicleId))) {
+        await fetch(`/api/movers?id=${encodeURIComponent(vehicleId)}`, {
+          method: 'DELETE',
+          credentials: 'include',
+        }).catch(() => {});
+      }
       const updated = commercialFleet.filter((f) => f.id !== vehicleId);
       updateAndSaveFleet(updated);
-      setSaveNotice(`✅ Vehicle "${modelName}" removed from fleet.`);
+      setSaveNotice(`✅ Vehicle "${modelName}" removed from fleet & Neon DB.`);
       setTimeout(() => setSaveNotice(null), 3500);
     }
   };
 
-  const handleAllotDriverToVehicle = (vehicleId: string, driverName: string) => {
+  const handleAllotDriverToVehicle = async (vehicleId: string, driverName: string) => {
     const targetVeh = commercialFleet.find((v) => v.id === vehicleId);
     const updated = commercialFleet.map((v) => (v.id === vehicleId ? { ...v, driverName } : v));
     updateAndSaveFleet(updated);
-    if (targetVeh && driverName !== 'Unassigned') {
-      const updatedDrivers = driverTeam.map((d) =>
-        d.name === driverName ? { ...d, assignedTruck: `${targetVeh.model} (${targetVeh.reg})` } : d
-      );
-      updateAndSaveDrivers(updatedDrivers);
+
+    if (/^[0-9a-f-]{36}$/i.test(String(vehicleId))) {
+      fetch('/api/movers', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: vehicleId, driverName }),
+      }).catch(() => {});
+    }
+
+    if (targetVeh) {
+      const vehLabel = `${targetVeh.model} (${targetVeh.reg})`;
+      if (driverName !== 'Unassigned') {
+        const matchedDrv = driverTeam.find((d) => d.name === driverName);
+        const updatedDrivers = driverTeam.map((d) =>
+          d.name === driverName ? { ...d, assignedVehicleId: vehicleId, assignedTruck: vehLabel } : d
+        );
+        updateAndSaveDrivers(updatedDrivers);
+        if (matchedDrv && /^[0-9a-f-]{36}$/i.test(String(matchedDrv.id))) {
+          fetch('/api/fleet-drivers', {
+            method: 'PATCH',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: matchedDrv.id,
+              assignedVehicleId: String(vehicleId),
+              assignedVehicleLabel: vehLabel,
+            }),
+          }).catch(() => {});
+        }
+      } else {
+        const prevAssignedDrv = driverTeam.find(
+          (d) => d.assignedVehicleId === String(vehicleId) || d.assignedTruck === vehLabel
+        );
+        if (prevAssignedDrv) {
+          const updatedDrivers = driverTeam.map((d) =>
+            d.id === prevAssignedDrv.id ? { ...d, assignedVehicleId: '', assignedTruck: 'Unassigned' } : d
+          );
+          updateAndSaveDrivers(updatedDrivers);
+          if (/^[0-9a-f-]{36}$/i.test(String(prevAssignedDrv.id))) {
+            fetch('/api/fleet-drivers', {
+              method: 'PATCH',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                id: prevAssignedDrv.id,
+                assignedVehicleId: '',
+                assignedVehicleLabel: 'Unassigned',
+              }),
+            }).catch(() => {});
+          }
+        }
+      }
     }
   };
 
-  const handleAddDriverSubmit = (e: React.FormEvent) => {
+  const handleAddDriverSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDriverName || !newDriverPhone) return;
 
+    let savedId = `drv-team-${Date.now()}`;
+    try {
+      const res = await fetch('/api/fleet-drivers', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: newDriverName,
+          phone: newDriverPhone,
+          cnic: newDriverCnic || undefined,
+          licenseCategory: newDriverLicense,
+          assignedVehicleLabel: newDriverAssignTruck,
+          status: 'ACTIVE',
+        }),
+      });
+      const d = await res.json().catch(() => null);
+      if (res.ok && d?.driver?.id) savedId = String(d.driver.id);
+    } catch {}
+
     const newDrv = {
-      id: `drv-team-${Date.now()}`,
+      id: savedId,
       name: newDriverName,
       phone: newDriverPhone,
       cnic: newDriverCnic || '35201-XXXXXXX-X',
@@ -1116,9 +1950,38 @@ export default function ServiceProviderDashboardPage() {
     setNewDriverCnic('');
   };
 
-  const handleSaveRates = (e: React.FormEvent) => {
+  const handleSaveRates = async (e: React.FormEvent) => {
     e.preventDefault();
-    setRatesSavedNotice('✅ Logistics & Shifting Rates saved! Automatic fare calculator is updated.');
+    await fetch('/api/profile', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rolePreferences: {
+          movingRates: rates,
+          serviceCoverageCities,
+        },
+      }),
+    }).catch(() => {});
+
+    for (const v of commercialFleet) {
+      if (/^[0-9a-f-]{36}$/i.test(String(v.id))) {
+        await fetch('/api/movers', {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: v.id,
+            perKmRatePkr: Number(v.kmRate || rates.ratePerKmLocal),
+            perHelperRatePkr: Number(v.helperRate || rates.ratePerMazdoor),
+            ratePerKmIntercity: Number(rates.ratePerKmIntercity),
+            floorSurchargePerFloor: Number(rates.floorSurchargePerFloor),
+            serviceAreas: serviceCoverageCities,
+          }),
+        }).catch(() => {});
+      }
+    }
+    setRatesSavedNotice('✅ Logistics & Shifting Rates synced to Neon DB! Automatic fare calculator is updated.');
     setTimeout(() => setRatesSavedNotice(null), 3500);
   };
 
@@ -1186,15 +2049,26 @@ export default function ServiceProviderDashboardPage() {
     generateOwnerFollowUpWhatsAppText(activeCustomerMeta)
   );
 
+  const isShuttleMode = providerMode === 'PICK_AND_DROP' || (hasPickAndDrop && !hasHomeShifting);
+
   const providerNavItems = React.useMemo(() => {
     return [
       ...(hasPickAndDrop
-        ? [{ id: 'routes', label: 'Pick & Drop Shuttle Routes', icon: Navigation, badge: routes.length, highlight: 'teal' }]
+        ? [{ id: 'routes', label: 'Pick & Drop Shuttle Routes', icon: Navigation, badge: routes.length, highlight: 'violet' }]
         : []),
       ...(hasHomeShifting
         ? [{ id: 'pricing', label: 'Home Shifting Rates & Pricing', icon: DollarSign }]
         : []),
-      { id: 'overview', label: 'Logistics Overview', icon: Building2 },
+      {
+        id: 'overview',
+        label: isShuttleMode ? 'Shuttle Overview' : 'Movers & Cargo Overview',
+        icon: Building2,
+      },
+      {
+        id: 'ledger',
+        label: isShuttleMode ? 'Pass Log & Passengers' : 'Job Log & Clients',
+        icon: BookOpen,
+      },
       { id: 'analytics', label: '📊 Analytics & Actions', icon: BarChart2 },
       {
         id: 'chats',
@@ -1206,16 +2080,26 @@ export default function ServiceProviderDashboardPage() {
       { id: 'team', label: 'Driver Team & Allocations', icon: Users, badge: driverTeam.length },
       {
         id: 'fleet',
-        label: hasHomeShifting && !hasPickAndDrop ? 'Commercial Fleet Vehicles' : hasPickAndDrop && !hasHomeShifting ? 'Commuter Shuttles Fleet' : 'Commercial Fleet Vehicles',
-        icon: Truck,
+        label: isShuttleMode ? 'Commuter Shuttles Fleet' : 'Commercial Moving Trucks',
+        icon: isShuttleMode ? Bus : Truck,
         badge: commercialFleet.length,
       },
       ...(hasHomeShifting
         ? [{ id: 'quotes', label: 'Moving Quotations Queue', icon: FileText, badge: quoteRequests.length }]
         : []),
-      { id: 'subscription', label: 'Billing & Fleet Pass', icon: Receipt, badge: 'Active' },
+      {
+        id: 'subscription',
+        label: isShuttleMode ? 'Shuttle Pass & Billing' : 'Billing & Movers Pass',
+        icon: Receipt,
+        badge: currentUser?.subscription?.status === 'ACTIVE' ? 'Active' : undefined,
+      },
+      { id: 'settings', label: 'Account Settings & Auto-Reply', icon: Settings },
     ];
-  }, [hasPickAndDrop, hasHomeShifting, routes.length, unreadProviderChatsCount, providerConversations.length, driverTeam.length, commercialFleet.length, quoteRequests.length]);
+  }, [isShuttleMode, hasPickAndDrop, hasHomeShifting, routes.length, unreadProviderChatsCount, providerConversations.length, driverTeam.length, commercialFleet.length, quoteRequests.length, currentUser?.subscription?.status]);
+
+  if (isRedirectingOut || (!currentUser && isLoadingSubscription)) {
+    return <DashboardPageSkeleton />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans pb-28 md:pb-0">
@@ -1226,30 +2110,24 @@ export default function ServiceProviderDashboardPage() {
             <Link href="/" className="flex items-center gap-2">
               <div
                 className={`w-9 h-9 rounded-xl text-white flex items-center justify-center font-black text-lg shadow-sm ${
-                  providerMode === 'PICK_AND_DROP'
+                  isShuttleMode
                     ? 'bg-gradient-to-tr from-violet-600 to-indigo-600'
-                    : providerMode === 'CITY_TO_CITY'
-                    ? 'bg-gradient-to-tr from-cyan-600 to-blue-600'
                     : 'bg-gradient-to-tr from-[#C2410C] to-amber-500'
                 }`}
               >
-                S
+                R
               </div>
               <span className="font-extrabold text-xl text-slate-900 tracking-tight">Rido</span>
             </Link>
             <span
               className={`hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full border ${
-                providerMode === 'PICK_AND_DROP'
+                isShuttleMode
                   ? 'bg-violet-50 text-violet-900 border-violet-200'
-                  : providerMode === 'CITY_TO_CITY'
-                  ? 'bg-cyan-50 text-cyan-900 border-cyan-200'
-                  : 'bg-amber-50 text-amber-900 border-amber-200'
+                  : 'bg-orange-50 text-[#9A3412] border-orange-200'
               }`}
             >
-              {providerMode === 'PICK_AND_DROP'
+              {isShuttleMode
                 ? '🚌 Pick & Drop Commuter Transport'
-                : providerMode === 'CITY_TO_CITY'
-                ? '🛣️ City to City Express Intercity'
                 : '📦 Home Shifting & Cargo Movers'}
             </span>
           </div>
@@ -1264,8 +2142,8 @@ export default function ServiceProviderDashboardPage() {
                   setActiveTab('routes');
                 }}
                 className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === 'routes'
-                    ? 'bg-teal-600 text-white shadow-xs'
+                  isShuttleMode
+                    ? 'bg-violet-600 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -1279,7 +2157,7 @@ export default function ServiceProviderDashboardPage() {
                   setActiveTab('pricing');
                 }}
                 className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer ${
-                  activeTab !== 'routes'
+                  !isShuttleMode
                     ? 'bg-[#C2410C] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
@@ -1291,18 +2169,29 @@ export default function ServiceProviderDashboardPage() {
           )}
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <NotificationBellButton activeUser={currentUser} />
             {/* Quick Customer Chats Button in Top Navbar */}
             <button
               type="button"
               onClick={() => setActiveTab('chats')}
               className={`h-9 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
                 activeTab === 'chats'
-                  ? 'bg-[#9A3412] text-white border-[#C2410C] shadow-sm'
+                  ? isShuttleMode
+                    ? 'bg-violet-700 text-white border-violet-600 shadow-sm'
+                    : 'bg-[#9A3412] text-white border-[#C2410C] shadow-sm'
                   : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'
               }`}
               title="Customer Inquiries & Live In-App Chats"
             >
-              <MessageSquare className="w-4 h-4 text-[#C2410C]" />
+              <MessageSquare
+                className={`w-4 h-4 ${
+                  activeTab === 'chats'
+                    ? 'text-white'
+                    : isShuttleMode
+                    ? 'text-violet-600'
+                    : 'text-[#C2410C]'
+                }`}
+              />
               <span className="hidden sm:inline">Customer Chats</span>
               {unreadProviderChatsCount > 0 ? (
                 <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
@@ -1323,12 +2212,22 @@ export default function ServiceProviderDashboardPage() {
               <span className="sm:hidden">← Market</span>
             </Link>
             <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <div className="w-8 h-8 rounded-lg bg-[#9A3412] text-white font-bold text-xs flex items-center justify-center shadow-xs">
-                <Building2 className="w-4 h-4" />
+              <div
+                className={`w-8 h-8 rounded-lg text-white font-bold text-xs flex items-center justify-center shadow-xs ${
+                  isShuttleMode ? 'bg-violet-600' : 'bg-[#9A3412]'
+                }`}
+              >
+                {isShuttleMode ? <Bus className="w-4 h-4" /> : <Building2 className="w-4 h-4" />}
               </div>
               <div className="hidden md:block text-left text-xs">
                 <span className="font-bold text-slate-900 block leading-tight">{companyName}</span>
-                <span className="text-[10px] text-[#C2410C] font-semibold">{cityBase} Fleet Hub</span>
+                <span
+                  className={`text-[10px] font-semibold ${
+                    isShuttleMode ? 'text-violet-700' : 'text-[#C2410C]'
+                  }`}
+                >
+                  {cityBase} {isShuttleMode ? 'Shuttle Hub' : 'Movers Hub'}
+                </span>
               </div>
             </div>
           </div>
@@ -1339,49 +2238,99 @@ export default function ServiceProviderDashboardPage() {
 
       {/* Main Grid */}
       <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Mobile Horizontal Pill Bar */}
-        <div className="lg:hidden col-span-1 w-full overflow-x-auto no-scrollbar py-1">
-          <div className="flex items-center gap-1.5 min-w-max px-0.5">
-          {providerNavItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id as any)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#9A3412] text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
-                {item.badge !== undefined && Number(item.badge) > 0 && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                      item.isHighlight
-                        ? 'bg-rose-500 text-white font-black animate-pulse'
-                        : active
-                        ? 'bg-white/30 text-white'
-                        : 'bg-orange-100 text-[#9A3412] font-bold'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          </div>
+        {/* Grouped Native Mobile App Hub (4 Logical Provider Pillars tailored to Shuttle vs Movers permissions) */}
+        <div className="lg:hidden col-span-1 w-full">
+          <MobileDashboardNavHub
+            tone={isShuttleMode ? 'violet' : 'orange'}
+            activeTab={activeTab}
+            onSelectTab={(tabId) => setActiveTab(tabId as any)}
+            groups={
+              [
+                {
+                  id: 'overview_group',
+                  label: 'Overview',
+                  icon: Building2,
+                  items: [{ id: 'overview', label: 'Overview', icon: Building2 }],
+                },
+                {
+                  id: 'operations_group',
+                  label: hasPickAndDrop && !hasHomeShifting ? 'Shuttles' : hasHomeShifting && !hasPickAndDrop ? 'Movers' : 'Services',
+                  icon: hasPickAndDrop && !hasHomeShifting ? Bus : Truck,
+                  badge: (hasPickAndDrop ? routes.length : 0) + commercialFleet.length,
+                  items: [
+                    ...(hasPickAndDrop
+                      ? [{ id: 'routes', label: 'Routes', icon: Navigation, badge: routes.length }]
+                      : []),
+                    ...(hasHomeShifting
+                      ? [{ id: 'pricing', label: 'Rates', icon: DollarSign }]
+                      : []),
+                    {
+                      id: 'fleet',
+                      label: hasPickAndDrop && !hasHomeShifting ? 'Shuttles' : 'Vehicles',
+                      icon: Truck,
+                      badge: commercialFleet.length,
+                    },
+                    { id: 'team', label: 'Drivers', icon: Users, badge: driverTeam.length },
+                  ],
+                },
+                {
+                  id: 'leads_group',
+                  label: 'Leads',
+                  icon: MessageSquare,
+                  badge:
+                    (unreadProviderChatsCount > 0 ? unreadProviderChatsCount : 0) +
+                    (hasHomeShifting ? quoteRequests.length : 0),
+                  isHighlight: unreadProviderChatsCount > 0,
+                  items: [
+                    {
+                      id: 'chats',
+                      label: 'Chats',
+                      icon: MessageSquare,
+                      badge: unreadProviderChatsCount > 0 ? unreadProviderChatsCount : providerConversations.length,
+                      isHighlight: unreadProviderChatsCount > 0,
+                    },
+                    ...(hasHomeShifting
+                      ? [{ id: 'quotes', label: 'Quotes', icon: FileText, badge: quoteRequests.length }]
+                      : []),
+                    {
+                      id: 'ledger',
+                      label: hasPickAndDrop && !hasHomeShifting ? 'Pass Log' : 'Job Log',
+                      icon: BookOpen,
+                    },
+                    { id: 'analytics', label: 'Analytics', icon: BarChart2 },
+                  ],
+                },
+                {
+                  id: 'account_group',
+                  label: 'Account',
+                  icon: Settings,
+                  items: [
+                    {
+                      id: 'subscription',
+                      label: 'Billing',
+                      icon: Receipt,
+                      badge: currentUser?.subscription?.status === 'ACTIVE' ? 'Active' : undefined,
+                    },
+                    { id: 'settings', label: 'Settings', icon: Settings },
+                  ],
+                },
+              ] as MobileDashboardGroup[]
+            }
+          />
         </div>
 
         {/* Sidebar Nav */}
-        <aside className="hidden lg:block space-y-1">
-          <div className="p-4 bg-white rounded-2xl border border-slate-200 mb-4 shadow-xs">
+        <aside className="hidden lg:block space-y-3 sticky top-20 self-start">
+          <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-orange-50 text-[#C2410C] border border-orange-200 flex items-center justify-center shrink-0">
-                <Building2 className="w-5 h-5" />
+              <div
+                className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${
+                  isShuttleMode
+                    ? 'bg-violet-50 text-violet-700 border-violet-200'
+                    : 'bg-orange-50 text-[#C2410C] border-orange-200'
+                }`}
+              >
+                {isShuttleMode ? <Bus className="w-5 h-5" /> : <Building2 className="w-5 h-5" />}
               </div>
               <div>
                 <h3 className="font-bold text-sm text-slate-900">{companyName}</h3>
@@ -1389,7 +2338,9 @@ export default function ServiceProviderDashboardPage() {
                 <span
                   className={`text-[10px] font-bold px-2 py-0.5 rounded border inline-block mt-0.5 ${
                     currentUser?.subscription?.status === 'ACTIVE'
-                      ? 'text-[#C2410C] bg-orange-50 border-orange-200'
+                      ? isShuttleMode
+                        ? 'text-violet-800 bg-violet-50 border-violet-200'
+                        : 'text-[#C2410C] bg-orange-50 border-orange-200'
                       : currentUser?.subscription?.status === 'PENDING_APPROVAL'
                       ? 'text-amber-800 bg-amber-50 border-amber-300'
                       : 'text-rose-700 bg-rose-50 border-rose-200'
@@ -1397,7 +2348,9 @@ export default function ServiceProviderDashboardPage() {
                 >
                   {currentUser?.subscription?.planName ||
                     (currentUser?.subscription?.status === 'ACTIVE'
-                      ? 'Transport Partner'
+                      ? isShuttleMode
+                        ? 'Shuttle Partner'
+                        : 'Movers Partner'
                       : currentUser?.subscription?.status === 'PENDING_APPROVAL'
                       ? 'Pending Approval'
                       : 'Unsubscribed')}
@@ -1406,7 +2359,7 @@ export default function ServiceProviderDashboardPage() {
                 {/* Approved Service Badges */}
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {hasPickAndDrop && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-50 text-violet-800 border border-violet-200">
                       🚌 Pick & Drop
                     </span>
                   )}
@@ -1426,20 +2379,26 @@ export default function ServiceProviderDashboardPage() {
               <span className="text-[10px] font-black text-slate-400 uppercase px-1">Focus:</span>
               <button
                 type="button"
-                onClick={() => setActiveTab('routes')}
+                onClick={() => {
+                  setProviderMode('PICK_AND_DROP');
+                  setActiveTab('routes');
+                }}
                 className={`flex-1 py-1 px-2 rounded-xl text-[11px] font-bold transition cursor-pointer ${
-                  activeTab === 'routes'
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'bg-white text-teal-800 hover:bg-teal-50 border border-teal-200'
+                  isShuttleMode
+                    ? 'bg-violet-600 text-white shadow-xs'
+                    : 'bg-white text-violet-800 hover:bg-violet-50 border border-violet-200'
                 }`}
               >
                 🚌 Pick & Drop
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab('quotes')}
+                onClick={() => {
+                  setProviderMode('COMMERCIAL_CARGO');
+                  setActiveTab('quotes');
+                }}
                 className={`flex-1 py-1 px-2 rounded-xl text-[11px] font-bold transition cursor-pointer ${
-                  activeTab === 'quotes' || activeTab === 'pricing'
+                  !isShuttleMode
                     ? 'bg-[#C2410C] text-white shadow-xs'
                     : 'bg-white text-orange-900 hover:bg-orange-50 border border-orange-200'
                 }`}
@@ -1453,18 +2412,18 @@ export default function ServiceProviderDashboardPage() {
             {providerNavItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
-              const isTeal = item.id === 'routes';
+              const isViolet = isShuttleMode || item.id === 'routes';
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id as any)}
                   className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition cursor-pointer ${
                     active
-                      ? isTeal
-                        ? 'bg-teal-600 text-white shadow-sm font-bold'
+                      ? isViolet
+                        ? 'bg-violet-600 text-white shadow-sm font-bold'
                         : 'bg-[#C2410C] text-white shadow-sm font-bold'
-                      : isTeal
-                      ? 'text-teal-900 bg-teal-50/50 hover:bg-teal-100 font-bold'
+                      : item.id === 'routes'
+                      ? 'text-violet-900 bg-violet-50/60 hover:bg-violet-100 font-bold'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
@@ -1493,7 +2452,7 @@ export default function ServiceProviderDashboardPage() {
 
         {/* Canvas */}
         <main className="lg:col-span-3 space-y-6">
-          <InAppUserGuide role="PROVIDER" />
+          <DashboardTabScrollAnchor activeTab={activeTab} />
           <SubscriptionExtensionCelebration />
           {saveNotice && (
             <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-emerald-900 text-xs font-bold flex items-center justify-between shadow-2xs">
@@ -1503,37 +2462,63 @@ export default function ServiceProviderDashboardPage() {
           )}
 
           {/* PROVIDER SUBSCRIPTION PROMOTIONAL BANNER */}
-          {!isLoadingSubscription && currentUser && (!currentUser.subscription || currentUser.subscription.status === 'UNSUBSCRIBED') && (
-            <div className="p-4 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/10 border-2 border-orange-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          {activeTab !== 'subscription' && !isLoadingSubscription && currentUser && (!currentUser.subscription || currentUser.subscription.status === 'UNSUBSCRIBED') && (
+            <div
+              className={`p-4 border-2 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs ${
+                isShuttleMode
+                  ? 'bg-gradient-to-r from-violet-500/10 via-indigo-500/10 to-violet-500/10 border-violet-400/40'
+                  : 'bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/10 border-orange-500/30'
+              }`}
+            >
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#C2410C] text-white flex items-center justify-center shrink-0 shadow-sm font-bold text-lg">
-                  📦
+                <div
+                  className={`w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 shadow-sm font-bold text-lg ${
+                    isShuttleMode ? 'bg-violet-600' : 'bg-[#C2410C]'
+                  }`}
+                >
+                  {isShuttleMode ? '🚌' : '📦'}
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h4 className="font-extrabold text-sm text-slate-900">
-                      Welcome, {companyName}! Activate Your Commercial Provider Pass
+                      {isShuttleMode
+                        ? `Welcome, ${companyName}! Activate Your Pick & Drop Shuttle Pass`
+                        : `Welcome, ${companyName}! Activate Your Movers & Cargo Pass`}
                     </h4>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">
-                      Provider Pass Required
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-black border ${
+                        isShuttleMode
+                          ? 'bg-violet-100 text-violet-800 border-violet-300'
+                          : 'bg-amber-100 text-amber-800 border border-amber-300'
+                      }`}
+                    >
+                      {isShuttleMode ? 'Shuttle Pass Required' : 'Movers Pass Required'}
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    Activate your Commercial Fleet or Pick & Drop Route Pass to publish unlimited logistics routes, receive corporate quote requests, and deploy Mazdoor shifting teams.
+                    {isShuttleMode
+                      ? 'Activate your Pick & Drop Shuttle Pass to publish daily school, university, and office commuter routes, unlock your Digital Showroom link, and receive monthly seat subscribers.'
+                      : 'Activate your Movers & Cargo Pass to publish moving trucks & per-km rates, unlock your Digital Showroom link, and receive direct home & commercial shifting inquiries.'}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => { if (typeof window !== 'undefined') window.location.href = '/subscription'; }}
-                className="px-5 py-2.5 bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-xl text-xs font-black shadow-md transition cursor-pointer shrink-0"
+                className={`px-5 py-2.5 text-white rounded-xl text-xs font-black shadow-md transition cursor-pointer shrink-0 ${
+                  isShuttleMode
+                    ? 'bg-violet-600 hover:bg-violet-700'
+                    : 'bg-[#C2410C] hover:bg-[#9A3412]'
+                }`}
               >
-                ⚡ Choose Provider Package & Apply Promo Code
+                {isShuttleMode
+                  ? '⚡ Choose Shuttle Package & Promo'
+                  : '⚡ Choose Movers Package & Promo'}
               </button>
             </div>
           )}
 
-          {currentUser?.subscription?.status === 'PENDING_APPROVAL' && (
+          {activeTab !== 'subscription' && currentUser?.subscription?.status === 'PENDING_APPROVAL' && (
             <div className="p-4 bg-amber-50 border border-amber-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-3">
                 <Clock className="w-5 h-5 text-amber-600 shrink-0 animate-pulse" />
@@ -1547,7 +2532,7 @@ export default function ServiceProviderDashboardPage() {
                     </span>
                   </div>
                   <p className="text-[11px] text-amber-800 mt-0.5">
-                    Your payment receipt for &ldquo;{currentUser.subscription.planName}&rdquo; is pending Super Admin approval. Your routes and commercial pricing will go LIVE once approved.
+                    Your payment receipt for &ldquo;{currentUser.subscription.planName}&rdquo; is pending {brandName} verification. Your routes and commercial pricing will go LIVE once approved.
                   </p>
                 </div>
               </div>
@@ -1562,22 +2547,22 @@ export default function ServiceProviderDashboardPage() {
           )}
 
           {/* FREE PROMOTIONAL PROVIDER PASS BANNER */}
-          {currentUser?.subscription?.isFreePromo && currentUser.subscription.status === 'ACTIVE' && (
-            <div className="p-4 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-sky-500/10 border-2 border-emerald-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          {activeTab === 'overview' && currentUser?.subscription?.isFreePromo && currentUser.subscription.status === 'ACTIVE' && (
+            <div className={`p-4 ${isShuttleMode ? 'bg-violet-50/80 border-2 border-violet-300' : 'bg-orange-50/80 border-2 border-orange-300'} rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs`}>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg font-black shrink-0">
+                <div className={`w-10 h-10 rounded-xl ${isShuttleMode ? 'bg-violet-600' : 'bg-[#C2410C]'} text-white flex items-center justify-center text-lg font-black shrink-0`}>
                   🎁
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="font-black text-xs text-emerald-950">
+                    <h4 className={`font-black text-xs ${isShuttleMode ? 'text-violet-950' : 'text-[#7C2D12]'}`}>
                       Launch Promotion Active: 100% Free Transport Provider Pass!
                     </h4>
-                    <span className="px-2 py-0.2 rounded text-[9px] font-black bg-emerald-600 text-white">
+                    <span className={`px-2 py-0.2 rounded text-[9px] font-black ${isShuttleMode ? 'bg-violet-600' : 'bg-[#C2410C]'} text-white`}>
                       Rs. 0 Paid (Value: Rs. {formatPKR(currentUser.subscription.originalAmount || 5000)})
                     </span>
                   </div>
-                  <p className="text-[11px] text-emerald-800 mt-0.5">
+                  <p className={`text-[11px] ${isShuttleMode ? 'text-violet-800' : 'text-[#9A3412]'} mt-0.5`}>
                     {currentUser.subscription.freePromoReason || 'Rido Provider Promotion: Free subscription granted to publish routes and receive direct corporate leads.'}
                     {currentUser.subscription.validUntil && ` Valid until ${new Date(currentUser.subscription.validUntil).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })}.`}
                   </p>
@@ -1586,7 +2571,7 @@ export default function ServiceProviderDashboardPage() {
               <button
                 type="button"
                 onClick={() => { if (typeof window !== 'undefined') window.location.href = '/subscription'; }}
-                className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+                className={`px-3.5 py-1.5 ${isShuttleMode ? 'bg-violet-700 hover:bg-violet-800' : 'bg-[#C2410C] hover:bg-[#9A3412]'} text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer`}
               >
                 View Pass & Receipt
               </button>
@@ -1625,66 +2610,95 @@ export default function ServiceProviderDashboardPage() {
           )}
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
-            <div className="space-y-6">
-              {hasPickAndDrop && !hasHomeShifting ? (
+            <div className="space-y-4">
+              <FeaturedUpsellBanner
+                tone={isShuttleMode ? 'violet' : 'orange'}
+                isSubscribed={currentUser?.subscription?.status === 'ACTIVE'}
+                isVerifiedPartner={isVerifiedPartner}
+                featuredQuota={featuredQuotaLimit}
+                usedFeaturedCount={
+                  routes.filter((r: any) => Boolean(r.isFeatured)).length +
+                  commercialFleet.filter((c: any) => Boolean(c.isFeatured)).length
+                }
+                weeklyBoostQuota={weeklyBoostQuotaLimit}
+                subscriptionExpiresAt={currentUser?.subscription?.validUntil || null}
+                featuredExpiresAt={featuredExpiresAtIso}
+              />
+              {isShuttleMode ? (
                 <>
                   {/* Commuter Pick & Drop Operations Banner */}
-                  <div className="p-6 bg-gradient-to-r from-teal-900 via-emerald-900 to-slate-900 text-white rounded-3xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="p-4 sm:p-5 bg-slate-900 bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-900 text-white rounded-2xl shadow-md border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                     <div>
-                      <span className="text-xs uppercase tracking-wider font-bold text-teal-300">
+                      <span className="text-[10px] uppercase tracking-wider font-extrabold text-violet-300">
                         Daily Commuter Shuttle Operations Desk
                       </span>
-                      <h2 className="text-lg sm:text-2xl font-black mt-1">{companyName}</h2>
+                      <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                        <h2 className="text-lg sm:text-xl font-black">{companyName}</h2>
+                        <BlueVerifiedBadge verified={isVerifiedPartner} showText />
+                      </div>
                       <p className="text-xs sm:text-sm text-white font-medium mt-1.5 leading-relaxed">
-                        Operating verified daily school, university, and corporate office pick & drop commuter routes in {cityBase} and surrounding areas.
+                        Operating daily school, university, and corporate office pick &amp; drop commuter routes in {cityBase} and surrounding areas.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('routes')}
-                      className="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition shadow-md whitespace-nowrap self-start sm:self-auto cursor-pointer flex items-center gap-1.5"
-                    >
-                      <Bus className="w-4 h-4" />
-                      <span>Manage Commuter Routes</span>
-                    </button>
+                    <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('ledger')}
+                        className="h-9 px-3.5 bg-white text-slate-950 hover:bg-violet-50 rounded-xl text-xs font-extrabold transition shadow-2xs whitespace-nowrap cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <BookOpen className="w-3.5 h-3.5 text-violet-700" />
+                        <span>+ Log Pass</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('routes')}
+                        className="h-9 px-3.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-xs font-extrabold transition shadow-2xs whitespace-nowrap cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <Bus className="w-3.5 h-3.5" />
+                        <span>Manage Routes</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Public Storefront Shareable Widget */}
                   <DashboardStoreWidget
                     type="STORE"
-                    identifier={companyName}
-                    subtitle="Share your dedicated commuter storefront link displaying your active van routes, stops, schedules, and vacant seats with direct WhatsApp booking."
+                    themeTone="violet"
+                    identifier={companyName || 'Commuter Transport'}
+                    userId={currentUser?.id}
+                    isSubscribed={currentUser?.subscription?.status === 'ACTIVE'}
+                    subtitle="Share your single encrypted commuter showroom link displaying active van routes, stops, schedules, and vacant seats with direct WhatsApp booking."
                   />
 
                   {/* Pick & Drop KPI Cards */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <span className="text-[11px] text-slate-400 font-semibold block">Active Commuter Routes</span>
-                      <span className="text-2xl font-black text-slate-900 mt-1 block">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                      <span className="text-[11px] text-slate-500 font-semibold block">Active Routes</span>
+                      <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block">
                         {routes.length} Routes
                       </span>
-                      <span className="text-[10px] text-teal-600 font-bold mt-1 block">Daily Fixed Schedules</span>
+                      <span className="text-[10px] text-violet-700 font-bold mt-0.5 block">Fixed Schedules</span>
                     </div>
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <span className="text-[11px] text-slate-400 font-semibold block">Shuttle Fleet</span>
-                      <span className="text-2xl font-black text-teal-700 mt-1 block">
-                        {commercialFleet.filter((c) => c.type === 'PASSENGER_SHUTTLE').length || routes.length} Vans
+                    <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                      <span className="text-[11px] text-slate-500 font-semibold block">Shuttle Fleet</span>
+                      <span className="text-lg sm:text-xl font-black text-violet-700 mt-1 block">
+                        {commercialFleet.filter((c) => c.type === 'PASSENGER_SHUTTLE').length} Vans
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-1 block">HiAce & APVs</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">Registered Vans</span>
                     </div>
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <span className="text-[11px] text-slate-400 font-semibold block">Vacant Seats</span>
-                      <span className="text-2xl font-black text-emerald-600 mt-1 block">
+                    <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                      <span className="text-[11px] text-slate-500 font-semibold block">Vacant Seats</span>
+                      <span className="text-lg sm:text-xl font-black text-emerald-600 mt-1 block">
                         {routes.reduce((acc, r) => acc + (r.availableSeats || 0), 0)} Seats
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-1 block">Available for Enrollment</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">Open for Enrollment</span>
                     </div>
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <span className="text-[11px] text-slate-400 font-semibold block">Enrolled Passengers</span>
-                      <span className="text-2xl font-black text-slate-900 mt-1 block">
+                    <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                      <span className="text-[11px] text-slate-500 font-semibold block">Enrolled</span>
+                      <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block">
                         {routes.reduce((acc, r) => acc + (r.filledSeats || 0), 0)} Commuters
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-1 block">Active Monthly Passes</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">Monthly Passes</span>
                     </div>
                   </div>
 
@@ -1692,7 +2706,7 @@ export default function ServiceProviderDashboardPage() {
                   <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
                     <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                       <h3 className="font-extrabold text-sm text-slate-900">Your Active Commuter Routes</h3>
-                      <button onClick={() => setActiveTab('routes')} className="text-xs font-bold text-teal-700 hover:underline">
+                      <button onClick={() => setActiveTab('routes')} className="text-xs font-bold text-violet-700 hover:underline cursor-pointer">
                         View All Routes ({routes.length}) →
                       </button>
                     </div>
@@ -1702,11 +2716,11 @@ export default function ServiceProviderDashboardPage() {
                         <div key={r.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs font-bold text-teal-900 bg-white px-2 py-0.5 rounded border border-teal-200">
+                              <span className="font-mono text-xs font-bold text-violet-900 bg-white px-2 py-0.5 rounded border border-violet-200">
                                 {r.id}
                               </span>
                               <h4 className="font-bold text-xs text-slate-900">{r.title}</h4>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-900">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 text-violet-900">
                                 {r.vehicle}
                               </span>
                             </div>
@@ -1715,7 +2729,7 @@ export default function ServiceProviderDashboardPage() {
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-teal-50 text-teal-800 border border-teal-200">
+                            <span className="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-violet-50 text-violet-800 border border-violet-200">
                               Rs. {r.monthlySeatRate?.toLocaleString()}/mo
                             </span>
                             <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -1729,62 +2743,78 @@ export default function ServiceProviderDashboardPage() {
                 </>
               ) : (
                 <>
-                  <div className="p-6 bg-gradient-to-r from-[#7C2D12] via-slate-900 to-[#9A3412] text-white rounded-3xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="p-4 sm:p-5 bg-slate-900 bg-gradient-to-br from-slate-900 via-orange-950 to-[#9A3412] text-white rounded-2xl shadow-md border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                     <div>
-                      <span className="text-xs uppercase tracking-wider font-bold text-orange-200">
-                        Home Shifting & Cargo Moving Desk
+                      <span className="text-[10px] uppercase tracking-wider font-extrabold text-orange-200">
+                        Home Shifting &amp; Cargo Moving Desk
                       </span>
-                      <h2 className="text-lg sm:text-2xl font-black mt-1">{companyName}</h2>
+                      <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                        <h2 className="text-lg sm:text-xl font-black">{companyName}</h2>
+                        <BlueVerifiedBadge verified={isVerifiedPartner} showText />
+                      </div>
                       <p className="text-xs sm:text-sm text-white font-medium mt-1.5 leading-relaxed">
                         Operating home shifting, office relocations, freight cargo, and heavy item moving in {cityBase} and nationwide.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('pricing')}
-                      className="px-5 py-2.5 bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-xl text-xs font-bold transition shadow-md whitespace-nowrap self-start sm:self-auto cursor-pointer flex items-center gap-1.5"
-                    >
-                      <Calculator className="w-4 h-4" />
-                      <span>Configure Fare Calculator</span>
-                    </button>
+                    <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('ledger')}
+                        className="h-9 px-3.5 bg-white text-slate-950 hover:bg-orange-50 rounded-xl text-xs font-extrabold transition shadow-2xs whitespace-nowrap cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <BookOpen className="w-3.5 h-3.5 text-[#C2410C]" />
+                        <span>+ Log Job</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('pricing')}
+                        className="h-9 px-3.5 bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-xl text-xs font-extrabold transition shadow-2xs whitespace-nowrap cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <Calculator className="w-3.5 h-3.5" />
+                        <span>Fare Rules</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Public Commercial Storefront Shareable Widget */}
                   <DashboardStoreWidget
                     type="STORE"
-                    identifier={companyName}
-                    subtitle="Share your dedicated commercial storefront link displaying all your registered trucks and home shifting quotation options with direct WhatsApp booking."
+                    themeTone="orange"
+                    identifier={companyName || 'Commercial Movers'}
+                    userId={currentUser?.id}
+                    isSubscribed={currentUser?.subscription?.status === 'ACTIVE'}
+                    subtitle="Share your single encrypted commercial showroom link displaying registered trucks and home shifting quotation rates with direct WhatsApp booking."
                   />
 
                   {/* KPI Cards */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <span className="text-[11px] text-slate-400 font-semibold block">Total Moving Trucks</span>
-                      <span className="text-2xl font-black text-slate-900 mt-1 block">
-                        {commercialFleet.filter((c) => c.type === 'CARGO_MOVING').length || 3} Vehicles
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                      <span className="text-[11px] text-slate-500 font-semibold block">Moving Trucks</span>
+                      <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block">
+                        {commercialFleet.filter((c) => c.type === 'CARGO_MOVING').length} Vehicles
                       </span>
-                      <span className="text-[10px] text-emerald-600 font-bold mt-1 block">Ravi, Shehzore, Mazda</span>
+                      <span className="text-[10px] text-emerald-600 font-bold mt-0.5 block">Registered Fleet</span>
                     </div>
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <span className="text-[11px] text-slate-400 font-semibold block">Company Drivers</span>
-                      <span className="text-2xl font-black text-[#C2410C] mt-1 block">
+                    <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                      <span className="text-[11px] text-slate-500 font-semibold block">Company Drivers</span>
+                      <span className="text-lg sm:text-xl font-black text-[#C2410C] mt-1 block">
                         {driverTeam.length} Drivers
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-1 block">100% HTV / LTV Allotted</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">HTV / LTV Allotted</span>
                     </div>
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <span className="text-[11px] text-slate-400 font-semibold block">Base Fleet Fare</span>
-                      <span className="text-2xl font-black text-slate-900 mt-1 block">
-                        PKR {formatPKR(commercialFleet[0]?.baseFare || 4500)}
+                    <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                      <span className="text-[11px] text-slate-500 font-semibold block">Base Fleet Fare</span>
+                      <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block">
+                        PKR {formatPKR(commercialFleet[0]?.baseFare ?? 0)}
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-1 block">Includes first {rates.includedBaseKm} km</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">First {rates.includedBaseKm} km</span>
                     </div>
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <span className="text-[11px] text-slate-400 font-semibold block">Mazdoor / Labor</span>
-                      <span className="text-2xl font-black text-emerald-600 mt-1 block">
-                        PKR {formatPKR(commercialFleet[0]?.helperRate || rates.ratePerMazdoor)}
+                    <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                      <span className="text-[11px] text-slate-500 font-semibold block">Mazdoor / Labor</span>
+                      <span className="text-lg sm:text-xl font-black text-emerald-600 mt-1 block">
+                        PKR {formatPKR(commercialFleet[0]?.helperRate ?? rates.ratePerMazdoor ?? 0)}
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-1 block">Per Helper with Packing</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">Per Helper</span>
                     </div>
                   </div>
 
@@ -1863,11 +2893,12 @@ export default function ServiceProviderDashboardPage() {
             <div className="space-y-6">
               <AnalyticsReportHub
                 role="PROVIDER"
-                viewerName={currentUser?.businessName || 'Logistics Fleet'}
-                viewerPhone={currentUser?.phone || '+92 333 5599182'}
-                allowExport={true}
+                themeTone={isShuttleMode ? 'violet' : 'orange'}
+                serviceSubtype={isShuttleMode ? 'PICK_AND_DROP' : 'COMMERCIAL_CARGO'}
+                viewerName={currentUser?.businessName || (isShuttleMode ? 'Commuter Shuttles' : 'Movers & Cargo')}
+                viewerPhone={currentUser?.phone || ''}
+                allowExport={currentUser?.subscription?.status === 'ACTIVE'}
                 allowClaim={false}
-                accentColor="#0284C7"
               />
             </div>
           )}
@@ -1889,7 +2920,7 @@ export default function ServiceProviderDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('routes')}
-                    className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs transition cursor-pointer"
                   >
                     Go to Your Approved Pick & Drop Workspace
                   </button>
@@ -2294,15 +3325,23 @@ export default function ServiceProviderDashboardPage() {
             <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-5 text-xs">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-extrabold text-base text-slate-900">Driver Team & Truck Allotments</h3>
+                  <h3 className="font-extrabold text-base text-slate-900">
+                    {isShuttleMode ? 'Driver Team & Shuttle Allotments' : 'Driver Team & Truck Allotments'}
+                  </h3>
                   <p className="text-slate-500">
-                    Manage your in-house commercial drivers, assign them to vehicles, and track their daily status.
+                    {isShuttleMode
+                      ? 'Manage your in-house shuttle captains, assign them to commuter vans, and track their daily status.'
+                      : 'Manage your in-house commercial drivers, assign them to moving trucks, and track their daily status.'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowAddDriverModal(true)}
-                  className="px-4 py-2 bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-xl font-bold flex items-center gap-1.5 cursor-pointer"
+                  className={`px-4 py-2 text-white rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition ${
+                    isShuttleMode
+                      ? 'bg-violet-600 hover:bg-violet-700'
+                      : 'bg-[#C2410C] hover:bg-[#9A3412]'
+                  }`}
                 >
                   <PlusCircle className="w-4 h-4" />
                   <span>+ Add Driver</span>
@@ -2313,7 +3352,13 @@ export default function ServiceProviderDashboardPage() {
                 {driverTeam.map((drv) => (
                   <div key={drv.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-900 flex items-center justify-center font-bold text-lg">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg ${
+                          isShuttleMode
+                            ? 'bg-violet-100 text-violet-900'
+                            : 'bg-orange-100 text-orange-900'
+                        }`}
+                      >
                         👨‍✈️
                       </div>
                       <div>
@@ -2335,7 +3380,11 @@ export default function ServiceProviderDashboardPage() {
                         <p className="text-[11px] text-slate-500 mt-1">
                           Phone: <strong>{drv.phone}</strong> · CNIC: {drv.cnic}
                         </p>
-                        <p className="text-[11px] text-[#9A3412] font-semibold mt-0.5">
+                        <p
+                          className={`text-[11px] font-semibold mt-0.5 ${
+                            isShuttleMode ? 'text-violet-700' : 'text-[#9A3412]'
+                          }`}
+                        >
                           Assigned Vehicle: {drv.assignedTruck}
                         </p>
                       </div>
@@ -2344,14 +3393,24 @@ export default function ServiceProviderDashboardPage() {
                     <div className="flex items-center gap-2">
                       <select
                         value={drv.assignedTruck}
-                        onChange={(e) => {
+                        onChange={async (e) => {
+                          const nextTruck = e.target.value;
                           const updated = driverTeam.map((d) =>
-                            d.id === drv.id ? { ...d, assignedTruck: e.target.value } : d
+                            d.id === drv.id ? { ...d, assignedTruck: nextTruck } : d
                           );
                           setDriverTeam(updated);
+                          if (/^[0-9a-f-]{36}$/i.test(String(drv.id))) {
+                            await fetch('/api/fleet-drivers', {
+                              method: 'PATCH',
+                              credentials: 'include',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ id: drv.id, assignedVehicleLabel: nextTruck }),
+                            }).catch(() => {});
+                          }
                         }}
                         className="p-2 bg-white border border-slate-200 rounded-xl font-medium text-xs text-slate-700"
                       >
+                        <option value="Unassigned">Unassigned / Pool</option>
                         {commercialFleet.map((f) => (
                           <option key={f.id} value={`${f.model} (${f.reg})`}>
                             Allot: {f.model} ({f.reg})
@@ -2360,8 +3419,16 @@ export default function ServiceProviderDashboardPage() {
                       </select>
                       <button
                         type="button"
-                        onClick={() => setDriverTeam(driverTeam.filter((d) => d.id !== drv.id))}
-                        className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition"
+                        onClick={async () => {
+                          if (/^[0-9a-f-]{36}$/i.test(String(drv.id))) {
+                            await fetch(`/api/fleet-drivers?id=${encodeURIComponent(drv.id)}`, {
+                              method: 'DELETE',
+                              credentials: 'include',
+                            }).catch(() => {});
+                          }
+                          setDriverTeam(driverTeam.filter((d) => d.id !== drv.id));
+                        }}
+                        className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition cursor-pointer"
                         title="Remove driver"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -2369,6 +3436,33 @@ export default function ServiceProviderDashboardPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* HIRE RIDO-LISTED INDEPENDENT DRIVERS FOR PICK & DROP OR MOVERS */}
+              <div className="pt-4 border-t border-slate-100">
+                <PartnerHireRidoDriverHub
+                  partnerUser={currentUser}
+                  partnerBusinessName={companyName || currentUser?.businessName || 'Service Provider'}
+                  partnerCity={cityBase}
+                  partnerRole="PROVIDER"
+                  partnerServiceLabel={
+                    isShuttleMode
+                      ? 'Pick & Drop Commuter Shuttle'
+                      : 'Movers & Goods Transport'
+                  }
+                  serviceIncludesDriverOption={true}
+                  fleetOptions={[
+                    ...commercialFleet.map((f) => ({
+                      id: String(f.id),
+                      label: `${f.model} (${f.reg})`,
+                    })),
+                    ...routes.map((rt) => ({
+                      id: String(rt.id),
+                      label: `${rt.title} (${rt.vehicle})`,
+                    })),
+                  ]}
+                  accentColor={isShuttleMode ? 'violet' : 'orange'}
+                />
               </div>
             </div>
           )}
@@ -2396,10 +3490,14 @@ export default function ServiceProviderDashboardPage() {
                 <button
                   type="button"
                   onClick={openAddVehicleModal}
-                  className="px-4 py-2 bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  className={`px-4 py-2 text-white rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm ${
+                    isShuttleMode
+                      ? 'bg-violet-600 hover:bg-violet-700'
+                      : 'bg-[#C2410C] hover:bg-[#9A3412]'
+                  }`}
                 >
                   <PlusCircle className="w-4 h-4" />
-                  <span>+ Add / Register Vehicle</span>
+                  <span>{isShuttleMode ? '+ Register Shuttle' : '+ Add / Register Vehicle'}</span>
                 </button>
               </div>
 
@@ -2415,39 +3513,96 @@ export default function ServiceProviderDashboardPage() {
                     return true;
                   })
                   .map((c) => (
-                  <div key={c.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
-                        {c.reg}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                        {c.status}
-                      </span>
-                    </div>
-
-                    <div>
-                      <h4 className="font-bold text-sm text-slate-900">{c.model}</h4>
-                      <p className="text-slate-500 mt-0.5">
-                        Capacity: <strong>{c.capacityTons ? `${c.capacityTons} Tons (${c.capacityCubicFt})` : c.capacityCubicFt}</strong>
-                      </p>
-                      {c.type === 'PASSENGER_SHUTTLE' ? (
-                        <div className="mt-2 flex items-center gap-2 text-[11px] font-bold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">
-                          <span>Fare: Rs. {c.baseFare || 3500}</span>
-                          <span>·</span>
-                          <span>Rs. {c.kmRate || 100}/km</span>
-                          <span>·</span>
-                          <span>Dual AC Shuttle</span>
-                        </div>
-                      ) : (
-                        <div className="mt-2 flex items-center gap-2 text-[11px] font-bold text-[#C2410C] bg-orange-50 px-2.5 py-1 rounded-lg border border-orange-200">
-                          <span>Base: Rs. {c.baseFare || 4500}</span>
-                          <span>·</span>
-                          <span>Rs. {c.kmRate || 120}/km</span>
-                          <span>·</span>
-                          <span>Rs. {c.helperRate || 1000}/helper</span>
+                  <div key={c.id} className="p-3.5 bg-white rounded-2xl border border-slate-200 hover:border-orange-300 transition shadow-2xs space-y-2.5">
+                    <div className="flex items-start gap-2.5">
+                      {Array.isArray((c as any).images) && (c as any).images.length > 0 && (
+                        <div className="relative w-18 h-16 sm:w-20 sm:h-16 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                          <img
+                            src={(c as any).images[0]}
+                            alt={c.model}
+                            className="w-full h-full object-cover"
+                          />
+                          {(c as any).images.length > 1 && (
+                            <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-slate-900/75 text-white text-[9px] font-bold">
+                              +{(c as any).images.length - 1}
+                            </span>
+                          )}
                         </div>
                       )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="font-mono text-[10px] font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                            {c.reg}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                              (c as any).moderationStatus === 'PENDING_APPROVAL'
+                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                : (c as any).moderationStatus === 'REJECTED'
+                                ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            }`}
+                          >
+                            {(c as any).moderationStatus === 'PENDING_APPROVAL'
+                              ? '⏳ In Review'
+                              : (c as any).moderationStatus === 'REJECTED'
+                              ? '✕ Needs Revision'
+                              : (c as any).isPaused || c.status === 'IN_DEPOT'
+                              ? 'Paused'
+                              : 'LIVE'}
+                          </span>
+                        </div>
+                        <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 mt-1 truncate">{c.model}</h4>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          Capacity: <strong>{c.capacityTons ? `${c.capacityTons}T (${c.capacityCubicFt})` : c.capacityCubicFt}</strong>
+                        </p>
+                      </div>
                     </div>
+
+                    {c.type === 'PASSENGER_SHUTTLE' ? (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold text-violet-800 bg-violet-50 px-2.5 py-1 rounded-lg border border-violet-200">
+                        <span>Fare: Rs. {c.baseFare || 3500}</span>
+                        <span>·</span>
+                        <span>Rs. {c.kmRate || 100}/km</span>
+                        <span>·</span>
+                        <span>Dual AC Shuttle</span>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold text-[#C2410C] bg-orange-50 px-2.5 py-1 rounded-lg border border-orange-200">
+                        <span>Base: Rs. {c.baseFare || 4500}</span>
+                        <span>·</span>
+                        <span>Rs. {c.kmRate || 120}/km</span>
+                        <span>·</span>
+                        <span>Rs. {c.helperRate || 1000}/helper</span>
+                      </div>
+                    )}
+
+                    {/* Pending Safety Review Countdown / Live Subscription Expiry Strip / Rejection Banner */}
+                    {(c as any).moderationStatus === 'PENDING_APPROVAL' && (
+                      <ListingApprovalCountdown
+                        createdAt={(c as any).createdAt}
+                        compact
+                        themeTone={c.type === 'PASSENGER_SHUTTLE' || isShuttleMode ? 'violet' : 'orange'}
+                      />
+                    )}
+                    {((c as any).moderationStatus || 'APPROVED') === 'APPROVED' && (
+                      <ListingLiveStatusStrip
+                        themeTone={c.type === 'PASSENGER_SHUTTLE' || isShuttleMode ? 'violet' : 'orange'}
+                        subscriptionExpiresAt={(c as any).subscriptionExpiresAt || currentUser?.subscription?.validUntil || null}
+                        isPaused={Boolean((c as any).isPaused || c.status === 'IN_DEPOT')}
+                        compact
+                      />
+                    )}
+                    {(c as any).moderationStatus === 'REJECTED' && (
+                      <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-900 space-y-0.5">
+                        <div>
+                          <strong>Rejected:</strong> {(c as any).moderationNote || 'Please update vehicle details and re-submit.'}
+                        </div>
+                        <p className="text-[10px] text-rose-700 font-medium">
+                          Edit details/photos and save to re-submit to Admin for approval.
+                        </p>
+                      </div>
+                    )}
 
                     {/* Allot Driver Dropdown */}
                     <div className="p-2.5 bg-white rounded-xl border border-slate-200 space-y-1">
@@ -2466,16 +3621,138 @@ export default function ServiceProviderDashboardPage() {
                       </select>
                     </div>
 
-                    {/* Actions: Edit Vehicle & Delete */}
-                    <div className="flex items-center justify-between pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditTruck(c)}
-                        className="px-3 py-1.5 rounded-lg border border-orange-300 bg-orange-50 hover:bg-orange-100 text-[#9A3412] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
-                      >
-                        <Edit3 className="w-3.5 h-3.5 text-[#C2410C]" />
-                        <span>Edit Vehicle & Rates</span>
-                      </button>
+                    {/* Actions: Edit Vehicle, Featured/Boost & Delete */}
+                    <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditTruck(c)}
+                          className={`px-3 py-1.5 rounded-lg border font-bold text-xs flex items-center gap-1.5 transition cursor-pointer ${
+                            (c as any).moderationStatus === 'REJECTED'
+                              ? c.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                                ? 'border-violet-700 bg-violet-600 hover:bg-violet-700 text-white shadow-xs'
+                                : 'border-[#9A3412] bg-[#C2410C] hover:bg-[#9A3412] text-white shadow-xs'
+                              : c.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                                ? 'border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-800'
+                                : 'border-orange-300 bg-orange-50 hover:bg-orange-100 text-[#9A3412]'
+                          }`}
+                        >
+                          {(c as any).moderationStatus === 'REJECTED' ? (
+                            <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                          ) : (
+                            <Edit3
+                              className={`w-3.5 h-3.5 ${
+                                c.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                                  ? 'text-violet-700'
+                                  : 'text-[#C2410C]'
+                              }`}
+                            />
+                          )}
+                          <span>
+                            {(c as any).moderationStatus === 'REJECTED'
+                              ? 'Edit & Re-submit for Approval'
+                              : 'Edit Vehicle & Rates'}
+                          </span>
+                        </button>
+
+                        {featuredQuotaLimit > 0 && c.type !== 'PASSENGER_SHUTTLE' && /^[0-9a-f-]{36}$/i.test(String(c.id)) && (() => {
+                          const isFeat = Boolean((c as any).isFeatured || (c as any).is_featured);
+                          const usedFeat =
+                            routes.filter((item: any) => Boolean(item.isFeatured || item.is_featured)).length +
+                            commercialFleet.filter((item: any) => Boolean(item.isFeatured || item.is_featured)).length;
+                          const isPending = (c as any).moderationStatus === 'PENDING_APPROVAL';
+                          const isRejected = (c as any).moderationStatus === 'REJECTED';
+                          if (isRejected) return null;
+                          const winMs = (c as any).boost_window_started_at ? new Date((c as any).boost_window_started_at).getTime() : 0;
+                          const expired = !winMs || Date.now() - winMs >= 7 * 86_400_000;
+                          const usedB = expired ? 0 : Number((c as any).weekly_boosts_used || 0);
+                          const leftB = Math.max(0, weeklyBoostQuotaLimit - usedB);
+                          return (
+                            <>
+                              {(isFeat || usedFeat < featuredQuotaLimit) && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const nextFeat = !isFeat;
+                                    const res = await fetch('/api/movers', {
+                                      method: 'PATCH',
+                                      credentials: 'include',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ id: c.id, isFeatured: nextFeat }),
+                                    });
+                                    const data = await res.json().catch(() => null);
+                                    if (!res.ok || !data?.success) {
+                                      alert(data?.error || 'Could not update Featured status.');
+                                      return;
+                                    }
+                                    updateAndSaveFleet(
+                                      commercialFleet.map((item: any) =>
+                                        item.id === c.id ? { ...item, isFeatured: nextFeat } : item
+                                      )
+                                    );
+                                    setSaveNotice(
+                                      nextFeat
+                                        ? isPending
+                                          ? '★ Moving vehicle queued as Featured #1 right after approval!'
+                                          : '★ Moving vehicle marked as Featured at #1!'
+                                        : 'Removed Featured status.'
+                                    );
+                                    setTimeout(() => setSaveNotice(null), 4000);
+                                  }}
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                                    isFeat
+                                      ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                                      : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300'
+                                  }`}
+                                >
+                                  {isFeat
+                                    ? isPending
+                                      ? '★ Queued Featured #1'
+                                      : '★ Featured'
+                                    : isPending
+                                    ? '★ Queue as Featured'
+                                    : '★ Make Featured'}
+                                </button>
+                              )}
+                              {!isPending && isFeat && weeklyBoostQuotaLimit > 0 && (
+                                <button
+                                  type="button"
+                                  disabled={leftB <= 0}
+                                  onClick={async () => {
+                                    const res = await fetch('/api/movers', {
+                                      method: 'PATCH',
+                                      credentials: 'include',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ id: c.id, boostAction: true }),
+                                    });
+                                    const data = await res.json().catch(() => null);
+                                    if (!res.ok || !data?.success) {
+                                      alert(data?.error || 'Could not boost moving vehicle.');
+                                      return;
+                                    }
+                                    updateAndSaveFleet(
+                                      commercialFleet.map((item: any) =>
+                                        item.id === c.id
+                                          ? {
+                                              ...item,
+                                              weekly_boosts_used: data.weeklyBoostsUsed,
+                                              boost_window_started_at: data.mover?.boost_window_started_at || new Date().toISOString(),
+                                            }
+                                          : item
+                                      )
+                                    );
+                                    setSaveNotice(`🚀 Vehicle boosted to #1! (${data.remainingBoosts}/${data.weeklyBoostQuota} weekly boosts left)`);
+                                    setTimeout(() => setSaveNotice(null), 4500);
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-sky-600 hover:bg-sky-700 text-white transition cursor-pointer disabled:opacity-50"
+                                >
+                                  🚀 Boost ({leftB}/{weeklyBoostQuotaLimit})
+                                </button>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
                       <button
                         type="button"
                         onClick={() => handleDeleteTruck(c.id, c.model)}
@@ -2508,7 +3785,7 @@ export default function ServiceProviderDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('routes')}
-                    className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs transition cursor-pointer"
                   >
                     Go to Your Approved Pick & Drop Workspace
                   </button>
@@ -2579,7 +3856,171 @@ export default function ServiceProviderDashboardPage() {
                       </div>
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
+                      {q.isDbBooking && q.bookingUuid && q.status !== 'CONFIRMED' && q.status !== 'COMPLETED' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const res = await fetch('/api/bookings', {
+                                  method: 'PATCH',
+                                  credentials: 'include',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({
+                                    id: q.bookingUuid,
+                                    bookingStatus: 'CONFIRMED',
+                                    assignedDriverName:
+                                      q.assignedDriver && q.assignedDriver !== 'Unassigned'
+                                        ? q.assignedDriver
+                                        : undefined,
+                                  }),
+                                });
+                                const data = await res.json().catch(() => null);
+                                if (!res.ok || !data?.success) {
+                                  alert(data?.error || 'Could not confirm booking in database.');
+                                  return;
+                                }
+                                updateAndSaveQuotes(
+                                  quoteRequests.map((item) =>
+                                    item.id === q.id
+                                      ? { ...item, status: 'CONFIRMED', confirmedAt: new Date().toISOString() }
+                                      : item
+                                  )
+                                );
+                              } catch {
+                                alert('Network error while confirming booking.');
+                              }
+                            }}
+                            className="px-4 py-2 bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Confirm Online Booking &amp; Record in Log</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const res = await fetch('/api/bookings', {
+                                  method: 'PATCH',
+                                  credentials: 'include',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({
+                                    id: q.bookingUuid,
+                                    bookingStatus: 'DECLINED',
+                                  }),
+                                });
+                                const data = await res.json().catch(() => null);
+                                if (!res.ok || !data?.success) {
+                                  alert(data?.error || 'Could not decline booking.');
+                                  return;
+                                }
+                                updateAndSaveQuotes(quoteRequests.filter((item) => item.id !== q.id));
+                              } catch {
+                                alert('Network error while declining booking.');
+                              }
+                            }}
+                            className="px-3.5 py-2 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-xl font-bold transition cursor-pointer"
+                          >
+                            Decline
+                          </button>
+                        </>
+                      )}
+                      {q.isDbBooking && q.bookingUuid && q.status === 'CONFIRMED' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const res = await fetch('/api/bookings', {
+                                method: 'PATCH',
+                                credentials: 'include',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  id: q.bookingUuid,
+                                  bookingStatus: 'COMPLETED',
+                                }),
+                              });
+                              const data = await res.json().catch(() => null);
+                              if (!res.ok || !data?.success) {
+                                alert(data?.error || 'Could not mark booking completed.');
+                                return;
+                              }
+                              updateAndSaveQuotes(
+                                quoteRequests.map((item) =>
+                                  item.id === q.id ? { ...item, status: 'COMPLETED' } : item
+                                )
+                              );
+                            } catch {
+                              alert('Network error while completing booking.');
+                            }
+                          }}
+                          className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Mark Completed</span>
+                        </button>
+                      )}
+                      {!q.isDbBooking && q.leadUuid && (
+                        <>
+                          {q.leadStatus !== 'CONTACTED' && q.leadStatus !== 'CONVERTED' && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const res = await fetch('/api/leads', {
+                                    method: 'PATCH',
+                                    credentials: 'include',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ id: q.leadUuid, status: 'CONTACTED' }),
+                                  });
+                                  if (res.ok) {
+                                    updateAndSaveQuotes(
+                                      quoteRequests.map((item) =>
+                                        item.id === q.id ? { ...item, leadStatus: 'CONTACTED', status: 'CONTACTED' } : item
+                                      )
+                                    );
+                                  }
+                                } catch {}
+                              }}
+                              className="px-3.5 py-2 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl font-bold transition cursor-pointer"
+                            >
+                              Mark Contacted
+                            </button>
+                          )}
+                          {q.leadStatus !== 'CONVERTED' && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const res = await fetch('/api/leads', {
+                                    method: 'PATCH',
+                                    credentials: 'include',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ id: q.leadUuid, status: 'CONVERTED' }),
+                                  });
+                                  if (res.ok) {
+                                    updateAndSaveQuotes(
+                                      quoteRequests.map((item) =>
+                                        item.id === q.id ? { ...item, leadStatus: 'CONVERTED', status: 'CONFIRMED' } : item
+                                      )
+                                    );
+                                  }
+                                } catch {}
+                              }}
+                              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Mark Converted</span>
+                            </button>
+                          )}
+                        </>
+                      )}
+                      {(q.status === 'CONFIRMED' || q.status === 'COMPLETED') && (
+                        <span className="px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl font-bold flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>{q.status === 'COMPLETED' ? 'Completed & Saved in Log' : 'Confirmed & Saved in Permanent Log'}</span>
+                        </span>
+                      )}
                       <a
                         href={`https://wa.me/${q.customerPhone.replace(/[^0-9]/g, '')}?text=As-salamu%20alaykum%20${encodeURIComponent(q.customerName)}!%20Your%20shifting%20booking%20${q.id}%20with%20${encodeURIComponent(companyName)}%20is%20CONFIRMED.%20Designated%20Driver:%20${encodeURIComponent(q.assignedDriver)}%20will%20arrive%20with%20${encodeURIComponent(q.truckRequired)}%20on%20${encodeURIComponent(q.date)}.%20Total:%20PKR%20${formatPKR(q.quotedAmount)}.`}
                         target="_blank"
@@ -2587,7 +4028,7 @@ export default function ServiceProviderDashboardPage() {
                         className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
-                        <span>Confirm Booking ({q.customerPhone})</span>
+                        <span>WhatsApp Client ({q.customerPhone})</span>
                       </a>
                     </div>
                   </div>
@@ -2625,7 +4066,7 @@ export default function ServiceProviderDashboardPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="p-1 rounded-lg bg-teal-100 text-teal-800 font-bold text-sm">🚌</span>
+                    <span className="p-1 rounded-lg bg-violet-100 text-violet-800 font-bold text-sm">🚌</span>
                     <h3 className="font-extrabold text-base text-slate-900">
                       School & Office Pick & Drop Commuter Routes
                     </h3>
@@ -2638,7 +4079,7 @@ export default function ServiceProviderDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setShowAddRouteModal(true)}
-                  className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer self-start sm:self-auto shrink-0"
+                  className="px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer self-start sm:self-auto shrink-0"
                 >
                   <PlusCircle className="w-4 h-4" />
                   <span>+ Add New Commuter Route</span>
@@ -2650,14 +4091,14 @@ export default function ServiceProviderDashboardPage() {
                 <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
                   <span className="text-[10px] text-slate-400 font-semibold block">Active Routes</span>
                   <span className="text-xl font-black text-slate-900 mt-1 block">{routes.length} Routes</span>
-                  <span className="text-[10px] text-teal-700 font-bold mt-0.5 block">Lahore & Islamabad</span>
+                  <span className="text-[10px] text-violet-700 font-bold mt-0.5 block">{cityBase} Corridor</span>
                 </div>
-                <div className="p-3.5 bg-teal-50 rounded-2xl border border-teal-200">
-                  <span className="text-[10px] text-teal-700 font-semibold block">Available Vacant Seats</span>
-                  <span className="text-xl font-black text-teal-900 mt-1 block">
+                <div className="p-3.5 bg-violet-50 rounded-2xl border border-violet-200">
+                  <span className="text-[10px] text-violet-700 font-semibold block">Available Vacant Seats</span>
+                  <span className="text-xl font-black text-violet-900 mt-1 block">
                     {routes.reduce((acc, r) => acc + (r.availableSeats || 0), 0)} Seats
                   </span>
-                  <span className="text-[10px] text-teal-700 font-bold mt-0.5 block">Live for Customer Booking</span>
+                  <span className="text-[10px] text-violet-700 font-bold mt-0.5 block">Live for Customer Booking</span>
                 </div>
                 <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
                   <span className="text-[10px] text-slate-400 font-semibold block">Occupied / Registered</span>
@@ -2666,100 +4107,105 @@ export default function ServiceProviderDashboardPage() {
                   </span>
                   <span className="text-[10px] text-slate-500 mt-0.5 block">Monthly Passes Active</span>
                 </div>
-                <div className="p-3.5 bg-orange-50 rounded-2xl border border-orange-200">
-                  <span className="text-[10px] text-[#C2410C] font-semibold block">Fleet Assigned</span>
-                  <span className="text-xl font-black text-[#9A3412] mt-1 block">
+                <div className="p-3.5 bg-indigo-50 rounded-2xl border border-indigo-200">
+                  <span className="text-[10px] text-indigo-700 font-semibold block">Fleet Assigned</span>
+                  <span className="text-xl font-black text-indigo-950 mt-1 block">
                     {routes.length} Shuttles
                   </span>
-                  <span className="text-[10px] text-[#C2410C] font-bold mt-0.5 block">HiAce & Coasters</span>
+                  <span className="text-[10px] text-indigo-700 font-bold mt-0.5 block">HiAce & Coasters</span>
                 </div>
               </div>
 
-              {/* Commuter Routes Cards */}
-              <div className="space-y-4">
+              {/* Commuter Routes Cards — Compact Minimal 2-Column Desktop Grid & Native Mobile App Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {routes.map((r) => {
-                  const occupancyPct = Math.round(((r.capacity - r.availableSeats) / r.capacity) * 100);
+                  const occupancyPct = Math.round(((r.capacity - r.availableSeats) / Math.max(1, r.capacity)) * 100);
+                  const rModStatus = (r as any).moderationStatus || 'APPROVED';
                   return (
                     <div
                       key={r.id}
-                      className="p-5 bg-slate-50 rounded-3xl border border-slate-200 hover:border-teal-300 transition space-y-3.5 shadow-2xs"
+                      className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200 hover:border-violet-300 transition space-y-2.5 shadow-2xs flex flex-col justify-between"
                     >
-                      {/* Route Header */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-teal-900 bg-white px-2 py-0.5 rounded border border-teal-200">
-                              {r.city}
-                            </span>
-                            <h4 className="font-extrabold text-sm text-slate-900">{r.title}</h4>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                r.availableSeats > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'
-                              }`}
-                            >
-                              {r.availableSeats > 0 ? '🟢 LIVE ON MARKETPLACE' : '🔴 ROUTE FULL'}
-                            </span>
+                      <div className="space-y-2.5">
+                        {/* Compact Thumbnail + Route Header */}
+                        <div className="flex items-start gap-2.5 pb-2 border-b border-slate-100">
+                          {Array.isArray((r as any).images) && (r as any).images.length > 0 && (
+                            <div className="relative w-18 h-16 sm:w-20 sm:h-16 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                              <img
+                                src={(r as any).images[0]}
+                                alt={r.title}
+                                className="w-full h-full object-cover"
+                              />
+                              {(r as any).images.length > 1 && (
+                                <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-slate-900/75 text-white text-[9px] font-bold">
+                                  +{(r as any).images.length - 1}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-1.5">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-mono text-[10px] font-bold text-violet-900 bg-violet-50 px-1.5 py-0.5 rounded border border-violet-200 shrink-0">
+                                  {r.city}
+                                </span>
+                                <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">{r.title}</h4>
+                              </div>
+                              <span className="text-xs sm:text-sm font-black text-violet-800 whitespace-nowrap shrink-0">
+                                {formatPKR(r.monthlySeatRate)}<span className="text-[10px] font-semibold text-slate-500">/mo</span>
+                              </span>
+                            </div>
+                            <p className="text-[10.5px] text-slate-500 mt-0.5 truncate">
+                              <strong>{r.category}</strong> · {r.acStatus} · Daily {formatPKR(r.dailySeatRate || 500)}
+                            </p>
+                            <p className="text-[10.5px] text-violet-700 font-semibold mt-0.5 truncate">
+                              🚐 {r.vehicle} · 🕒 {r.timings}
+                            </p>
                           </div>
-                          <span className="text-[11px] text-teal-800 font-semibold mt-1 block">
-                            Target Group: <strong>{r.category}</strong> · {r.acStatus}
-                          </span>
                         </div>
 
-                        <div className="text-right">
-                          <span className="text-base font-black text-slate-900">
-                            PKR {formatPKR(r.monthlySeatRate)}
-                          </span>
-                          <span className="text-[10px] text-slate-500 block">per seat / month (Daily: PKR {r.dailySeatRate || 500})</span>
-                        </div>
-                      </div>
-
-                      {/* Route Vehicle & Driver Allocation */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-white p-3 rounded-2xl border border-slate-200">
-                        <div>
-                          <span className="text-[10px] text-slate-400 font-semibold block">Vehicle In Service</span>
-                          <span className="font-bold text-slate-800 flex items-center gap-1 mt-0.5">
-                            <span>🚐</span>
-                            <span className="truncate">{r.vehicle}</span>
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 font-semibold block">Designated Captain</span>
-                          <span className="font-bold text-slate-800 flex items-center gap-1 mt-0.5">
-                            <span>👨‍✈️</span>
-                            <span>{r.assignedDriver} ({r.driverPhone})</span>
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 font-semibold block">Scheduled Timings</span>
-                          <span className="font-bold text-teal-800 flex items-center gap-1 mt-0.5">
-                            <Clock className="w-3.5 h-3.5 text-teal-600" />
-                            <span>{r.timings}</span>
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Waypoints Strip */}
-                      {r.stops && r.stops.length > 0 && (
-                        <div className="p-3 bg-teal-50/60 rounded-2xl border border-teal-100 space-y-1.5">
-                          <span className="text-[10px] font-bold text-teal-900 block">
-                            Intermediate Boarding Stops & Scheduled Timings:
-                          </span>
-                          <div className="flex flex-wrap gap-1.5">
-                            {r.stops.map((s: any, idx: number) => (
+                        {/* Waypoints Strip */}
+                        {r.stops && r.stops.length > 0 && (
+                          <div className="p-2 bg-violet-50/50 rounded-xl border border-violet-100 flex flex-wrap gap-1">
+                            {r.stops.slice(0, 6).map((s: any, idx: number) => (
                               <span
                                 key={idx}
-                                className="px-2 py-1 bg-white rounded-xl text-[10px] font-semibold text-slate-800 border border-teal-200 flex items-center gap-1"
+                                className="px-1.5 py-0.5 bg-white rounded-lg text-[9.5px] font-semibold text-slate-700 border border-violet-200 flex items-center gap-1"
                               >
-                                <span className="w-3.5 h-3.5 rounded-full bg-teal-100 text-teal-800 text-[8px] font-bold flex items-center justify-center">
-                                  {idx + 1}
-                                </span>
+                                <span className="text-violet-700 font-bold">{idx + 1}.</span>
                                 <span>{s.stop}</span>
-                                <span className="font-mono text-teal-700">({s.time})</span>
                               </span>
                             ))}
+                            {r.stops.length > 6 && (
+                              <span className="px-1.5 py-0.5 text-[9.5px] font-bold text-violet-700">
+                                +{r.stops.length - 6} more
+                              </span>
+                            )}
                           </div>
-                        </div>
-                      )}
+                        )}
+
+                        {rModStatus === 'PENDING_APPROVAL' && (
+                          <ListingApprovalCountdown createdAt={(r as any).createdAt} compact themeTone="violet" />
+                        )}
+                        {rModStatus === 'APPROVED' && (
+                          <ListingLiveStatusStrip
+                            themeTone="violet"
+                            subscriptionExpiresAt={(r as any).subscriptionExpiresAt || currentUser?.subscription?.validUntil || null}
+                            isPaused={r.status !== 'ACTIVE'}
+                            compact
+                          />
+                        )}
+                        {rModStatus === 'REJECTED' && (
+                          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-900 space-y-0.5">
+                            <div>
+                              <strong>Rejected:</strong> {(r as any).moderationNote || 'Please update route details and re-submit.'}
+                            </div>
+                            <p className="text-[10px] text-rose-700 font-medium">
+                              Edit stops, timings, or photos and save to re-submit to Admin for approval.
+                            </p>
+                          </div>
+                        )}
+                      </div>
 
                       {/* LIVE SEATS OCCUPANCY CONTROLLER */}
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
@@ -2783,7 +4229,7 @@ export default function ServiceProviderDashboardPage() {
                               type="button"
                               onClick={() => handleAdjustSeats(r.id, 1)}
                               disabled={r.availableSeats >= r.capacity}
-                              className="w-7 h-7 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-black text-sm flex items-center justify-center disabled:opacity-40 transition cursor-pointer"
+                              className="w-7 h-7 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-black text-sm flex items-center justify-center disabled:opacity-40 transition cursor-pointer"
                               title="Increase available seats (seat vacated)"
                             >
                               +
@@ -2792,66 +4238,149 @@ export default function ServiceProviderDashboardPage() {
                           <span className="text-[10px] text-slate-400">({occupancyPct}% Full)</span>
                         </div>
 
-                        {/* Actions: Edit, Pause, Delete */}
-                        <div className="flex items-center gap-2">
+                        {/* Actions: Edit, Pause, Featured, Delete — Responsive Flex-Wrap (Zero Mobile Overflow) */}
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => handleOpenEditRoute(r)}
-                            className="px-3 py-1.5 rounded-xl border border-teal-600 bg-teal-50 hover:bg-teal-100 font-bold text-teal-800 text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                            className="px-3 py-1.5 rounded-xl border border-violet-600 bg-violet-50 hover:bg-violet-100 font-bold text-violet-800 text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                           >
-                            <Edit3 className="w-3.5 h-3.5 text-teal-700" />
+                            <Edit3 className="w-3.5 h-3.5 text-violet-700" />
                             <span>Edit Route</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRoutes(
-                                routes.map((item) =>
-                                  item.id === r.id ? { ...item, status: item.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE' } : item
-                                )
-                              )
-                            }
-                            className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700 text-xs transition cursor-pointer"
-                          >
-                            {r.status === 'ACTIVE' ? 'Pause Route' : 'Make Active'}
-                          </button>
-                          {(() => {
-                            const isFeat = Boolean((r as any).isFeatured || (r as any).is_featured);
-                            const usedFeat = routes.filter((item: any) => Boolean(item.isFeatured || item.is_featured)).length;
-                            if (r.status !== 'ACTIVE' || (!isFeat && usedFeat >= featuredQuotaLimit)) return null;
-                            return (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const nextFeat = !isFeat;
-                                  const res = await fetch('/api/shuttles', {
+                          {(r as any).moderationStatus === 'REJECTED' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditRoute(r)}
+                              className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 font-extrabold text-white text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                              title="Edit & re-submit this shuttle route for Admin approval"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                              <span>Re-submit for Approval</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={(r as any).moderationStatus === 'PENDING_APPROVAL'}
+                              onClick={async () => {
+                                const nextActive = r.status !== 'ACTIVE';
+                                const nextStatus = nextActive ? 'ACTIVE' : 'PAUSED';
+                                updateAndSaveRoutes(
+                                  routes.map((item) => (item.id === r.id ? { ...item, status: nextStatus } : item))
+                                );
+                                if (/^[0-9a-f-]{36}$/i.test(String(r.id))) {
+                                  await fetch('/api/shuttles', {
                                     method: 'PATCH',
                                     credentials: 'include',
                                     headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ id: r.id, isFeatured: nextFeat }),
-                                  });
-                                  const data = await res.json().catch(() => null);
-                                  if (!res.ok || !data?.success) {
-                                    alert(data?.error || 'Could not update Featured status.');
-                                    return;
-                                  }
-                                  setRoutes(routes.map((item: any) => (item.id === r.id ? { ...item, isFeatured: nextFeat } : item)));
-                                }}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-                                  isFeat
-                                    ? 'bg-amber-500 hover:bg-amber-600 text-white'
-                                    : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300'
-                                }`}
-                              >
-                                {isFeat ? '★ Featured' : '★ Make Featured'}
-                              </button>
+                                    body: JSON.stringify({ id: r.id, isActive: nextActive }),
+                                  }).catch(() => {});
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700 text-xs transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                            >
+                              {(r as any).moderationStatus === 'PENDING_APPROVAL'
+                                ? '⏳ In Review'
+                                : r.status === 'ACTIVE'
+                                ? 'Pause Route'
+                                : 'Make Active'}
+                            </button>
+                          )}
+                          {(() => {
+                            if (featuredQuotaLimit <= 0) return null;
+                            const isFeat = Boolean((r as any).isFeatured || (r as any).is_featured);
+                            const usedFeat =
+                              routes.filter((item: any) => Boolean(item.isFeatured || item.is_featured)).length +
+                              commercialFleet.filter((item: any) => Boolean(item.isFeatured || item.is_featured)).length;
+                            const isPending = (r as any).moderationStatus === 'PENDING_APPROVAL' || r.status === 'PENDING_APPROVAL';
+                            if (r.status !== 'ACTIVE' && !isPending) return null;
+                            const winMs = (r as any).boost_window_started_at ? new Date((r as any).boost_window_started_at).getTime() : 0;
+                            const expired = !winMs || Date.now() - winMs >= 7 * 86_400_000;
+                            const usedB = expired ? 0 : Number((r as any).weekly_boosts_used || 0);
+                            const leftB = Math.max(0, weeklyBoostQuotaLimit - usedB);
+                            return (
+                              <>
+                                {(isFeat || usedFeat < featuredQuotaLimit) && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      const nextFeat = !isFeat;
+                                      const res = await fetch('/api/shuttles', {
+                                        method: 'PATCH',
+                                        credentials: 'include',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ id: r.id, isFeatured: nextFeat }),
+                                      });
+                                      const data = await res.json().catch(() => null);
+                                      if (!res.ok || !data?.success) {
+                                        alert(data?.error || 'Could not update Featured status.');
+                                        return;
+                                      }
+                                      setRoutes(routes.map((item: any) => (item.id === r.id ? { ...item, isFeatured: nextFeat } : item)));
+                                    }}
+                                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                                      isFeat
+                                        ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                                        : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300'
+                                    }`}
+                                  >
+                                    {isFeat
+                                      ? isPending
+                                        ? '★ Queued Featured #1'
+                                        : '★ Featured'
+                                      : isPending
+                                      ? '★ Queue as Featured'
+                                      : '★ Make Featured'}
+                                  </button>
+                                )}
+                                {!isPending && isFeat && weeklyBoostQuotaLimit > 0 && (
+                                  <button
+                                    type="button"
+                                    disabled={leftB <= 0}
+                                    onClick={async () => {
+                                      const res = await fetch('/api/shuttles', {
+                                        method: 'PATCH',
+                                        credentials: 'include',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ id: r.id, boostAction: true }),
+                                      });
+                                      const data = await res.json().catch(() => null);
+                                      if (!res.ok || !data?.success) {
+                                        alert(data?.error || 'Could not boost shuttle route.');
+                                        return;
+                                      }
+                                      setRoutes(
+                                        routes.map((item: any) =>
+                                          item.id === r.id
+                                            ? {
+                                                ...item,
+                                                weekly_boosts_used: data.weeklyBoostsUsed,
+                                                boost_window_started_at: data.shuttle?.boost_window_started_at || new Date().toISOString(),
+                                              }
+                                            : item
+                                        )
+                                      );
+                                      alert(`🚀 Shuttle route boosted to #1! (${data.remainingBoosts}/${data.weeklyBoostQuota} weekly boosts left)`);
+                                    }}
+                                    className="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-600 hover:bg-sky-700 text-white transition cursor-pointer disabled:opacity-50"
+                                  >
+                                    🚀 Boost ({leftB}/{weeklyBoostQuotaLimit})
+                                  </button>
+                                )}
+                              </>
                             );
                           })()}
                           <button
                             type="button"
-                            onClick={() => {
+                            onClick={async () => {
                               if (confirm(`Delete commuter route "${r.title}"?`)) {
-                                setRoutes(routes.filter((item) => item.id !== r.id));
+                                if (/^[0-9a-f-]{36}$/i.test(String(r.id))) {
+                                  await fetch(`/api/shuttles?id=${encodeURIComponent(r.id)}`, {
+                                    method: 'DELETE',
+                                    credentials: 'include',
+                                  }).catch(() => {});
+                                }
+                                updateAndSaveRoutes(routes.filter((item) => item.id !== r.id));
                               }
                             }}
                             className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition cursor-pointer"
@@ -2876,18 +4405,32 @@ export default function ServiceProviderDashboardPage() {
               <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-orange-50 text-[#C2410C] flex items-center justify-center">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                        isShuttleMode
+                          ? 'bg-violet-50 text-violet-700'
+                          : 'bg-orange-50 text-[#C2410C]'
+                      }`}
+                    >
                       <MessageSquare className="w-4 h-4" />
                     </div>
                     <h3 className="font-extrabold text-base text-slate-900">
                       Customer Inquiries & Live In-App Chats
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-900">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                        isShuttleMode
+                          ? 'bg-violet-100 text-violet-900'
+                          : 'bg-orange-100 text-orange-900'
+                      }`}
+                    >
                       {providerConversations.length} Active Threads
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 mt-1">
-                    Real-time messaging with customers inquiring about shifting quotes, seat bookings, or shuttle timings.
+                    {isShuttleMode
+                      ? 'Real-time messaging with commuters inquiring about monthly seat passes, stops, or shuttle timings.'
+                      : 'Real-time messaging with customers inquiring about home shifting quotes, truck sizes, or cargo delivery.'}
                   </p>
                 </div>
 
@@ -2903,8 +4446,163 @@ export default function ServiceProviderDashboardPage() {
               </div>
 
               <div className="p-4 border-b border-slate-200 bg-slate-50/70">
-                <ListerAutoReplyPanel listerId={currentUser?.id} compact />
+                <ListerAutoReplyPanel listerId={currentUser?.id} themeTone={isShuttleMode ? 'violet' : 'orange'} compact />
               </div>
+
+              {/* Online Seat Pass & Service Booking Requests Queue (Confirm directly to DB & Permanent Log) */}
+              {quoteRequests.some((q) => q.isDbBooking) && (
+                <div className="p-4 border-b border-slate-200 bg-white space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs font-extrabold text-slate-900">
+                      Online Booking Applications ({quoteRequests.filter((q) => q.isDbBooking).length})
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      Confirming automatically records booking details &amp; timestamp in your permanent Sales Log
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {quoteRequests
+                      .filter((q) => q.isDbBooking)
+                      .map((q) => (
+                        <div
+                          key={q.id}
+                          className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                                {q.id}
+                              </span>
+                              <span className="font-bold text-slate-900">{q.customerName}</span>
+                              <span className="font-mono text-slate-600">({q.customerPhone})</span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  q.status === 'CONFIRMED'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {q.status === 'CONFIRMED' ? 'CONFIRMED · IN LOG' : 'PENDING CONFIRMATION'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-600 truncate">
+                              {q.truckRequired} · {q.fromAddress} → {q.toAddress} · Date: {q.date} · PKR {formatPKR(q.quotedAmount)}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                            {q.status !== 'CONFIRMED' && q.status !== 'COMPLETED' && q.bookingUuid && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      const res = await fetch('/api/bookings', {
+                                        method: 'PATCH',
+                                        credentials: 'include',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                          id: q.bookingUuid,
+                                          bookingStatus: 'CONFIRMED',
+                                        }),
+                                      });
+                                      const data = await res.json().catch(() => null);
+                                      if (!res.ok || !data?.success) {
+                                        alert(data?.error || 'Could not confirm booking.');
+                                        return;
+                                      }
+                                      updateAndSaveQuotes(
+                                        quoteRequests.map((item) =>
+                                          item.id === q.id
+                                            ? { ...item, status: 'CONFIRMED', confirmedAt: new Date().toISOString() }
+                                            : item
+                                        )
+                                      );
+                                    } catch {
+                                      alert('Network error while confirming booking.');
+                                    }
+                                  }}
+                                  className={`h-8 px-3 rounded-lg text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer ${
+                                    isShuttleMode ? 'bg-violet-600 hover:bg-violet-700' : 'bg-[#C2410C] hover:bg-[#9A3412]'
+                                  }`}
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Confirm &amp; Log</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      const res = await fetch('/api/bookings', {
+                                        method: 'PATCH',
+                                        credentials: 'include',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                          id: q.bookingUuid,
+                                          bookingStatus: 'DECLINED',
+                                        }),
+                                      });
+                                      const data = await res.json().catch(() => null);
+                                      if (!res.ok || !data?.success) {
+                                        alert(data?.error || 'Could not decline booking.');
+                                        return;
+                                      }
+                                      updateAndSaveQuotes(quoteRequests.filter((item) => item.id !== q.id));
+                                    } catch {
+                                      alert('Network error while declining booking.');
+                                    }
+                                  }}
+                                  className="h-8 px-2.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs inline-flex items-center cursor-pointer"
+                                >
+                                  Decline
+                                </button>
+                              </>
+                            )}
+                            {q.status === 'CONFIRMED' && q.bookingUuid && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    const res = await fetch('/api/bookings', {
+                                      method: 'PATCH',
+                                      credentials: 'include',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({
+                                        id: q.bookingUuid,
+                                        bookingStatus: 'COMPLETED',
+                                      }),
+                                    });
+                                    const data = await res.json().catch(() => null);
+                                    if (!res.ok || !data?.success) {
+                                      alert(data?.error || 'Could not complete booking.');
+                                      return;
+                                    }
+                                    updateAndSaveQuotes(
+                                      quoteRequests.map((item) =>
+                                        item.id === q.id ? { ...item, status: 'COMPLETED' } : item
+                                      )
+                                    );
+                                  } catch {
+                                    alert('Network error while completing booking.');
+                                  }
+                                }}
+                                className="h-8 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <CheckCircle2 className="w-3 h-3" />
+                                <span>Mark Completed</span>
+                              </button>
+                            )}
+                            <a
+                              href={`tel:${q.customerPhone}`}
+                              className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold text-xs inline-flex items-center"
+                            >
+                              Call
+                            </a>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
 
               {/* Chat Workspace: Threads Sidebar + Active Chat Stream */}
               <div className="flex flex-col md:flex-row h-[580px] bg-slate-50/50">
@@ -2938,10 +4636,20 @@ export default function ServiceProviderDashboardPage() {
                               setProviderChatMobileView('CONV');
                             }}
                             className={`w-full p-3.5 text-left flex items-start gap-2.5 transition cursor-pointer ${
-                              selected ? 'bg-orange-50/60 border-l-4 border-l-purple-600' : 'hover:bg-slate-50'
+                              selected
+                                ? isShuttleMode
+                                  ? 'bg-violet-50/70 border-l-4 border-l-violet-600'
+                                  : 'bg-orange-50/60 border-l-4 border-l-[#C2410C]'
+                                : 'hover:bg-slate-50'
                             }`}
                           >
-                            <div className="w-10 h-10 rounded-full bg-orange-100 text-orange-900 flex items-center justify-center font-bold text-xs shrink-0">
+                            <div
+                              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                                isShuttleMode
+                                  ? 'bg-violet-100 text-violet-900'
+                                  : 'bg-orange-100 text-orange-900'
+                              }`}
+                            >
                               {partnerName.slice(0, 2).toUpperCase()}
                             </div>
                             <div className="flex-1 min-w-0">
@@ -2961,7 +4669,11 @@ export default function ServiceProviderDashboardPage() {
                               </p>
                             </div>
                             {unread > 0 && (
-                              <span className="w-5 h-5 rounded-full bg-[#C2410C] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                              <span
+                                className={`w-5 h-5 rounded-full text-white text-[10px] font-bold flex items-center justify-center shrink-0 ${
+                                  isShuttleMode ? 'bg-violet-600' : 'bg-[#C2410C]'
+                                }`}
+                              >
                                 {unread}
                               </span>
                             )}
@@ -2995,7 +4707,13 @@ export default function ServiceProviderDashboardPage() {
                           >
                             <ArrowRight className="w-4 h-4 rotate-180" />
                           </button>
-                          <div className="w-9 h-9 rounded-full bg-orange-100 text-orange-900 flex items-center justify-center font-bold text-xs shrink-0">
+                          <div
+                            className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                              isShuttleMode
+                                ? 'bg-violet-100 text-violet-900'
+                                : 'bg-orange-100 text-orange-900'
+                            }`}
+                          >
                             {activeCustomerName.slice(0, 2).toUpperCase()}
                           </div>
                           <div>
@@ -3005,7 +4723,13 @@ export default function ServiceProviderDashboardPage() {
                                 Customer
                               </span>
                               {activeProviderConv.bookingRef && (
-                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-orange-50 text-orange-900 border border-orange-200">
+                                <span
+                                  className={`font-mono text-[10px] font-bold px-1.5 py-0.2 rounded border ${
+                                    isShuttleMode
+                                      ? 'bg-violet-50 text-violet-900 border-violet-200'
+                                      : 'bg-orange-50 text-orange-900 border border-orange-200'
+                                  }`}
+                                >
                                   {activeProviderConv.bookingRef}
                                 </span>
                               )}
@@ -3023,7 +4747,11 @@ export default function ServiceProviderDashboardPage() {
                             className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center gap-1 transition"
                             title={`Call Customer (${activeCustomerPhone})`}
                           >
-                            <Phone className="w-3 h-3 text-[#C2410C]" />
+                            <Phone
+                              className={`w-3 h-3 ${
+                                isShuttleMode ? 'text-violet-600' : 'text-[#C2410C]'
+                              }`}
+                            />
                             <span className="hidden sm:inline">Call Customer</span>
                           </a>
 
@@ -3052,7 +4780,9 @@ export default function ServiceProviderDashboardPage() {
                               <div
                                 className={`max-w-[85%] sm:max-w-[75%] p-3 rounded-2xl text-xs leading-relaxed ${
                                   isMe
-                                    ? 'bg-[#7C2D12] text-white rounded-br-xs shadow-xs'
+                                    ? isShuttleMode
+                                      ? 'bg-violet-700 text-white rounded-br-xs shadow-xs'
+                                      : 'bg-[#7C2D12] text-white rounded-br-xs shadow-xs'
                                     : 'bg-white border border-slate-200 text-slate-900 rounded-bl-xs shadow-2xs'
                                 }`}
                               >
@@ -3079,12 +4809,18 @@ export default function ServiceProviderDashboardPage() {
                             }
                           }}
                           placeholder={`Reply to ${activeCustomerName} as ${companyName}...`}
-                          className="flex-1 h-10 px-3.5 border border-slate-300 rounded-xl font-sans text-xs text-slate-900 outline-none focus:border-orange-600"
+                          className={`flex-1 h-10 px-3.5 border border-slate-300 rounded-xl font-sans text-xs text-slate-900 outline-none ${
+                            isShuttleMode ? 'focus:border-violet-600' : 'focus:border-orange-600'
+                          }`}
                         />
                         <button
                           type="button"
                           onClick={handleSendProviderMessage}
-                          className="h-10 px-4 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                          className={`h-10 px-4 rounded-xl text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                            isShuttleMode
+                              ? 'bg-violet-600 hover:bg-violet-700'
+                              : 'bg-[#C2410C] hover:bg-[#9A3412]'
+                          }`}
                         >
                           <Send className="w-3.5 h-3.5" />
                           <span>Send</span>
@@ -3102,34 +4838,93 @@ export default function ServiceProviderDashboardPage() {
             </div>
           )}
 
+          {/* TAB 6B: SERVICE SALES LOG & CUSTOMER FINDER */}
+          {activeTab === 'ledger' && (
+            <PartnerRentalLedgerHub
+              serviceCategory={isShuttleMode ? 'PICK_AND_DROP' : 'HOME_SHIFTING'}
+              themeTone={isShuttleMode ? 'violet' : 'orange'}
+              itemLabel={isShuttleMode ? 'Shuttle Van / Route' : 'Moving Truck / Job'}
+              listings={
+                isShuttleMode
+                  ? routes.map((r: any) => ({
+                      id: String(r.id),
+                      title: r.title,
+                      regNumber: r.vehicle || '',
+                      ratePkr: Number(r.monthlySeatRate || 0),
+                      dailyRatePkr: Number(r.dailySeatRate || 0),
+                      originCity: r.stops?.[0]?.stop || r.stops?.[0]?.stopName || r.city || '',
+                      destinationCity:
+                        Array.isArray(r.stops) && r.stops.length > 1
+                          ? r.stops[r.stops.length - 1]?.stop || r.stops[r.stops.length - 1]?.stopName || ''
+                          : '',
+                    }))
+                  : commercialFleet
+                      .filter((v: any) => v.type !== 'PASSENGER_SHUTTLE')
+                      .map((v: any) => ({
+                        id: String(v.id),
+                        title: v.model,
+                        regNumber: v.reg || '',
+                        ratePkr: Number(v.baseFare || 0),
+                        originCity: v.baseCity || cityBase || '',
+                      }))
+              }
+            />
+          )}
+
           {/* TAB 7: BILLING & SUBSCRIPTION */}
           {activeTab === 'subscription' && (
             <BillingHistoryManager
-              role="PROVIDER"
-              roleTitle="Logistics & Mobility Provider"
+              role={isShuttleMode ? 'PICK_AND_DROP' : 'SHIFTING'}
+              roleTitle={
+                isShuttleMode
+                  ? 'Pick & Drop Shuttle Operator'
+                  : 'Movers & Goods Shifting Partner'
+              }
               businessName={companyName}
-              initialPlanName="Enterprise Cargo & Shuttle Pass"
+              initialPlanName={
+                isShuttleMode
+                  ? 'Pick & Drop Shuttle Pass'
+                  : 'Home Shifting & Cargo Pass'
+              }
             />
           )}
+
+          {activeTab === 'settings' && (
+            <PartnerAccountHub
+              partnerId={currentUser?.id}
+              themeTone={isShuttleMode ? 'violet' : 'orange'}
+            />
+          )}
+
+          <InAppUserGuide
+            role={isShuttleMode ? 'PICK_AND_DROP' : 'SHIFTING'}
+            themeTone={isShuttleMode ? 'violet' : 'orange'}
+          />
         </main>
       </div>
 
       {/* MODAL: ADD DRIVER TO COMPANY ROSTER */}
       {showAddDriverModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="rido-app-sheet bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-md w-full shadow-2xl border border-slate-200 max-h-[90dvh] sm:max-h-[88vh] flex flex-col overflow-hidden text-xs">
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto mt-2.5 sm:hidden shrink-0" />
+            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 shrink-0 bg-white">
               <h3 className="font-black text-base text-slate-900">Add Driver to Company Fleet</h3>
               <button
                 type="button"
                 onClick={() => setShowAddDriverModal(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer shrink-0"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleAddDriverSubmit} className="space-y-3">
+            <form
+              onSubmit={handleAddDriverSubmit}
+              className={`p-5 overflow-y-auto flex-1 space-y-3 ${
+                isShuttleMode ? 'rido-scroll-violet' : 'rido-scroll-orange'
+              }`}
+            >
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Driver Full Name *</label>
                 <input
@@ -3180,12 +4975,15 @@ export default function ServiceProviderDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Assign Truck</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    {isShuttleMode ? 'Assign Shuttle' : 'Assign Vehicle'}
+                  </label>
                   <select
                     value={newDriverAssignTruck}
                     onChange={(e) => setNewDriverAssignTruck(e.target.value)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
                   >
+                    <option value="Unassigned">Unassigned / Pool</option>
                     {commercialFleet.map((f) => (
                       <option key={f.id} value={`${f.model} (${f.reg})`}>
                         {f.model} ({f.reg})
@@ -3199,13 +4997,17 @@ export default function ServiceProviderDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setShowAddDriverModal(false)}
-                  className="px-4 py-2 border border-slate-200 bg-white rounded-xl font-bold text-slate-700"
+                  className="px-4 py-2 border border-slate-200 bg-white rounded-xl font-bold text-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold rounded-xl"
+                  className={`px-5 py-2 text-white font-bold rounded-xl cursor-pointer transition ${
+                    isShuttleMode
+                      ? 'bg-violet-600 hover:bg-violet-700'
+                      : 'bg-[#C2410C] hover:bg-[#9A3412]'
+                  }`}
                 >
                   Add & Allot Driver
                 </button>
@@ -3218,30 +5020,31 @@ export default function ServiceProviderDashboardPage() {
       {/* MODAL: ADD COMMUTER PICK & DROP ROUTE */}
       {showAddRouteModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs"
           onClick={() => setShowAddRouteModal(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 text-xs max-h-[90vh] overflow-y-auto"
+            className="rido-app-sheet bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-lg w-full shadow-2xl border border-slate-200 max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden text-xs"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto mt-2.5 sm:hidden shrink-0" />
+            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 shrink-0 bg-white">
               <div>
-                <h3 className="font-black text-base text-slate-900">+ Add Pick & Drop Commuter Route</h3>
+                <h3 className="font-black text-base text-slate-900">+ Add Pick &amp; Drop Commuter Route</h3>
                 <p className="text-[11px] text-slate-500">
-                  Publish a new school, college, or corporate route with stops & live seats.
+                  Publish a new school, college, or corporate route with stops &amp; live seats.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddRouteModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200"
+                className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200 cursor-pointer shrink-0"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleAddRouteSubmit} className="space-y-3">
+            <form onSubmit={handleAddRouteSubmit} className="p-5 overflow-y-auto flex-1 space-y-3 rido-scroll-violet">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Route Title / Main Path *</label>
                 <input
@@ -3288,22 +5091,55 @@ export default function ServiceProviderDashboardPage() {
                   <label className="font-bold text-slate-700 block">
                     Scheduled Waypoints & In-Between Stops *
                   </label>
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                  <span className="text-[11px] font-bold text-violet-700 bg-violet-50 border border-violet-200 px-2 py-0.5 rounded-md">
                     Sub-route matching active
                   </span>
+                </div>
+                <div className="flex items-center gap-1.5 mb-2">
+                  <input
+                    type="text"
+                    value={quickStopTagInput}
+                    onChange={(e) => setQuickStopTagInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ',') {
+                        e.preventDefault();
+                        const val = quickStopTagInput.replace(/,/g, '').trim();
+                        if (val) {
+                          const sep = newRouteStopsText.trim() ? ' ➔ ' : '';
+                          setNewRouteStopsText((prev) => `${prev.trim()}${sep}${val}`);
+                          setQuickStopTagInput('');
+                        }
+                      }
+                    }}
+                    placeholder="Type any stop / block / sector & press Enter or + Add Stop..."
+                    className="flex-1 p-2 bg-white border border-violet-300 focus:border-violet-600 rounded-xl font-bold text-xs outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = quickStopTagInput.trim();
+                      if (!val) return;
+                      const sep = newRouteStopsText.trim() ? ' ➔ ' : '';
+                      setNewRouteStopsText((prev) => `${prev.trim()}${sep}${val}`);
+                      setQuickStopTagInput('');
+                    }}
+                    className="px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl font-extrabold text-xs cursor-pointer shrink-0"
+                  >
+                    + Add Stop
+                  </button>
                 </div>
                 <textarea
                   rows={2}
                   value={newRouteStopsText}
                   onChange={(e) => setNewRouteStopsText(e.target.value)}
                   placeholder="e.g. Area 1 (07:15) ➔ Area 2 (07:30) ➔ Area 3 (07:45) ➔ Area 4 (08:15)"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium text-xs sm:text-sm"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 focus:border-violet-600 outline-none rounded-xl font-medium text-xs sm:text-sm"
                 />
                 
                 {/* Quick Area Chips for Selected City */}
-                <div className="mt-2 flex flex-col gap-1.5 p-2.5 bg-emerald-50/60 border border-emerald-100 rounded-xl">
-                  <span className="text-[10px] font-extrabold text-emerald-900 flex items-center gap-1">
-                    <MapPin className="w-3 h-3 text-emerald-700" />
+                <div className="mt-2 flex flex-col gap-1.5 p-2.5 bg-violet-50/70 border border-violet-200/80 rounded-xl">
+                  <span className="text-[10px] font-extrabold text-violet-900 flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-violet-700" />
                     <span>Quick-add major areas in {newRouteCity} (Click to append):</span>
                   </span>
                   <div className="flex flex-wrap gap-1">
@@ -3315,7 +5151,7 @@ export default function ServiceProviderDashboardPage() {
                           const separator = newRouteStopsText.trim() ? ' ➔ ' : '';
                           setNewRouteStopsText((prev) => `${prev.trim()}${separator}${area}`);
                         }}
-                        className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[10px] font-bold text-emerald-800 hover:bg-emerald-600 hover:text-white transition cursor-pointer"
+                        className="px-2 py-0.5 rounded-md bg-white border border-violet-200 text-[10px] font-bold text-violet-800 hover:bg-violet-600 hover:text-white transition cursor-pointer"
                       >
                         + {area}
                       </button>
@@ -3360,9 +5196,15 @@ export default function ServiceProviderDashboardPage() {
                     onChange={(e) => setNewRouteVehicle(e.target.value)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
                   >
-                    <option value="Toyota HiAce Grand Cabin (LEA-24-9988)">Toyota HiAce Grand Cabin (14 Seats)</option>
-                    <option value="Toyota Coaster Executive (ISB-CS-202)">Toyota Coaster Executive (22 Seats)</option>
-                    <option value="Suzuki APV GLX (KHI-AP-881)">Suzuki APV GLX (7 Seats)</option>
+                    {commercialFleet.map((f) => (
+                      <option key={f.id} value={`${f.model} (${f.reg})`}>
+                        {f.model} ({f.reg})
+                      </option>
+                    ))}
+                    <option value="Toyota HiAce Grand Cabin (14 Seats)">Toyota HiAce Grand Cabin (14 Seats)</option>
+                    <option value="Toyota Coaster Executive (22 Seats)">Toyota Coaster Executive (22 Seats)</option>
+                    <option value="Suzuki APV GLX (7 Seats)">Suzuki APV GLX (7 Seats)</option>
+                    <option value="Suzuki Bolan Carry Van (7 Seats)">Suzuki Bolan Carry Van (7 Seats)</option>
                   </select>
                 </div>
                 <div>
@@ -3398,7 +5240,7 @@ export default function ServiceProviderDashboardPage() {
                     type="number"
                     value={newRouteAvailableSeats}
                     onChange={(e) => setNewRouteAvailableSeats(Number(e.target.value))}
-                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-teal-800"
+                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-violet-800"
                   />
                 </div>
                 <div>
@@ -3421,6 +5263,31 @@ export default function ServiceProviderDashboardPage() {
                 </div>
               </div>
 
+              {/* Mandatory 1–5 Shuttle / Van Pictures */}
+              <VehiclePhotoGalleryUploader
+                images={newRouteImages}
+                onChange={setNewRouteImages}
+                themeTone="violet"
+                label="Shuttle / Van Pictures (1 to 5 Mandatory) *"
+                helperText="Commuters & parents always verify the van/coaster condition. Upload 1 to 5 clear pictures (max 3MB each, iPhone HEIC & PDF supported)."
+                onUploadingChange={setNewRouteUploading}
+                compact
+              />
+
+              {featuredQuotaLimit > 0 && (
+                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newRouteWantFeatured}
+                    onChange={(e) => setNewRouteWantFeatured(e.target.checked)}
+                    className="w-4 h-4 accent-amber-600"
+                  />
+                  <span className="text-xs font-extrabold text-amber-950">
+                    ★ Apply Featured Top-Spot Slot on Publish (Package quota: {featuredQuotaLimit})
+                  </span>
+                </label>
+              )}
+
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -3431,9 +5298,10 @@ export default function ServiceProviderDashboardPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-extrabold rounded-xl shadow-sm transition cursor-pointer"
+                  disabled={newRouteUploading}
+                  className="px-6 py-2.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white font-extrabold rounded-xl shadow-sm transition cursor-pointer"
                 >
-                  Publish & List Commuter Route
+                  {newRouteUploading ? 'Uploading Photos...' : 'Publish & List Commuter Route'}
                 </button>
               </div>
             </form>
@@ -3445,23 +5313,24 @@ export default function ServiceProviderDashboardPage() {
       {/* MODAL: EDIT PICK & DROP COMMUTER ROUTE (FULL CRUD)                         */}
       {/* ========================================================================= */}
       {editingRoute && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4 text-xs my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4">
+          <div className="rido-app-sheet bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-xl w-full shadow-2xl border border-slate-200 max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden text-xs">
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto mt-2.5 sm:hidden shrink-0" />
+            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 shrink-0 bg-white">
               <div className="flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-teal-600" />
+                <Edit3 className="w-5 h-5 text-violet-600" />
                 <h3 className="font-black text-base text-slate-900">Edit Commuter Route</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingRoute(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveRouteEdit} className="space-y-3.5">
+            <form onSubmit={handleSaveRouteEdit} className="p-5 overflow-y-auto flex-1 space-y-3.5 rido-scroll-violet">
               {/* Route Title */}
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Route Title / Path *</label>
@@ -3565,7 +5434,7 @@ export default function ServiceProviderDashboardPage() {
                     type="number"
                     value={editingRoute.availableSeats}
                     onChange={(e) => setEditingRoute({ ...editingRoute, availableSeats: Number(e.target.value) })}
-                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-teal-800"
+                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-violet-800"
                   />
                 </div>
                 <div>
@@ -3589,20 +5458,20 @@ export default function ServiceProviderDashboardPage() {
               </div>
 
               {/* Intermediate Boarding Stops Manager */}
-              <div className="p-3 bg-teal-50/70 border border-teal-200 rounded-2xl space-y-2.5">
+              <div className="p-3 bg-violet-50/70 border border-violet-200 rounded-2xl space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-black text-xs text-teal-950 flex items-center gap-1.5">
+                  <span className="font-black text-xs text-violet-950 flex items-center gap-1.5">
                     <span>🚏</span>
                     <span>Intermediate Boarding Stops & Timings</span>
                   </span>
-                  <span className="text-[10px] text-teal-800 font-bold">{editRouteStops.length} Stops Configured</span>
+                  <span className="text-[10px] text-violet-800 font-bold">{editRouteStops.length} Stops Configured</span>
                 </div>
 
                 {/* Existing Stops Editor */}
-                <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                <div className="space-y-1.5 max-h-40 overflow-y-auto rido-scroll-violet">
                   {editRouteStops.map((st, idx) => (
-                    <div key={idx} className="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-teal-100">
-                      <span className="w-5 h-5 rounded-full bg-teal-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                    <div key={idx} className="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-violet-100">
+                      <span className="w-5 h-5 rounded-full bg-violet-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
                       <input
@@ -3623,7 +5492,7 @@ export default function ServiceProviderDashboardPage() {
                           updated[idx].time = e.target.value;
                           setEditRouteStops(updated);
                         }}
-                        className="w-20 p-1 font-mono text-[11px] font-bold text-teal-800 border-b border-slate-200 outline-none text-center"
+                        className="w-20 p-1 font-mono text-[11px] font-bold text-violet-800 border-b border-slate-200 outline-none text-center"
                       />
                       <button
                         type="button"
@@ -3644,26 +5513,59 @@ export default function ServiceProviderDashboardPage() {
                     value={newStopInput}
                     onChange={(e) => setNewStopInput(e.target.value)}
                     placeholder="New stop name (e.g. Canal View, F-8 Markaz...)"
-                    className="flex-1 p-2 bg-white border border-teal-200 rounded-xl text-xs font-bold text-slate-900 outline-none"
+                    className="flex-1 p-2 bg-white border border-violet-200 rounded-xl text-xs font-bold text-slate-900 outline-none"
                   />
                   <input
                     type="text"
                     value={newStopTimeInput}
                     onChange={(e) => setNewStopTimeInput(e.target.value)}
                     placeholder="08:00 AM"
-                    className="w-24 p-2 bg-white border border-teal-200 rounded-xl text-xs font-mono font-bold text-center"
+                    className="w-24 p-2 bg-white border border-violet-200 rounded-xl text-xs font-mono font-bold text-center"
                   />
                   <button
                     type="button"
                     onClick={handleAddStopToEdit}
-                    className="px-3 py-2 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl text-xs cursor-pointer shrink-0"
+                    className="px-3 py-2 bg-violet-700 hover:bg-violet-800 text-white font-bold rounded-xl text-xs cursor-pointer shrink-0"
                   >
                     + Add Stop
                   </button>
                 </div>
               </div>
 
+              {/* Mandatory 1–5 Shuttle / Van Pictures on Edit */}
+              <VehiclePhotoGalleryUploader
+                images={
+                  Array.isArray(editingRoute.images)
+                    ? editingRoute.images
+                    : editingRoute.img
+                      ? [editingRoute.img]
+                      : []
+                }
+                onChange={(nextImgs) =>
+                  setEditingRoute({ ...editingRoute, images: nextImgs, img: nextImgs[0] || '' })
+                }
+                themeTone="violet"
+                label="Shuttle / Van Pictures (1 to 5 Mandatory) *"
+                helperText="Add or reorder 1 to 5 pictures of your shuttle van (max 3MB each, iPhone HEIC & PDF supported)."
+                onUploadingChange={setEditRouteUploading}
+                compact
+              />
+
               {/* Bottom Actions */}
+              {featuredQuotaLimit > 0 && (
+                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editingRoute.isFeatured)}
+                    onChange={(e) => setEditingRoute({ ...editingRoute, isFeatured: e.target.checked })}
+                    className="w-4 h-4 accent-amber-600"
+                  />
+                  <span className="text-xs font-extrabold text-amber-950">
+                    ★ Apply Featured Top-Spot Slot on Publish (Package quota: {featuredQuotaLimit})
+                  </span>
+                </label>
+              )}
+
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -3674,9 +5576,14 @@ export default function ServiceProviderDashboardPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-black rounded-xl shadow-sm transition cursor-pointer"
+                  disabled={editRouteUploading}
+                  className="px-6 py-2.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white font-black rounded-xl shadow-sm transition cursor-pointer"
                 >
-                  Save Route Changes
+                  {editRouteUploading
+                    ? 'Uploading Photos...'
+                    : (editingRoute as any).moderationStatus === 'REJECTED'
+                      ? 'Save & Re-submit for Approval'
+                      : 'Save & Send for Review'}
                 </button>
               </div>
             </form>
@@ -3688,12 +5595,23 @@ export default function ServiceProviderDashboardPage() {
       {/* MODAL: EDIT COMMERCIAL VEHICLE (FULL CRUD & TARIFFS - RESPONSIVE MODAL)    */}
       {/* ========================================================================= */}
       {editingTruck && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-sm p-3 sm:p-6 flex min-h-full items-center justify-center">
-          <div className="relative w-full max-w-lg bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col my-auto max-h-[92vh] sm:max-h-[88vh]">
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs p-0 sm:p-4 flex items-end sm:items-center justify-center">
+          <div className="rido-app-sheet relative w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]">
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto mt-2.5 sm:hidden shrink-0" />
             <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-5 py-3.5 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-[#C2410C]" />
-                <h3 className="font-black text-sm sm:text-base text-slate-900">Edit Vehicle & Tariff Rates</h3>
+                <Edit3
+                  className={`w-5 h-5 ${
+                    editingTruck.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                      ? 'text-violet-600'
+                      : 'text-[#C2410C]'
+                  }`}
+                />
+                <h3 className="font-black text-sm sm:text-base text-slate-900">
+                  {editingTruck.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                    ? 'Edit Commuter Shuttle & Fare'
+                    : 'Edit Vehicle & Tariff Rates'}
+                </h3>
               </div>
               <button
                 type="button"
@@ -3704,7 +5622,14 @@ export default function ServiceProviderDashboardPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveTruckEdit} className="p-4 sm:p-5 overflow-y-auto space-y-3.5 flex-1 text-xs">
+            <form
+              onSubmit={handleSaveTruckEdit}
+              className={`p-4 sm:p-5 overflow-y-auto space-y-3.5 flex-1 text-xs ${
+                editingTruck.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                  ? 'rido-scroll-violet'
+                  : 'rido-scroll-orange'
+              }`}
+            >
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Vehicle Model & Specification *</label>
                 <input
@@ -3712,23 +5637,36 @@ export default function ServiceProviderDashboardPage() {
                   required
                   value={editingTruck.model}
                   onChange={(e) => setEditingTruck({ ...editingTruck, model: e.target.value })}
-                  className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 outline-none focus:border-[#C2410C] focus:bg-white"
+                  className={`w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 outline-none focus:bg-white ${
+                    editingTruck.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                      ? 'focus:border-violet-600'
+                      : 'focus:border-[#C2410C]'
+                  }`}
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Category / Type *</label>
-                  <select
-                    value={editingTruck.type || 'CARGO_MOVING'}
-                    onChange={(e) => setEditingTruck({ ...editingTruck, type: e.target.value })}
-                    className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"
-                  >
-                    <option value="CARGO_MOVING">Cargo & Moving (Shehzore/Ravi/Mazda)</option>
-                    <option value="PASSENGER_SHUTTLE">Passenger Shuttle (HiAce/Coaster/APV)</option>
-                    <option value="COMMERCIAL_HAULAGE">Commercial Haulage / Flatbed</option>
-                  </select>
-                </div>
+                {hasPickAndDrop && hasHomeShifting ? (
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Category / Type *</label>
+                    <select
+                      value={editingTruck.type || 'CARGO_MOVING'}
+                      onChange={(e) => setEditingTruck({ ...editingTruck, type: e.target.value })}
+                      className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    >
+                      <option value="CARGO_MOVING">Cargo & Moving (Shehzore/Ravi/Mazda)</option>
+                      <option value="PASSENGER_SHUTTLE">Passenger Shuttle (HiAce/Coaster/APV)</option>
+                      <option value="COMMERCIAL_HAULAGE">Commercial Haulage / Flatbed</option>
+                    </select>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Service Category</label>
+                    <div className="h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center font-bold text-slate-800">
+                      {isShuttleMode ? '🚌 Passenger Commuter Shuttle' : '🚛 Moving & Cargo Vehicle'}
+                    </div>
+                  </div>
+                )}
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Registration # *</label>
                   <input
@@ -3793,17 +5731,37 @@ export default function ServiceProviderDashboardPage() {
               )}
 
               {/* Tariff & Rates Setup */}
-              <div className="p-3.5 bg-orange-50/70 border border-orange-200 rounded-2xl space-y-2">
-                <span className="font-extrabold text-xs text-[#9A3412] block">
-                  Vehicle Tariff & Rates Setup
+              <div
+                className={`p-3.5 border rounded-2xl space-y-2 ${
+                  editingTruck.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                    ? 'bg-violet-50/70 border-violet-200'
+                    : 'bg-orange-50/70 border-orange-200'
+                }`}
+              >
+                <span
+                  className={`font-extrabold text-xs block ${
+                    editingTruck.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                      ? 'text-violet-900'
+                      : 'text-[#9A3412]'
+                  }`}
+                >
+                  {editingTruck.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                    ? 'Shuttle Charter & KM Rates'
+                    : 'Vehicle Tariff & Rates Setup'}
                 </span>
-                <div className="grid grid-cols-3 gap-2">
+                <div
+                  className={`grid gap-2 ${
+                    editingTruck.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                      ? 'grid-cols-2'
+                      : 'grid-cols-3'
+                  }`}
+                >
                   <div>
                     <label className="text-[10px] font-bold text-slate-700 block mb-0.5">Base Fare (PKR)</label>
                     <input
                       type="number"
                       required
-                      value={editingTruck.baseFare || 4500}
+                      value={editingTruck.baseFare || (editingTruck.type === 'PASSENGER_SHUTTLE' ? 3500 : 4500)}
                       onChange={(e) => setEditingTruck({ ...editingTruck, baseFare: Number(e.target.value) })}
                       className="w-full h-9 px-2 bg-white border border-slate-200 rounded-xl font-mono font-bold text-xs"
                       placeholder="4500"
@@ -3822,18 +5780,20 @@ export default function ServiceProviderDashboardPage() {
                     />
                     <span className="text-[9px] text-slate-500 block mt-0.5">Distance fee</span>
                   </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-700 block mb-0.5">Per Helper (PKR)</label>
-                    <input
-                      type="number"
-                      required
-                      value={editingTruck.helperRate || 1000}
-                      onChange={(e) => setEditingTruck({ ...editingTruck, helperRate: Number(e.target.value) })}
-                      className="w-full h-9 px-2 bg-white border border-slate-200 rounded-xl font-mono font-bold text-xs"
-                      placeholder="1000"
-                    />
-                    <span className="text-[9px] text-slate-500 block mt-0.5">Labor per helper</span>
-                  </div>
+                  {editingTruck.type !== 'PASSENGER_SHUTTLE' && !isShuttleMode && (
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-700 block mb-0.5">Per Helper (PKR)</label>
+                      <input
+                        type="number"
+                        required
+                        value={editingTruck.helperRate || 1000}
+                        onChange={(e) => setEditingTruck({ ...editingTruck, helperRate: Number(e.target.value) })}
+                        className="w-full h-9 px-2 bg-white border border-slate-200 rounded-xl font-mono font-bold text-xs"
+                        placeholder="1000"
+                      />
+                      <span className="text-[9px] text-slate-500 block mt-0.5">Labor per helper</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -3853,6 +5813,25 @@ export default function ServiceProviderDashboardPage() {
                 </select>
               </div>
 
+              {/* Mandatory 1–5 Truck / Vehicle Pictures on Edit */}
+              <VehiclePhotoGalleryUploader
+                images={
+                  Array.isArray(editingTruck.images)
+                    ? editingTruck.images
+                    : editingTruck.img
+                      ? [editingTruck.img]
+                      : []
+                }
+                onChange={(nextImgs) =>
+                  setEditingTruck({ ...editingTruck, images: nextImgs, img: nextImgs[0] || '' })
+                }
+                themeTone={editingTruck.type === 'PASSENGER_SHUTTLE' || isShuttleMode ? 'violet' : 'orange'}
+                label="Vehicle / Truck Pictures (1 to 5 Mandatory) *"
+                helperText="Upload 1 to 5 clear pictures of your moving truck or shuttle (max 3MB each, iPhone HEIC & PDF supported)."
+                onUploadingChange={setEditTruckUploading}
+                compact
+              />
+
               <div className="sticky bottom-0 z-10 bg-slate-50/95 backdrop-blur-md -mx-4 -mb-4 sm:-mx-5 sm:-mb-5 px-4 sm:px-5 py-3 border-t border-slate-100 flex items-center justify-end gap-2 flex-shrink-0 mt-4">
                 <button
                   type="button"
@@ -3863,9 +5842,18 @@ export default function ServiceProviderDashboardPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 bg-[#C2410C] hover:bg-[#9A3412] text-white font-black rounded-xl shadow-sm transition cursor-pointer"
+                  disabled={editTruckUploading}
+                  className={`px-6 py-2 disabled:opacity-60 text-white font-black rounded-xl shadow-sm transition cursor-pointer ${
+                    editingTruck.type === 'PASSENGER_SHUTTLE' || isShuttleMode
+                      ? 'bg-violet-600 hover:bg-violet-700'
+                      : 'bg-[#C2410C] hover:bg-[#9A3412]'
+                  }`}
                 >
-                  Save Vehicle Changes
+                  {editTruckUploading
+                    ? 'Uploading Photos...'
+                    : (editingTruck as any).moderationStatus === 'REJECTED'
+                      ? 'Save & Re-submit for Approval'
+                      : 'Save & Send for Review'}
                 </button>
               </div>
             </form>
@@ -3877,15 +5865,16 @@ export default function ServiceProviderDashboardPage() {
       {/* MODAL: REGISTER NEW VEHICLE (RESPONSIVE, NON-CLUTTERED, DESKTOP + MOBILE) */}
       {/* ========================================================================= */}
       {showAddTruckModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-sm p-3 sm:p-6 flex min-h-full items-center justify-center">
-          <div className="relative w-full max-w-lg bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col my-auto max-h-[92vh] sm:max-h-[88vh] animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs p-0 sm:p-4 flex items-end sm:items-center justify-center">
+          <div className="rido-app-sheet relative w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]">
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto mt-2.5 sm:hidden shrink-0" />
             {/* STICKY HEADER */}
             <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-5 py-3.5 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2.5">
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center ${
                     newTruckType === 'PASSENGER_SHUTTLE'
-                      ? 'bg-teal-100 text-teal-700'
+                      ? 'bg-violet-100 text-violet-700'
                       : 'bg-orange-100 text-[#C2410C]'
                   }`}
                 >
@@ -3899,11 +5888,11 @@ export default function ServiceProviderDashboardPage() {
                   <h3 className="font-black text-sm sm:text-base text-slate-900 leading-tight">
                     {newTruckType === 'PASSENGER_SHUTTLE'
                       ? 'Register Commuter Shuttle'
-                      : 'Register Commercial Vehicle'}
+                      : 'Register Moving / Cargo Truck'}
                   </h3>
                   <p className="text-[11px] text-slate-500">
                     {newTruckType === 'PASSENGER_SHUTTLE'
-                      ? 'Add passenger van or coaster to your fleet'
+                      ? 'Add passenger van or coaster to your shuttle fleet'
                       : 'Add moving truck with custom base fare & rates'}
                   </p>
                 </div>
@@ -3918,34 +5907,41 @@ export default function ServiceProviderDashboardPage() {
             </div>
 
             {/* SCROLLABLE BODY */}
-            <form onSubmit={handleCreateNewTruck} className="p-4 sm:p-5 overflow-y-auto space-y-3.5 flex-1 text-xs">
-              {/* Category Segmented Control */}
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => handleSwitchCategory('PASSENGER_SHUTTLE')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                    newTruckType === 'PASSENGER_SHUTTLE'
-                      ? 'bg-white text-teal-800 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Bus className="w-3.5 h-3.5" />
-                  <span>Passenger Shuttle</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchCategory('CARGO_MOVING')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                    newTruckType === 'CARGO_MOVING'
-                      ? 'bg-white text-[#C2410C] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Truck className="w-3.5 h-3.5" />
-                  <span>Moving & Cargo Truck</span>
-                </button>
-              </div>
+            <form
+              onSubmit={handleCreateNewTruck}
+              className={`p-4 sm:p-5 overflow-y-auto space-y-3.5 flex-1 text-xs ${
+                newTruckType === 'PASSENGER_SHUTTLE' ? 'rido-scroll-violet' : 'rido-scroll-orange'
+              }`}
+            >
+              {/* Category Segmented Control — ONLY shown if partner is approved for BOTH Pick & Drop AND Home Shifting */}
+              {hasPickAndDrop && hasHomeShifting && (
+                <div className="flex bg-slate-100 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchCategory('PASSENGER_SHUTTLE')}
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                      newTruckType === 'PASSENGER_SHUTTLE'
+                        ? 'bg-white text-violet-800 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Bus className="w-3.5 h-3.5" />
+                    <span>Passenger Shuttle</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchCategory('CARGO_MOVING')}
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                      newTruckType === 'CARGO_MOVING'
+                        ? 'bg-white text-[#C2410C] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Truck className="w-3.5 h-3.5" />
+                    <span>Moving & Cargo Truck</span>
+                  </button>
+                </div>
+              )}
 
               {/* Quick Presets Pills */}
               <div>
@@ -3962,7 +5958,9 @@ export default function ServiceProviderDashboardPage() {
                         onClick={() => applyVehiclePreset(p)}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1 cursor-pointer ${
                           isSelected
-                            ? 'bg-[#C2410C] text-white border-[#C2410C] shadow-xs'
+                            ? newTruckType === 'PASSENGER_SHUTTLE'
+                              ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
+                              : 'bg-[#C2410C] text-white border-[#C2410C] shadow-xs'
                             : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
                         }`}
                       >
@@ -4057,42 +6055,93 @@ export default function ServiceProviderDashboardPage() {
                   </div>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">
-                      Payload Capacity (Tons) *
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min={0.5}
-                      value={newTruckCapacityTons}
-                      onChange={(e) => setNewTruckCapacityTons(Number(e.target.value))}
-                      className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900"
-                    />
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">
+                        Shifting / Goods Service Scope *
+                      </label>
+                      <select
+                        value={newTruckServiceScope}
+                        onChange={(e) => setNewTruckServiceScope(e.target.value)}
+                        className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900"
+                      >
+                        <option value="Home Shifting & Residential">🏠 Home Shifting &amp; Residential</option>
+                        <option value="Office Relocation & IT Setup">🏢 Office Relocation &amp; Corporate</option>
+                        <option value="Commercial / Company Goods Transport">📦 Company &amp; Industrial Goods Transport</option>
+                        <option value="Home, Office & Commercial Goods">🚛 All Shifting &amp; Commercial Cargo</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">
+                        Max Labour / Helpers Available
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={30}
+                        value={newTruckMaxHelpers}
+                        onChange={(e) => setNewTruckMaxHelpers(Math.max(0, Number(e.target.value)))}
+                        className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900"
+                        placeholder="6"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">
-                      Cargo Box Space (cu. ft)
-                    </label>
-                    <input
-                      type="text"
-                      value={newTruckCapacityCubicFt}
-                      onChange={(e) => setNewTruckCapacityCubicFt(e.target.value)}
-                      className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900"
-                      placeholder="350 cu. ft"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">
+                        Payload Capacity (Tons) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min={0.3}
+                        value={newTruckCapacityTons}
+                        onChange={(e) => setNewTruckCapacityTons(Number(e.target.value))}
+                        className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">
+                        Cargo Box Space (cu. ft)
+                      </label>
+                      <input
+                        type="text"
+                        value={newTruckCapacityCubicFt}
+                        onChange={(e) => setNewTruckCapacityCubicFt(e.target.value)}
+                        className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900"
+                        placeholder="350 cu. ft"
+                      />
+                    </div>
                   </div>
-                </div>
+                </>
               )}
 
               {/* Tariff & Rates Card */}
-              <div className="p-3 bg-orange-50/80 border border-orange-200 rounded-2xl space-y-2">
+              <div
+                className={`p-3 border rounded-2xl space-y-2 ${
+                  newTruckType === 'PASSENGER_SHUTTLE'
+                    ? 'bg-violet-50/80 border-violet-200'
+                    : 'bg-orange-50/80 border-orange-200'
+                }`}
+              >
                 <div className="flex items-center justify-between">
-                  <span className="font-black text-xs text-[#9A3412]">
-                    Tariff & Rates Setup
+                  <span
+                    className={`font-black text-xs ${
+                      newTruckType === 'PASSENGER_SHUTTLE' ? 'text-violet-900' : 'text-[#9A3412]'
+                    }`}
+                  >
+                    {newTruckType === 'PASSENGER_SHUTTLE'
+                      ? 'Shuttle Charter & KM Setup'
+                      : 'Tariff & Rates Setup'}
                   </span>
-                  <span className="text-[10px] font-bold text-orange-800 bg-orange-100 px-2 py-0.5 rounded-full">
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      newTruckType === 'PASSENGER_SHUTTLE'
+                        ? 'text-violet-800 bg-violet-100'
+                        : 'text-orange-800 bg-orange-100'
+                    }`}
+                  >
                     Auto-used in Calculations
                   </span>
                 </div>
@@ -4200,6 +6249,35 @@ export default function ServiceProviderDashboardPage() {
                 </select>
               </div>
 
+              {/* Mandatory 1–5 Vehicle / Truck Pictures */}
+              <VehiclePhotoGalleryUploader
+                images={newTruckImages}
+                onChange={setNewTruckImages}
+                themeTone={newTruckType === 'PASSENGER_SHUTTLE' ? 'violet' : 'orange'}
+                label={
+                  newTruckType === 'PASSENGER_SHUTTLE'
+                    ? 'Shuttle / Van Pictures (1 to 5 Mandatory) *'
+                    : 'Moving Truck / Vehicle Pictures (1 to 5 Mandatory) *'
+                }
+                helperText="Customers want to see the actual vehicle size and condition. Upload 1 to 5 clear pictures (max 3MB each, iPhone HEIC & PDF supported)."
+                onUploadingChange={setNewTruckUploading}
+                compact
+              />
+
+              {featuredQuotaLimit > 0 && newTruckType !== 'PASSENGER_SHUTTLE' && (
+                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newTruckWantFeatured}
+                    onChange={(e) => setNewTruckWantFeatured(e.target.checked)}
+                    className="w-4 h-4 accent-amber-600"
+                  />
+                  <span className="text-xs font-extrabold text-amber-950">
+                    ★ Apply Featured Top-Spot Slot on Publish (Package quota: {featuredQuotaLimit})
+                  </span>
+                </label>
+              )}
+
               {/* STICKY FOOTER ACTION BUTTONS */}
               <div className="sticky bottom-0 z-10 bg-slate-50/95 backdrop-blur-md -mx-4 -mb-4 sm:-mx-5 sm:-mb-5 px-4 sm:px-5 py-3 border-t border-slate-100 flex items-center justify-end gap-2 flex-shrink-0 mt-4">
                 <button
@@ -4211,10 +6289,21 @@ export default function ServiceProviderDashboardPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#C2410C] hover:bg-[#9A3412] text-white font-black rounded-xl text-xs shadow-sm transition cursor-pointer flex items-center gap-1.5"
+                  disabled={newTruckUploading}
+                  className={`px-5 py-2 disabled:opacity-60 text-white font-black rounded-xl text-xs shadow-sm transition cursor-pointer flex items-center gap-1.5 ${
+                    newTruckType === 'PASSENGER_SHUTTLE'
+                      ? 'bg-violet-600 hover:bg-violet-700'
+                      : 'bg-[#C2410C] hover:bg-[#9A3412]'
+                  }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Add Vehicle to Fleet</span>
+                  <span>
+                    {newTruckUploading
+                      ? 'Uploading Photos...'
+                      : newTruckType === 'PASSENGER_SHUTTLE'
+                        ? 'Add Shuttle to Fleet'
+                        : 'Add Vehicle to Fleet'}
+                  </span>
                 </button>
               </div>
             </form>

@@ -73,8 +73,8 @@ export const ENTERPRISE_PERMISSION_TREE: PermissionModule[] = [
         id: 'listing.authoring',
         label: 'Edit & Maintenance',
         actions: [
-          { id: 'listing.create', label: 'Create Listing for Host', description: 'Manually assist a host in publishing an ad' },
-          { id: 'listing.edit', label: 'Edit Listing Specs / Rates', description: 'Correct rates, specs, or images on behalf of host' },
+          { id: 'listing.create', label: 'Create & Publish Listing on Behalf of Any Partner', description: 'Concierge white-glove publishing across Car Rental, Drivers, City-to-City, Pick & Drop, and Movers' },
+          { id: 'listing.edit', label: 'Edit Partner Listing Specs / Rates', description: 'Correct rates, specs, routes, or images on behalf of partner' },
           { id: 'listing.delete', label: 'Delete Listing', description: 'Permanently archive listing (Admin supervisor only)' },
         ],
       },
@@ -117,7 +117,7 @@ export const ENTERPRISE_PERMISSION_TREE: PermissionModule[] = [
         actions: [
           { id: 'payment.view', label: 'View Submitted Payments', description: 'Inspect pending subscription payment queue' },
           { id: 'payment.view_proof', label: 'Inspect Payment Proof Receipt', description: 'Review bank deposit slips and reference numbers' },
-          { id: 'payment.approve', label: 'Approve Payment & Quota', description: 'Credit quota and activate host subscription' },
+          { id: 'payment.approve', label: 'Approve Payments & Activate Partner Packages', description: 'Verify TIDs, credit quota, and activate paid packages on behalf of partners' },
           { id: 'payment.reject', label: 'Reject Invalid Payment', description: 'Decline fraudulent or unmatched bank transfers' },
           { id: 'payment.history', label: 'View Payment History', description: 'Audit all completed and refunded transactions' },
         ],
@@ -169,6 +169,7 @@ export const ENTERPRISE_PERMISSION_TREE: PermissionModule[] = [
         label: 'Analytics & Insights',
         actions: [
           { id: 'reports.view_dashboard', label: 'View Dashboard Analytics', description: 'Inspect views, leads, and CTR charts' },
+          { id: 'partner.intelligence', label: 'Partner Intelligence, 0-Lead Coaching & Sales Log Audit', description: 'Monitor partner usage, diagnose 0-lead root causes, and inspect partner Sales Logs & Customer Finder records' },
           { id: 'reports.view_customer', label: 'View Customer Insights', description: 'Analyze customer acquisition and search queries' },
           { id: 'reports.view_lister', label: 'View Host & Fleet Analytics', description: 'Inspect host performance and response times' },
           { id: 'reports.view_listing', label: 'View Listing Performance', description: 'Review individual car view/inquiry ratios' },
@@ -186,7 +187,7 @@ export const ENTERPRISE_PERMISSION_TREE: PermissionModule[] = [
         id: 'platform.promotions',
         label: 'Ad Placements',
         actions: [
-          { id: 'platform.featured', label: 'Manage Featured Listings', description: 'Pin top vehicles and services to homepage hero' },
+          { id: 'platform.featured', label: 'Activate Paid Featured Ads & Blue Verified Badge', description: 'Grant paid Featured Ad slots & Blue Verified Star to active subscribers and boost/feature ads' },
           { id: 'platform.promos', label: 'Manage Promo Codes', description: 'Issue discount codes for subscription plans' },
         ],
       },

@@ -6,14 +6,63 @@
 :root {
   --background: #FFFFFF;
   --foreground: #101828;
+  --brand-primary: #0B6B4F;
+  color-scheme: light only;
 }
 
 html {
   font-size: 16px;
+  color-scheme: light only;
+  forced-color-adjust: none;
+  background-color: #FFFFFF;
+  color: #101828;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overscroll-behavior-y: contain; /* Disables default native browser pull-to-refresh circle */
   -webkit-text-size-adjust: 100%;
+}
+
+/* Keep native controls & autofill readable even when user OS/browser is in Dark Mode */
+input,
+select,
+textarea,
+button,
+option {
+  color-scheme: light;
+}
+
+option {
+  background-color: #FFFFFF;
+  color: #101828;
+}
+
+select[class*="bg-slate-8"],
+select[class*="bg-slate-9"],
+select[class*="bg-[#0"],
+select[class*="bg-[#101828"] {
+  color-scheme: dark;
+}
+
+select[class*="bg-slate-8"] option,
+select[class*="bg-slate-9"] option,
+select[class*="bg-[#0"] option,
+select[class*="bg-[#101828"] option {
+  background-color: #0F172A;
+  color: #F8FAFC;
+}
+
+input:-webkit-autofill,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: #101828;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+input[class*="bg-slate-8"]:-webkit-autofill,
+input[class*="bg-slate-9"]:-webkit-autofill,
+textarea[class*="bg-slate-8"]:-webkit-autofill,
+textarea[class*="bg-slate-9"]:-webkit-autofill {
+  -webkit-text-fill-color: #FFFFFF;
 }
 
 @media (max-width: 640px) {
@@ -194,14 +243,13 @@ body {
     letter-spacing: -0.01em !important;
   }
 
-  /* Subtitles & Descriptive paragraphs directly under H1/H2 */
+  /* Subtitles & Descriptive paragraphs directly under H1/H2 (size/spacing only — NEVER override intentional light text on dark/green banners!) */
   .page-subtitle,
   h1 + p,
   .app-h1 + p {
     font-size: 0.8125rem !important; /* 13px */
     line-height: 1.25rem !important; /* 20px */
-    color: #475467 !important;
-    font-weight: 400 !important;
+    font-weight: 400;
   }
 
   /* Section subtitles under H2 */
@@ -209,7 +257,6 @@ body {
   .app-h2 + p {
     font-size: 0.75rem !important; /* 12px */
     line-height: 1.15rem !important;
-    color: #667085 !important;
   }
 }
 
@@ -270,6 +317,135 @@ body {
 
 .animate-exhaust-trail {
   animation: exhaustSmokeTrail 0.35s ease-out infinite;
+}
+
+/* =========================================================================
+   Role-Themed Custom Scrollbars & Native Mobile App Bottom-Sheet Popups
+   - Hides ugly grey Windows/OS scrollbars inside modals & drawers
+   - Renders a sleek 6px pill scrollbar tinted to each profile's theme color
+   - On mobile (<640px), gives modals a native iOS/Android bottom-sheet feel
+   ========================================================================= */
+.rido-scroll,
+.rido-scroll-emerald,
+.rido-scroll-teal,
+.rido-scroll-sky,
+.rido-scroll-violet,
+.rido-scroll-orange,
+.rido-scroll-dark {
+  --rido-scroll-thumb: rgba(11, 107, 79, 0.45);
+  --rido-scroll-thumb-hover: #0B6B4F;
+  --rido-scroll-track: rgba(15, 23, 42, 0.04);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rido-scroll-thumb) var(--rido-scroll-track);
+}
+
+.rido-scroll-emerald {
+  --rido-scroll-thumb: rgba(11, 107, 79, 0.45);
+  --rido-scroll-thumb-hover: #0B6B4F;
+  --rido-scroll-track: rgba(11, 107, 79, 0.06);
+}
+
+.rido-scroll-teal {
+  --rido-scroll-thumb: rgba(13, 148, 136, 0.48);
+  --rido-scroll-thumb-hover: #0D9488;
+  --rido-scroll-track: rgba(13, 148, 136, 0.07);
+}
+
+.rido-scroll-sky {
+  --rido-scroll-thumb: rgba(2, 132, 199, 0.48);
+  --rido-scroll-thumb-hover: #0284C7;
+  --rido-scroll-track: rgba(2, 132, 199, 0.07);
+}
+
+.rido-scroll-violet {
+  --rido-scroll-thumb: rgba(124, 58, 237, 0.48);
+  --rido-scroll-thumb-hover: #7C3AED;
+  --rido-scroll-track: rgba(124, 58, 237, 0.07);
+}
+
+.rido-scroll-orange {
+  --rido-scroll-thumb: rgba(194, 65, 12, 0.48);
+  --rido-scroll-thumb-hover: #C2410C;
+  --rido-scroll-track: rgba(194, 65, 12, 0.07);
+}
+
+.rido-scroll-dark {
+  --rido-scroll-thumb: rgba(16, 185, 129, 0.45);
+  --rido-scroll-thumb-hover: #10B981;
+  --rido-scroll-track: rgba(255, 255, 255, 0.05);
+}
+
+.rido-scroll::-webkit-scrollbar,
+.rido-scroll-emerald::-webkit-scrollbar,
+.rido-scroll-teal::-webkit-scrollbar,
+.rido-scroll-sky::-webkit-scrollbar,
+.rido-scroll-violet::-webkit-scrollbar,
+.rido-scroll-orange::-webkit-scrollbar,
+.rido-scroll-dark::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.rido-scroll::-webkit-scrollbar-track,
+.rido-scroll-emerald::-webkit-scrollbar-track,
+.rido-scroll-teal::-webkit-scrollbar-track,
+.rido-scroll-sky::-webkit-scrollbar-track,
+.rido-scroll-violet::-webkit-scrollbar-track,
+.rido-scroll-orange::-webkit-scrollbar-track,
+.rido-scroll-dark::-webkit-scrollbar-track {
+  background: var(--rido-scroll-track);
+  border-radius: 9999px;
+  margin: 8px 0;
+}
+
+.rido-scroll::-webkit-scrollbar-thumb,
+.rido-scroll-emerald::-webkit-scrollbar-thumb,
+.rido-scroll-teal::-webkit-scrollbar-thumb,
+.rido-scroll-sky::-webkit-scrollbar-thumb,
+.rido-scroll-violet::-webkit-scrollbar-thumb,
+.rido-scroll-orange::-webkit-scrollbar-thumb,
+.rido-scroll-dark::-webkit-scrollbar-thumb {
+  background: var(--rido-scroll-thumb);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+.rido-scroll::-webkit-scrollbar-thumb:hover,
+.rido-scroll-emerald::-webkit-scrollbar-thumb:hover,
+.rido-scroll-teal::-webkit-scrollbar-thumb:hover,
+.rido-scroll-sky::-webkit-scrollbar-thumb:hover,
+.rido-scroll-violet::-webkit-scrollbar-thumb:hover,
+.rido-scroll-orange::-webkit-scrollbar-thumb:hover,
+.rido-scroll-dark::-webkit-scrollbar-thumb:hover {
+  background: var(--rido-scroll-thumb-hover);
+}
+
+@media (max-width: 639px) {
+  /* On mobile, hide scrollbar chrome inside modals for a pure native app feel */
+  .rido-scroll::-webkit-scrollbar,
+  .rido-scroll-emerald::-webkit-scrollbar,
+  .rido-scroll-teal::-webkit-scrollbar,
+  .rido-scroll-sky::-webkit-scrollbar,
+  .rido-scroll-violet::-webkit-scrollbar,
+  .rido-scroll-orange::-webkit-scrollbar,
+  .rido-scroll-dark::-webkit-scrollbar {
+    width: 3px;
+  }
+}
+
+@keyframes ridoSheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rido-app-sheet {
+  animation: ridoSheetSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-road-speed {

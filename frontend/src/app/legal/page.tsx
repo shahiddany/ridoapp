@@ -6,8 +6,10 @@ import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
 import { ArrowLeft, ShieldCheck, FileText, Lock, AlertTriangle } from 'lucide-react';
+import { useBrandName } from '@/hooks/useSiteBranding';
 
 export default function LegalPage() {
+  const brandName = useBrandName();
   const [activeTab, setActiveTab] = useState<'terms' | 'privacy' | 'listing' | 'safety'>('terms');
 
   const tabs = [
@@ -23,12 +25,12 @@ export default function LegalPage() {
       version: 'Version 3 · Effective 1 November 2026',
       sections: [
         {
-          h: '1. Rido is a Direct Connector Only',
-          p: 'Rido provides an online technology platform connecting vehicle owners, licensed chauffeurs, commuter shuttles, and cargo movers directly with customers. Rido is not an employer, broker, vehicle owner, or transport operator, and is not a party to any rental, hire or carriage agreement.',
+          h: `1. ${brandName} is a Direct Connector Only`,
+          p: `${brandName} provides an online technology platform connecting vehicle owners, licensed chauffeurs, commuter shuttles, and cargo movers directly with customers. ${brandName} is not an employer, broker, vehicle owner, or transport operator, and is not a party to any rental, hire or carriage agreement.`,
         },
         {
           h: '2. Direct Handover & Host Settlements',
-          p: 'Customers pay hosts directly at vehicle pick-up. Rido does not process rental amounts, security deposits, or trip fares between customers and hosts. Listers pay Rido solely for their listing subscription pass.',
+          p: `Customers pay hosts directly at vehicle pick-up. ${brandName} does not process rental amounts, security deposits, or trip fares between customers and hosts. Listers pay ${brandName} solely for their listing subscription pass.`,
         },
         {
           h: '3. Identity & Document Integrity',
@@ -36,11 +38,11 @@ export default function LegalPage() {
         },
         {
           h: '4. Vehicle Compliance & Registration Smart Card',
-          p: 'Every vehicle listed on Rido must have an uploaded, authentic vehicle registration book or smart card. Unregistered or unauthorized vehicles are permanently prohibited.',
+          p: `Every vehicle listed on ${brandName} must have an uploaded, authentic vehicle registration book or smart card. Unregistered or unauthorized vehicles are permanently prohibited.`,
         },
         {
           h: '5. Disputes & Resolution',
-          p: 'If an issue occurs between a customer and a host, both parties may use the Report a Problem tool. Our staff agents review logs and help mediate, but the legal deal remains strictly between host and renter.',
+          p: `If an issue occurs between a customer and a host, both parties may use the Report a Problem tool. The ${brandName} support & trust team reviews logs and helps mediate, while the commercial agreement remains strictly between host and renter.`,
         },
       ],
     },
@@ -58,7 +60,7 @@ export default function LegalPage() {
         },
         {
           h: '3. Who Sees What',
-          p: 'Hosts see your name, WhatsApp number, and (for self-drive) your verified driving licence details. Customers never see internal lead analytics. Staff agents only see the records authorized by their Super Admin access permissions.',
+          p: `Hosts see your name, WhatsApp number, and (for self-drive) your verified driving licence details. Customers never see internal lead analytics. Authorized ${brandName} verification & support personnel only access records strictly required to assist your account.`,
         },
         {
           h: '4. Document Security & Storage',
@@ -170,7 +172,7 @@ export default function LegalPage() {
         </div>
 
         <div className="p-4 rounded-2xl bg-[#FFF4E0] border border-[#F5D9A8] text-xs text-[#8A4B00] leading-relaxed">
-          Rido operates as a direct connector in strict adherence to national and international marketplace regulations. Super Admin configures regional compliance settings in Console › Documents by Country.
+          {brandName} operates as a direct connector in strict adherence to national and international marketplace regulations and regional document compliance standards.
         </div>
       </main>
 

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withUserContext } from '@/lib/dbWithContext';
+import { getNeonSqlClient } from '@/lib/db';
 import { logAuditEvent } from '@/lib/auditLogServer';
+import { syncConfirmedBookingToPartnerLedger } from '@/lib/partnerLedgerSync';
 import {
   NO_STORE_HEADERS,
   jsonError,
@@ -129,7 +131,7 @@ export async function POST(req: NextRequest) {
           'BOOKING_CONFIRMED',
           'Intercity Seat Booking Confirmed',
           `Your reservation for ${requestedSeats} seat(s) on ${trip.origin_city} ➔ ${trip.destination_city} (${bookingRef}) is confirmed! Pay Rs ${totalAmount.toLocaleString()} at departure.`,
-          `/customer?tab=intercity`,
+          `/customer?tab=city_to_city`,
         ]
       );
 
@@ -141,7 +143,7 @@ export async function POST(req: NextRequest) {
           'BOOKING_CONFIRMED',
           'New Seat Reserved on Intercity Route',
           `${session.name} reserved ${requestedSeats} seat(s) on ${trip.origin_city} ➔ ${trip.destination_city}. Remaining seats: ${updatedAvailable}.`,
-          `/provider?mode=city_to_city`,
+          `/intercity?tab=inquiries`,
         ]
       );
 
@@ -155,6 +157,11 @@ export async function POST(req: NextRequest) {
         destination: trip.destination_city,
       };
     });
+
+    if (bookingResult?.bookingId) {
+      const sql = getNeonSqlClient();
+      await syncConfirmedBookingToPartnerLedger(sql, String(bookingResult.bookingId)).catch(() => {});
+    }
 
     await logAuditEvent({
       actorId: session.id,

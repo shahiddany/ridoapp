@@ -206,27 +206,20 @@ describe('Review Verification Suite: Critical Bug Fixes & Requirements Coverage'
       expect(adminPageSource).toContain('handleAssignUserToAgent');
     });
 
-    it('F4.2: Admin console covers all 7 operational categories', () => {
-      expect(adminConsoleSource).toContain("'DASHBOARD'");
-      expect(adminConsoleSource).toContain("'PEOPLE'");
-      expect(adminConsoleSource).toContain("'MARKETPLACE'");
-      expect(adminConsoleSource).toContain("'ACTIVITY'");
-      expect(adminConsoleSource).toContain("'MONEY'");
-      expect(adminConsoleSource).toContain("'CONTENT'");
-      expect(adminConsoleSource).toContain("'SYSTEM'");
+    it('F4.2: Consolidated Super Admin redirects legacy /admin/console and covers all operational modules in /admin', () => {
+      expect(adminConsoleSource).toContain("router.replace('/admin?tab=overview')");
+      expect(adminPageSource).toContain("'overview'");
+      expect(adminPageSource).toContain("'directory'");
+      expect(adminPageSource).toContain("'listings'");
+      expect(adminPageSource).toContain("'plans'");
+      expect(adminPageSource).toContain("'agents'");
+      expect(adminPageSource).toContain("'system'");
     });
 
-    it('F4.3: Staff agents hub provides granular capability toggles and activity logs', () => {
-      expect(adminAgentsSource).toContain("key: 'view'");
-      expect(adminAgentsSource).toContain("key: 'contact'");
-      expect(adminAgentsSource).toContain("key: 'approve'");
-      expect(adminAgentsSource).toContain("key: 'verify'");
-      expect(adminAgentsSource).toContain("key: 'edit'");
-      expect(adminAgentsSource).toContain("key: 'del'");
-      expect(adminAgentsSource).toContain("key: 'analytics'");
-      expect(adminAgentsSource).toContain("key: 'export'");
-      expect(adminAgentsSource).toContain("key: 'promo'");
-      expect(adminAgentsSource).toContain('recordAuditAction');
+    it('F4.3: Consolidated Staff agents hub redirects legacy /admin/agents and provides RBAC permissions in /admin', () => {
+      expect(adminAgentsSource).toContain("router.replace('/admin?tab=agents')");
+      expect(adminPageSource).toContain('/api/admin/agents');
+      expect(adminPageSource).toContain('permissions');
     });
   });
 
@@ -270,9 +263,10 @@ describe('Review Verification Suite: Critical Bug Fixes & Requirements Coverage'
       expect(agentPermSource).toContain('export function saveAgentPermissions');
     });
 
-    it('F7.2: Admin agents page persists permissions to localStorage on save', () => {
-      expect(adminAgentsSource).toContain('saveAllAgentsPermissionsMap(permissionsMap)');
-      expect(adminAgentsSource).toContain('getAllAgentsPermissionsMap()');
+    it('F7.2: Unified Super Admin persists agent permissions via Neon DB /api/admin/agents API', () => {
+      const adminPageSource = fs.readFileSync(ADMIN_PAGE_PATH, 'utf-8');
+      expect(adminAgentsSource).toContain("router.replace('/admin?tab=agents')");
+      expect(adminPageSource).toContain('/api/admin/agents');
     });
   });
 
@@ -298,9 +292,10 @@ describe('Review Verification Suite: Critical Bug Fixes & Requirements Coverage'
     const shuttleDetailSource = fs.readFileSync(path.join(FRONTEND_DIR, 'src', 'app', 'shuttles', '[id]', 'page.tsx'), 'utf-8');
     const moverDetailSource = fs.readFileSync(path.join(FRONTEND_DIR, 'src', 'app', 'movers', '[id]', 'page.tsx'), 'utf-8');
 
-    it('F9.1: Driver detail page includes Heart save button and safarpk_saved_items integration', () => {
+    it('F9.1: Driver detail page includes Heart save button and Neon DB wishlist integration', () => {
       expect(driverDetailSource).toContain('handleToggleSaveDriver');
-      expect(driverDetailSource).toContain('safarpk_saved_items');
+      expect(driverDetailSource).toContain('saveWishlistItem');
+      expect(driverDetailSource).toContain('removeWishlistItem');
       expect(driverDetailSource).toContain('safarpk_saved_updated');
     });
 

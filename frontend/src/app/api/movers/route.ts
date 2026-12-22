@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getNeonSqlClient } from '@/lib/db';
 import { getSessionFromRequest } from '@/lib/session';
-import { syncFeaturedColumnsAndExpiry, checkPartnerFeaturedQuota } from '@/lib/featuredHelper';
+import {
+  syncFeaturedColumnsAndExpiry,
+  checkPartnerFeaturedQuota,
+  boostPartnerFeaturedListing,
+  resolvePartnerSubmitGate,
+  resolvePartnerEditModeration,
+  notifyPartnerListingModerationDecision,
+  validateAndSanitizeImageGallery,
+} from '@/lib/featuredHelper';
 import { checkRateLimit, getClientIp, rateLimitExceededResponse } from '@/lib/rateLimit';
 import {
   jsonError,
@@ -34,6 +42,7 @@ export async function GET(req: NextRequest) {
     const mode = searchParams.get('mode');
     const city = searchParams.get('city') ? sanitizePlainText(searchParams.get('city'), 50) : null;
     const providerId = searchParams.get('providerId');
+    const modFilter = searchParams.get('status') ? sanitizePlainText(searchParams.get('status'), 30).toUpperCase() : null;
     const requestedIncludePaused = searchParams.get('includePaused') === 'true';
 
     const sql = getNeonSqlClient();
@@ -67,40 +76,201 @@ export async function GET(req: NextRequest) {
     const canSeePaused = isStaff || isOwnerQuery;
     const includePaused = requestedIncludePaused && canSeePaused;
 
+    await sql`ALTER TABLE mover_listings ADD COLUMN IF NOT EXISTS vehicle_specs JSONB DEFAULT '{}'::jsonb;`.catch(() => {});
     await syncFeaturedColumnsAndExpiry(sql, 'mover_listings');
 
     let rows;
     if (providerId) {
       rows = await sql`
-        SELECT m.*, u.phone as owner_phone
+        SELECT
+          m.*,
+          m.provider_id as partner_id,
+          COALESCE(u.business_name, u.full_name, m.company_name) as partner_name,
+          u.full_name as partner_contact_name, u.business_name,
+          CASE WHEN ${isStaff} THEN u.email ELSE NULL END as partner_email,
+          u.phone as owner_phone,
+          COALESCE(u.phone, m.phone) as partner_phone,
+          COALESCE(sub.subscription_status, 'UNSUBSCRIBED') as subscription_status,
+          sub.subscription_plan_name,
+          sub.subscription_expires_at,
+          sub.subscription_amount_pkr,
+          sub.subscription_payment_mode,
+          COALESCE(sub.partner_featured_quota, 0) as partner_featured_quota,
+          COALESCE(sub.partner_verified_badge, false) as partner_verified_badge,
+          COALESCE(sub.is_verified_partner, false) as is_verified_partner,
+          COALESCE(sub.weekly_boost_quota, 0) as weekly_boost_quota
         FROM mover_listings m
         LEFT JOIN users u ON u.id = m.provider_id
+        LEFT JOIN LATERAL (
+          SELECT
+            CASE
+              WHEN s.status = 'ACTIVE' AND s.expires_at IS NOT NULL AND s.expires_at <= NOW() THEN 'EXPIRED'
+              ELSE s.status::text
+            END AS subscription_status,
+            COALESCE(s.plan_name, p.plan_name) AS subscription_plan_name,
+            s.expires_at AS subscription_expires_at,
+            s.amount_paid_pkr AS subscription_amount_pkr,
+            s.payment_mode AS subscription_payment_mode,
+            GREATEST(COALESCE(s.featured_quota, 0), COALESCE(p.featured_quota, 0)) AS partner_featured_quota,
+            (COALESCE(s.includes_verified_badge, false) OR COALESCE(p.includes_verified_badge, false)) AS partner_verified_badge,
+            (
+              s.status = 'ACTIVE'
+              AND (s.expires_at IS NULL OR s.expires_at > NOW())
+              AND (s.featured_entitlement_expires_at IS NULL OR s.featured_entitlement_expires_at > NOW())
+              AND GREATEST(COALESCE(s.featured_quota, 0), COALESCE(p.featured_quota, 0)) > 0
+              AND (
+                COALESCE(s.includes_verified_badge, false) = true
+                OR COALESCE(p.includes_verified_badge, false) = true
+              )
+            ) AS is_verified_partner,
+            CASE
+              WHEN s.status = 'ACTIVE'
+                AND (s.expires_at IS NULL OR s.expires_at > NOW())
+                AND (s.featured_entitlement_expires_at IS NULL OR s.featured_entitlement_expires_at > NOW())
+                AND GREATEST(COALESCE(s.featured_quota, 0), COALESCE(p.featured_quota, 0)) > 0
+              THEN
+                GREATEST(COALESCE(s.weekly_boost_quota, 0), COALESCE(p.weekly_boost_quota, 0))
+              ELSE 0
+            END AS weekly_boost_quota
+          FROM user_subscriptions s
+          LEFT JOIN subscription_plans p ON p.id = s.plan_id
+          WHERE s.user_id = m.provider_id
+            AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+          ORDER BY (s.status = 'ACTIVE' AND (s.expires_at IS NULL OR s.expires_at > NOW())) DESC, (s.status = 'ACTIVE') DESC, s.expires_at DESC NULLS LAST, s.created_at DESC
+          LIMIT 1
+        ) sub ON true
         WHERE m.provider_id = ${providerId}::uuid
-          AND (${canSeePaused} OR (m.is_paused = false AND COALESCE(u.is_blocked, false) = false))
-        ORDER BY COALESCE(m.is_featured, false) DESC, m.featured_activated_at DESC NULLS LAST, m.created_at DESC;
+          AND (${canSeePaused} OR (m.is_paused = false AND COALESCE(m.moderation_status, 'APPROVED') = 'APPROVED' AND COALESCE(u.is_blocked, false) = false))
+        ORDER BY COALESCE(m.is_top_trusted, false) DESC, COALESCE(m.is_featured, false) DESC, COALESCE(m.last_boosted_at, m.featured_activated_at) DESC NULLS LAST, m.created_at DESC;
       `;
     } else if (city && city !== 'All Cities' && city !== 'All') {
       rows = await sql`
-        SELECT m.*, u.phone as owner_phone
+        SELECT
+          m.*,
+          m.provider_id as partner_id,
+          COALESCE(u.business_name, u.full_name, m.company_name) as partner_name,
+          u.full_name as partner_contact_name, u.business_name,
+          CASE WHEN ${isStaff} THEN u.email ELSE NULL END as partner_email,
+          u.phone as owner_phone,
+          COALESCE(u.phone, m.phone) as partner_phone,
+          COALESCE(sub.subscription_status, 'UNSUBSCRIBED') as subscription_status,
+          sub.subscription_plan_name,
+          sub.subscription_expires_at,
+          sub.subscription_amount_pkr,
+          sub.subscription_payment_mode,
+          COALESCE(sub.partner_featured_quota, 0) as partner_featured_quota,
+          COALESCE(sub.partner_verified_badge, false) as partner_verified_badge,
+          COALESCE(sub.is_verified_partner, false) as is_verified_partner
         FROM mover_listings m
         LEFT JOIN users u ON u.id = m.provider_id
-        WHERE (${includePaused} OR (m.is_paused = false AND COALESCE(u.is_blocked, false) = false))
+        LEFT JOIN LATERAL (
+          SELECT (
+            s.status = 'ACTIVE'
+            AND (s.expires_at IS NULL OR s.expires_at > NOW())
+            AND (s.featured_entitlement_expires_at IS NULL OR s.featured_entitlement_expires_at > NOW())
+            AND GREATEST(COALESCE(s.featured_quota, 0), COALESCE(p.featured_quota, 0)) > 0
+            AND (
+              COALESCE(s.includes_verified_badge, false) = true
+              OR COALESCE(p.includes_verified_badge, false) = true
+            )
+          ) AS is_verified_partner,
+          CASE
+            WHEN s.status = 'ACTIVE' AND s.expires_at IS NOT NULL AND s.expires_at <= NOW() THEN 'EXPIRED'
+            ELSE s.status::text
+          END as subscription_status,
+          COALESCE(s.plan_name, p.plan_name) as subscription_plan_name,
+          s.expires_at as subscription_expires_at,
+          s.amount_paid_pkr as subscription_amount_pkr,
+          s.payment_mode as subscription_payment_mode,
+          GREATEST(COALESCE(s.featured_quota, 0), COALESCE(p.featured_quota, 0)) as partner_featured_quota,
+          (COALESCE(s.includes_verified_badge, false) OR COALESCE(p.includes_verified_badge, false)) as partner_verified_badge
+          FROM user_subscriptions s
+          LEFT JOIN subscription_plans p ON p.id = s.plan_id
+          WHERE s.user_id = m.provider_id
+            AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+          ORDER BY (s.status = 'ACTIVE' AND (s.expires_at IS NULL OR s.expires_at > NOW())) DESC, (s.status = 'ACTIVE') DESC, s.expires_at DESC NULLS LAST, s.created_at DESC
+          LIMIT 1
+        ) sub ON true
+        WHERE (${includePaused} OR (m.is_paused = false AND COALESCE(m.moderation_status, 'APPROVED') = 'APPROVED' AND COALESCE(u.is_blocked, false) = false))
+          AND (${!modFilter} OR COALESCE(m.moderation_status, 'APPROVED') = ${modFilter || ''})
+          AND (${includePaused} OR (COALESCE((m.vehicle_specs->>'isShuttleFleet')::boolean, false) = false AND COALESCE(m.vehicle_specs->>'truckCategory', '') <> 'PASSENGER_SHUTTLE'))
           AND LOWER(m.city) = LOWER(${city})
-        ORDER BY COALESCE(m.is_featured, false) DESC, m.featured_activated_at DESC NULLS LAST, m.created_at DESC
+        ORDER BY COALESCE(m.is_top_trusted, false) DESC, COALESCE(m.is_featured, false) DESC, COALESCE(m.last_boosted_at, m.featured_activated_at) DESC NULLS LAST, m.created_at DESC
         LIMIT 100;
       `;
     } else {
       rows = await sql`
-        SELECT m.*, u.phone as owner_phone
+        SELECT
+          m.*,
+          m.provider_id as partner_id,
+          COALESCE(u.business_name, u.full_name, m.company_name) as partner_name,
+          u.full_name as partner_contact_name, u.business_name,
+          CASE WHEN ${isStaff} THEN u.email ELSE NULL END as partner_email,
+          u.phone as owner_phone,
+          COALESCE(u.phone, m.phone) as partner_phone,
+          COALESCE(sub.subscription_status, 'UNSUBSCRIBED') as subscription_status,
+          sub.subscription_plan_name,
+          sub.subscription_expires_at,
+          sub.subscription_amount_pkr,
+          sub.subscription_payment_mode,
+          COALESCE(sub.partner_featured_quota, 0) as partner_featured_quota,
+          COALESCE(sub.partner_verified_badge, false) as partner_verified_badge,
+          COALESCE(sub.is_verified_partner, false) as is_verified_partner
         FROM mover_listings m
         LEFT JOIN users u ON u.id = m.provider_id
-        WHERE (${includePaused} OR (m.is_paused = false AND COALESCE(u.is_blocked, false) = false))
-        ORDER BY COALESCE(m.is_featured, false) DESC, m.featured_activated_at DESC NULLS LAST, m.created_at DESC
+        LEFT JOIN LATERAL (
+          SELECT (
+            s.status = 'ACTIVE'
+            AND (s.expires_at IS NULL OR s.expires_at > NOW())
+            AND (s.featured_entitlement_expires_at IS NULL OR s.featured_entitlement_expires_at > NOW())
+            AND GREATEST(COALESCE(s.featured_quota, 0), COALESCE(p.featured_quota, 0)) > 0
+            AND (
+              COALESCE(s.includes_verified_badge, false) = true
+              OR COALESCE(p.includes_verified_badge, false) = true
+            )
+          ) AS is_verified_partner,
+          CASE
+            WHEN s.status = 'ACTIVE' AND s.expires_at IS NOT NULL AND s.expires_at <= NOW() THEN 'EXPIRED'
+            ELSE s.status::text
+          END as subscription_status,
+          COALESCE(s.plan_name, p.plan_name) as subscription_plan_name,
+          s.expires_at as subscription_expires_at,
+          s.amount_paid_pkr as subscription_amount_pkr,
+          s.payment_mode as subscription_payment_mode,
+          GREATEST(COALESCE(s.featured_quota, 0), COALESCE(p.featured_quota, 0)) as partner_featured_quota,
+          (COALESCE(s.includes_verified_badge, false) OR COALESCE(p.includes_verified_badge, false)) as partner_verified_badge
+          FROM user_subscriptions s
+          LEFT JOIN subscription_plans p ON p.id = s.plan_id
+          WHERE s.user_id = m.provider_id
+            AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+          ORDER BY (s.status = 'ACTIVE' AND (s.expires_at IS NULL OR s.expires_at > NOW())) DESC, (s.status = 'ACTIVE') DESC, s.expires_at DESC NULLS LAST, s.created_at DESC
+          LIMIT 1
+        ) sub ON true
+        WHERE (${includePaused} OR (m.is_paused = false AND COALESCE(m.moderation_status, 'APPROVED') = 'APPROVED' AND COALESCE(u.is_blocked, false) = false))
+          AND (${!modFilter} OR COALESCE(m.moderation_status, 'APPROVED') = ${modFilter || ''})
+          AND (${includePaused} OR (COALESCE((m.vehicle_specs->>'isShuttleFleet')::boolean, false) = false AND COALESCE(m.vehicle_specs->>'truckCategory', '') <> 'PASSENGER_SHUTTLE'))
+        ORDER BY COALESCE(m.is_top_trusted, false) DESC, COALESCE(m.is_featured, false) DESC, COALESCE(m.last_boosted_at, m.featured_activated_at) DESC NULLS LAST, m.created_at DESC
         LIMIT 100;
       `;
     }
 
-    return NextResponse.json({ success: true, movers: rows, count: rows.length }, { headers: NO_STORE_HEADERS });
+    const enrichedRows = rows.map((r: any) => {
+      const specs = r.vehicle_specs && typeof r.vehicle_specs === 'object' ? r.vehicle_specs : {};
+      return {
+        ...r,
+        vehicle_specs: specs,
+        reg: specs.reg || null,
+        capacity_tons: specs.capacityTons ?? null,
+        capacity_cubic_ft: specs.capacityCubicFt || null,
+        driver_name: specs.driverName || null,
+        truck_category: specs.truckCategory || null,
+        is_shuttle_fleet: Boolean(specs.isShuttleFleet),
+        rate_per_km_intercity: specs.ratePerKmIntercity ?? null,
+        floor_surcharge_per_floor: specs.floorSurchargePerFloor ?? null,
+      };
+    });
+
+    return NextResponse.json({ success: true, movers: enrichedRows, count: enrichedRows.length }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to fetch movers.');
   }
@@ -201,6 +371,8 @@ export async function POST(req: NextRequest) {
     const {
       companyName,
       category,
+      serviceScope,
+      vehicleSizeTier,
       city,
       trucks,
       truckType,
@@ -211,17 +383,62 @@ export async function POST(req: NextRequest) {
       features,
       serviceAreas,
       phone,
+      imageGallery,
+      reg,
+      capacityTons,
+      capacityCubicFt,
+      driverName,
+      truckCategory,
+      isShuttleFleet,
+      ratePerKmIntercity,
+      floorSurchargePerFloor,
+      vehicleSpecs,
     } = body as Record<string, unknown>;
 
     const cleanCompany = sanitizePlainText(companyName, 150);
+
+    const buildVehicleSpecs = (rawSpecs?: unknown) => {
+      const specs: Record<string, unknown> =
+        rawSpecs && typeof rawSpecs === 'object' && !Array.isArray(rawSpecs) ? { ...(rawSpecs as Record<string, unknown>) } : {};
+      if (reg !== undefined) specs.reg = sanitizePlainText(reg, 40).toUpperCase();
+      if (capacityTons !== undefined) {
+        specs.capacityTons = capacityTons === null ? null : parseNonNegativeNumber(capacityTons, 100);
+      }
+      if (capacityCubicFt !== undefined) specs.capacityCubicFt = sanitizePlainText(capacityCubicFt, 60);
+      if (driverName !== undefined) specs.driverName = sanitizePlainText(driverName, 120);
+      if (truckCategory !== undefined) specs.truckCategory = sanitizePlainText(truckCategory, 40);
+      if (isShuttleFleet !== undefined) specs.isShuttleFleet = Boolean(isShuttleFleet);
+      if (specs.truckCategory === 'PASSENGER_SHUTTLE' && specs.isShuttleFleet === undefined) {
+        specs.isShuttleFleet = true;
+      }
+      if (ratePerKmIntercity !== undefined) {
+        const v = parseNonNegativeNumber(ratePerKmIntercity, 50_000);
+        if (v !== null) specs.ratePerKmIntercity = v;
+      }
+      if (floorSurchargePerFloor !== undefined) {
+        const v = parseNonNegativeNumber(floorSurchargePerFloor, 50_000);
+        if (v !== null) specs.floorSurchargePerFloor = v;
+      }
+      return specs;
+    };
     if (!cleanCompany) {
       return jsonError('Company name is required.', 400);
     }
 
+    const galleryCheck = validateAndSanitizeImageGallery(imageGallery, {
+      min: 1,
+      max: 5,
+      label: 'moving truck / vehicle picture',
+    });
+    if (!galleryCheck.ok) {
+      return jsonError(galleryCheck.error, 400);
+    }
+    const cleanImages = galleryCheck.images;
+
     const parsedBase = baseRatePkr !== undefined ? parsePositiveNumber(baseRatePkr, 1_000_000) : 4500;
     const parsedPerKm = perKmRatePkr !== undefined ? parseNonNegativeNumber(perKmRatePkr, 50_000) : 120;
     const parsedPerHelper = perHelperRatePkr !== undefined ? parseNonNegativeNumber(perHelperRatePkr, 50_000) : 1000;
-    const parsedMaxHelpers = maxHelpers !== undefined ? parseIntInRange(maxHelpers, 0, 30) : 6;
+    const parsedMaxHelpers = maxHelpers !== undefined ? parseIntInRange(maxHelpers, 0, 50) : 6;
 
     if (parsedBase === null || parsedPerKm === null || parsedPerHelper === null || parsedMaxHelpers === null) {
       return jsonError('Mover rates and helper counts must be valid non-negative numbers.', 400);
@@ -234,18 +451,56 @@ export async function POST(req: NextRequest) {
       ? serviceAreas.map((a) => sanitizePlainText(a, 60)).filter(Boolean).slice(0, 30)
       : [sanitizePlainText(city, 50) || session.city || 'Karachi'];
 
+    await sql`ALTER TABLE mover_listings ADD COLUMN IF NOT EXISTS vehicle_specs JSONB DEFAULT '{}'::jsonb;`.catch(() => {});
+    await syncFeaturedColumnsAndExpiry(sql, 'mover_listings');
+    const cleanVehicleSpecs = buildVehicleSpecs(vehicleSpecs);
+    const isShuttleFleetRow = Boolean(cleanVehicleSpecs.isShuttleFleet || cleanVehicleSpecs.truckCategory === 'PASSENGER_SHUTTLE');
+    const gate = await resolvePartnerSubmitGate(sql, session.id, session.role);
+    if (!isShuttleFleetRow && session.role !== 'SUPER_ADMIN' && session.role !== 'AGENT' && gate.hasActiveSub) {
+      const cntRows = await sql`
+        SELECT COUNT(*)::int AS cnt
+        FROM mover_listings
+        WHERE provider_id = ${session.id}::uuid
+          AND COALESCE((vehicle_specs->>'isShuttleFleet')::boolean, false) = false
+          AND COALESCE(vehicle_specs->>'truckCategory', '') <> 'PASSENGER_SHUTTLE'
+          AND COALESCE(moderation_status, 'APPROVED') <> 'REJECTED';
+      `.catch(() => [{ cnt: 0 }]);
+      const used = Number(cntRows[0]?.cnt || 0);
+      if (used >= gate.maxQuota) {
+        return jsonError(`Listing limit reached (${used}/${gate.maxQuota}). Upgrade your subscription package to publish more mover listings.`, 403);
+      }
+    }
+
+    let isFeaturedNow = false;
+    let featuredActivatedAt: string | null = null;
+    let featuredExpiresAt: string | null = null;
+    if (Boolean((body as Record<string, unknown>).wantFeatured)) {
+      const qCheck = await checkPartnerFeaturedQuota(sql, session.id);
+      if (!qCheck.ok) return jsonError(qCheck.error, qCheck.status);
+      isFeaturedNow = true;
+      featuredActivatedAt = new Date().toISOString();
+      featuredExpiresAt = qCheck.featuredExpiresAtIso;
+    }
+
+    const resolvedCategory = sanitizePlainText(category, 60) || sanitizePlainText(serviceScope, 60) || 'Home Shifting';
+    const resolvedServiceScope = sanitizePlainText(serviceScope, 80) || resolvedCategory;
+    const resolvedSizeTier = sanitizePlainText(vehicleSizeTier, 80) || sanitizePlainText(truckType, 80) || 'Shehzore (2.5 Ton)';
+
     const inserted = await sql`
       INSERT INTO mover_listings (
-        provider_id, company_name, category, city, trucks, truck_type,
+        provider_id, company_name, category, service_scope, vehicle_size_tier, city, trucks, truck_type,
         base_rate_pkr, per_km_rate_pkr, per_helper_rate_pkr, max_helpers,
-        features, service_areas, phone, is_paused, rating
+        features, service_areas, phone, image_gallery, vehicle_specs, is_paused, moderation_status, rating,
+        is_featured, featured_activated_at, featured_expires_at
       ) VALUES (
         ${session.id}::uuid,
         ${cleanCompany},
-        ${sanitizePlainText(category, 60) || 'Home Shifting'},
+        ${resolvedCategory},
+        ${resolvedServiceScope},
+        ${resolvedSizeTier},
         ${sanitizePlainText(city, 50) || session.city || 'Karachi'},
         ${sanitizePlainText(trucks, 150) || 'Hyundai Shehzore & Mazda Titan'},
-        ${sanitizePlainText(truckType, 80) || 'Shehzore (2.5 Ton)'},
+        ${sanitizePlainText(truckType, 80) || resolvedSizeTier},
         ${parsedBase},
         ${parsedPerKm},
         ${parsedPerHelper},
@@ -253,8 +508,14 @@ export async function POST(req: NextRequest) {
         ${cleanFeatures},
         ${cleanAreas},
         ${sanitizePlainText(phone, 30) || session.phone},
-        false,
-        4.8
+        ${cleanImages},
+        ${JSON.stringify(cleanVehicleSpecs)}::jsonb,
+        ${isShuttleFleetRow ? false : gate.isPausedOnCreate},
+        ${isShuttleFleetRow ? 'APPROVED' : gate.moderationStatus},
+        4.8,
+        ${isFeaturedNow},
+        ${featuredActivatedAt}::timestamptz,
+        ${featuredExpiresAt}::timestamptz
       )
       RETURNING *;
     `;
@@ -286,8 +547,12 @@ export async function PATCH(req: NextRequest) {
       id,
       isPaused,
       isFeatured,
+      moderationStatus,
+      moderationNote,
       companyName,
       category,
+      serviceScope,
+      vehicleSizeTier,
       city,
       trucks,
       truckType,
@@ -298,15 +563,91 @@ export async function PATCH(req: NextRequest) {
       features,
       serviceAreas,
       phone,
+      imageGallery,
+      reg,
+      capacityTons,
+      capacityCubicFt,
+      driverName,
+      truckCategory,
+      isShuttleFleet,
+      ratePerKmIntercity,
+      floorSurchargePerFloor,
+      vehicleSpecs,
     } = body as Record<string, unknown>;
 
     if (!isValidUuid(id)) {
       return jsonError('Valid mover listing UUID is required.', 400);
     }
 
+    const hasSpecsPatch =
+      vehicleSpecs !== undefined ||
+      reg !== undefined ||
+      capacityTons !== undefined ||
+      capacityCubicFt !== undefined ||
+      driverName !== undefined ||
+      truckCategory !== undefined ||
+      isShuttleFleet !== undefined ||
+      ratePerKmIntercity !== undefined ||
+      floorSurchargePerFloor !== undefined;
+
+    let specsPatchJson: string | null = null;
+    if (hasSpecsPatch) {
+      const sp: Record<string, unknown> =
+        vehicleSpecs && typeof vehicleSpecs === 'object' && !Array.isArray(vehicleSpecs)
+          ? { ...(vehicleSpecs as Record<string, unknown>) }
+          : {};
+      if (reg !== undefined) sp.reg = sanitizePlainText(reg, 40).toUpperCase();
+      if (capacityTons !== undefined) {
+        sp.capacityTons = capacityTons === null ? null : parseNonNegativeNumber(capacityTons, 100);
+      }
+      if (capacityCubicFt !== undefined) sp.capacityCubicFt = sanitizePlainText(capacityCubicFt, 60);
+      if (driverName !== undefined) sp.driverName = sanitizePlainText(driverName, 120);
+      if (truckCategory !== undefined) sp.truckCategory = sanitizePlainText(truckCategory, 40);
+      if (isShuttleFleet !== undefined) sp.isShuttleFleet = Boolean(isShuttleFleet);
+      if (ratePerKmIntercity !== undefined) {
+        const v = parseNonNegativeNumber(ratePerKmIntercity, 50_000);
+        if (v !== null) sp.ratePerKmIntercity = v;
+      }
+      if (floorSurchargePerFloor !== undefined) {
+        const v = parseNonNegativeNumber(floorSurchargePerFloor, 50_000);
+        if (v !== null) sp.floorSurchargePerFloor = v;
+      }
+      specsPatchJson = JSON.stringify(sp);
+    }
+
+    let nextGallery: string[] | null = null;
+    if (imageGallery !== undefined) {
+      const gCheck = validateAndSanitizeImageGallery(imageGallery, {
+        min: 1,
+        max: 5,
+        label: 'moving truck / vehicle picture',
+      });
+      if (!gCheck.ok) {
+        return jsonError(gCheck.error, 400);
+      }
+      nextGallery = gCheck.images;
+    }
+
     const sql = getNeonSqlClient();
     const isAdmin = session.role === 'SUPER_ADMIN' || session.role === 'AGENT';
+    await sql`ALTER TABLE mover_listings ADD COLUMN IF NOT EXISTS vehicle_specs JSONB DEFAULT '{}'::jsonb;`.catch(() => {});
     await syncFeaturedColumnsAndExpiry(sql, 'mover_listings');
+
+    if ((body as Record<string, unknown>).boostAction === true) {
+      const bRes = await boostPartnerFeaturedListing(sql, 'mover_listings', String(id), session.id);
+      if (!bRes.ok) return jsonError(bRes.error, bRes.status);
+      return NextResponse.json(
+        {
+          success: true,
+          mover: bRes.row,
+          weeklyBoostsUsed: bRes.weeklyBoostsUsed,
+          weeklyBoostQuota: bRes.weeklyBoostQuota,
+          remainingBoosts: bRes.remainingBoosts,
+          resetsAt: bRes.resetsAt,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
 
     if (typeof isFeatured === 'boolean' && !isAdmin) {
       if (isFeatured) {
@@ -316,7 +657,7 @@ export async function PATCH(req: NextRequest) {
           UPDATE mover_listings
           SET is_featured = true,
               featured_activated_at = COALESCE(featured_activated_at, NOW()),
-              featured_expires_at = COALESCE(featured_expires_at, NOW() + (${qCheck.featuredDurationDays} * INTERVAL '1 day')),
+              featured_expires_at = ${qCheck.featuredExpiresAtIso}::timestamptz,
               updated_at = NOW()
           WHERE id = ${id}::uuid AND provider_id = ${session.id}::uuid
           RETURNING *;
@@ -341,22 +682,115 @@ export async function PATCH(req: NextRequest) {
       ? serviceAreas.map((a) => sanitizePlainText(a, 60)).filter(Boolean).slice(0, 30)
       : null;
 
+    const isPartnerContentEdit =
+      !isAdmin &&
+      (companyName !== undefined ||
+        category !== undefined ||
+        serviceScope !== undefined ||
+        vehicleSizeTier !== undefined ||
+        city !== undefined ||
+        trucks !== undefined ||
+        truckType !== undefined ||
+        baseRatePkr !== undefined ||
+        perKmRatePkr !== undefined ||
+        perHelperRatePkr !== undefined ||
+        maxHelpers !== undefined ||
+        features !== undefined ||
+        serviceAreas !== undefined ||
+        phone !== undefined ||
+        imageGallery !== undefined);
+    const resubmitRequested = Boolean((body as Record<string, unknown>).resubmitForApproval);
+
+    const resubmit = await resolvePartnerEditModeration(sql, {
+      table: 'mover_listings',
+      listingId: String(id),
+      userId: session.id,
+      userRole: session.role,
+      isContentEdit: isPartnerContentEdit,
+      resubmitRequested,
+      listingTitle: trucks ? sanitizePlainText(trucks, 120) : companyName ? sanitizePlainText(companyName, 120) : 'Mover Listing',
+    });
+    if (!resubmit.ok) {
+      return jsonError(resubmit.error || 'Could not re-submit mover listing.', resubmit.status || 403);
+    }
+
+    const adminModStatus =
+      isAdmin && typeof moderationStatus === 'string' && ['APPROVED', 'PENDING_APPROVAL', 'REJECTED'].includes(moderationStatus.toUpperCase())
+        ? moderationStatus.toUpperCase()
+        : null;
+    const cleanModStatus = adminModStatus || resubmit.nextModerationStatus;
+    const cleanModNote = isAdmin && moderationNote !== undefined ? sanitizePlainText(moderationNote, 500) : null;
+    const clearModNote = cleanModStatus === 'APPROVED' || resubmit.clearModerationNote;
+    const resolvedPause =
+      cleanModStatus === 'APPROVED'
+        ? false
+        : cleanModStatus === 'REJECTED'
+        ? true
+        : resubmit.nextPaused !== null
+        ? resubmit.nextPaused
+        : typeof isPaused === 'boolean'
+        ? isPaused
+        : null;
+
+    if (adminModStatus === 'APPROVED' || (resolvedPause === false && !resubmit.shouldResubmit)) {
+      const ownerSubCheck = await sql`
+        SELECT u.role, s.status, s.expires_at
+        FROM mover_listings m
+        LEFT JOIN users u ON u.id = m.provider_id
+        LEFT JOIN LATERAL (
+          SELECT status, expires_at
+          FROM user_subscriptions
+          WHERE user_id = m.provider_id
+            AND COALESCE(purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+          ORDER BY (status = 'ACTIVE' AND (expires_at IS NULL OR expires_at > NOW())) DESC, (status = 'ACTIVE') DESC, expires_at DESC NULLS LAST, created_at DESC
+          LIMIT 1
+        ) s ON true
+        WHERE m.id = ${id}::uuid
+        LIMIT 1;
+      `;
+      if (ownerSubCheck.length > 0) {
+        const ow = ownerSubCheck[0];
+        const isStaffOwner = ow.role === 'SUPER_ADMIN' || ow.role === 'AGENT';
+        const hasActiveSub =
+          ow.status === 'ACTIVE' && (!ow.expires_at || new Date(ow.expires_at) > new Date());
+        if (!isStaffOwner && !hasActiveSub) {
+          return jsonError(
+            `Cannot publish or unpause mover listing: Partner subscription is ${ow.status || 'UNSUBSCRIBED'} (not ACTIVE). Activate or extend package first.`,
+            403
+          );
+        }
+      }
+    }
+
     const updated = await sql`
       UPDATE mover_listings
       SET
-        is_paused = COALESCE(${typeof isPaused === 'boolean' ? isPaused : null}, is_paused),
+        is_paused = COALESCE(${resolvedPause}, is_paused),
+        moderation_status = COALESCE(${cleanModStatus}, moderation_status),
+        moderation_note = CASE WHEN ${clearModNote} THEN NULL ELSE COALESCE(${cleanModNote}, moderation_note) END,
+        approved_by_name = CASE WHEN ${Boolean(adminModStatus)} THEN ${session.name || session.role} ELSE approved_by_name END,
+        approved_by_role = CASE WHEN ${Boolean(adminModStatus)} THEN ${session.role} ELSE approved_by_role END,
+        approved_at = CASE WHEN ${Boolean(adminModStatus)} THEN NOW() ELSE approved_at END,
+        created_at = CASE WHEN ${resubmit.resetCreatedAt} THEN NOW() ELSE created_at END,
         company_name = COALESCE(${companyName ? sanitizePlainText(companyName, 150) : null}, company_name),
         category = COALESCE(${category ? sanitizePlainText(category, 60) : null}, category),
+        service_scope = COALESCE(${serviceScope ? sanitizePlainText(serviceScope, 80) : null}, service_scope),
+        vehicle_size_tier = COALESCE(${vehicleSizeTier ? sanitizePlainText(vehicleSizeTier, 80) : null}, vehicle_size_tier),
         city = COALESCE(${city ? sanitizePlainText(city, 50) : null}, city),
         trucks = COALESCE(${trucks ? sanitizePlainText(trucks, 150) : null}, trucks),
         truck_type = COALESCE(${truckType ? sanitizePlainText(truckType, 80) : null}, truck_type),
         base_rate_pkr = COALESCE(${baseRatePkr !== undefined ? parsePositiveNumber(baseRatePkr, 1_000_000) : null}, base_rate_pkr),
         per_km_rate_pkr = COALESCE(${perKmRatePkr !== undefined ? parseNonNegativeNumber(perKmRatePkr, 50_000) : null}, per_km_rate_pkr),
         per_helper_rate_pkr = COALESCE(${perHelperRatePkr !== undefined ? parseNonNegativeNumber(perHelperRatePkr, 50_000) : null}, per_helper_rate_pkr),
-        max_helpers = COALESCE(${maxHelpers !== undefined ? parseIntInRange(maxHelpers, 0, 30) : null}, max_helpers),
+        max_helpers = COALESCE(${maxHelpers !== undefined ? parseIntInRange(maxHelpers, 0, 50) : null}, max_helpers),
         features = COALESCE(${cleanFeatures}, features),
         service_areas = COALESCE(${cleanAreas}, service_areas),
         phone = COALESCE(${phone ? sanitizePlainText(phone, 30) : null}, phone),
+        image_gallery = COALESCE(${nextGallery}::text[], image_gallery),
+        vehicle_specs = CASE
+          WHEN ${specsPatchJson !== null} THEN COALESCE(vehicle_specs, '{}'::jsonb) || ${specsPatchJson}::jsonb
+          ELSE COALESCE(vehicle_specs, '{}'::jsonb)
+        END,
         updated_at = NOW()
       WHERE id = ${id}::uuid
         AND (${isAdmin} OR provider_id = ${session.id}::uuid)
@@ -365,6 +799,17 @@ export async function PATCH(req: NextRequest) {
 
     if (updated.length === 0) {
       return jsonError('Mover listing not found or unauthorized.', 404);
+    }
+
+    if (adminModStatus === 'APPROVED' || adminModStatus === 'REJECTED') {
+      await notifyPartnerListingModerationDecision(sql, {
+        partnerUserId: updated[0].provider_id,
+        decision: adminModStatus as 'APPROVED' | 'REJECTED',
+        listingTitle: updated[0].trucks || updated[0].company_name || 'Moving Truck',
+        categoryLabel: 'Movers Vehicle',
+        linkUrl: '/provider?mode=commercial_cargo&tab=fleet',
+        rejectionReason: cleanModNote,
+      });
     }
 
     return NextResponse.json({ success: true, mover: updated[0] }, { headers: NO_STORE_HEADERS });

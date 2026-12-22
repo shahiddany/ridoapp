@@ -42,6 +42,10 @@ export async function POST(req: NextRequest) {
     }
 
     const sql = getNeonSqlClient();
+    await sql`
+      ALTER TABLE promo_codes
+      ADD COLUMN IF NOT EXISTS allowed_plan_ids TEXT[] DEFAULT '{}';
+    `.catch(() => {});
     const promoRows = await sql`
       SELECT id, code, discount_type, discount_value, max_uses, used_count, target_role, expires_at, is_active, extra_duration_days, applies_on, COALESCE(allowed_plan_ids, '{}') as allowed_plan_ids
       FROM promo_codes

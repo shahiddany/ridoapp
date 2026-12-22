@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getSiteBranding, SiteBranding } from '@/data/branding';
+import { getSiteBranding, DEFAULT_BRANDING, SiteBranding } from '@/data/branding';
 import { initOfflineDataCache } from '@/data/offlineCache';
 
 export function MobileSplashScreen() {
   const [showSplash, setShowSplash] = useState(false);
   const [isFading, setIsFading] = useState(false);
-  const [branding, setBranding] = useState<SiteBranding>(getSiteBranding());
+  const [branding, setBranding] = useState<SiteBranding>(DEFAULT_BRANDING);
 
   useEffect(() => {
     // Warm up offline cache in browser storage

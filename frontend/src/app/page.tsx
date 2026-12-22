@@ -42,9 +42,49 @@ import {
 } from '@/data/wishlist';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 const MobileHomeNativeView = dynamic(
   () => import('@/components/MobileHomeNativeView').then((m) => m.MobileHomeNativeView),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full min-h-screen bg-[#F5F6F8] flex flex-col pb-24">
+        <div className="bg-white border-b border-[#EEF0F2] px-3.5 py-2.5 flex flex-col gap-2">
+          <div className="flex items-center justify-between h-11">
+            <div className="w-9 h-9 rounded-xl bg-slate-100 animate-pulse" />
+            <div className="h-6 w-20 rounded-lg bg-slate-100 animate-pulse" />
+            <div className="flex gap-2">
+              <div className="w-9 h-9 rounded-full bg-slate-100 animate-pulse" />
+              <div className="w-9 h-9 rounded-full bg-slate-100 animate-pulse" />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <div className="h-10 w-24 rounded-xl bg-slate-100 animate-pulse" />
+            <div className="h-10 flex-1 rounded-xl bg-slate-100 animate-pulse" />
+          </div>
+        </div>
+        <div className="grid grid-cols-5 gap-1.5 px-3 pt-4">
+          {[0, 1, 2, 3, 4].map((k) => (
+            <div key={k} className="h-16 rounded-2xl bg-white border border-slate-100 animate-pulse" />
+          ))}
+        </div>
+        <div className="px-4 pt-5 flex flex-col gap-3">
+          {[0, 1, 2, 3].map((k) => (
+            <div key={k} className="bg-white rounded-2xl p-3 flex gap-3 border border-slate-100 animate-pulse">
+              <div className="w-28 h-28 rounded-2xl bg-slate-200 shrink-0" />
+              <div className="flex-1 flex flex-col justify-between py-1">
+                <div className="space-y-2">
+                  <div className="h-4 w-3/4 bg-slate-200 rounded" />
+                  <div className="h-3 w-1/2 bg-slate-100 rounded" />
+                </div>
+                <div className="h-7 w-full bg-slate-100 rounded-xl" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+  }
 );
 import { recordClickEvent, recordLead } from '@/data/activityTracker';
 import { useCountry } from '@/app/context/CountryContext';
@@ -117,6 +157,20 @@ const INTERCITY_CITIES = [
   'Abbottabad',
   'Murree',
 ];
+
+const HOME_FEED_CACHE: {
+  cars: any[] | null;
+  drivers: any[] | null;
+  rides: any[] | null;
+  shuttles: any[] | null;
+  movers: any[] | null;
+} = {
+  cars: null,
+  drivers: null,
+  rides: null,
+  shuttles: null,
+  movers: null,
+};
 
 export default function HomePage() {
   const router = useRouter();
@@ -299,14 +353,14 @@ export default function HomePage() {
   };
 
   // Live Neon DB Car Listings + All Service Categories + Featured Ads State
-  const [dbCars, setDbCars] = useState<any[]>([]);
-  const [dbDrivers, setDbDrivers] = useState<any[]>([]);
-  const [dbRides, setDbRides] = useState<any[]>([]);
-  const [dbShuttles, setDbShuttles] = useState<any[]>([]);
-  const [dbMovers, setDbMovers] = useState<any[]>([]);
-  const [loadingDbCars, setLoadingDbCars] = useState<boolean>(true);
+  const [dbCars, setDbCars] = useState<any[]>(() => HOME_FEED_CACHE.cars || []);
+  const [dbDrivers, setDbDrivers] = useState<any[]>(() => HOME_FEED_CACHE.drivers || []);
+  const [dbRides, setDbRides] = useState<any[]>(() => HOME_FEED_CACHE.rides || []);
+  const [dbShuttles, setDbShuttles] = useState<any[]>(() => HOME_FEED_CACHE.shuttles || []);
+  const [dbMovers, setDbMovers] = useState<any[]>(() => HOME_FEED_CACHE.movers || []);
+  const [loadingDbCars, setLoadingDbCars] = useState<boolean>(() => HOME_FEED_CACHE.cars === null);
   const [carsLoadError, setCarsLoadError] = useState(false);
-  const [loadingDbServices, setLoadingDbServices] = useState<boolean>(true);
+  const [loadingDbServices, setLoadingDbServices] = useState<boolean>(() => HOME_FEED_CACHE.drivers === null);
   const [featuredIds, setFeaturedIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -321,9 +375,11 @@ export default function HomePage() {
             const mapped = data.listings.map((l: any) => {
               const rate = Number(l.daily_rate_pkr || 5000);
               const img =
-                Array.isArray(l.image_gallery) && l.image_gallery[0]
+                Array.isArray(l.image_gallery) &&
+                l.image_gallery[0] &&
+                !String(l.image_gallery[0]).includes('images.unsplash.com')
                   ? l.image_gallery[0]
-                  : 'https://images.unsplash.com/photo-1549317661-bd82c810514a?auto=format&fit=crop&w=900&q=80';
+                  : '';
               return {
                 id: String(l.id),
                 name: String(l.title || 'Vehicle'),
@@ -333,18 +389,20 @@ export default function HomePage() {
                 price: `Rs ${rate.toLocaleString()}`,
                 priceNum: rate,
                 rating: 4.9,
-                owner: String(l.business_name || l.owner_name || 'Verified Host'),
+                owner: String(l.business_name || l.owner_name || 'Fleet Host'),
                 phone: String(l.owner_phone || '+92 300 1234567'),
                 whatsapp: String(l.owner_phone || '923001234567').replace(/\D/g, ''),
                 image: img,
                 img,
                 tint: '#DCEBE3',
                 isFeaturedDb: Boolean(l.is_featured === true || l.ad_tier === 'FEATURED'),
-                featuredActivatedAt: l.featured_activated_at || null,
-                publishedAt: l.published_at || l.updated_at || l.created_at || null,
-                isVerified: true,
+                featuredActivatedAt: l.last_boosted_at || l.featured_activated_at || null,
+                publishedAt: l.published_at || l.approved_at || l.updated_at || l.created_at || null,
+                isVerified: Boolean(l.is_verified_partner),
+                isTopTrusted: Boolean(l.is_top_trusted),
               };
             });
+            HOME_FEED_CACHE.cars = mapped;
             setDbCars(mapped);
             setCarsLoadError(false);
           } else {
@@ -353,7 +411,7 @@ export default function HomePage() {
         })
         .catch((error) => {
           console.error('Unable to load vehicle listings:', error);
-          setCarsLoadError(true);
+          if (!HOME_FEED_CACHE.cars) setCarsLoadError(true);
         })
         .finally(() => setLoadingDbCars(false));
 
@@ -365,101 +423,181 @@ export default function HomePage() {
       ])
         .then(([dRes, iRes, sRes, mRes]) => {
           if (dRes?.success && Array.isArray(dRes.drivers)) {
-            setDbDrivers(
-              dRes.drivers.map((d: any) => ({
+            const mappedDrivers = dRes.drivers.map((d: any) => {
+              const nm = String(d.name || d.full_name || 'Chauffeur');
+              const initials = nm
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((w: string) => w[0]?.toUpperCase() || '')
+                .join('') || 'DR';
+              const dayNum = Number(d.daily_12h_rate_pkr || 3000);
+              const outNum = Number(d.outstation_daily_rate_pkr || 4000);
+              const monNum = Number(d.monthly_rate_pkr || 60000);
+              const dGallery = Array.isArray(d.image_gallery)
+                ? d.image_gallery
+                    .map((u: unknown) => String(u || '').trim())
+                    .filter((u: string) => u && !u.includes('images.unsplash.com') && !u.toLowerCase().endsWith('.svg'))
+                : [];
+              return {
                 id: String(d.id),
-                name: String(d.name || d.full_name || 'Verified Captain'),
+                name: nm,
+                initials,
+                image: dGallery[0] || '',
+                images: dGallery,
+                tint: '#E9F3EE',
+                avail: d.duty_status === 'OFFLINE' ? 'Offline' : d.duty_status === 'BUSY' ? 'Busy' : 'Available',
                 city: String(d.city || 'Karachi'),
                 exp: `${d.experience_years || 5}+ yrs`,
                 langs: Array.isArray(d.languages) ? d.languages.join(', ') : (d.languages || 'Urdu, English'),
-                day: Number(d.daily_12h_rate_pkr || 3000),
-                mon: Number(d.monthly_rate_pkr || 60000),
-                out: Number(d.outstation_daily_rate_pkr || 4000),
-                ver: Boolean(d.verified_chauffeur || d.kyc_status === 'VERIFIED'),
+                day: dayNum,
+                city12Num: dayNum,
+                city12: `Rs. ${dayNum.toLocaleString()}`,
+                mon: monNum,
+                monthlyNum: monNum,
+                monthly: `Rs. ${monNum.toLocaleString()}`,
+                out: `Rs. ${outNum.toLocaleString()}`,
+                outNum,
+                ver: Boolean(d.is_verified_partner),
+                isVerified: Boolean(d.is_verified_partner),
+                cnic: d.cnic_number || '',
+                licenseNumber: d.license_number || '',
                 rating: Number(d.rating || 4.8),
                 tags: Array.isArray(d.vehicle_expertise) ? d.vehicle_expertise : ['Sedan', 'Automatic'],
                 category: d.outstation_available ? 'Long-trip & motorway' : 'Daily city',
                 phone: String(d.driver_phone || '+92 300 1234567'),
                 whatsapp: String(d.driver_phone || '923001234567').replace(/\D/g, ''),
                 isFeaturedDb: Boolean(d.is_featured),
-                featuredActivatedAt: d.featured_activated_at || null,
+                isTopTrusted: Boolean(d.is_top_trusted),
+                featuredActivatedAt: d.last_boosted_at || d.featured_activated_at || null,
                 createdAt: d.created_at || null,
-              }))
-            );
+              };
+            });
+            HOME_FEED_CACHE.drivers = mappedDrivers;
+            setDbDrivers(mappedDrivers);
           }
           if (iRes?.success && Array.isArray(iRes.trips)) {
-            setDbRides(
-              iRes.trips.map((t: any) => ({
+            const mappedRides = iRes.trips.map((t: any) => {
+              const tGallery = Array.isArray(t.image_gallery)
+                ? t.image_gallery
+                    .map((u: unknown) => String(u || '').trim())
+                    .filter((u: string) => u && !u.includes('images.unsplash.com') && !u.toLowerCase().endsWith('.svg'))
+                : [];
+              return {
                 id: String(t.id),
+                image: tGallery[0] || '',
+                images: tGallery,
                 fromCity: String(t.origin_city || ''),
-                toCity: String(t.destination_city || ''),
-                via: String(t.route_via || 'Motorway'),
-                car: String(t.vehicle_type || 'Sedan'),
-                bag: '2 Bags',
-                time: t.departure_time ? new Date(t.departure_time).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Flexible',
-                duration: 'Direct Route',
-                one: Number(t.full_car_fare_pkr || t.per_seat_fare_pkr || 5000),
-                ret: Number((t.full_car_fare_pkr || 5000) * 1.8),
-                ver: true,
-                tags: [t.booking_mode === 'SEAT_SHARING' ? `${t.available_seats} Seats Left` : 'Full Car', 'AC'],
-                category: t.booking_mode === 'SEAT_SHARING' ? 'Seat Sharing (Carpool)' : 'Private Car (Full Vehicle)',
-                op: String(t.operator_name || t.provider_name || 'Verified Operator'),
-                phone: String(t.phone || t.provider_phone || '+92 300 1234567'),
-                whatsapp: String(t.phone || t.provider_phone || '923001234567').replace(/\D/g, ''),
-                rideType: t.booking_mode || 'BOTH',
-                availableSeats: Number(t.available_seats ?? 3),
-                totalSeats: Number(t.total_seats ?? 4),
-                pricePerSeat: Number(t.per_seat_fare_pkr || 1500),
-                rating: Number(t.rating || 4.8),
-                isFeaturedDb: Boolean(t.is_featured),
-                featuredActivatedAt: t.featured_activated_at || null,
-                createdAt: t.created_at || null,
-              }))
-            );
+              toCity: String(t.destination_city || ''),
+              via: String(t.route_via || 'Motorway'),
+              car: String(t.vehicle_type || 'Sedan'),
+              bag: '2 Bags',
+              time: t.departure_time ? new Date(t.departure_time).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Flexible',
+              duration: 'Direct Route',
+              one: Number(t.full_car_fare_pkr || t.per_seat_fare_pkr || 5000),
+              ret: Number((t.full_car_fare_pkr || 5000) * 1.8),
+              ver: Boolean(t.is_verified_partner),
+              isVerified: Boolean(t.is_verified_partner),
+              tags: [t.booking_mode === 'SEAT_SHARING' ? `${t.available_seats} Seats Left` : 'Full Car', 'AC'],
+              category: t.booking_mode === 'SEAT_SHARING' ? 'Seat Sharing (Carpool)' : 'Private Car (Full Vehicle)',
+              op: String(t.operator_name || t.provider_name || 'Route Operator'),
+              phone: String(t.phone || t.provider_phone || '+92 300 1234567'),
+              whatsapp: String(t.phone || t.provider_phone || '923001234567').replace(/\D/g, ''),
+              rideType: t.booking_mode || 'BOTH',
+              availableSeats: Number(t.available_seats ?? 3),
+              totalSeats: Number(t.total_seats ?? 4),
+              pricePerSeat: Number(t.per_seat_fare_pkr || 1500),
+              rating: Number(t.rating || 4.8),
+              isFeaturedDb: Boolean(t.is_featured),
+              isTopTrusted: Boolean(t.is_top_trusted),
+              featuredActivatedAt: t.last_boosted_at || t.featured_activated_at || null,
+              createdAt: t.created_at || null,
+              };
+            });
+            HOME_FEED_CACHE.rides = mappedRides;
+            setDbRides(mappedRides);
           }
           if (sRes?.success && Array.isArray(sRes.shuttles)) {
-            setDbShuttles(
-              sRes.shuttles.map((s: any) => ({
+            const mappedShuttles = sRes.shuttles.map((s: any) => {
+              const monFare = Number(s.monthly_fare_pkr || 12000);
+              const sGallery = Array.isArray(s.image_gallery)
+                ? s.image_gallery
+                    .map((u: unknown) => String(u || '').trim())
+                    .filter((u: string) => u && !u.includes('images.unsplash.com') && !u.toLowerCase().endsWith('.svg'))
+                : [];
+              return {
                 id: String(s.id),
+                image: sGallery[0] || '',
+                images: sGallery,
                 city: String(s.city || 'Karachi'),
                 from: Array.isArray(s.pickup_stops) && s.pickup_stops[0] ? s.pickup_stops[0] : (s.route_name || s.city || ''),
                 to: Array.isArray(s.dropoff_stops) && s.dropoff_stops[0] ? s.dropoff_stops[0] : 'Main Corridor',
                 stops: [...(Array.isArray(s.pickup_stops) ? s.pickup_stops : []), ...(Array.isArray(s.dropoff_stops) ? s.dropoff_stops : [])],
                 veh: String(s.vehicle_model || 'AC Hiace Van'),
+                van: String(s.vehicle_model || 'AC Hiace Van'),
+                pick: String(s.morning_departure_time || '07:30 AM'),
+                back: String(s.evening_return_time || '05:30 PM'),
+                days: 'Mon - Sat',
                 time: `${s.morning_departure_time || '07:30 AM'} - ${s.evening_return_time || '05:30 PM'}`,
-                seats: `${s.available_seats ?? 5} seats left`,
-                mon: Number(s.monthly_fare_pkr || 12000),
-                op: String(s.operator || s.operator_name || 'Verified Shuttle'),
+                seats: `${s.available_seats ?? 5}`,
+                mon: monFare,
+                fareNum: monFare,
+                fare: `Rs. ${monFare.toLocaleString()}`,
+                op: String(s.operator || s.operator_name || 'Shuttle Operator'),
+                ver: Boolean(s.is_verified_partner),
+                isVerified: Boolean(s.is_verified_partner),
                 tags: [s.ac_status || 'AC', s.category || 'Commuter'],
                 category: String(s.category || 'Office'),
                 phone: String(s.operator_phone || s.phone || '+92 300 1234567'),
                 whatsapp: String(s.operator_phone || s.phone || '923001234567').replace(/\D/g, ''),
                 isFeaturedDb: Boolean(s.is_featured),
-                featuredActivatedAt: s.featured_activated_at || null,
+                isTopTrusted: Boolean(s.is_top_trusted),
+                featuredActivatedAt: s.last_boosted_at || s.featured_activated_at || null,
                 createdAt: s.created_at || null,
-              }))
-            );
+              };
+            });
+            HOME_FEED_CACHE.shuttles = mappedShuttles;
+            setDbShuttles(mappedShuttles);
           }
           if (mRes?.success && Array.isArray(mRes.movers)) {
-            setDbMovers(
-              mRes.movers.map((m: any) => ({
+            const mappedMovers = mRes.movers.map((m: any) => {
+              const baseNum = Number(m.base_rate_pkr || 8000);
+              const kmNum = Number(m.per_km_rate_pkr || 120);
+              const helperNum = Number(m.per_helper_rate_pkr || 1000);
+              const mGallery = Array.isArray(m.image_gallery)
+                ? m.image_gallery
+                    .map((u: unknown) => String(u || '').trim())
+                    .filter((u: string) => u && !u.includes('images.unsplash.com') && !u.toLowerCase().endsWith('.svg'))
+                : [];
+              return {
                 id: String(m.id),
-                name: String(m.company_name || 'Verified Mover'),
+                image: mGallery[0] || '',
+                images: mGallery,
+                name: String(m.company_name || 'Moving Fleet'),
                 city: String(m.city || 'Karachi'),
                 trucks: String(m.trucks || m.truck_type || 'Shehzore / Mazda'),
-                base: Number(m.base_rate_pkr || 8000),
-                perKm: Number(m.per_km_rate_pkr || 120),
-                ver: Boolean(m.verified_mover),
+                base: `Rs. ${baseNum.toLocaleString()}`,
+                baseFareNum: baseNum,
+                perKm: kmNum,
+                perKmNum: kmNum,
+                km: `Rs. ${kmNum.toLocaleString()}/km`,
+                helperNum,
+                helper: `Rs. ${helperNum.toLocaleString()}`,
+                ver: Boolean(m.is_verified_partner),
+                isVerified: Boolean(m.is_verified_partner),
                 rating: Number(m.rating || 4.8),
                 tags: Array.isArray(m.features) ? m.features : ['Trained Helpers', 'Safe Packing'],
                 category: String(m.category || 'Home shifting'),
                 phone: String(m.phone || m.owner_phone || '+92 300 1234567'),
                 whatsapp: String(m.phone || m.owner_phone || '923001234567').replace(/\D/g, ''),
                 isFeaturedDb: Boolean(m.is_featured),
-                featuredActivatedAt: m.featured_activated_at || null,
+                isTopTrusted: Boolean(m.is_top_trusted),
+                featuredActivatedAt: m.last_boosted_at || m.featured_activated_at || null,
                 createdAt: m.created_at || null,
-              }))
-            );
+              };
+            });
+            HOME_FEED_CACHE.movers = mappedMovers;
+            setDbMovers(mappedMovers);
           }
         })
         .finally(() => setLoadingDbServices(false));
@@ -730,16 +868,16 @@ export default function HomePage() {
   const HERO_ROTATING_SERVICES = useMemo(() => {
     if (isPakistan) {
       return [
-        { text: 'Rent a Car without Hidden Fees', icon: '🚗', badge: 'Self-Drive & With Driver' },
-        { text: 'Hire Verified Drivers by the Day', icon: '👨‍✈️', badge: 'Verified Licences & CNIC' },
+        { text: 'Rent a Car Directly Across Cities', icon: '🚗', badge: 'Self-Drive & With Driver' },
+        { text: 'Hire Chauffeurs & Drivers by the Day', icon: '👨‍✈️', badge: 'City & Outstation Duty' },
         { text: 'Book Private City-to-City Rides', icon: '🛣️', badge: 'Motorway M-2 · Fixed Fares' },
-        { text: 'Safe Daily Commuter Shuttles', icon: '🚌', badge: 'School & Office Vanpools' },
-        { text: 'Home & Office Cargo Shifting', icon: '📦', badge: 'Trucks with Mazdoors' },
+        { text: 'Daily Commuter Shuttles', icon: '🚌', badge: 'School & Office Vanpools' },
+        { text: 'Home & Office Cargo Shifting', icon: '📦', badge: 'Trucks with Loaders' },
       ];
     }
     return [
       { text: `Rent a Car in ${country?.name || 'your region'}`, icon: '🚗', badge: 'Self-Drive & Captain' },
-      { text: 'Hire Vetted Chauffeurs by the Day', icon: '👨‍✈️', badge: 'Verified Licences & Background' },
+      { text: 'Hire Chauffeurs by the Day', icon: '👨‍✈️', badge: 'City & Outstation Duty' },
       { text: 'Book Private Intercity Transfers', icon: '🛣️', badge: 'Direct Transfers · Fixed Fares' },
       { text: 'Corporate & Commuter Shuttles', icon: '🚌', badge: 'Office & Group Vanpools' },
       { text: 'Home & Office Moving Logistics', icon: '📦', badge: 'Moving Trucks with Helpers' },
@@ -790,6 +928,7 @@ export default function HomePage() {
         city: car.city,
         rate: car.price,
         price: car.price,
+        image: car.image || '',
         href: `/listing/${car.id}`,
       }, currentUrl);
       window.location.href = `/login?returnUrl=${encodeURIComponent(currentUrl)}&pendingWishlist=1`;
@@ -810,6 +949,7 @@ export default function HomePage() {
           city: car.city,
           rate: car.price,
           price: car.price,
+          image: car.image || '',
           href: `/listing/${car.id}`,
         });
         setSavedIds((prev) => [...prev, car.id]);
@@ -861,8 +1001,8 @@ export default function HomePage() {
       href: '/cars',
       go: 'Search cars',
       hint: isPakistan
-        ? 'Self-drive or with driver · pay the owner at pick-up, nothing online'
-        : 'Self-drive or with captain · pay at pick-up, zero booking fees',
+        ? 'Self-drive or with driver · direct WhatsApp & phone booking with owners'
+        : 'Self-drive or with captain · direct WhatsApp & phone booking',
     },
     {
       label: isPakistan ? 'Hire a driver' : 'Hire a captain',
@@ -871,7 +1011,7 @@ export default function HomePage() {
       href: '/drivers',
       go: isPakistan ? 'Find drivers' : 'Find chauffeurs',
       hint: isPakistan
-        ? 'Experienced verified drivers and captains for city or outstation'
+        ? 'Experienced drivers and captains for daily city or outstation trips'
         : 'Experienced private & executive chauffeurs for city or outstation',
     },
     {
@@ -953,6 +1093,9 @@ export default function HomePage() {
         return true;
       })
       .sort((a, b) => {
+        const aTop = Boolean((a as any).isTopTrusted);
+        const bTop = Boolean((b as any).isTopTrusted);
+        if (aTop !== bTop) return aTop ? -1 : 1;
         const aFeat = Boolean(a.isFeaturedDb || featuredIds.includes(a.id));
         const bFeat = Boolean(b.isFeaturedDb || featuredIds.includes(b.id));
         if (aFeat !== bFeat) return aFeat ? -1 : 1;
@@ -981,6 +1124,9 @@ export default function HomePage() {
       }
       return true;
     }).sort((a, b) => {
+      const aTop = Boolean((a as any).isTopTrusted);
+      const bTop = Boolean((b as any).isTopTrusted);
+      if (aTop !== bTop) return aTop ? -1 : 1;
       const aFeat = Boolean(a.isFeaturedDb || featuredIds.includes(a.id));
       const bFeat = Boolean(b.isFeaturedDb || featuredIds.includes(b.id));
       if (aFeat !== bFeat) return aFeat ? -1 : 1;
@@ -1033,6 +1179,9 @@ export default function HomePage() {
       }
       return true;
     }).sort((a, b) => {
+      const aTop = Boolean((a as any).isTopTrusted);
+      const bTop = Boolean((b as any).isTopTrusted);
+      if (aTop !== bTop) return aTop ? -1 : 1;
       const aFeat = Boolean((a as any).isFeaturedDb || featuredIds.includes(a.id));
       const bFeat = Boolean((b as any).isFeaturedDb || featuredIds.includes(b.id));
       if (aFeat !== bFeat) return aFeat ? -1 : 1;
@@ -1067,6 +1216,9 @@ export default function HomePage() {
       }
       return true;
     }).sort((a, b) => {
+      const aTop = Boolean((a as any).isTopTrusted);
+      const bTop = Boolean((b as any).isTopTrusted);
+      if (aTop !== bTop) return aTop ? -1 : 1;
       const aFeat = Boolean(a.isFeaturedDb || featuredIds.includes(a.id));
       const bFeat = Boolean(b.isFeaturedDb || featuredIds.includes(b.id));
       if (aFeat !== bFeat) return aFeat ? -1 : 1;
@@ -1090,6 +1242,9 @@ export default function HomePage() {
       }
       return true;
     }).sort((a, b) => {
+      const aTop = Boolean((a as any).isTopTrusted);
+      const bTop = Boolean((b as any).isTopTrusted);
+      if (aTop !== bTop) return aTop ? -1 : 1;
       const aFeat = Boolean(a.isFeaturedDb || featuredIds.includes(a.id));
       const bFeat = Boolean(b.isFeaturedDb || featuredIds.includes(b.id));
       if (aFeat !== bFeat) return aFeat ? -1 : 1;
@@ -1126,10 +1281,10 @@ export default function HomePage() {
       resetLabel: 'Show All Available Vehicles',
     },
     {
-      title: isPakistan ? 'Verified drivers & captains' : 'Professional chauffeurs & drivers',
+      title: isPakistan ? 'Drivers & captains' : 'Professional chauffeurs & drivers',
       sub: searchWhere
-        ? (isPakistan ? `Showing verified drivers in "${searchWhere}" (${selectedCategory})` : `Showing professional chauffeurs in "${searchWhere}" (${selectedCategory})`)
-        : (isPakistan ? `CNIC and driving licence on file across Pakistan` : `Commercial driving licences & background on file across ${country?.name || 'region'}`),
+        ? (isPakistan ? `Showing drivers in "${searchWhere}" (${selectedCategory})` : `Showing professional chauffeurs in "${searchWhere}" (${selectedCategory})`)
+        : (isPakistan ? `Daily city and outstation drivers across Pakistan` : `Commercial chauffeurs across ${country?.name || 'region'}`),
       viewAllText: isPakistan ? 'View all drivers' : 'View all chauffeurs',
       viewAllHref: '/drivers',
       emptyIcon: UserCheck,
@@ -1182,7 +1337,15 @@ export default function HomePage() {
     <div className="min-h-screen bg-white font-sans text-[#101828] flex flex-col antialiased">
       {/* Mobile App View: Authentic Native iOS/Android experience as requested */}
       <div className="md:hidden flex-1 flex flex-col">
-        <MobileHomeNativeView liveCars={dbCars} liveDrivers={dbDrivers} liveRides={dbRides} liveShuttles={dbShuttles} liveMovers={dbMovers} liveLoading={loadingDbCars} />
+        <MobileHomeNativeView
+          liveCars={dbCars}
+          liveDrivers={dbDrivers}
+          liveRides={dbRides}
+          liveShuttles={dbShuttles}
+          liveMovers={dbMovers}
+          liveLoading={loadingDbCars}
+          liveServicesLoading={loadingDbServices}
+        />
       </div>
 
       {/* Desktop Web Experience */}
@@ -1213,8 +1376,8 @@ export default function HomePage() {
               </h1>
               <p className="text-xs sm:text-sm text-[#475467] leading-relaxed max-w-[620px] font-medium hidden sm:block">
                 {isPakistan
-                  ? 'Direct connections with verified vehicle owners, private drivers, daily shuttles, and cargo movers across Pakistan. Zero middleman fees.'
-                  : `Direct connections with verified vehicle owners, private chauffeurs, daily shuttles, and logistics movers across ${country?.name || 'the country'}. Zero middleman fees.`}
+                  ? 'Direct connections with vehicle owners, private drivers, daily shuttles, and cargo movers across Pakistan.'
+                  : `Direct connections with vehicle owners, private chauffeurs, daily shuttles, and logistics movers across ${country?.name || 'the country'}.`}
               </p>
             </div>
           </div>
@@ -2265,11 +2428,11 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* Clean Single Bar: Left link to selected category data, Right real dynamic count */}
+              {/* Clean Single Bar: Left link to selected category data (listing count hidden) */}
               <div id="all-listings" className="flex items-center justify-between gap-3 w-full py-1">
                 <Link
                   href={currentMeta.viewAllHref}
-                  onClick={(e) => {
+                  onClick={() => {
                     if (activeService === 0) {
                       setVisibleCount(120);
                       const el = document.getElementById('all-listings');
@@ -2283,10 +2446,6 @@ export default function HomePage() {
                   <span>{currentMeta.viewAllText}</span>
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
-
-                <span className="px-2.5 py-1 rounded-full bg-[#E9F3EE] text-[#0B6B4F] text-[11px] sm:text-xs font-extrabold border border-emerald-200/80 shadow-2xs whitespace-nowrap">
-                  {currentTotal} available
-                </span>
               </div>
 
           {/* Category Chips (Real-Time Filter) */}
@@ -2347,14 +2506,16 @@ export default function HomePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredCars.slice(0, visibleCount).map((car) => {
                   const isSaved = savedIds.includes(car.id);
+                  const isTopTrusted = Boolean((car as any).isTopTrusted);
                   const isFeatured = Boolean((car as any).isFeaturedDb || featuredIds.includes(car.id));
-                  const slotIdx = featuredIds.indexOf(car.id);
                   return (
                     <div
                       key={car.id}
                       onClick={() => router.push(`/listing/${car.id}`)}
                       className={`flex flex-col gap-3 group bg-white rounded-3xl p-2.5 transition-all duration-200 relative cursor-pointer ${
-                        isFeatured
+                        isTopTrusted
+                          ? 'border-2 border-amber-500 ring-4 ring-amber-300/60 shadow-xl bg-gradient-to-b from-amber-50/80 via-white to-white'
+                          : isFeatured
                           ? 'border-2 border-amber-400 ring-4 ring-amber-200/50 shadow-xl bg-gradient-to-b from-amber-50/60 via-white to-white'
                           : 'border border-slate-100 hover:shadow-lg hover:border-slate-300'
                       }`}
@@ -2362,33 +2523,42 @@ export default function HomePage() {
                       {/* Photo with Overlay Pills */}
                       <Link
                         href={`/listing/${car.id}`}
-                        className="relative block aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100"
+                        className="relative block aspect-[4/3] rounded-2xl overflow-hidden bg-[#E9F3EE] flex items-center justify-center"
                       >
-                        <img
-                          src={car.image}
-                          alt={car.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
+                        {car.image ? (
+                          <img
+                            src={car.image}
+                            alt={car.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <Car className="w-12 h-12 text-[#0B6B4F]/60 stroke-[1.8]" />
+                        )}
 
-                        {/* Prominent Featured + Verified Badge */}
-                        {isFeatured && (
+                        {/* Prominent #1 Top Trusted + Featured + Blue Verified Badge (strictly gated) */}
+                        {(isTopTrusted || isFeatured || Boolean((car as any).isVerified)) && (
                           <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 flex-wrap">
-                            <span className="flex items-center gap-1 bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 text-white px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider shadow-md">
-                              <Sparkles className="w-3.5 h-3.5 fill-current text-yellow-200 animate-pulse" />
-                              <span>Featured</span>
-                              {slotIdx >= 0 && (
-                                <span className="text-[10px] opacity-90 font-bold bg-black/20 px-1.5 py-0.2 rounded-full">#{slotIdx + 1}</span>
-                              )}
-                            </span>
-                            <span className="flex items-center gap-1 bg-[#0B6B4F] text-white px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shadow-md">
-                              <ShieldCheck className="w-3 h-3" />
-                              <span>Verified</span>
-                            </span>
+                            {isTopTrusted && (
+                              <span className="flex items-center gap-1 bg-slate-950 text-amber-300 border border-amber-400/70 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider shadow-md">
+                                <span>👑 #1 Top Trusted</span>
+                              </span>
+                            )}
+                            {isFeatured && (
+                              <span className="flex items-center gap-1 bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 text-white px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider shadow-md">
+                                <Sparkles className="w-3.5 h-3.5 fill-current text-yellow-200 animate-pulse" />
+                                <span>Featured</span>
+                              </span>
+                            )}
+                            <BlueVerifiedBadge
+                              verified={Boolean((car as any).isVerified)}
+                              showText
+                              style={{ background: '#FFFFFF', boxShadow: '0 2px 6px rgba(0,0,0,0.12)' }}
+                            />
                           </div>
                         )}
 
                         {/* City Badge */}
-                        <span className={`absolute ${isFeatured ? 'bottom-3 left-3' : 'top-3 left-3'} flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1 rounded-full text-xs font-bold text-[#101828] shadow-xs`}>
+                        <span className={`absolute ${isTopTrusted || isFeatured || Boolean((car as any).isVerified) ? 'bottom-3 left-3' : 'top-3 left-3'} flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1 rounded-full text-xs font-bold text-[#101828] shadow-xs`}>
                           <MapPin className="w-3 h-3 text-[#0B6B4F]" />
                           <span>{car.city}</span>
                         </span>
@@ -2468,6 +2638,7 @@ export default function HomePage() {
                             <span className="font-heading font-extrabold text-[11px] sm:text-xs text-slate-800 group-hover/store:text-emerald-700 truncate">
                               {car.owner}
                             </span>
+                            <BlueVerifiedBadge verified={Boolean((car as any).isVerified)} showText={false} size={14} />
                           </div>
                           <span className="text-[10px] text-slate-400 group-hover/store:text-emerald-600 group-hover/store:translate-x-0.5 transition shrink-0">
                             ➔
@@ -2495,32 +2666,60 @@ export default function HomePage() {
             ) : filteredDrivers.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredDrivers.slice(0, visibleCount).map((driver) => {
+                  const isTopTrusted = Boolean((driver as any).isTopTrusted);
                   const isFeatured = Boolean((driver as any).isFeaturedDb || featuredIds.includes(driver.id));
-                  const slotIdx = featuredIds.indexOf(driver.id);
                   return (
                     <div
                       key={driver.id}
                       onClick={() => router.push(`/driver/${slugify(driver.name)}`)}
                       className={`flex flex-col justify-between group bg-white rounded-3xl p-5 transition-all duration-200 cursor-pointer ${
-                        isFeatured
+                        isTopTrusted
+                          ? 'border-2 border-amber-500 ring-4 ring-amber-300/60 shadow-xl bg-gradient-to-b from-amber-50/70 via-white to-white'
+                          : isFeatured
                           ? 'border-2 border-amber-400 ring-2 ring-amber-300/40 shadow-xl bg-gradient-to-b from-amber-50/40 via-white to-white'
                           : 'border border-slate-100 hover:shadow-lg hover:border-emerald-200'
                       }`}
                     >
-                      {/* Prominent Featured Top Badge */}
-                      {isFeatured && (
-                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-amber-200">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 text-white uppercase tracking-wider shadow-2xs">
-                            <Sparkles className="w-3 h-3 fill-current text-yellow-200 animate-pulse" />
-                            <span>{isPakistan ? 'Featured Driver' : 'Featured Captain'}</span>
-                          </span>
-                          <span className="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full">
-                            ★ Slot #{slotIdx + 1}
-                          </span>
+                      {/* Prominent Top Trusted / Featured Badge */}
+                      {(isTopTrusted || isFeatured) && (
+                        <div className="flex items-center justify-between gap-1.5 flex-wrap pb-2 mb-2 border-b border-amber-200">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {isTopTrusted && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-950 text-amber-300 border border-amber-400/70 uppercase tracking-wider shadow-2xs">
+                                <span>👑 #1 Top Trusted</span>
+                              </span>
+                            )}
+                            {isFeatured && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 text-white uppercase tracking-wider shadow-2xs">
+                                <Sparkles className="w-3 h-3 fill-current text-yellow-200 animate-pulse" />
+                                <span>{isPakistan ? 'Featured Driver' : 'Featured Captain'}</span>
+                              </span>
+                            )}
+                          </div>
                         </div>
                       )}
 
                       <div className="flex flex-col gap-3.5">
+                        {/* Uploaded Captain / Duty Vehicle Photo Banner */}
+                        {(driver as any).image && (
+                          <Link
+                            href={`/driver/${slugify(driver.name)}`}
+                            className="relative block aspect-[16/9] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/80"
+                            title={`View ${driver.name}'s Photos`}
+                          >
+                            <img
+                              src={(driver as any).image}
+                              alt={driver.name}
+                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                              loading="lazy"
+                            />
+                            {Array.isArray((driver as any).images) && (driver as any).images.length > 1 && (
+                              <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold backdrop-blur-xs">
+                                📷 {(driver as any).images.length} Photos
+                              </span>
+                            )}
+                          </Link>
+                        )}
                         {/* Driver Header - Links to Driver Profile */}
                         <Link
                           href={`/driver/${slugify(driver.name)}`}
@@ -2528,10 +2727,14 @@ export default function HomePage() {
                           title={`View ${driver.name}'s Profile`}
                         >
                           <div
-                            className="w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-base text-[#101828] shadow-2xs shrink-0 group-hover/d:scale-105 transition"
+                            className="w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-base text-[#101828] shadow-2xs shrink-0 group-hover/d:scale-105 transition overflow-hidden"
                             style={{ backgroundColor: driver.tint }}
                           >
-                            {driver.initials}
+                            {(driver as any).image ? (
+                              <img src={(driver as any).image} alt={driver.name} className="w-full h-full object-cover" loading="lazy" />
+                            ) : (
+                              driver.initials
+                            )}
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
@@ -2551,13 +2754,10 @@ export default function HomePage() {
                           </div>
                         </Link>
 
-                      {/* Languages & Certified badge */}
+                      {/* Languages & Verified badge (strictly gated) */}
                       <div className="flex items-center justify-between text-xs text-[#475467] py-1 border-y border-slate-100">
                         <span className="font-medium truncate">{driver.langs}</span>
-                        <span className="flex items-center gap-1 text-[11px] font-bold text-[#0B6B4F] shrink-0">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                          {isPakistan ? 'Verified Driver' : 'Direct Captain'}
-                        </span>
+                        <BlueVerifiedBadge verified={Boolean((driver as any).isVerified || driver.ver)} showText />
                       </div>
 
                       {/* Verified Masked ID & Licence (Pattern Preserved, Unlocks on Booking Confirmation) */}
@@ -2678,32 +2878,56 @@ export default function HomePage() {
             ) : filteredRides.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredRides.slice(0, visibleCount).map((ride) => {
+                  const isTopTrusted = Boolean((ride as any).isTopTrusted);
                   const isFeatured = Boolean((ride as any).isFeaturedDb || featuredIds.includes(ride.id));
-                  const slotIdx = featuredIds.indexOf(ride.id);
                   return (
                     <div
                       key={ride.id}
                       onClick={() => router.push(`/city-to-city/${ride.id}`)}
                       className={`flex flex-col justify-between group bg-white rounded-3xl p-5 transition-all duration-200 cursor-pointer ${
-                        isFeatured
+                        isTopTrusted
+                          ? 'border-2 border-amber-500 ring-4 ring-amber-300/60 shadow-xl bg-gradient-to-b from-amber-50/70 via-white to-white'
+                          : isFeatured
                           ? 'border-2 border-amber-400 ring-2 ring-amber-300/40 shadow-xl bg-gradient-to-b from-amber-50/40 via-white to-white'
                           : 'border border-slate-100 hover:shadow-lg hover:border-blue-200'
                       }`}
                     >
-                      {/* Prominent Featured Top Badge */}
-                      {isFeatured && (
-                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-amber-200">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 text-white uppercase tracking-wider shadow-2xs">
-                            <Sparkles className="w-3 h-3 fill-current text-yellow-200 animate-pulse" />
-                            <span>Featured Intercity Route</span>
-                          </span>
-                          <span className="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full">
-                            ★ Slot #{slotIdx + 1}
-                          </span>
+                      {/* Prominent Top Trusted / Featured Badge */}
+                      {(isTopTrusted || isFeatured) && (
+                        <div className="flex items-center justify-between gap-1.5 flex-wrap pb-2 mb-2 border-b border-amber-200">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {isTopTrusted && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-950 text-amber-300 border border-amber-400/70 uppercase tracking-wider shadow-2xs">
+                                <span>👑 #1 Top Trusted</span>
+                              </span>
+                            )}
+                            {isFeatured && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 text-white uppercase tracking-wider shadow-2xs">
+                                <Sparkles className="w-3 h-3 fill-current text-yellow-200 animate-pulse" />
+                                <span>Featured Intercity Route</span>
+                              </span>
+                            )}
+                          </div>
                         </div>
                       )}
 
                       <div className="flex flex-col gap-3">
+                        {/* Uploaded Intercity Vehicle Photo */}
+                        {(ride as any).image && (
+                          <div className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/80">
+                            <img
+                              src={(ride as any).image}
+                              alt={`${ride.fromCity} to ${ride.toCity} — ${ride.car}`}
+                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                              loading="lazy"
+                            />
+                            {Array.isArray((ride as any).images) && (ride as any).images.length > 1 && (
+                              <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold backdrop-blur-xs">
+                                📷 {(ride as any).images.length} Photos
+                              </span>
+                            )}
+                          </div>
+                        )}
                         {/* Route Header with Booking Type Badge & Save Heart */}
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-[#E0EAFF] text-[#1D3A8A]">
@@ -2761,8 +2985,8 @@ export default function HomePage() {
                             {ride.car}
                           </h3>
                           <div className="flex items-center gap-1.5 text-xs text-[#0B6B4F] font-bold mt-0.5">
-                            <ShieldCheck className="w-3.5 h-3.5" />
                             <span>{ride.op}</span>
+                            <BlueVerifiedBadge verified={Boolean((ride as any).isVerified || ride.ver)} showText />
                           </div>
                         </Link>
 
@@ -2898,32 +3122,56 @@ export default function HomePage() {
             ) : filteredShuttles.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredShuttles.slice(0, visibleCount).map((shuttle) => {
-                  const isFeatured = featuredIds.includes(shuttle.id);
-                  const slotIdx = featuredIds.indexOf(shuttle.id);
+                  const isTopTrusted = Boolean((shuttle as any).isTopTrusted);
+                  const isFeatured = Boolean((shuttle as any).isFeaturedDb || featuredIds.includes(shuttle.id));
                   return (
                     <div
                       key={shuttle.id}
                       onClick={() => router.push(`/shuttles/${shuttle.id}`)}
                       className={`flex flex-col justify-between group bg-white rounded-3xl p-5 transition-all duration-200 cursor-pointer ${
-                        isFeatured
+                        isTopTrusted
+                          ? 'border-2 border-amber-500 ring-4 ring-amber-300/60 shadow-xl bg-gradient-to-b from-amber-50/70 via-white to-white'
+                          : isFeatured
                           ? 'border-2 border-amber-400 ring-2 ring-amber-300/40 shadow-xl bg-gradient-to-b from-amber-50/40 via-white to-white'
                           : 'border border-slate-100 hover:shadow-lg hover:border-purple-200'
                       }`}
                     >
-                      {/* Prominent Featured Top Badge */}
-                      {isFeatured && (
-                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-amber-200">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 text-white uppercase tracking-wider shadow-2xs">
-                            <Sparkles className="w-3 h-3 fill-current text-yellow-200 animate-pulse" />
-                            <span>Featured Shuttle Route</span>
-                          </span>
-                          <span className="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full">
-                            ★ Slot #{slotIdx + 1}
-                          </span>
+                      {/* Prominent Top Trusted / Featured Badge */}
+                      {(isTopTrusted || isFeatured) && (
+                        <div className="flex items-center justify-between gap-1.5 flex-wrap pb-2 mb-2 border-b border-amber-200">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {isTopTrusted && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-950 text-amber-300 border border-amber-400/70 uppercase tracking-wider shadow-2xs">
+                                <span>👑 #1 Top Trusted</span>
+                              </span>
+                            )}
+                            {isFeatured && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 text-white uppercase tracking-wider shadow-2xs">
+                                <Sparkles className="w-3 h-3 fill-current text-yellow-200 animate-pulse" />
+                                <span>Featured Shuttle Route</span>
+                              </span>
+                            )}
+                          </div>
                         </div>
                       )}
 
                       <div className="flex flex-col gap-3">
+                        {/* Uploaded Shuttle Van Photo */}
+                        {(shuttle as any).image && (
+                          <div className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/80">
+                            <img
+                              src={(shuttle as any).image}
+                              alt={`${shuttle.from} to ${shuttle.to} — ${shuttle.van}`}
+                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                              loading="lazy"
+                            />
+                            {Array.isArray((shuttle as any).images) && (shuttle as any).images.length > 1 && (
+                              <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold backdrop-blur-xs">
+                                📷 {(shuttle as any).images.length} Photos
+                              </span>
+                            )}
+                          </div>
+                        )}
                         {/* Route Header */}
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-[#FEF3C7] text-[#92400E]">
@@ -2941,8 +3189,8 @@ export default function HomePage() {
                             {shuttle.from} ➔ {shuttle.to}
                           </h3>
                           <div className="flex items-center gap-1.5 text-xs text-[#0B6B4F] font-bold mt-0.5">
-                            <ShieldCheck className="w-3.5 h-3.5" />
                             <span>{shuttle.op} ({shuttle.city})</span>
+                            <BlueVerifiedBadge verified={Boolean((shuttle as any).isVerified)} showText />
                           </div>
                         </Link>
 
@@ -3090,37 +3338,64 @@ export default function HomePage() {
             ) : filteredMovers.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredMovers.slice(0, visibleCount).map((mover) => {
+                  const isTopTrusted = Boolean((mover as any).isTopTrusted);
                   const isFeatured = Boolean((mover as any).isFeaturedDb || featuredIds.includes(mover.id));
-                  const slotIdx = featuredIds.indexOf(mover.id);
                   return (
                     <div
                       key={mover.id}
                       onClick={() => router.push(`/movers/${mover.id}`)}
                       className={`flex flex-col justify-between group bg-white rounded-3xl p-5 transition-all duration-200 cursor-pointer ${
-                        isFeatured
+                        isTopTrusted
+                          ? 'border-2 border-amber-500 ring-4 ring-amber-300/60 shadow-xl bg-gradient-to-b from-amber-50/70 via-white to-white'
+                          : isFeatured
                           ? 'border-2 border-amber-400 ring-2 ring-amber-300/40 shadow-xl bg-gradient-to-b from-amber-50/40 via-white to-white'
                           : 'border border-slate-100 hover:shadow-lg hover:border-orange-200'
                       }`}
                     >
-                      {/* Prominent Featured Top Badge */}
-                      {isFeatured && (
-                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-amber-200">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 text-white uppercase tracking-wider shadow-2xs">
-                            <Sparkles className="w-3 h-3 fill-current text-yellow-200 animate-pulse" />
-                            <span>Featured Home Mover</span>
-                          </span>
-                          <span className="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full">
-                            ★ Slot #{slotIdx + 1}
-                          </span>
+                      {/* Prominent Top Trusted / Featured Badge */}
+                      {(isTopTrusted || isFeatured) && (
+                        <div className="flex items-center justify-between gap-1.5 flex-wrap pb-2 mb-2 border-b border-amber-200">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {isTopTrusted && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-950 text-amber-300 border border-amber-400/70 uppercase tracking-wider shadow-2xs">
+                                <span>👑 #1 Top Trusted</span>
+                              </span>
+                            )}
+                            {isFeatured && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 text-white uppercase tracking-wider shadow-2xs">
+                                <Sparkles className="w-3 h-3 fill-current text-yellow-200 animate-pulse" />
+                                <span>Featured Home Mover</span>
+                              </span>
+                            )}
+                          </div>
                         </div>
                       )}
 
                       <div className="flex flex-col gap-3">
+                        {/* Uploaded Moving Truck Photo */}
+                        {(mover as any).image && (
+                          <div className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/80">
+                            <img
+                              src={(mover as any).image}
+                              alt={`${mover.name} — ${mover.trucks}`}
+                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                              loading="lazy"
+                            />
+                            {Array.isArray((mover as any).images) && (mover as any).images.length > 1 && (
+                              <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold backdrop-blur-xs">
+                                📷 {(mover as any).images.length} Photos
+                              </span>
+                            )}
+                          </div>
+                        )}
                         {/* Mover Header - Links to Mover Details */}
                         <Link href={`/movers/${mover.id}`} className="flex items-center justify-between gap-2 group/mov cursor-pointer">
-                          <h3 className="font-heading font-extrabold text-base text-[#101828] group-hover/mov:text-purple-700 transition truncate">
-                            {mover.name}
-                          </h3>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <h3 className="font-heading font-extrabold text-base text-[#101828] group-hover/mov:text-purple-700 transition truncate">
+                              {mover.name}
+                            </h3>
+                            <BlueVerifiedBadge verified={Boolean((mover as any).isVerified || mover.ver)} showText />
+                          </div>
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-[#0B6B4F]">
                             <MapPin className="w-3 h-3" />
                             <span>{mover.city}</span>
@@ -3213,8 +3488,8 @@ export default function HomePage() {
             ) : null
           )}
 
-          {/* Empty State when no results match filter */}
-          {currentTotal === 0 && (
+          {/* Empty State when no results match filter (never shown while loading) */}
+          {!(activeService === 0 ? loadingDbCars : loadingDbServices) && currentTotal === 0 && (
             <div className="py-14 text-center bg-[#F7F8FA] rounded-3xl border border-[#EEF0F2] p-8 space-y-3">
               {React.createElement(currentMeta.emptyIcon, { className: 'w-10 h-10 text-slate-400 mx-auto' })}
               <h3 className="text-base font-bold text-slate-800">
@@ -3400,7 +3675,7 @@ export default function HomePage() {
             <h2 className="font-heading font-extrabold text-base sm:text-xl md:text-2xl lg:text-3xl tracking-tight text-[#101828]">
               Book in three steps
             </h2>
-            <span className="text-xs text-slate-500 font-semibold hidden sm:inline">Zero booking fees</span>
+            <span className="text-xs text-slate-500 font-semibold hidden sm:inline">Direct partner contact</span>
           </div>
 
           {/* MOBILE 3-STEP HORIZONTAL STEPPER: App-like, 1 clean row! */}
@@ -3425,8 +3700,8 @@ export default function HomePage() {
               <span className="w-6 h-6 rounded-full bg-[#0B6B4F] text-white font-extrabold text-[11px] flex items-center justify-center mb-1.5 shadow-2xs">
                 3
               </span>
-              <h3 className="font-heading font-extrabold text-xs text-[#101828]">Pay on Trip</h3>
-              <p className="text-[10px] text-[#667085] leading-tight mt-0.5">Settle at handover</p>
+              <h3 className="font-heading font-extrabold text-xs text-[#101828]">Confirm Ride</h3>
+              <p className="text-[10px] text-[#667085] leading-tight mt-0.5">Schedule & travel</p>
             </div>
           </div>
 
@@ -3438,8 +3713,7 @@ export default function HomePage() {
               </span>
               <h3 className="font-heading font-extrabold text-lg text-[#101828]">Search & compare</h3>
               <p className="text-xs sm:text-sm text-[#475467] leading-relaxed">
-                Filter by city, dates, car type and self-drive or captain. Prices are shown per
-                day, 100% upfront.
+                Filter by city, dates, vehicle type and self-drive or driver. Daily and route rates are displayed upfront.
               </p>
             </div>
 
@@ -3448,11 +3722,10 @@ export default function HomePage() {
                 2
               </span>
               <h3 className="font-heading font-extrabold text-lg text-[#101828]">
-                Request on WhatsApp
+                Connect on WhatsApp or Call
               </h3>
               <p className="text-xs sm:text-sm text-[#475467] leading-relaxed">
-                Tap &ldquo;Request to book&rdquo; and your trip details go straight to the owner on
-                WhatsApp. They confirm with you there.
+                Contact the vehicle owner, driver, or route operator directly to confirm availability and pickup timing.
               </p>
             </div>
 
@@ -3460,10 +3733,9 @@ export default function HomePage() {
               <span className="w-8 h-8 rounded-full bg-[#0B6B4F] text-white font-extrabold text-xs flex items-center justify-center">
                 3
               </span>
-              <h3 className="font-heading font-extrabold text-lg text-[#101828]">Pick up & go</h3>
+              <h3 className="font-heading font-extrabold text-lg text-[#101828]">Confirm & travel</h3>
               <p className="text-xs sm:text-sm text-[#475467] leading-relaxed">
-                Meet at the agreed spot, inspect the car together and pay the owner directly. Zero
-                online payment needed.
+                Meet at your scheduled pickup location, inspect the vehicle, and start your trip smoothly.
               </p>
             </div>
           </div>

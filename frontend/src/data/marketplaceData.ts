@@ -1,3 +1,5 @@
+import { getCountryCitiesList } from '@/data/countries';
+
 export interface VehicleCardItem {
   id: string;
   name: string;
@@ -73,6 +75,10 @@ export interface CityRideItem {
 
 export interface ShuttleItem {
   id: string;
+  providerId?: string;
+  routeName?: string;
+  pickupStops?: string[];
+  dropoffStops?: string[];
   op: string;
   city: string;
   from: string;
@@ -90,7 +96,7 @@ export interface ShuttleItem {
   fare: string;
   fareNum: number;
   tags: string[];
-  category: 'School & College' | 'Corporate Office' | 'Girls Only' | 'Executive Vanpool';
+  category: string;
   phone: string;
   whatsapp: string;
   contacted?: string;
@@ -100,6 +106,10 @@ export interface ShuttleItem {
 
 export interface MoverItem {
   id: string;
+  providerId?: string;
+  serviceScope?: string;
+  vehicleSizeTier?: string;
+  maxHelpers?: number;
   name: string;
   city: string;
   trucks: string;
@@ -108,7 +118,7 @@ export interface MoverItem {
   km: string;
   helper: string;
   tags: string[];
-  category: 'Suzuki Ravi (Mini)' | 'Shehzore (2.5 Ton)' | 'Mazda (14-17ft)' | 'Office Relocation';
+  category: string;
   phone: string;
   whatsapp: string;
   contacted?: string;
@@ -142,23 +152,7 @@ export const MAJOR_HUBS = [
   'Faisalabad',
 ] as const;
 
-export const INTERCITY_CITIES = [
-  'Karachi',
-  'Lahore',
-  'Islamabad',
-  'Rawalpindi',
-  'Peshawar',
-  'Multan',
-  'Faisalabad',
-  'Hyderabad',
-  'Sukkur',
-  'Bahawalpur',
-  'Sialkot',
-  'Gujranwala',
-  'Quetta',
-  'Abbottabad',
-  'Murree',
-];
+export const INTERCITY_CITIES: string[] = getCountryCitiesList('PK');
 
 export interface CityOption {
   name: string;
@@ -411,56 +405,94 @@ export const CITY_MOVERS_AREAS: Record<string, string[]> = {
   ],
 };
 
+/**
+ * Normalize text into alphanumeric tokens (drops hyphens, dots, parens, extra spaces)
+ * and strips common Urdu/Pakistani area connector particles ('e', 'ul', 'phase', 'block', 'sector')
+ * when matching multi-word partial queries like "Gulshan Iqbal", "Nazimabad", or "DHA 6".
+ */
+export function normalizeAreaSearchText(raw: string): string {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/[-–—/.,()']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function areaQueryMatchesStopText(query: string, candidateText: string): boolean {
+  const normQuery = normalizeAreaSearchText(query);
+  if (!normQuery) return true;
+  const normCandidate = normalizeAreaSearchText(candidateText);
+  if (!normCandidate) return false;
+
+  // Direct substring match after punctuation normalization
+  if (normCandidate.includes(normQuery) || normQuery.includes(normCandidate)) {
+    return true;
+  }
+
+  // Tokenized in-between word match: every meaningful query word appears anywhere inside candidateText
+  const connectorWords = new Set(['e', 'i', 'o', 'ul', 'al', 'to', 'and', '&']);
+  const tokens = normQuery
+    .split(' ')
+    .filter((tok) => tok.length > 0 && !connectorWords.has(tok));
+  if (tokens.length === 0) return false;
+
+  return tokens.every((tok) => normCandidate.includes(tok));
+}
+
+export function getShuttleCorridorTexts(shuttle: ShuttleItem): string[] {
+  const rawList: string[] = [
+    shuttle.from,
+    ...(shuttle.pickupStops || []),
+    ...(shuttle.stops || []),
+    ...(shuttle.dropoffStops || []),
+    shuttle.to,
+    shuttle.routeName || '',
+  ].filter((s): s is string => typeof s === 'string' && s.trim().length > 0);
+  return Array.from(new Set(rawList));
+}
+
+export function shuttleMatchesAreaPoint(shuttle: ShuttleItem, pointQuery?: string): boolean {
+  const cleanPoint = (pointQuery || '').trim();
+  if (!cleanPoint) return true;
+  const stops = getShuttleCorridorTexts(shuttle);
+  if (stops.some((stop) => areaQueryMatchesStopText(cleanPoint, stop))) {
+    return true;
+  }
+  // Also allow multi-stop combined text match if user typed e.g. "North Nazimabad Block H"
+  const joinedCorridor = stops.join(' ');
+  return areaQueryMatchesStopText(cleanPoint, joinedCorridor);
+}
+
 export function matchesShuttleRoute(
   shuttle: ShuttleItem,
   fromQuery?: string,
   toQuery?: string,
   cityQuery?: string
 ): boolean {
-  if (cityQuery && cityQuery.trim()) {
-    const qCity = cityQuery.trim().toLowerCase();
-    if (!shuttle.city.toLowerCase().includes(qCity) && !qCity.includes(shuttle.city.toLowerCase())) {
+  if (cityQuery && cityQuery.trim() && cityQuery !== 'All Cities' && cityQuery !== 'All') {
+    const qCity = normalizeAreaSearchText(cityQuery);
+    const sCity = normalizeAreaSearchText(shuttle.city);
+    if (!sCity.includes(qCity) && !qCity.includes(sCity)) {
       return false;
     }
   }
 
-  const cleanFrom = (fromQuery || '').trim().toLowerCase();
-  const cleanTo = (toQuery || '').trim().toLowerCase();
+  const cleanFrom = (fromQuery || '').trim();
+  const cleanTo = (toQuery || '').trim();
 
-  // If no specific route search term, matches city
   if (!cleanFrom && !cleanTo) return true;
 
-  // Ordered corridor sequence
-  const stopsSequence: string[] = [
-    shuttle.from,
-    ...(shuttle.stops || []),
-    shuttle.to,
-  ]
-    .filter((s): s is string => typeof s === 'string' && s.length > 0)
-    .map((s) => s.toLowerCase());
-
-  const findStopIndex = (query: string): number => {
-    return stopsSequence.findIndex(
-      (stop) => stop.includes(query) || query.includes(stop)
-    );
-  };
-
+  // Same-provider both-side match: BOTH pickup AND dropoff must be served by this single provider route
   if (cleanFrom && cleanTo) {
-    const fromIdx = findStopIndex(cleanFrom);
-    const toIdx = findStopIndex(cleanTo);
-    // If both stops exist on the route corridor
-    if (fromIdx !== -1 && toIdx !== -1) {
-      return true;
-    }
-    return false;
+    return shuttleMatchesAreaPoint(shuttle, cleanFrom) && shuttleMatchesAreaPoint(shuttle, cleanTo);
   }
 
   if (cleanFrom) {
-    return findStopIndex(cleanFrom) !== -1;
+    return shuttleMatchesAreaPoint(shuttle, cleanFrom);
   }
 
   if (cleanTo) {
-    return findStopIndex(cleanTo) !== -1;
+    return shuttleMatchesAreaPoint(shuttle, cleanTo);
   }
 
   return true;

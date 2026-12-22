@@ -63,17 +63,41 @@ import {
 import { formatPKR, maskPhone } from '@/lib/api';
 import { getStoreSlugForOwner } from '@/data/storefrontEngine';
 import { MobileNavigationDrawer } from '@/components/AppHeader';
+import { getSiteBranding, DEFAULT_BRANDING, SiteBranding } from '@/data/branding';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 
 export type { CityOption };
 export { FAMOUS_PAKISTAN_CITIES, formatShortDate };
 export const PAKISTAN_CITIES = FAMOUS_PAKISTAN_CITIES;
 
-const TRUST_TAGS = [
-  { label: 'Verified owners & drivers', icon: ShieldCheck },
-  { label: 'Pay at pick-up', icon: Clock },
-  { label: 'Zero commission', icon: Check },
-  { label: 'Book on WhatsApp', icon: MessageCircle },
-];
+function MobileListingSkeletonList() {
+  return (
+    <div className="space-y-3">
+      {[0, 1, 2, 3].map((i) => (
+        <div
+          key={i}
+          className="bg-white rounded-[18px] p-3 flex gap-3 border border-[#EEF0F2] shadow-2xs animate-pulse"
+        >
+          <div className="w-24 h-24 shrink-0 rounded-2xl bg-slate-200" />
+          <div className="flex-1 flex flex-col justify-between py-0.5">
+            <div className="space-y-2">
+              <div className="h-4 w-3/4 rounded bg-slate-200" />
+              <div className="h-3 w-1/2 rounded bg-slate-100" />
+              <div className="h-3 w-1/3 rounded bg-slate-100" />
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-slate-50">
+              <div className="h-4 w-20 rounded bg-slate-200" />
+              <div className="flex gap-1.5">
+                <div className="w-8 h-8 rounded-xl bg-slate-100" />
+                <div className="w-8 h-8 rounded-xl bg-slate-100" />
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const CAR_CATEGORIES = ['All cars', 'Sedans', 'SUVs & 4×4', 'Luxury', 'Vans & HiAce'];
 
@@ -109,8 +133,10 @@ export function MobileHomeNativeView({
   liveShuttles = [],
   liveMovers = [],
   liveLoading = false,
+  liveServicesLoading = false,
 }: {
   liveLoading?: boolean;
+  liveServicesLoading?: boolean;
   liveCars?: LiveItems;
   liveDrivers?: LiveItems;
   liveRides?: LiveItems;
@@ -118,6 +144,7 @@ export function MobileHomeNativeView({
   liveMovers?: LiveItems;
 }) {
   const router = useRouter();
+  const [branding, setBranding] = useState<SiteBranding>(DEFAULT_BRANDING);
   const [activeUser, setActiveUser] = useState<RegisteredUser | null>(null);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [city, setCity] = useState<string>('Karachi');
@@ -138,21 +165,26 @@ export function MobileHomeNativeView({
   const [transmissionSheetOpen, setTransmissionSheetOpen] = useState(false);
   const [carCategorySheetOpen, setCarCategorySheetOpen] = useState(false);
   const [priceSheetOpen, setPriceSheetOpen] = useState(false);
-  const todayDateStr = useMemo(() => getTodayDateString(), []);
-  const tomorrowDateStr = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }, []);
+  const [todayDateStr, setTodayDateStr] = useState<string>('');
+  const [tomorrowDateStr, setTomorrowDateStr] = useState<string>('');
 
   // Search Sheet Specific Inputs
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchWhere, setSearchWhere] = useState('Karachi');
-  const [pickupDate, setPickupDate] = useState(() => getTodayDateString());
+  const [pickupDate, setPickupDate] = useState<string>('');
+
+  useEffect(() => {
+    const today = getTodayDateString();
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    setTodayDateStr(today);
+    setTomorrowDateStr(`${year}-${month}-${day}`);
+    setPickupDate((prev) => prev || today);
+  }, []);
   const [returnDate, setReturnDate] = useState('');
   const [c2cFromCity, setC2cFromCity] = useState('Karachi');
   const [c2cToCity, setC2cToCity] = useState('');
@@ -268,6 +300,10 @@ export function MobileHomeNativeView({
     window.addEventListener('safarpk_favorites_updated', syncSavedFavorites);
     window.addEventListener('storage', syncSavedFavorites);
 
+    const syncBranding = () => setBranding(getSiteBranding());
+    syncBranding();
+    window.addEventListener('safarpk_branding_updated', syncBranding);
+
     const syncCustomRides = () => {
       setCustomCityRides(getCustomCityRides());
     };
@@ -286,6 +322,7 @@ export function MobileHomeNativeView({
       window.removeEventListener('safarpk_favorites_updated', syncSavedFavorites);
       window.removeEventListener('storage', syncSavedFavorites);
       window.removeEventListener('safarpk_city_rides_updated', syncCustomRides);
+      window.removeEventListener('safarpk_branding_updated', syncBranding);
     };
   }, []);
 
@@ -316,8 +353,9 @@ export function MobileHomeNativeView({
         name: foundCar?.name || carName,
         specs: foundCar?.specs || 'Verified Car Rental',
         city: foundCar?.city || city,
-        rate: foundCar?.price || 'PKR 12,000 / day',
-        price: foundCar?.price || 'PKR 12,000 / day',
+        rate: foundCar?.price || '',
+        price: foundCar?.price || '',
+        image: foundCar?.image || '',
         href: `/listing/${carId}`,
       }, currentUrl);
       window.location.href = `/login?returnUrl=${encodeURIComponent(currentUrl)}&pendingWishlist=1`;
@@ -339,8 +377,9 @@ export function MobileHomeNativeView({
         name: foundCar?.name || carName,
         specs: foundCar?.specs || 'Verified Car Rental',
         city: foundCar?.city || city,
-        rate: foundCar?.price || 'PKR 12,000 / day',
-        price: foundCar?.price || 'PKR 12,000 / day',
+        rate: foundCar?.price || '',
+        price: foundCar?.price || '',
+        image: foundCar?.image || '',
         href: `/listing/${carId}`,
       });
       showToast(`Saved "${carName}" to your wishlist!`);
@@ -363,6 +402,7 @@ export function MobileHomeNativeView({
       city: ride.fromCity,
       rate: rateLabel,
       price: rateLabel,
+      image: (ride as any).image || '',
       href: `/city-to-city/${ride.id}`,
     };
 
@@ -499,7 +539,15 @@ export function MobileHomeNativeView({
     if (selectedPriceMax) {
       list = list.filter((c) => c.priceNum <= selectedPriceMax);
     }
-    return list;
+    return list.sort((a, b) => {
+      const aTop = Boolean(a.isTopTrusted);
+      const bTop = Boolean(b.isTopTrusted);
+      if (aTop !== bTop) return aTop ? -1 : 1;
+      const aFeat = Boolean(a.isFeaturedDb);
+      const bFeat = Boolean(b.isFeaturedDb);
+      if (aFeat !== bFeat) return aFeat ? -1 : 1;
+      return 0;
+    });
   }, [liveCars, city, searchWhere, selectedCarCategory, selectedTransmission, selectedPriceMax, searchTokens, PAK_CITIES_LOWER]);
 
   const filteredDrivers = useMemo(() => {
@@ -540,7 +588,15 @@ export function MobileHomeNativeView({
         });
       }
     }
-    return list;
+    return list.sort((a, b) => {
+      const aTop = Boolean(a.isTopTrusted);
+      const bTop = Boolean(b.isTopTrusted);
+      if (aTop !== bTop) return aTop ? -1 : 1;
+      const aFeat = Boolean(a.isFeaturedDb);
+      const bFeat = Boolean(b.isFeaturedDb);
+      if (aFeat !== bFeat) return aFeat ? -1 : 1;
+      return 0;
+    });
   }, [liveDrivers, city, searchWhere, pickupDate, todayDateStr, searchTokens, PAK_CITIES_LOWER]);
 
   const filteredRides = useMemo(() => {
@@ -596,7 +652,15 @@ export function MobileHomeNativeView({
           r.toCity.toLowerCase() === targetFrom
       );
     }
-    return list;
+    return list.sort((a, b) => {
+      const aTop = Boolean((a as any).isTopTrusted);
+      const bTop = Boolean((b as any).isTopTrusted);
+      if (aTop !== bTop) return aTop ? -1 : 1;
+      const aFeat = Boolean((a as any).isFeaturedDb);
+      const bFeat = Boolean((b as any).isFeaturedDb);
+      if (aFeat !== bFeat) return aFeat ? -1 : 1;
+      return 0;
+    });
   }, [customCityRides, liveRides, city, searchWhere, c2cFromCity, c2cToCity, searchTokens, PAK_CITIES_LOWER]);
 
   const filteredShuttles = useMemo(() => {
@@ -645,7 +709,15 @@ export function MobileHomeNativeView({
       return [];
     }
 
-    return cityList;
+    return [...cityList].sort((a, b) => {
+      const aTop = Boolean((a as any).isTopTrusted);
+      const bTop = Boolean((b as any).isTopTrusted);
+      if (aTop !== bTop) return aTop ? -1 : 1;
+      const aFeat = Boolean((a as any).isFeaturedDb);
+      const bFeat = Boolean((b as any).isFeaturedDb);
+      if (aFeat !== bFeat) return aFeat ? -1 : 1;
+      return 0;
+    });
   }, [liveShuttles, city, searchWhere, shuttleCity, shuttlePickupArea, shuttleDropArea, searchTokens, PAK_CITIES_LOWER]);
 
   // Dynamic Residential & Commercial Areas for Movers (Strictly Partitioned)
@@ -688,7 +760,15 @@ export function MobileHomeNativeView({
         return searchTokens.every((tok) => searchable.includes(tok));
       });
     }
-    return list;
+    return [...list].sort((a, b) => {
+      const aTop = Boolean((a as any).isTopTrusted);
+      const bTop = Boolean((b as any).isTopTrusted);
+      if (aTop !== bTop) return aTop ? -1 : 1;
+      const aFeat = Boolean((a as any).isFeaturedDb);
+      const bFeat = Boolean((b as any).isFeaturedDb);
+      if (aFeat !== bFeat) return aFeat ? -1 : 1;
+      return 0;
+    });
   }, [liveMovers, city, searchWhere, moverFromArea, moverToArea, searchTokens, PAK_CITIES_LOWER]);
 
   const userInitials = useMemo(() => {
@@ -727,14 +807,22 @@ export function MobileHomeNativeView({
             </button>
 
             <Link href="/" className="flex items-center justify-center group shrink-0">
-              <div className="flex items-center gap-2">
-                <span className="w-7 h-7 rounded-xl bg-[#0B6B4F] text-white flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0">
-                  S
-                </span>
-                <span className="font-heading font-black text-lg tracking-tight text-[#101828] leading-none whitespace-nowrap">
-                  Rido
-                </span>
-              </div>
+              {branding.mobileLogoUrl || branding.desktopLogoUrl ? (
+                <img
+                  src={branding.mobileLogoUrl || branding.desktopLogoUrl}
+                  alt={branding.portalName || 'Rido'}
+                  className="h-7 w-auto max-w-[130px] object-contain"
+                />
+              ) : (
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-xl bg-[#0B6B4F] text-white flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0">
+                    {(branding.portalName || 'Rido').charAt(0).toUpperCase()}
+                  </span>
+                  <span className="font-heading font-black text-lg tracking-tight text-[#101828] leading-none whitespace-nowrap">
+                    {branding.portalName || 'Rido'}
+                  </span>
+                </div>
+              )}
             </Link>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -853,7 +941,7 @@ export function MobileHomeNativeView({
                   {activeServiceIdx === 0
                     ? `${pickupDate && returnDate ? `${pickupDate} – ${returnDate}` : 'Flexible Dates'} · ${isSelfDrive ? 'Self-drive' : 'With driver'}`
                     : activeServiceIdx === 1
-                    ? `${pickupDate ? `Starting ${pickupDate}` : 'Flexible Dates'} · Certified Drivers`
+                    ? `${pickupDate ? `Starting ${pickupDate}` : 'Flexible Dates'} · Chauffeurs & Drivers`
                     : activeServiceIdx === 2
                     ? `${pickupDate ? `Travel ${pickupDate}` : 'Intercity Rides'} · City to City`
                     : activeServiceIdx === 3
@@ -988,22 +1076,6 @@ export function MobileHomeNativeView({
           })}
         </div>
 
-        {/* TRUST STRIP (Horizontal Scrolling Badges) */}
-        <div className="flex gap-2 overflow-x-auto px-4 no-scrollbar">
-          {TRUST_TAGS.map((t) => {
-            const Icon = t.icon;
-            return (
-              <span
-                key={t.label}
-                className="shrink-0 flex items-center gap-1.5 h-[34px] px-3 rounded-full bg-white border border-[#E4E7EC] text-xs font-semibold text-[#344054] shadow-2xs"
-              >
-                <Icon className="w-3.5 h-3.5 text-[#0B6B4F] stroke-[2.4]" />
-                <span>{t.label}</span>
-              </span>
-            );
-          })}
-        </div>
-
         {/* ======================================================================= */}
         {/* DYNAMIC SERVICE INVENTORY LISTINGS (Switches with Service Tab Selection) */}
         {/* ======================================================================= */}
@@ -1022,20 +1094,9 @@ export function MobileHomeNativeView({
                   : `Cargo & Home Movers in ${searchWhere || city}`}
               </h2>
               <span className="text-xs text-slate-500 font-medium">
-                Direct verified fleet with ratings & instant contact
+                Direct partner fleet with ratings &amp; instant contact
               </span>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-[#E9F3EE] text-[#08513C] text-xs font-bold shrink-0">
-              {activeServiceIdx === 0
-                ? `${filteredCars.length} available`
-                : activeServiceIdx === 1
-                ? `${filteredDrivers.length} active`
-                : activeServiceIdx === 2
-                ? `${filteredRides.length} routes`
-                : activeServiceIdx === 3
-                ? `${filteredShuttles.length} corridors`
-                : `${filteredMovers.length} movers`}
-            </span>
           </div>
 
           {/* Service 0: Car Rental Category Filters */}
@@ -1086,20 +1147,25 @@ export function MobileHomeNativeView({
             {/* 1. CAR RENTAL CARDS */}
             {activeServiceIdx === 0 &&
               (liveLoading ? (
-                <div className="space-y-3">
-                  {[0, 1].map((i) => (
-                    <div key={i} className="h-40 rounded-2xl bg-slate-100 animate-pulse" />
-                  ))}
-                </div>
+                <MobileListingSkeletonList />
               ) : filteredCars.length > 0 ? (
-                filteredCars.slice(0, 8).map((car) => {
+                filteredCars.slice(0, 12).map((car) => {
                 const isSaved = savedCarIds.includes(car.id);
                 const cleanPhone = (car.phone || '').replace(/[^0-9]/g, '');
+                const isTopTrusted = Boolean(car.isTopTrusted);
+                const isFeatured = Boolean(car.isFeaturedDb);
+                const isVerified = Boolean(car.isVerified);
 
                 return (
                   <div
                     key={car.id}
-                    className="bg-white rounded-[18px] p-2.5 flex gap-3 border border-[#EEF0F2] shadow-2xs transition hover:border-slate-300"
+                    className={`bg-white rounded-[18px] p-2.5 flex gap-3 transition ${
+                      isTopTrusted
+                        ? 'border-2 border-amber-500 ring-2 ring-amber-300/60 shadow-md bg-gradient-to-b from-amber-50/70 to-white'
+                        : isFeatured
+                        ? 'border-2 border-amber-400 ring-2 ring-amber-200/40 shadow-md bg-gradient-to-b from-amber-50/40 to-white'
+                        : 'border border-[#EEF0F2] shadow-2xs hover:border-slate-300'
+                    }`}
                   >
                     {/* Thumbnail */}
                     <Link
@@ -1116,6 +1182,15 @@ export function MobileHomeNativeView({
                       ) : (
                         <Car className="w-12 h-12 text-slate-300 stroke-[1.8]" />
                       )}
+                      {isTopTrusted ? (
+                        <span className="absolute left-1.5 top-1.5 px-2 py-0.5 rounded-full bg-slate-950 text-amber-300 border border-amber-400/70 text-[9px] font-black uppercase tracking-wider shadow-xs">
+                          👑 #1 Trusted
+                        </span>
+                      ) : isFeatured ? (
+                        <span className="absolute left-1.5 top-1.5 px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
+                          ★ Featured
+                        </span>
+                      ) : null}
                       <span className="absolute left-1.5 bottom-1.5 px-2 py-0.5 rounded-full bg-white/95 text-[10px] font-bold text-[#101828] shadow-2xs">
                         {car.city}
                       </span>
@@ -1146,8 +1221,8 @@ export function MobileHomeNativeView({
                           </button>
                         </div>
 
-                        {/* Rating & Verified Owner Row */}
-                        <div className="flex items-center gap-2 text-xs font-semibold mt-1">
+                        {/* Rating & Owner Row with strict Blue Verified Star Badge */}
+                        <div className="flex items-center gap-1.5 text-xs font-semibold mt-1 flex-wrap">
                           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-extrabold border border-amber-200/80">
                             <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                             <span>{car.rating ? car.rating.toFixed(1) : '4.9'}</span>
@@ -1155,6 +1230,7 @@ export function MobileHomeNativeView({
                           <span className="text-[#0B6B4F] truncate text-[11px] font-bold">
                             {car.owner}
                           </span>
+                          <BlueVerifiedBadge verified={isVerified} showText size={13} />
                         </div>
                       </div>
 
@@ -1222,23 +1298,59 @@ export function MobileHomeNativeView({
 
             {/* 2. DRIVERS CARDS */}
             {activeServiceIdx === 1 &&
-              (filteredDrivers.length > 0 ? (
+              (liveServicesLoading ? (
+                <MobileListingSkeletonList />
+              ) : filteredDrivers.length > 0 ? (
                 filteredDrivers.map((driver) => {
                 const cleanPhone = (driver.phone || '').replace(/[^0-9]/g, '');
+                const isTopTrusted = Boolean(driver.isTopTrusted);
+                const isFeatured = Boolean(driver.isFeaturedDb);
+                const isVerified = Boolean(driver.isVerified || driver.ver);
 
                 return (
                   <div
                     key={driver.id}
-                    className="bg-white rounded-[18px] p-3 flex gap-3 border border-[#EEF0F2] shadow-2xs transition hover:border-slate-300"
+                    className={`bg-white rounded-[18px] p-3 flex gap-3 transition ${
+                      isTopTrusted
+                        ? 'border-2 border-amber-500 ring-2 ring-amber-300/60 shadow-md bg-gradient-to-b from-amber-50/70 to-white'
+                        : isFeatured
+                        ? 'border-2 border-amber-400 ring-2 ring-amber-200/40 shadow-md bg-gradient-to-b from-amber-50/40 to-white'
+                        : 'border border-[#EEF0F2] shadow-2xs hover:border-slate-300'
+                    }`}
                   >
-                    {/* Driver Avatar */}
+                    {/* Driver Avatar / Photo */}
                     <Link
                       href={`/drivers/${driver.id}`}
-                      className="w-20 h-20 shrink-0 rounded-2xl flex flex-col items-center justify-center shadow-xs font-black text-xl text-slate-800"
-                      style={{ backgroundColor: driver.tint }}
+                      className="relative w-24 h-24 shrink-0 rounded-2xl flex flex-col items-center justify-center shadow-xs font-black text-xl text-slate-800 overflow-hidden"
+                      style={{ backgroundColor: driver.tint || '#E9F3EE' }}
                     >
-                      <span>{driver.initials}</span>
-                      <span className="text-[9px] font-bold text-slate-600 mt-0.5">{driver.city}</span>
+                      {driver.image ? (
+                        <img
+                          src={driver.image}
+                          alt={driver.name}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <>
+                          <span>{driver.initials}</span>
+                          <span className="text-[9px] font-bold text-slate-600 mt-0.5">{driver.city}</span>
+                        </>
+                      )}
+                      {isTopTrusted ? (
+                        <span className="absolute left-1 top-1 px-1.5 py-0.5 rounded-full bg-slate-950 text-amber-300 border border-amber-400/70 text-[8px] font-black uppercase">
+                          👑 #1 Trusted
+                        </span>
+                      ) : isFeatured ? (
+                        <span className="absolute left-1 top-1 px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[8px] font-black uppercase">
+                          ★ Featured
+                        </span>
+                      ) : null}
+                      {driver.image && (
+                        <span className="absolute left-1 bottom-1 px-1.5 py-0.5 rounded-full bg-white/95 text-[9px] font-bold text-[#101828] shadow-2xs">
+                          {driver.city}
+                        </span>
+                      )}
                     </Link>
 
                     {/* Driver Info */}
@@ -1259,9 +1371,9 @@ export function MobileHomeNativeView({
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5 text-xs text-[#0B6B4F] mt-1 font-bold">
-                          <ShieldCheck className="w-3.5 h-3.5 stroke-[2.4]" />
-                          <span>Rido Certified Captain · Identity on File</span>
+                        <div className="flex items-center gap-1.5 text-xs text-slate-600 mt-1 font-semibold flex-wrap">
+                          <span>{driver.langs || 'City & Outstation'}</span>
+                          <BlueVerifiedBadge verified={isVerified} showText size={13} />
                         </div>
                       </div>
 
@@ -1324,16 +1436,56 @@ export function MobileHomeNativeView({
 
             {/* 3. CITY TO CITY RIDES */}
             {activeServiceIdx === 2 &&
-              (filteredRides.length > 0 ? (
+              (liveServicesLoading ? (
+                <MobileListingSkeletonList />
+              ) : filteredRides.length > 0 ? (
                 filteredRides.map((ride) => {
                 const isRideSaved = savedCarIds.includes(ride.id);
+                const isTopTrusted = Boolean((ride as any).isTopTrusted);
+                const isFeatured = Boolean((ride as any).isFeaturedDb);
+                const isVerified = Boolean((ride as any).isVerified || ride.ver);
 
                 return (
                   <div
                     key={ride.id}
                     onClick={() => router.push(`/city-to-city/${ride.id}`)}
-                    className="bg-white rounded-[18px] p-3 flex flex-col gap-2.5 border border-[#EEF0F2] shadow-2xs transition hover:border-emerald-300 cursor-pointer active:scale-[0.995]"
+                    className={`bg-white rounded-[18px] p-3 flex flex-col gap-2.5 transition cursor-pointer active:scale-[0.995] ${
+                      isTopTrusted
+                        ? 'border-2 border-amber-500 ring-2 ring-amber-300/60 shadow-md bg-gradient-to-b from-amber-50/70 to-white'
+                        : isFeatured
+                        ? 'border-2 border-amber-400 ring-2 ring-amber-200/40 shadow-md bg-gradient-to-b from-amber-50/40 to-white'
+                        : 'border border-[#EEF0F2] shadow-2xs hover:border-emerald-300'
+                    }`}
                   >
+                    {(isTopTrusted || isFeatured) && (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {isTopTrusted && (
+                          <span className="px-2 py-0.5 rounded-full bg-slate-950 text-amber-300 border border-amber-400/70 text-[9px] font-black uppercase tracking-wider">
+                            👑 #1 Top Trusted
+                          </span>
+                        )}
+                        {isFeatured && (
+                          <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[9px] font-black uppercase tracking-wider">
+                            ★ Featured Route
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {(ride as any).image && (
+                      <div className="relative w-full h-36 rounded-2xl overflow-hidden bg-[#F7F8FA]">
+                        <img
+                          src={(ride as any).image}
+                          alt={`${ride.fromCity} to ${ride.toCity} — ${ride.car}`}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                        {Array.isArray((ride as any).images) && (ride as any).images.length > 1 && (
+                          <span className="absolute right-2 bottom-2 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold">
+                            📷 {(ride as any).images.length} Photos
+                          </span>
+                        )}
+                      </div>
+                    )}
                     <div className="flex items-start justify-between gap-2">
                       <Link
                         href={`/city-to-city/${ride.id}`}
@@ -1345,7 +1497,10 @@ export function MobileHomeNativeView({
                           <ArrowRight className="w-3.5 h-3.5 text-[#0B6B4F]" />
                           <span>{ride.toCity}</span>
                         </div>
-                        <p className="text-xs text-[#667085] truncate mt-0.5">{ride.car}</p>
+                        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          <p className="text-xs text-[#667085] truncate">{ride.car} · {ride.op}</p>
+                          <BlueVerifiedBadge verified={isVerified} showText size={13} />
+                        </div>
                       </Link>
 
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -1483,15 +1638,58 @@ export function MobileHomeNativeView({
 
             {/* 4. PICK & DROP SHUTTLES */}
             {activeServiceIdx === 3 &&
-              (filteredShuttles.length > 0 ? (
+              (liveServicesLoading ? (
+                <MobileListingSkeletonList />
+              ) : filteredShuttles.length > 0 ? (
                 filteredShuttles.map((shuttle) => {
                 const cleanPhone = (shuttle.phone || '').replace(/[^0-9]/g, '');
+                const isTopTrusted = Boolean((shuttle as any).isTopTrusted);
+                const isFeatured = Boolean((shuttle as any).isFeaturedDb);
+                const isVerified = Boolean((shuttle as any).isVerified || (shuttle as any).ver);
 
                 return (
                   <div
                     key={shuttle.id}
-                    className="bg-white rounded-[18px] p-3 flex flex-col gap-2.5 border border-[#EEF0F2] shadow-2xs transition hover:border-slate-300"
+                    className={`bg-white rounded-[18px] p-3 flex flex-col gap-2.5 transition ${
+                      isTopTrusted
+                        ? 'border-2 border-amber-500 ring-2 ring-amber-300/60 shadow-md bg-gradient-to-b from-amber-50/70 to-white'
+                        : isFeatured
+                        ? 'border-2 border-amber-400 ring-2 ring-amber-200/40 shadow-md bg-gradient-to-b from-amber-50/40 to-white'
+                        : 'border border-[#EEF0F2] shadow-2xs hover:border-slate-300'
+                    }`}
                   >
+                    {(isTopTrusted || isFeatured) && (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {isTopTrusted && (
+                          <span className="px-2 py-0.5 rounded-full bg-slate-950 text-amber-300 border border-amber-400/70 text-[9px] font-black uppercase tracking-wider">
+                            👑 #1 Top Trusted
+                          </span>
+                        )}
+                        {isFeatured && (
+                          <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[9px] font-black uppercase tracking-wider">
+                            ★ Featured Shuttle
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {(shuttle as any).image && (
+                      <Link
+                        href={`/shuttles/${shuttle.id}`}
+                        className="relative block w-full h-36 rounded-2xl overflow-hidden bg-[#F7F8FA]"
+                      >
+                        <img
+                          src={(shuttle as any).image}
+                          alt={`${shuttle.from} to ${shuttle.to} — ${shuttle.van}`}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                        {Array.isArray((shuttle as any).images) && (shuttle as any).images.length > 1 && (
+                          <span className="absolute right-2 bottom-2 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold">
+                            📷 {(shuttle as any).images.length} Photos
+                          </span>
+                        )}
+                      </Link>
+                    )}
                     <div className="flex items-start justify-between gap-2">
                       <Link href={`/shuttles/${shuttle.id}`} className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 font-heading font-extrabold text-[14px] text-[#101828]">
@@ -1499,7 +1697,10 @@ export function MobileHomeNativeView({
                           <ArrowRight className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
                           <span className="truncate">{shuttle.to}</span>
                         </div>
-                        <p className="text-xs text-[#667085] truncate mt-0.5">{shuttle.op} · {shuttle.van}</p>
+                        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          <p className="text-xs text-[#667085] truncate">{shuttle.op} · {shuttle.van}</p>
+                          <BlueVerifiedBadge verified={isVerified} showText size={13} />
+                        </div>
                       </Link>
 
                       {/* Rating Badge */}
@@ -1584,20 +1785,66 @@ export function MobileHomeNativeView({
 
             {/* 5. MOVERS */}
             {activeServiceIdx === 4 &&
-              (filteredMovers.length > 0 ? (
+              (liveServicesLoading ? (
+                <MobileListingSkeletonList />
+              ) : filteredMovers.length > 0 ? (
                 filteredMovers.map((mover) => {
                 const cleanPhone = (mover.phone || '').replace(/[^0-9]/g, '');
+                const isTopTrusted = Boolean((mover as any).isTopTrusted);
+                const isFeatured = Boolean((mover as any).isFeaturedDb);
+                const isVerified = Boolean((mover as any).isVerified || mover.ver);
 
                 return (
                   <div
                     key={mover.id}
-                    className="bg-white rounded-[18px] p-3 flex flex-col gap-2.5 border border-[#EEF0F2] shadow-2xs transition hover:border-slate-300"
+                    className={`bg-white rounded-[18px] p-3 flex flex-col gap-2.5 transition ${
+                      isTopTrusted
+                        ? 'border-2 border-amber-500 ring-2 ring-amber-300/60 shadow-md bg-gradient-to-b from-amber-50/70 to-white'
+                        : isFeatured
+                        ? 'border-2 border-amber-400 ring-2 ring-amber-200/40 shadow-md bg-gradient-to-b from-amber-50/40 to-white'
+                        : 'border border-[#EEF0F2] shadow-2xs hover:border-slate-300'
+                    }`}
                   >
+                    {(isTopTrusted || isFeatured) && (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {isTopTrusted && (
+                          <span className="px-2 py-0.5 rounded-full bg-slate-950 text-amber-300 border border-amber-400/70 text-[9px] font-black uppercase tracking-wider">
+                            👑 #1 Top Trusted
+                          </span>
+                        )}
+                        {isFeatured && (
+                          <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[9px] font-black uppercase tracking-wider">
+                            ★ Featured Mover
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {(mover as any).image && (
+                      <Link
+                        href={`/movers/${mover.id}`}
+                        className="relative block w-full h-36 rounded-2xl overflow-hidden bg-[#F7F8FA]"
+                      >
+                        <img
+                          src={(mover as any).image}
+                          alt={`${mover.name} — ${mover.trucks}`}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                        {Array.isArray((mover as any).images) && (mover as any).images.length > 1 && (
+                          <span className="absolute right-2 bottom-2 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold">
+                            📷 {(mover as any).images.length} Photos
+                          </span>
+                        )}
+                      </Link>
+                    )}
                     <div className="flex items-start justify-between gap-2">
                       <Link href={`/movers/${mover.id}`} className="flex-1 min-w-0">
-                        <h3 className="font-heading font-bold text-[15px] text-[#101828] leading-snug truncate">
-                          {mover.name}
-                        </h3>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <h3 className="font-heading font-bold text-[15px] text-[#101828] leading-snug truncate">
+                            {mover.name}
+                          </h3>
+                          <BlueVerifiedBadge verified={isVerified} showText size={13} />
+                        </div>
                         <p className="text-xs text-[#667085] truncate mt-0.5">{mover.trucks}</p>
                       </Link>
 
@@ -1720,7 +1967,7 @@ export function MobileHomeNativeView({
             </button>
 
             <a
-              href="https://wa.me/923001234567?text=Hello%20SafarPK,%20I%20want%20to%20inquire%20about%20vehicle%20bookings"
+              href="https://wa.me/923001234567?text=Hello%20Rido,%20I%20want%20to%20inquire%20about%20vehicle%20bookings"
               target="_blank"
               rel="noreferrer"
               className="w-full text-left flex gap-3 items-center p-3.5 border-b border-slate-100 hover:bg-slate-50 transition cursor-pointer"
@@ -1729,8 +1976,8 @@ export function MobileHomeNativeView({
                 2
               </span>
               <div className="flex flex-col flex-1 min-w-0">
-                <span className="font-bold text-sm text-[#101828]">Request on WhatsApp</span>
-                <span className="text-xs text-[#667085] truncate">Direct communication with verified fleet hosts</span>
+                <span className="font-bold text-sm text-[#101828]">Connect on WhatsApp or Call</span>
+                <span className="text-xs text-[#667085] truncate">Direct communication with fleet hosts &amp; drivers</span>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
             </a>
@@ -1740,8 +1987,8 @@ export function MobileHomeNativeView({
                 3
               </span>
               <div className="flex flex-col flex-1 min-w-0">
-                <span className="font-bold text-sm text-[#101828]">Pay on trip</span>
-                <span className="text-xs text-[#667085]">Zero advance deposit, inspect and pay directly</span>
+                <span className="font-bold text-sm text-[#101828]">Confirm &amp; Travel</span>
+                <span className="text-xs text-[#667085]">Finalize timing directly with the partner and ride</span>
               </div>
             </div>
           </div>

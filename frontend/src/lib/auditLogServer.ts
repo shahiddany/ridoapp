@@ -1,15 +1,16 @@
 /**
  * Rido Tamper-Evident Chained Cryptographic Audit Logging Engine
  * OWASP ASVS Level 2+ / NIST SP 800-63B Compliant
- * 
+ *
  * Chains every audit log entry to the previous block via SHA-256 Merkle link:
  * current_hash = SHA-256(previous_hash || actor_id || action_type || created_at)
- * 
- * Target table: `"AuditLog"`; the database migration serializes and protects writes.
+ *
+ * Target table: `audit_logs` (immutable via `trg_prevent_audit_log_mutation` trigger).
  */
 
 import { neon } from '@neondatabase/serverless';
-import { randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
+import { isIP } from 'node:net';
 
 export interface AuditEventParams {
   actorId?: string | null;
@@ -23,7 +24,7 @@ export interface AuditEventParams {
 }
 
 /**
- * Inserts a tamper-evident chained audit event into the Prisma AuditLog table.
+ * Inserts a tamper-evident chained audit event into the Neon DB `audit_logs` table.
  */
 export async function logAuditEvent(
   params: AuditEventParams
@@ -36,38 +37,65 @@ export async function logAuditEvent(
     }
 
     const sql = neon(dbUrl);
-    const actorIdParam = params.actorId && /^[0-9a-f-]{36}$/i.test(params.actorId) ? params.actorId : null;
-    const details = JSON.stringify({ stateDelta: params.stateDelta || null });
+    const actorUuid =
+      params.actorId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.actorId)
+        ? params.actorId
+        : null;
+    const rawIp = params.ipAddress ? params.ipAddress.split(',')[0].trim() : '';
+    const validIp = rawIp && isIP(rawIp) !== 0 ? rawIp : null;
+    const actorRole = String(params.actorRole || 'ANONYMOUS').slice(0, 50);
+    const actionType = String(params.actionType || 'UNKNOWN').slice(0, 100);
+    const targetResource = String(params.targetResource || 'SYSTEM').slice(0, 100);
+    const resourceId = params.resourceId ? String(params.resourceId).slice(0, 150) : null;
+    const userAgent = params.userAgent ? params.userAgent.slice(0, 500) : null;
+    const stateDeltaJson = params.stateDelta ? JSON.stringify(params.stateDelta) : null;
+
+    const prevRows = await sql`
+      SELECT current_hash
+      FROM audit_logs
+      ORDER BY id DESC
+      LIMIT 1;
+    `;
+    const previousHash = String(prevRows[0]?.current_hash || 'GENESIS_BLOCK_00000000000000000000000000000000');
+    const createdAtIso = new Date().toISOString();
+    const currentHash = createHash('sha256')
+      .update(`${previousHash}|${actorUuid || 'ANON'}|${actorRole}|${actionType}|${targetResource}|${resourceId || ''}|${createdAtIso}`)
+      .digest('hex');
+
     const inserted = await sql`
-      INSERT INTO "AuditLog" (
-        id,
-        "userId",
-        action,
-        "resourceType",
-        "resourceId",
-        details,
-        "ipAddress",
-        "userAgent",
-        "actorRole"
+      INSERT INTO audit_logs (
+        actor_id,
+        actor_role,
+        action_type,
+        target_resource,
+        resource_id,
+        ip_address,
+        user_agent,
+        state_delta,
+        previous_hash,
+        current_hash,
+        created_at
       ) VALUES (
-        ${randomUUID()},
-        (SELECT id FROM "User" WHERE id = ${actorIdParam} LIMIT 1),
-        ${params.actionType},
-        ${params.targetResource},
-        ${params.resourceId || null},
-        ${details},
-        ${params.ipAddress && /^[0-9a-f.:]+$/i.test(params.ipAddress) ? params.ipAddress : null},
-        ${params.userAgent?.slice(0, 500) || null},
-        ${params.actorRole || 'ANONYMOUS'}
+        (SELECT id FROM users WHERE id = ${actorUuid}::uuid LIMIT 1),
+        ${actorRole},
+        ${actionType},
+        ${targetResource},
+        ${resourceId},
+        ${validIp}::inet,
+        ${userAgent},
+        ${stateDeltaJson}::jsonb,
+        ${previousHash},
+        ${currentHash},
+        ${createdAtIso}::timestamptz
       )
-      RETURNING "currentHash";
+      RETURNING current_hash;
     `;
 
-    return { success: true, hash: inserted[0]?.currentHash || undefined };
+    return { success: true, hash: String(inserted[0]?.current_hash || currentHash) };
   } catch (error) {
     console.error(
       'AuditLog insertion failure:',
-      error instanceof Error ? error.name : 'unknown error'
+      error instanceof Error ? error.message : 'unknown error'
     );
     return { success: false, error: 'Failed to insert audit log' };
   }

@@ -22,6 +22,7 @@ import {
   Check,
   CarTaxiFront,
   Boxes,
+  Navigation,
 } from 'lucide-react';
 import { RoleArt } from '@/components/RoleArt';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
@@ -49,7 +50,7 @@ import {
 import { OTHER_CITY, resolveRegistrationCity } from '@/lib/registrationCity';
 
 type SupportedLang = 'en' | 'ur' | 'ar' | 'de';
-type OperationalRole = 'CUSTOMER' | 'LISTER' | 'DRIVER' | 'PICK_DROP' | 'SHIFTING';
+type OperationalRole = 'CUSTOMER' | 'LISTER' | 'DRIVER' | 'PICK_DROP' | 'SHIFTING' | 'CITY_TO_CITY';
 
 function RegisterForm() {
   const router = useRouter();
@@ -82,6 +83,10 @@ function RegisterForm() {
       setAccountType('partner');
       setPartnerRole('SHIFTING');
       setSelectedRole('SHIFTING');
+    } else if (roleParam === 'CITY_TO_CITY' || roleParam === 'INTERCITY') {
+      setAccountType('partner');
+      setPartnerRole('CITY_TO_CITY');
+      setSelectedRole('CITY_TO_CITY');
     } else {
       setAccountType('customer');
       setSelectedRole('CUSTOMER');
@@ -233,6 +238,7 @@ function RegisterForm() {
     DRIVER: { en: 'Captain Driver', ur: 'کپتان / ڈرائیور', ar: 'كابتن / سائق', de: 'Kapitän / Fahrer' },
     PICK_DROP: { en: 'Pick & Drop', ur: 'پک اینڈ ڈراپ', ar: 'نقل وتوصيل', de: 'Pick & Drop' },
     SHIFTING: { en: 'Cargo Shifting', ur: 'سامان و شفٹنگ', ar: 'شحن ونقل', de: 'Logistik & Umzug' },
+    CITY_TO_CITY: { en: 'City to City', ur: 'شہر بہ شہر سفر', ar: 'بين المدن', de: 'Intercity-Fahrten' },
   };
 
   const T: Record<string, Record<SupportedLang, string>> = {
@@ -296,7 +302,7 @@ function RegisterForm() {
     businessProvider: { en: 'Company / Logistics Fleet Title *', ur: 'کمپنی یا ٹرانسپورٹ بیڑے کا نام *', ar: 'اسم الشركة أو أسطول الشحن *', de: 'Name des Transportunternehmens *' },
     phone: { en: 'Phone (+92) *', ur: 'موبائل نمبر (+92) *', ar: 'رقم الهاتف (+92) *', de: 'Telefonnummer (+92) *' },
     email: { en: 'Email Address (Optional)', ur: 'ای میل ایڈریس (اختیاری)', ar: 'البريد الإلكتروني (اختياري)', de: 'E-Mail-Adresse (Optional)' },
-    password: { en: 'Password * (Min 6 chars)', ur: 'پاس ورڈ * (کم از کم 6 ہندسے)', ar: 'كلمة المرور * (6 أحرف على الأقل)', de: 'Passwort * (Mind. 6 Zeichen)' },
+    password: { en: 'Password * (Min 8 chars, letter + number)', ur: 'پاس ورڈ * (کم از کم 8 حروف و ہندسے)', ar: 'كلمة المرور * (8 أحرف وأرقام على الأقل)', de: 'Passwort * (Mind. 8 Zeichen, Buchstabe + Zahl)' },
     confirmPassword: { en: 'Confirm Password *', ur: 'پاس ورڈ کی تصدیق *', ar: 'تأكيد كلمة المرور *', de: 'Passwort bestätigen *' },
     termsNote: {
       en: 'I agree to the Terms of Service, Privacy Policy, and direct marketplace model (direct customer-host connection and payment at handover).',
@@ -395,6 +401,10 @@ function RegisterForm() {
       mappedRole = 'PROVIDER';
       providerSubtype = 'COMMERCIAL_CARGO';
       target = '/provider?mode=commercial_cargo';
+    } else if (activeRole === 'CITY_TO_CITY') {
+      mappedRole = 'PROVIDER';
+      providerSubtype = 'CITY_TO_CITY';
+      target = '/intercity';
     }
 
     // 1. Synchronously persist user to Neon PostgreSQL database first
@@ -435,6 +445,8 @@ function RegisterForm() {
             ? `${fullName.trim()} Commuters`
             : activeRole === 'SHIFTING'
             ? `${fullName.trim()} Cargo Logistics`
+            : activeRole === 'CITY_TO_CITY'
+            ? `${fullName.trim()} Intercity Rides`
             : undefined),
         phone: apiData.user?.phone || phone.trim(),
         phoneVerified: waOtpRequired ? phoneVerified : true,
@@ -458,19 +470,12 @@ function RegisterForm() {
       };
 
       try {
-        registerNewUser({
-          name: createdUser.name,
-          businessName: createdUser.businessName,
-          phone: createdUser.phone,
-          phoneVerified: createdUser.phoneVerified,
-          phoneLocked: createdUser.phoneLocked,
-          email: createdUser.email,
-          password,
-          city: createdUser.city,
-          countryCode: 'PK',
-          role: mappedRole,
-          providerSubtype,
-        });
+        const raw = localStorage.getItem('safarpk_registered_users');
+        const list: RegisteredUser[] = raw ? JSON.parse(raw) : [];
+        const idx = list.findIndex((u) => u.id === createdUser.id || u.phone === createdUser.phone);
+        if (idx >= 0) list[idx] = createdUser;
+        else list.push(createdUser);
+        localStorage.setItem('safarpk_registered_users', JSON.stringify(list));
       } catch {}
 
       setActiveUser(createdUser);
@@ -747,13 +752,44 @@ function RegisterForm() {
                         Goods & Moving
                       </div>
                     </div>
-                    {partnerRole === 'SHIFTING' && (
-                      <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-[#0B6B4F] text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
-                        ✓
-                      </span>
-                    )}
-                  </button>
-                </div>
+                      {partnerRole === 'SHIFTING' && (
+                        <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-[#0B6B4F] text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
+                          ✓
+                        </span>
+                      )}
+                    </button>
+
+                    {/* Category 5: City to City / Intercity */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPartnerRole('CITY_TO_CITY');
+                        setSelectedRole('CITY_TO_CITY');
+                      }}
+                      className={`col-span-2 p-2.5 sm:p-3 rounded-2xl border text-left transition cursor-pointer flex items-center gap-2 sm:gap-2.5 relative ${
+                        partnerRole === 'CITY_TO_CITY'
+                          ? 'bg-emerald-50/80 border-[#0B6B4F] ring-2 ring-[#0B6B4F]/20 shadow-xs'
+                          : 'bg-white border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center shrink-0">
+                        <Navigation className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-extrabold text-[11px] sm:text-xs text-[#101828] leading-tight">
+                          City to City · Intercity Rides
+                        </div>
+                        <div className="text-[10px] sm:text-[11px] text-slate-500 leading-tight mt-0.5">
+                          Seat Sharing Carpool &amp; Full Highway Cars
+                        </div>
+                      </div>
+                      {partnerRole === 'CITY_TO_CITY' && (
+                        <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-[#0B6B4F] text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
+                          ✓
+                        </span>
+                      )}
+                    </button>
+                  </div>
               </div>
             )}
           </section>
@@ -783,6 +819,8 @@ function RegisterForm() {
                       ? 'Captain Driver'
                       : selectedRole === 'PICK_DROP'
                       ? 'Pick & Drop'
+                      : selectedRole === 'CITY_TO_CITY'
+                      ? 'City to City'
                       : 'Cargo Shifting'}
                   </span>
                   {lang !== 'en' && ROLE_BADGES[selectedRole] && (
@@ -1149,6 +1187,8 @@ function RegisterForm() {
                         ? 'Register as Captain / Driver'
                         : partnerRole === 'PICK_DROP'
                         ? 'Register as Pick & Drop Partner'
+                        : partnerRole === 'CITY_TO_CITY'
+                        ? 'Register as City to City Partner'
                         : 'Register as Logistics & Shifting Partner'}
                     </span>
                     <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />

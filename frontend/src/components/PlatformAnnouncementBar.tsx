@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useSettings } from '@/app/context/SettingsContext';
 
 /**
@@ -8,12 +9,18 @@ import { useSettings } from '@/app/context/SettingsContext';
  * Renders nothing until an enabled announcement exists in the database.
  */
 export function PlatformAnnouncementBar() {
+  const pathname = usePathname();
   const { settings } = useSettings();
   const [dismissedAt, setDismissedAt] = useState<string | null>(null);
   const announcement = settings.announcement;
   const key = announcement.updatedAt ?? announcement.heading;
 
-  if (!announcement.enabled || !(announcement.heading || announcement.message) || dismissedAt === key) {
+  if (
+    pathname?.startsWith('/inbox') ||
+    !announcement.enabled ||
+    !(announcement.heading || announcement.message) ||
+    dismissedAt === key
+  ) {
     return null;
   }
 

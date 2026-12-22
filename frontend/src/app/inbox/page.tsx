@@ -1,16 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { NotificationBellButton } from '@/components/NotificationBellButton';
 import { containsLink } from '@/lib/chatPolicy';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { AppHeader } from '@/components/AppHeader';
-import { AppFooter } from '@/components/AppFooter';
-import { MobileNavBar } from '@/components/MobileNavBar';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { ListerAutoReplyPanel } from '@/components/ListerAutoReplyPanel';
-import { getActiveUser, RegisteredUser, DEMO_USERS } from '@/data/userAuth';
+import { getRoleTheme, resolveRoleThemeFromUser } from '@/lib/roleTheme';
+import { getActiveUser, getUserDashboardPath, RegisteredUser } from '@/data/userAuth';
 import { BookingsAndHistoryPanel } from '@/components/inbox/BookingsAndHistoryPanel';
 import {
   getUserConversations,
@@ -59,19 +56,110 @@ import {
   ChevronUp,
 } from 'lucide-react';
 
+function InboxScreenSkeleton() {
+  return (
+    <div className="fixed inset-0 z-[60] bg-white font-sans text-[#101828] flex flex-col md:flex-row antialiased overflow-hidden">
+      {/* Left Threads List Skeleton */}
+      <aside className="w-full md:w-[360px] lg:w-[400px] md:flex-none border-r border-slate-200 flex flex-col bg-white shrink-0 min-h-0 flex-1 md:flex-initial">
+        <div className="px-4 pt-3.5 pb-3 bg-[#F0F2F5] border-b border-slate-200 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-full bg-slate-200 animate-pulse" />
+              <div className="h-6 w-28 rounded-lg bg-slate-200 animate-pulse" />
+            </div>
+            <div className="h-5 w-16 rounded-full bg-emerald-100/70 animate-pulse" />
+          </div>
+          <div className="h-10 w-full rounded-xl bg-slate-200/70 animate-pulse" />
+        </div>
+        <div className="flex px-2 py-2.5 bg-white border-b border-slate-200 gap-2">
+          <div className="flex-1 h-5 rounded bg-slate-100 animate-pulse" />
+          <div className="flex-1 h-5 rounded bg-slate-100 animate-pulse" />
+        </div>
+        <div className="flex-1 p-4 space-y-4 overflow-hidden">
+          {[1, 2, 3, 4, 5].map((idx) => (
+            <div key={idx} className="flex items-start gap-3">
+              <div className="w-12 h-12 rounded-full bg-slate-200 animate-pulse shrink-0" />
+              <div className="flex-1 space-y-2 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="h-3.5 w-28 rounded bg-slate-200 animate-pulse" />
+                  <div className="h-2.5 w-12 rounded bg-slate-100 animate-pulse" />
+                </div>
+                <div className="h-3 w-3/4 rounded bg-slate-100 animate-pulse" />
+                <div className="h-2.5 w-1/2 rounded bg-slate-100 animate-pulse" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </aside>
+
+      {/* Right Chat Stream Skeleton (Desktop) */}
+      <section className="hidden md:flex flex-1 flex-col bg-[#EFEAE2] min-w-0">
+        <div className="h-14 bg-[#F0F2F5] border-b border-slate-200 px-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-slate-200 animate-pulse" />
+            <div className="space-y-1.5">
+              <div className="h-3.5 w-28 rounded bg-slate-200 animate-pulse" />
+              <div className="h-2.5 w-16 rounded-full bg-emerald-100/80 animate-pulse" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="h-9 w-20 rounded-xl bg-slate-200 animate-pulse" />
+            <div className="h-9 w-24 rounded-xl bg-emerald-200/70 animate-pulse" />
+          </div>
+        </div>
+        <div className="flex-1 p-6 space-y-4">
+          <div className="h-16 w-72 rounded-2xl bg-white/80 animate-pulse" />
+          <div className="h-14 w-64 rounded-2xl bg-emerald-100/80 animate-pulse ml-auto" />
+          <div className="h-20 w-80 rounded-2xl bg-white/80 animate-pulse" />
+        </div>
+        <div className="h-16 bg-white border-t border-slate-200 px-4 flex items-center gap-3">
+          <div className="flex-1 h-11 rounded-full bg-slate-100 animate-pulse" />
+          <div className="w-11 h-11 rounded-full bg-slate-200 animate-pulse" />
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function InboxContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const convParam = searchParams.get('conv');
+  const senderParam = searchParams.get('sender');
 
   const [activeUser, setActiveUser] = useState<RegisteredUser | null>(null);
+  const [authChecking, setAuthChecking] = useState<boolean>(true);
+  const [conversationsLoading, setConversationsLoading] = useState<boolean>(true);
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
   const [activeConvId, setActiveConvId] = useState<string>('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [mobileView, setMobileView] = useState<'LIST' | 'CHAT'>('LIST');
+  const [mobileView, setMobileView] = useState<'LIST' | 'CHAT'>(() => (convParam ? 'CHAT' : 'LIST'));
   const [listTab, setListTab] = useState<'CHATS' | 'BOOKINGS'>('CHATS');
   const [chatPolicy, setChatPolicy] = useState<{ suspendedUntil: string | null; notice: string | null }>({ suspendedUntil: null, notice: null });
+  const pushedMobileChatHistoryRef = useRef<boolean>(false);
+
+  const handleExitInbox = () => {
+    const fallbackPath = activeUser ? getUserDashboardPath(activeUser) : '/';
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      const sameOriginReferrer =
+        document.referrer &&
+        (() => {
+          try {
+            const refUrl = new URL(document.referrer);
+            return refUrl.origin === window.location.origin && !refUrl.pathname.startsWith('/inbox');
+          } catch {
+            return false;
+          }
+        })();
+      if (sameOriginReferrer) {
+        router.back();
+        return;
+      }
+    }
+    router.push(fallbackPath);
+  };
 
   useEffect(() => {
     const onPolicy = (e: Event) => {
@@ -92,42 +180,60 @@ function InboxContent() {
   const [autoReplyState, setAutoReplyState] = useState<boolean>(true);
   const [showAutoReplyModal, setShowAutoReplyModal] = useState<boolean>(false);
 
-  // Intercept mobile hardware/browser Back button so CHAT returns to Inbox LIST instead of exiting /inbox
+  // Intercept mobile hardware/browser Back button when user opened a chat from the Inbox list
   useEffect(() => {
     const handlePopState = () => {
-      if (mobileView === 'CHAT') {
+      if (pushedMobileChatHistoryRef.current) {
+        pushedMobileChatHistoryRef.current = false;
         setMobileView('LIST');
       }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [mobileView]);
+  }, []);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // 1. Initial Load & Auth Sync (Synchronous local hydration first, then Neon DB sync)
   useEffect(() => {
+    let cancelled = false;
+
+    const findMatchingConversation = (list: ChatConversation[], u: RegisteredUser): ChatConversation | null => {
+      if (convParam) {
+        const exact = list.find((c) => c.id === convParam);
+        if (exact) return exact;
+      }
+      if (senderParam) {
+        const needle = senderParam.trim().toLowerCase();
+        const bySender = list.find((c) => {
+          const pId = c.participantIds.find((id) => id !== u.id) || '';
+          const pName = (c.participantNames?.[pId] || '').toLowerCase();
+          return pName && (pName === needle || pName.includes(needle) || needle.includes(pName));
+        });
+        if (bySender) return bySender;
+      }
+      return null;
+    };
+
     const applyUserConversations = (u: RegisteredUser) => {
       setActiveUser(u);
       setAutoReplyState(isListerAutoReplyEnabled(u.id));
       const localConvs = getUserConversations(u);
       setConversations(localConvs);
-      if (convParam && localConvs.some((c) => c.id === convParam)) {
-        setActiveConvId(convParam);
+      const matched = findMatchingConversation(localConvs, u);
+      if (matched) {
+        setActiveConvId(matched.id);
         setMobileView('CHAT');
-        setMessages(getConversationMessages(convParam));
-        if (typeof window !== 'undefined' && window.innerWidth < 768 && !window.history.state?.safarpkInboxChat) {
-          window.history.pushState({ safarpkInboxChat: true, convId: convParam }, '');
-        }
+        setMessages(getConversationMessages(matched.id));
       } else if (localConvs.length > 0) {
         setActiveConvId((prev) => prev || localConvs[0].id);
       }
     };
 
-    // Hydrate synchronously immediately so there is zero 5-second blank screen
     const syncUser = getActiveUser();
     if (syncUser) {
       applyUserConversations(syncUser);
+      setAuthChecking(false);
     }
 
     const hydrateAndSync = async () => {
@@ -141,13 +247,19 @@ function InboxContent() {
           }
         } catch {}
       }
+      if (cancelled) return;
+
       if (!user) {
         setActiveUser(null);
         setConversations([]);
         setMessages([]);
+        setAuthChecking(false);
+        setConversationsLoading(false);
         return;
       }
+
       applyUserConversations(user);
+      setAuthChecking(false);
 
       const purged = purgeExpiredMessages();
       if (purged > 0) {
@@ -156,21 +268,30 @@ function InboxContent() {
       }
 
       const dbConvs = await syncConversationsFromServer(user);
+      if (cancelled) return;
       setConversations(dbConvs);
-      if (convParam && dbConvs.some((c) => c.id === convParam)) {
-        setActiveConvId(convParam);
+      const matchedDb = findMatchingConversation(dbConvs, user);
+      if (matchedDb) {
+        setActiveConvId(matchedDb.id);
         setMobileView('CHAT');
-      } else if (dbConvs.length > 0 && !activeConvId) {
-        setActiveConvId(dbConvs[0].id);
+      } else if (dbConvs.length > 0) {
+        setActiveConvId((prev) => (prev && dbConvs.some((c) => c.id === prev) ? prev : dbConvs[0].id));
+        if (convParam) {
+          setMobileView('LIST');
+        }
+      } else if (convParam) {
+        setMobileView('LIST');
       }
+      setConversationsLoading(false);
     };
 
     hydrateAndSync();
     window.addEventListener('safarpk_auth_state_changed', hydrateAndSync);
     return () => {
+      cancelled = true;
       window.removeEventListener('safarpk_auth_state_changed', hydrateAndSync);
     };
-  }, [convParam]);
+  }, [convParam, senderParam]);
 
   // Sync auto-reply toggle across tabs/windows
   useEffect(() => {
@@ -328,6 +449,47 @@ function InboxContent() {
   const targetPhone = isViewerCustomer ? meta.providerPhone : meta.customerPhone;
   const targetRole = isViewerCustomer ? partnerRole : 'CUSTOMER';
 
+  // Clean human-readable phone & role badge formatting for booking details drawer
+  const formatDisplayPhone = (raw: string | undefined): string => {
+    const cleaned = String(raw || '').trim();
+    if (!cleaned) return '';
+    const digits = cleaned.replace(/[^\d+]/g, '');
+    const m92 = digits.match(/^\+?92(\d{3})(\d{7})$/);
+    if (m92) return `+92 ${m92[1]} ${m92[2]}`;
+    const m03 = digits.match(/^0(\d{3})(\d{7})$/);
+    if (m03) return `+92 ${m03[1]} ${m03[2]}`;
+    return cleaned.startsWith('+') ? cleaned : /^\d{11,13}$/.test(digits) ? `+${digits}` : cleaned;
+  };
+
+  const formatTargetRoleLabel = (roleStr: string): string => {
+    const r = String(roleStr || '').toUpperCase();
+    if (r === 'CUSTOMER') return 'Customer';
+    if (r === 'DRIVER' || meta.category === 'driver') return 'Captain';
+    if (meta.category === 'city_to_city') return 'Intercity Host';
+    if (meta.category === 'shuttle') return 'Shuttle Partner';
+    if (meta.category === 'mover' || r === 'PROVIDER') return 'Logistics Host';
+    return 'Fleet Host';
+  };
+
+  const formattedTargetPhone = formatDisplayPhone(targetPhone);
+  const formattedTargetRole = formatTargetRoleLabel(targetRole);
+  const isBookingConfirmed =
+    activeConv?.bookingStatus === 'Confirmed' ||
+    activeConv?.bookingStatus === 'Completed' ||
+    Boolean(activeConv?.lastMessageText && activeConv.lastMessageText.startsWith('✅ Booking Confirmed')) ||
+    messages.some((m) => typeof m.text === 'string' && m.text.startsWith('✅ Booking Confirmed'));
+  const bookingStatusLabel = isBookingConfirmed
+    ? 'Confirmed'
+    : activeConv?.bookingStatus || 'Awaiting Host';
+  const scheduleSummary = [
+    meta.pickupDate && meta.pickupDate !== 'Scheduled Date' ? meta.pickupDate : 'Flexible Schedule',
+    meta.returnDate ? `to ${meta.returnDate}` : '',
+    meta.duration || '',
+    meta.serviceMode || '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   // Context-aware WhatsApp follow-up link
   const followUpWhatsAppText = isViewerCustomer
     ? generateCustomerFollowUpWhatsAppText(meta)
@@ -427,10 +589,26 @@ function InboxContent() {
     return names.includes(q) || about.includes(q) || ref.includes(q);
   });
 
+  if (authChecking || (activeUser && conversationsLoading && conversations.length === 0)) {
+    return <InboxScreenSkeleton />;
+  }
+
   if (!activeUser) {
     return (
-      <div className="min-h-screen bg-[#F7F8FA] font-sans text-[#101828] flex flex-col pb-20 md:pb-0">
-        <AppHeader />
+      <div className="fixed inset-0 z-[60] bg-[#F7F8FA] font-sans text-[#101828] flex flex-col overflow-y-auto">
+        <div className="h-14 shrink-0 bg-white border-b border-slate-200 flex items-center px-3 sm:px-5 gap-2.5">
+          <button
+            type="button"
+            onClick={handleExitInbox}
+            aria-label="Back"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 transition cursor-pointer"
+          >
+            <ArrowLeft className="w-5 h-5 stroke-[2.3]" />
+          </button>
+          <span className="font-heading font-extrabold text-base sm:text-lg text-slate-900">
+            Messages
+          </span>
+        </div>
         <main className="flex-1 max-w-[560px] w-full mx-auto px-4 py-16 flex flex-col items-center justify-center text-center">
           <div className="w-16 h-16 rounded-3xl bg-emerald-50 border border-emerald-100 flex items-center justify-center mb-5 text-[#0B6B4F] shadow-xs">
             <MessageSquare className="w-8 h-8" />
@@ -456,32 +634,13 @@ function InboxContent() {
             </Link>
           </div>
         </main>
-        <AppFooter />
-        <MobileNavBar />
       </div>
     );
   }
 
   return (
     <div className="fixed inset-0 z-[60] bg-slate-100 font-sans text-[#101828] flex flex-col antialiased overflow-hidden">
-      <header className="h-14 shrink-0 bg-white border-b border-slate-200 flex items-center justify-between px-3 sm:px-5">
-        <div className="flex items-center gap-2 min-w-0">
-          <button type="button" onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = '/'))} aria-label="Back" className="w-9 h-9 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 cursor-pointer">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <a href="/" className="flex items-center gap-2 min-w-0">
-            <span className="w-8 h-8 rounded-lg bg-[#0B6B4F] text-white font-extrabold flex items-center justify-center">S</span>
-            <span className="font-heading font-extrabold text-base text-slate-900 truncate">Rido</span>
-          </a>
-        </div>
-        <div className="flex items-center gap-1">
-          <NotificationBellButton activeUser={activeUser} />
-          <a href="/settings" aria-label="Profile" className="w-9 h-9 rounded-full bg-emerald-100 text-[#0B6B4F] font-extrabold text-xs flex items-center justify-center">
-            {(activeUser?.name || '?').slice(0, 2).toUpperCase()}
-          </a>
-        </div>
-      </header>
-      {/* Purged Notification Toast if 7-day retention cleaned old messages */}
+      {/* Purged Notification Toast if retention cleaned old messages */}
       {purgedNotification !== null && purgedNotification > 0 && (
         <div className="bg-emerald-700 text-white text-xs font-semibold py-2 px-4 text-center flex items-center justify-center gap-2">
           <ShieldCheck className="w-4 h-4" />
@@ -491,7 +650,7 @@ function InboxContent() {
         </div>
       )}
 
-      {/* Main Container */}
+      {/* Main Container — Dedicated 100% Full-Screen Inbox & Chat */}
       <main className="flex-1 w-full flex flex-col md:flex-row min-w-0 min-h-0 overflow-hidden">
         {/* ===================================================================== */}
         {/* 1. THREADS SIDEBAR (List of conversations)                             */}
@@ -501,13 +660,24 @@ function InboxContent() {
             mobileView === 'CHAT' ? 'hidden md:flex' : 'flex flex-1'
           }`}
         >
-          {/* Header */}
-          <div className="px-4 pt-3 pb-2.5 bg-[#F0F2F5] border-b border-slate-200 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between">
-              <h1 className="font-heading font-extrabold text-xl sm:text-2xl text-slate-900">
-                Messages
-              </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E9F3EE] text-[#0B6B4F]">
+          {/* Dedicated Back + Messages Header */}
+          <div className="px-3.5 sm:px-4 pt-3 pb-2.5 bg-[#F0F2F5] border-b border-slate-200 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={handleExitInbox}
+                  aria-label="Back"
+                  title="Go back"
+                  className="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-200/70 active:scale-95 transition cursor-pointer shrink-0"
+                >
+                  <ArrowLeft className="w-5 h-5 stroke-[2.4]" />
+                </button>
+                <h1 className="font-heading font-extrabold text-lg sm:text-xl text-slate-900 truncate">
+                  Messages
+                </h1>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E9F3EE] text-[#0B6B4F] shrink-0">
                 {conversations.length} Active
               </span>
             </div>
@@ -579,7 +749,8 @@ function InboxContent() {
                     onClick={() => {
                       setActiveConvId(c.id);
                       setMobileView('CHAT');
-                      if (typeof window !== 'undefined' && window.innerWidth < 768 && !window.history.state?.safarpkInboxChat) {
+                      if (typeof window !== 'undefined' && window.innerWidth < 768 && !pushedMobileChatHistoryRef.current) {
+                        pushedMobileChatHistoryRef.current = true;
                         window.history.pushState({ safarpkInboxChat: true, convId: c.id }, '');
                       }
                     }}
@@ -659,14 +830,17 @@ function InboxContent() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (typeof window !== 'undefined' && window.history.state?.safarpkInboxChat) {
+                      if (pushedMobileChatHistoryRef.current) {
                         window.history.back();
                       } else {
                         setMobileView('LIST');
+                        if (convParam || senderParam) {
+                          router.replace('/inbox', { scroll: false });
+                        }
                       }
                     }}
-                    className="md:hidden p-2 -ml-1.5 rounded-full text-slate-700 hover:bg-slate-100 active:scale-95 transition"
-                    aria-label="Back to conversations"
+                    className="md:hidden p-2 -ml-1.5 rounded-full text-slate-700 hover:bg-slate-200/70 active:scale-95 transition cursor-pointer"
+                    aria-label="Back to messages"
                   >
                     <ArrowLeft className="w-5 h-5 stroke-[2.4]" />
                   </button>
@@ -758,119 +932,135 @@ function InboxContent() {
               </div>
 
               {/* =============================================================== */}
-              {/* 2B. SLIM 1-LINE BOOKING CONTEXT STRIP                           */}
+              {/* 2B. SLEEK BOOKING CONTEXT STRIP & FUTURISTIC EXPANDABLE CARD    */}
               {/* =============================================================== */}
               {activeConv.bookingRef && (
-                <div className="bg-[#E9F3EE] border-b border-[#D4E8DC] px-3.5 sm:px-4 py-1.5 flex items-center justify-between gap-2 text-xs shrink-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-mono font-black text-[10px] sm:text-xs px-2 py-0.5 rounded bg-white text-[#0B6B4F] border border-emerald-200 shrink-0">
+                <div className="bg-gradient-to-r from-[#EEF7F3] via-[#F4FAF7] to-[#EEF7F3] border-b border-emerald-200/70 px-3 sm:px-4 py-2 flex items-center justify-between gap-2 text-xs shrink-0">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <span className="inline-flex items-center font-mono font-extrabold text-[10px] sm:text-[11px] tracking-tight px-2 py-0.5 rounded-md bg-white text-[#0B6B4F] ring-1 ring-emerald-200/90 shadow-2xs whitespace-nowrap shrink-0">
                       {activeConv.bookingRef}
                     </span>
-                    <span className="font-extrabold text-[#101828] truncate text-xs">
+                    <span className="font-heading font-bold text-slate-900 truncate text-xs sm:text-[13px]">
                       {meta.itemName}
                     </span>
                     {meta.totalEstimate && (
-                      <span className="text-[#0B6B4F] font-bold shrink-0 hidden sm:inline">
-                        · {meta.totalEstimate}
+                      <span className="text-[#0B6B4F] font-extrabold text-[11px] px-2 py-0.5 rounded-full bg-emerald-100/70 whitespace-nowrap shrink-0 hidden sm:inline-flex">
+                        {meta.totalEstimate}
                       </span>
                     )}
                   </div>
+
                   <button
                     type="button"
                     onClick={() => setShowDetailsDrawer(!showDetailsDrawer)}
-                    className="text-[#0B6B4F] font-bold text-xs flex items-center gap-1 hover:underline shrink-0"
+                    aria-expanded={showDetailsDrawer}
+                    className={`h-7 px-2.5 sm:px-3 rounded-full text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#0B6B4F]/35 ${
+                      showDetailsDrawer
+                        ? 'bg-[#0B6B4F] text-white shadow-xs'
+                        : 'bg-white/90 hover:bg-white text-[#0B6B4F] ring-1 ring-emerald-200/90 shadow-2xs'
+                    }`}
                   >
-                    <span>{showDetailsDrawer ? 'Hide Details' : 'View Details'}</span>
+                    <span>{showDetailsDrawer ? 'Hide Details' : 'Details'}</span>
                     {showDetailsDrawer ? (
-                      <ChevronUp className="w-3.5 h-3.5" />
+                      <ChevronUp className="w-3.5 h-3.5 stroke-[2.4]" />
                     ) : (
-                      <ChevronDown className="w-3.5 h-3.5" />
+                      <ChevronDown className="w-3.5 h-3.5 stroke-[2.4]" />
                     )}
                   </button>
                 </div>
               )}
 
               {/* =============================================================== */}
-              {/* 2C. SLIDING INQUIRY & CONTACT DETAILS DRAWER                    */}
+              {/* 2C. FUTURISTIC BOOKING & DIRECT CONTACT PANEL                   */}
               {/* =============================================================== */}
               {showDetailsDrawer && activeConv.bookingRef && (
-                <div className="bg-white border-b border-slate-200 p-4 sm:p-5 shadow-lg animate-in slide-in-from-top-2 duration-200 shrink-0">
-                  <div className="max-w-xl mx-auto flex flex-col gap-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                          {activeConv.bookingRef}
-                        </span>
-                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                          Booking Details & Contact
-                        </span>
+                <div className="bg-gradient-to-b from-white via-[#F9FBFA] to-[#F3F7F5] border-b border-slate-200/90 px-3 sm:px-5 py-3.5 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.18)] animate-in fade-in slide-in-from-top-1 duration-150 shrink-0">
+                  <div className="max-w-2xl mx-auto rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-xs overflow-hidden">
+                    {/* Top Summary Header */}
+                    <div className="px-3.5 sm:px-4 py-3 bg-gradient-to-r from-slate-50/90 via-white to-emerald-50/40 border-b border-slate-100 flex items-start justify-between gap-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-[#E9F3EE] text-[#0B6B4F] whitespace-nowrap">
+                            #{activeConv.bookingRef}
+                          </span>
+                          {meta.totalEstimate && (
+                            <span className="inline-flex items-center text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-slate-900 text-white whitespace-nowrap">
+                              {meta.totalEstimate}
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="font-heading font-extrabold text-sm sm:text-[15px] text-slate-900 truncate mt-1.5">
+                          {meta.itemName}
+                        </h4>
+                        <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 mt-0.5">
+                          <Calendar className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
+                          <span className="truncate">{scheduleSummary}</span>
+                        </div>
                       </div>
+
+                      {/* Sleek Live Status Pill (Never wraps awkwardly) */}
                       <span
-                        className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
-                          activeConv.bookingStatus === 'Confirmed' || activeConv.bookingStatus === 'Completed'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0 ring-1 ${
+                          isBookingConfirmed
+                            ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
+                            : 'bg-amber-50/90 text-amber-800 ring-amber-200/90'
                         }`}
                       >
-                        {activeConv.bookingStatus || 'Waiting for owner'}
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            isBookingConfirmed ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
+                          }`}
+                        />
+                        <span>{bookingStatusLabel}</span>
                       </span>
                     </div>
 
-                    <div>
-                      <h4 className="font-heading font-extrabold text-sm sm:text-base text-slate-900">
-                        {meta.itemName}
-                      </h4>
-                      <p className="text-xs text-slate-600 mt-0.5">
-                        {meta.pickupDate} {meta.returnDate ? `– ${meta.returnDate}` : ''}{' '}
-                        {meta.duration ? `· ${meta.duration}` : ''}{' '}
-                        {meta.serviceMode ? `· ${meta.serviceMode}` : ''}
-                      </p>
-                      {meta.totalEstimate && (
-                        <p className="text-xs font-bold text-emerald-700 mt-1">
-                          Estimate: {meta.totalEstimate}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Both Parties' Direct Contacts */}
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col gap-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <div>
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                            {isViewerCustomer
-                              ? 'Provider / Fleet Manager'
-                              : 'Customer / Booker'}
-                          </span>
-                          <span className="font-bold text-slate-900 text-sm">
-                            {targetName}
-                          </span>
-                          <span className="text-slate-500 font-mono text-xs ml-2">
-                            {targetPhone}
-                          </span>
+                    {/* Contact & Instant Actions Body */}
+                    <div className="p-3 sm:p-3.5 flex flex-col gap-2.5 bg-white">
+                      <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl bg-slate-50/90 ring-1 ring-slate-200/70">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0B6B4F] to-[#0E8A66] text-white font-heading font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                            {(targetName || 'P').slice(0, 2).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 truncate">
+                                {targetName}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wide bg-emerald-50 text-[#0B6B4F] ring-1 ring-emerald-200/80 whitespace-nowrap shrink-0">
+                                {formattedTargetRole}
+                              </span>
+                            </div>
+                            <p className="font-mono text-[11px] font-semibold text-slate-500 truncate mt-0.5">
+                              {formattedTargetPhone}
+                            </p>
+                          </div>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white border border-slate-200 text-slate-700 uppercase">
-                          {targetRole}
+
+                        <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Direct Contact</span>
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 pt-1 flex-wrap">
-                        {!isViewerCustomer &&
-                          activeConv.bookingStatus !== 'Confirmed' &&
-                          activeConv.bookingStatus !== 'Completed' && (
-                            <button
-                              type="button"
-                              onClick={handleAcceptBooking}
-                              className="w-full h-9 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer"
-                            >
-                              <span>✓ Accept & Confirm Booking</span>
-                            </button>
-                          )}
+                      {!isViewerCustomer && !isBookingConfirmed && (
+                        <button
+                          type="button"
+                          onClick={handleAcceptBooking}
+                          className="w-full h-9 rounded-xl bg-gradient-to-r from-[#0B6B4F] to-[#0E8562] hover:from-[#08513C] hover:to-[#0B6B4F] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer active:scale-[0.99]"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>Accept & Confirm Booking</span>
+                        </button>
+                      )}
+
+                      <div className="grid grid-cols-2 gap-2">
                         <a
                           href={`tel:${targetPhone}`}
                           onClick={() => handleDirectHandoff('CALL')}
-                          className="flex-1 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-900 flex items-center justify-center gap-1.5 transition shadow-2xs"
+                          className="h-9 sm:h-10 px-3 rounded-xl bg-white hover:bg-slate-50 ring-1 ring-slate-200/90 hover:ring-slate-300 text-xs font-extrabold text-slate-800 flex items-center justify-center gap-1.5 transition shadow-2xs active:scale-[0.98] whitespace-nowrap"
                         >
-                          <Phone className="w-3.5 h-3.5 text-[#0B6B4F]" />
+                          <Phone className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
                           <span>Call {isViewerCustomer ? 'Host' : 'Customer'}</span>
                         </a>
 
@@ -879,10 +1069,10 @@ function InboxContent() {
                           target="_blank"
                           rel="noreferrer"
                           onClick={() => handleDirectHandoff('WHATSAPP')}
-                          className="flex-1 h-9 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-xs"
+                          className="h-9 sm:h-10 px-3 rounded-xl bg-gradient-to-r from-[#22C55E] to-[#16A34A] hover:from-[#16A34A] hover:to-[#15803D] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-xs active:scale-[0.98] whitespace-nowrap"
                         >
                           <WhatsAppIcon className="w-3.5 h-3.5 text-white shrink-0" />
-                          <span>Direct WhatsApp</span>
+                          <span>WhatsApp</span>
                         </a>
                       </div>
                     </div>
@@ -1054,7 +1244,15 @@ function InboxContent() {
               )}
             </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500 space-y-3">
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500 space-y-3 relative">
+              <button
+                type="button"
+                onClick={() => setMobileView('LIST')}
+                aria-label="Back to messages"
+                className="md:hidden absolute top-3 left-3 w-9 h-9 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 transition cursor-pointer"
+              >
+                <ArrowLeft className="w-5 h-5 stroke-[2.4]" />
+              </button>
               <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
                 <MessageSquare className="w-7 h-7" />
               </div>
@@ -1079,48 +1277,43 @@ function InboxContent() {
         </section>
       </main>
 
-      {/* Bottom Nav Bar (Hidden in active chat mode so input bar stays at bottom) */}
-      <div className={mobileView === 'CHAT' ? 'hidden' : 'block'}>
-        <MobileNavBar />
-      </div>
-
       {/* Lister Auto-Response Configuration Modal */}
-      {showAutoReplyModal && isListerOrProvider && activeUser && (
-        <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-lg space-y-2">
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowAutoReplyModal(false)}
-                className="w-8 h-8 rounded-full bg-white text-slate-700 hover:bg-slate-100 flex items-center justify-center shadow-md cursor-pointer"
-                aria-label="Close Auto-Response settings"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      {showAutoReplyModal && isListerOrProvider && activeUser && (() => {
+        const userTone = resolveRoleThemeFromUser(activeUser);
+        const userTheme = getRoleTheme(userTone);
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div className={`rido-app-sheet w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 max-h-[90dvh] overflow-y-auto ${userTheme.scrollClass} shadow-2xl space-y-2`}>
+              <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto mb-1 sm:hidden" />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowAutoReplyModal(false)}
+                  className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
+                  aria-label="Close Auto-Response settings"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <ListerAutoReplyPanel
+                listerId={activeUser.id}
+                themeTone={userTone}
+                onSaved={() => {
+                  setAutoReplyState(isListerAutoReplyEnabled(activeUser.id));
+                  setShowAutoReplyModal(false);
+                }}
+              />
             </div>
-            <ListerAutoReplyPanel
-              listerId={activeUser.id}
-              onSaved={() => {
-                setAutoReplyState(isListerAutoReplyEnabled(activeUser.id));
-                setShowAutoReplyModal(false);
-              }}
-            />
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
 
 export default function InboxPage() {
   return (
-    <React.Suspense
-      fallback={
-        <div className="min-h-screen bg-white flex items-center justify-center p-8">
-          <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-        </div>
-      }
-    >
+    <React.Suspense fallback={<InboxScreenSkeleton />}>
       <InboxContent />
     </React.Suspense>
   );

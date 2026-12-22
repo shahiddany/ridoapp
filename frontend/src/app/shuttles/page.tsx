@@ -25,11 +25,14 @@ import {
   Heart,
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
   SHUTTLES_DATA,
   ShuttleItem,
   CITY_COMMUTE_AREAS,
   matchesShuttleRoute,
+  shuttleMatchesAreaPoint,
+  areaQueryMatchesStopText,
 } from '@/data/marketplaceData';
 import { isListingPaused, getActiveUser } from '@/data/userAuth';
 import {
@@ -83,6 +86,9 @@ export default function ShuttlesPage() {
   const [savedShuttleIds, setSavedShuttleIds] = useState<string[]>([]);
   const [dbShuttles, setDbShuttles] = useState<ShuttleItem[]>([]);
   const [loadingShuttles, setLoadingShuttles] = useState<boolean>(true);
+  const [enableSplitProviderMode, setEnableSplitProviderMode] = useState<boolean>(false);
+  const [selectedLeg1Id, setSelectedLeg1Id] = useState<string>('');
+  const [selectedLeg2Id, setSelectedLeg2Id] = useState<string>('');
 
   useEffect(() => {
     const syncSaved = () => {
@@ -104,27 +110,46 @@ export default function ShuttlesPage() {
         if (data?.success && Array.isArray(data.shuttles)) {
           const mapped: ShuttleItem[] = data.shuttles.map((s: any) => {
             const fare = Number(s.monthly_fare_pkr || 14000);
-            const parts = String(s.route_name || '').split(/➔|->|to/i).map((p: string) => p.trim());
+            const parts = String(s.route_name || '').split(/➔|→|⇄|->|\bto\b/i).map((p: string) => p.trim()).filter(Boolean);
             const pickups = Array.isArray(s.pickup_stops) ? s.pickup_stops : [];
             const drops = Array.isArray(s.dropoff_stops) ? s.dropoff_stops : [];
+            const uniqueStops = Array.from(new Set([...pickups, ...drops].filter(Boolean)));
+            const pickLabel = s.morning_time_label || (s.morning_departure_time ? String(s.morning_departure_time).slice(0, 5) : '07:45 AM');
+            const backLabel = s.evening_time_label || (s.evening_return_time ? String(s.evening_return_time).slice(0, 5) : '05:30 PM');
+            const totalSeatsNum = Math.max(1, Number(s.total_seats || 14));
+            const availSeatsNum = Math.max(0, Number(s.available_seats ?? 6));
             return {
-              id: s.id,
+              id: String(s.id),
+              providerId: s.provider_id ? String(s.provider_id) : undefined,
+              routeName: s.route_name || '',
+              pickupStops: pickups,
+              dropoffStops: drops,
               op: s.operator || s.operator_name || 'Rido Shuttle',
               city: s.city || 'Karachi',
               from: parts[0] || pickups[0] || s.city || 'Main Hub',
-              to: parts[1] || drops[0] || 'City Center',
-              stops: [...pickups, ...drops],
+              to: parts[1] || drops[drops.length - 1] || pickups[pickups.length - 1] || 'City Center',
+              stops: uniqueStops,
+              pick: pickLabel,
+              back: backLabel,
+              days: s.operating_days || 'Mon – Fri',
               van: s.vehicle_model || 'Toyota Hiace AC',
               fare: `Rs. ${fare.toLocaleString()}`,
               fareNum: fare,
-              seats: Number(s.available_seats || 6),
-              timing: `${s.morning_departure_time || '07:45'} - ${s.evening_return_time || '17:30'}`,
-              tags: [s.category || 'Office & Corporate', 'AC Van'],
+              seats: availSeatsNum,
+              total: totalSeatsNum,
+              timing: `${pickLabel} - ${backLabel}`,
+              tags: [s.category || 'Office & Corporate', s.ac_status || 'AC Van'].filter(Boolean),
               phone: s.operator_phone || s.phone || '+92 300 1234567',
               whatsapp: (s.operator_phone || s.phone || '923001234567').replace(/\D/g, ''),
               category: s.category || 'Office & Corporate',
+              rating: Number(s.rating || 4.8),
               tint: '#DCEBE3',
-            };
+              image: Array.isArray(s.image_gallery) && s.image_gallery[0] ? String(s.image_gallery[0]) : '',
+              images: Array.isArray(s.image_gallery) ? s.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
+              isFeaturedDb: Boolean(s.is_featured),
+              isTopTrusted: Boolean(s.is_top_trusted),
+              isVerified: Boolean(s.is_verified_partner),
+            } as any;
           });
           setDbShuttles(mapped);
         }
@@ -175,10 +200,15 @@ export default function ShuttlesPage() {
   const [showFromMenu, setShowFromMenu] = useState(false);
   const [showToMenu, setShowToMenu] = useState(false);
 
-  // Available areas for current city
+  // Available areas for current city + dynamic stops from live Neon DB routes
   const cityAreas = useMemo(() => {
-    return CITY_COMMUTE_AREAS[selectedCity] || CITY_COMMUTE_AREAS['Karachi'] || [];
-  }, [selectedCity]);
+    const base = CITY_COMMUTE_AREAS[selectedCity] || CITY_COMMUTE_AREAS['Karachi'] || [];
+    const dynamicStops = dbShuttles
+      .filter((s) => s.city.toLowerCase() === selectedCity.toLowerCase())
+      .flatMap((s) => [s.from, ...(s.stops || []), s.to])
+      .filter((x): x is string => Boolean(x && x.trim().length > 1));
+    return Array.from(new Set([...dynamicStops, ...base]));
+  }, [selectedCity, dbShuttles]);
 
   // Live Neon DB Shuttle Routes only (NO dummy fallback)
   const filteredShuttles = useMemo(() => {
@@ -211,31 +241,58 @@ export default function ShuttlesPage() {
       const matchesRoute = matchesShuttleRoute(shuttle, fromArea, toArea, selectedCity);
       if (!matchesRoute) return false;
 
-      // 4. Keyword search
+      // 4. Keyword search (fuzzy in-between word match)
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
+        const q = searchQuery.trim();
         const match =
-          shuttle.op.toLowerCase().includes(q) ||
-          shuttle.van.toLowerCase().includes(q) ||
-          shuttle.from.toLowerCase().includes(q) ||
-          shuttle.to.toLowerCase().includes(q) ||
-          (shuttle.stops || []).some((st) => st.toLowerCase().includes(q)) ||
-          shuttle.tags.some((t) => t.toLowerCase().includes(q));
+          areaQueryMatchesStopText(q, shuttle.op) ||
+          areaQueryMatchesStopText(q, shuttle.van) ||
+          areaQueryMatchesStopText(q, shuttle.from) ||
+          areaQueryMatchesStopText(q, shuttle.to) ||
+          (shuttle.stops || []).some((st) => areaQueryMatchesStopText(q, st)) ||
+          shuttle.tags.some((t) => areaQueryMatchesStopText(q, t));
         if (!match) return false;
       }
 
       return true;
+    }).sort((a, b) => {
+      const aTop = Boolean((a as any).isTopTrusted);
+      const bTop = Boolean((b as any).isTopTrusted);
+      if (aTop !== bTop) return aTop ? -1 : 1;
+      const aFeat = Boolean((a as any).isFeaturedDb);
+      const bFeat = Boolean((b as any).isFeaturedDb);
+      if (aFeat !== bFeat) return aFeat ? -1 : 1;
+      return 0;
     });
-  }, [selectedCity, fromArea, toArea, targetType, audienceFilter, searchQuery]);
+  }, [dbShuttles, selectedCity, fromArea, toArea, targetType, audienceFilter, searchQuery]);
+
+  // Split / Dual-Provider candidates when customer wants separate Pickup (Leg 1) and Dropoff / Return (Leg 2) providers
+  const splitProviderCandidates = useMemo(() => {
+    if (!fromArea.trim() || !toArea.trim()) {
+      return { pickupProviders: [] as ShuttleItem[], dropoffProviders: [] as ShuttleItem[] };
+    }
+    const cityScoped = dbShuttles.filter((s) => {
+      if (isListingPaused(s.id, s.phone)) return false;
+      return s.city.toLowerCase().includes(selectedCity.toLowerCase());
+    });
+    const pickupProviders = cityScoped.filter((s) => shuttleMatchesAreaPoint(s, fromArea));
+    const dropoffProviders = cityScoped.filter((s) => shuttleMatchesAreaPoint(s, toArea));
+    return { pickupProviders, dropoffProviders };
+  }, [dbShuttles, selectedCity, fromArea, toArea]);
 
   const handleWhatsApp = (shuttle: ShuttleItem) => {
+    const partnerUuid = (shuttle as any).providerId;
     recordLead({
+      providerId: partnerUuid,
       listingId: shuttle.id,
       listingTitle: `Pick & Drop Route: ${shuttle.from} to ${shuttle.to}`,
+      targetOwnerId: partnerUuid,
+      targetOwnerName: shuttle.op,
+      targetOwnerPhone: shuttle.phone,
       listerPhone: shuttle.phone,
+      customerCity: shuttle.city,
       type: 'WHATSAPP_CLICK',
     });
-    recordClickEvent(shuttle.id, 'WHATSAPP');
 
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const routeUrl = `${origin}/shuttles/${shuttle.id}`;
@@ -245,36 +302,80 @@ export default function ShuttlesPage() {
 
   const handleCall = (shuttle: ShuttleItem) => {
     setRevealedPhones((prev) => ({ ...prev, [shuttle.id]: true }));
+    const partnerUuid = (shuttle as any).providerId;
     recordLead({
+      providerId: partnerUuid,
       listingId: shuttle.id,
       listingTitle: `Pick & Drop Route: ${shuttle.from} to ${shuttle.to}`,
+      targetOwnerId: partnerUuid,
+      targetOwnerName: shuttle.op,
+      targetOwnerPhone: shuttle.phone,
       listerPhone: shuttle.phone,
+      customerCity: shuttle.city,
       type: 'CALL_CLICK',
     });
-    recordClickEvent(shuttle.id, 'CALL');
     if (revealedPhones[shuttle.id]) {
       window.location.href = `tel:${shuttle.phone.replace(/[^0-9+]/g, '')}`;
     }
   };
 
-  const handleRequestSeat = (shuttle: ShuttleItem) => {
+  const handleRequestSeat = async (shuttle: ShuttleItem) => {
+    const user = getActiveUser();
+    if (!user) {
+      router.push(`/login?redirect=${encodeURIComponent('/shuttles')}`);
+      return;
+    }
+
+    const partnerUuid = (shuttle as any).providerId;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const endObj = new Date();
+    endObj.setDate(endObj.getDate() + 29);
+    const endStr = endObj.toISOString().slice(0, 10);
+
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          serviceType: 'PICK_AND_DROP',
+          listerId: partnerUuid,
+          listingId: shuttle.id,
+          listingTitle: `${shuttle.from} to ${shuttle.to} (${shuttle.op})`,
+          startDate: todayStr,
+          endDate: endStr,
+          pickupLocation: fromArea || shuttle.from,
+          dropoffLocation: toArea || shuttle.to,
+          totalAmountPkr: Number(shuttle.fareNum || 0),
+          specialRequests: `Monthly seat pass request for ${shuttle.from} to ${shuttle.to}`,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        alert(err?.error || 'Could not submit seat request.');
+        return;
+      }
+    } catch {
+      alert('Network error while submitting seat request.');
+      return;
+    }
+
     recordLead({
+      providerId: partnerUuid,
       listingId: shuttle.id,
       listingTitle: `Pick & Drop Route: ${shuttle.from} to ${shuttle.to}`,
+      targetOwnerId: partnerUuid,
+      targetOwnerName: shuttle.op,
+      targetOwnerPhone: shuttle.phone,
       listerPhone: shuttle.phone,
+      customerName: user.name,
+      customerPhone: user.phone,
+      customerCity: shuttle.city,
       type: 'BOOKING_REQUEST',
     });
 
-    const ref = `SF-${Math.floor(10000 + Math.random() * 90000)}`;
     setRequestedIds((prev) => ({ ...prev, [shuttle.id]: true }));
-
-    router.push(
-      `/request-sent?type=shuttle&ref=${ref}&name=${encodeURIComponent(
-        shuttle.op
-      )}&rate=${encodeURIComponent(`Rs. ${(shuttle.fareNum || shuttle.fare).toLocaleString()}`)}&route=${encodeURIComponent(
-        `${shuttle.from} to ${shuttle.to}`
-      )}`
-    );
+    router.push('/customer?tab=shuttles');
   };
 
   return (
@@ -363,7 +464,7 @@ export default function ShuttlesPage() {
                   {selectedCity} Areas & Stops
                 </div>
                 {cityAreas
-                  .filter((a) => !fromArea || a.toLowerCase().includes(fromArea.toLowerCase()))
+                  .filter((a) => !fromArea || areaQueryMatchesStopText(fromArea, a))
                   .map((area) => (
                     <button
                       key={area}
@@ -418,7 +519,7 @@ export default function ShuttlesPage() {
                   {selectedCity} Drop-offs & Hubs
                 </div>
                 {cityAreas
-                  .filter((a) => !toArea || a.toLowerCase().includes(toArea.toLowerCase()))
+                  .filter((a) => !toArea || areaQueryMatchesStopText(toArea, a))
                   .map((area) => (
                     <button
                       key={area}
@@ -545,10 +646,157 @@ export default function ShuttlesPage() {
             )}
           </div>
 
-          <span className="text-sm font-semibold text-[#475467]">
-            {filteredShuttles.length} active commuter routes serving {selectedCity}
-          </span>
+          {fromArea.trim() && toArea.trim() && (
+            <button
+              type="button"
+              onClick={() => setEnableSplitProviderMode((v) => !v)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer flex items-center gap-1.5 ${
+                enableSplitProviderMode
+                  ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                  : 'bg-purple-50 text-purple-900 border-purple-200 hover:bg-purple-100'
+              }`}
+            >
+              <Bus className="w-3.5 h-3.5" />
+              <span>
+                {enableSplitProviderMode
+                  ? '✓ Split Pickup & Drop Providers Enabled'
+                  : 'Timing/Drop not matching? Pair Separate Pickup & Drop Providers'}
+              </span>
+            </button>
+          )}
         </div>
+
+        {/* Dual / Split Provider Option Panel */}
+        {fromArea.trim() &&
+          toArea.trim() &&
+          (enableSplitProviderMode ||
+            (filteredShuttles.length === 0 &&
+              (splitProviderCandidates.pickupProviders.length > 0 ||
+                splitProviderCandidates.dropoffProviders.length > 0))) && (
+            <div className="p-4 sm:p-5 rounded-3xl bg-purple-50/70 border border-purple-200 space-y-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 text-[11px] font-black uppercase">
+                  Flexible Dual-Provider Option
+                </span>
+                <h3 className="font-heading font-extrabold text-sm sm:text-base text-slate-900 mt-1">
+                  Choose Pickup from One Provider &amp; Dropoff / Return from Another Provider
+                </h3>
+                <p className="text-xs text-slate-600">
+                  By default, Rido matches both Pickup (<strong>{fromArea}</strong>) and Dropoff (<strong>{toArea}</strong>) with the <strong>same provider</strong>. If timing or dropoff doesn&apos;t match a single van, select separate providers below:
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-white rounded-2xl p-4 border border-emerald-200 space-y-2.5">
+                  <span className="text-xs font-extrabold text-emerald-900 block">
+                    1️⃣ Pickup Provider Matching &ldquo;{fromArea}&rdquo; ({splitProviderCandidates.pickupProviders.length})
+                  </span>
+                  {splitProviderCandidates.pickupProviders.length === 0 ? (
+                    <p className="text-xs text-slate-500 py-2">No routes currently match this pickup keyword.</p>
+                  ) : (
+                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                      {splitProviderCandidates.pickupProviders.map((p) => {
+                        const chosen = (selectedLeg1Id || splitProviderCandidates.pickupProviders[0]?.id) === p.id;
+                        return (
+                          <div
+                            key={p.id}
+                            onClick={() => setSelectedLeg1Id(p.id)}
+                            className={`p-3 rounded-xl border text-xs cursor-pointer transition ${
+                              chosen ? 'border-emerald-600 bg-emerald-50/60' : 'border-slate-200 hover:border-emerald-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <strong className="text-slate-900 font-extrabold">{p.op}</strong>
+                              <span className="font-bold text-emerald-800">Rs. {p.fareNum.toLocaleString()}/mo</span>
+                            </div>
+                            <p className="text-[11px] text-slate-600 mt-0.5">
+                              {p.from} ➔ {p.to} · Pick {p.pick}
+                            </p>
+                            <div className="flex items-center gap-2 mt-2">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleRequestSeat(p);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold text-[11px] cursor-pointer"
+                              >
+                                Request Pickup Seat ➔
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleWhatsApp(p);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px] cursor-pointer"
+                              >
+                                WhatsApp
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-white rounded-2xl p-4 border border-purple-200 space-y-2.5">
+                  <span className="text-xs font-extrabold text-purple-900 block">
+                    2️⃣ Dropoff / Return Provider Matching &ldquo;{toArea}&rdquo; ({splitProviderCandidates.dropoffProviders.length})
+                  </span>
+                  {splitProviderCandidates.dropoffProviders.length === 0 ? (
+                    <p className="text-xs text-slate-500 py-2">No routes currently match this dropoff keyword.</p>
+                  ) : (
+                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                      {splitProviderCandidates.dropoffProviders.map((p) => {
+                        const chosen = (selectedLeg2Id || splitProviderCandidates.dropoffProviders[0]?.id) === p.id;
+                        return (
+                          <div
+                            key={p.id}
+                            onClick={() => setSelectedLeg2Id(p.id)}
+                            className={`p-3 rounded-xl border text-xs cursor-pointer transition ${
+                              chosen ? 'border-purple-600 bg-purple-50/60' : 'border-slate-200 hover:border-purple-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <strong className="text-slate-900 font-extrabold">{p.op}</strong>
+                              <span className="font-bold text-purple-800">Rs. {p.fareNum.toLocaleString()}/mo</span>
+                            </div>
+                            <p className="text-[11px] text-slate-600 mt-0.5">
+                              {p.from} ➔ {p.to} · Return {p.back}
+                            </p>
+                            <div className="flex items-center gap-2 mt-2">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleRequestSeat(p);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-purple-700 text-white font-bold text-[11px] cursor-pointer"
+                              >
+                                Request Dropoff Seat ➔
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleWhatsApp(p);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-white border border-purple-300 text-purple-800 font-bold text-[11px] cursor-pointer"
+                              >
+                                WhatsApp
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
         {/* Route Cards */}
         <div className="flex flex-col gap-4">
@@ -603,18 +851,32 @@ export default function ShuttlesPage() {
                 <div
                   key={r.id}
                   onClick={() => router.push(`/shuttles/${r.id}`)}
-                  className="border border-[#EEF0F2] rounded-[22px] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-[1.4fr_1fr_290px] gap-6 items-center hover:shadow-md hover:border-emerald-300 transition bg-white cursor-pointer group"
+                  className={`rounded-[22px] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-[1.4fr_1fr_290px] gap-6 items-center transition bg-white cursor-pointer group ${
+                    (r as any).isTopTrusted
+                      ? 'border-2 border-amber-500 ring-2 ring-amber-300/60 shadow-md bg-gradient-to-b from-amber-50/60 to-white'
+                      : (r as any).isFeaturedDb
+                      ? 'border-2 border-amber-400 shadow-md bg-gradient-to-b from-amber-50/40 to-white'
+                      : 'border border-[#EEF0F2] hover:shadow-md hover:border-emerald-300'
+                  }`}
                   title={`Click to view route details for ${r.op}`}
                 >
                   {/* Col 1: Route corridor & intermediate waypoints */}
                   <div className="flex flex-col gap-3">
                     <div className="flex items-center gap-2.5 flex-wrap">
+                      {(r as any).isTopTrusted && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-950 text-amber-300 border border-amber-400/70">
+                          👑 #1 Top Trusted
+                        </span>
+                      )}
+                      {(r as any).isFeaturedDb && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-gradient-to-r from-amber-500 to-orange-600 text-white">
+                          ★ Featured
+                        </span>
+                      )}
                       <span className="font-heading font-extrabold text-lg text-[#101828] group-hover:text-emerald-700 transition">
                         {r.op}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EEF4FF] text-[#1D3A8A]">
-                        {r.ver}
-                      </span>
+                      <BlueVerifiedBadge verified={Boolean((r as any).isVerified)} showText />
                       <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold">
                         {r.city}
                       </span>
@@ -653,8 +915,8 @@ export default function ShuttlesPage() {
                           <span className="text-emerald-700 font-bold mx-1">➔</span>
                           {r.stops.map((stop, i) => {
                             const isMatch =
-                              (fromArea && stop.toLowerCase().includes(fromArea.toLowerCase())) ||
-                              (toArea && stop.toLowerCase().includes(toArea.toLowerCase()));
+                              (fromArea && areaQueryMatchesStopText(fromArea, stop)) ||
+                              (toArea && areaQueryMatchesStopText(toArea, stop));
                             return (
                               <React.Fragment key={i}>
                                 <span
@@ -690,8 +952,22 @@ export default function ShuttlesPage() {
                     </div>
                   </div>
 
-                  {/* Col 2: Van info, seats, fare & Wishlist */}
+                  {/* Col 2: Van photo, seats, fare & Wishlist */}
                   <div className="flex flex-col gap-2">
+                    {Array.isArray((r as any).images) && (r as any).images.length > 0 && (
+                      <div className="relative h-32 rounded-2xl overflow-hidden bg-slate-100 border border-slate-100 mb-1">
+                        <img
+                          src={(r as any).images[0]}
+                          alt={`${r.van} — ${r.op}`}
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        />
+                        {(r as any).images.length > 1 && (
+                          <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold">
+                            📷 {(r as any).images.length} Photos
+                          </span>
+                        )}
+                      </div>
+                    )}
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] text-[#667085]">
                         {r.van} · {r.days}
@@ -768,12 +1044,12 @@ export default function ShuttlesPage() {
                       </button>
                     </div>
 
-                    {/* Primary Seat Request / Detail Link Button */}
+                    {/* Primary Seat Request Button */}
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        router.push(`/shuttles/${r.id}`);
+                        void handleRequestSeat(r);
                       }}
                       className="w-full h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-95"
                     >

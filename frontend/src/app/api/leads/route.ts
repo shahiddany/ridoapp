@@ -83,25 +83,78 @@ export async function POST(req: NextRequest) {
       notes,
     } = body as Record<string, unknown>;
 
-    if (providerId && !isValidUuid(providerId)) {
-      return jsonError('Invalid providerId UUID format.', 400);
-    }
+    const rawActionStr = String(actionType || 'WHATSAPP').trim().toUpperCase();
+    const normalizedActionStr =
+      rawActionStr === 'WHATSAPP_CLICK' || rawActionStr === 'WHATSAPP'
+        ? 'WHATSAPP'
+        : rawActionStr === 'CALL_CLICK' || rawActionStr === 'DIRECT_CALL' || rawActionStr === 'CALL'
+        ? 'CALL'
+        : rawActionStr === 'CHAT_CLICK' || rawActionStr === 'IN_APP_CHAT' || rawActionStr === 'CHAT'
+        ? 'IN_APP_CHAT'
+        : rawActionStr === 'QUOTE' || rawActionStr === 'CARGO_QUOTE'
+        ? 'QUOTE'
+        : rawActionStr === 'REQUEST' || rawActionStr === 'BOOKING_REQUEST' || rawActionStr === 'BOOKING' || rawActionStr === 'CHAUFFEUR_HIRE'
+        ? 'BOOKING'
+        : null;
 
-    const cleanAction = parseEnum(actionType || 'WHATSAPP', VALID_ACTION_TYPES);
+    const cleanAction = parseEnum(normalizedActionStr || 'WHATSAPP', VALID_ACTION_TYPES);
     if (!cleanAction) {
       return jsonError('Invalid actionType.', 400);
     }
 
     const sql = getNeonSqlClient();
     const validSessionUuid = session?.id && isValidUuid(session.id) ? session.id : null;
-    const validProviderUuid = providerId && isValidUuid(providerId) ? providerId : null;
+    let validProviderUuid = providerId && isValidUuid(providerId) ? String(providerId) : null;
+
+    // Verify validProviderUuid actually exists in `users` (guards against callers passing a listing UUID as userId/providerId!)
+    if (validProviderUuid) {
+      const userCheck = await sql`
+        SELECT id FROM users WHERE id = ${validProviderUuid}::uuid AND deleted_at IS NULL LIMIT 1;
+      `.catch(() => []);
+      if (userCheck.length === 0) {
+        validProviderUuid = null;
+      }
+    }
+
+    // Auto-resolve provider_id from listingId (or fallback UUID passed in providerId) across all 5 listing tables
+    const lookupAssetUuid =
+      listingId && isValidUuid(listingId)
+        ? String(listingId)
+        : providerId && isValidUuid(providerId)
+          ? String(providerId)
+          : null;
+
+    if (!validProviderUuid && lookupAssetUuid) {
+      try {
+        const ownerLookup = await sql`
+          SELECT owner_id AS pid FROM vehicle_listings WHERE id = ${lookupAssetUuid}::uuid
+          UNION ALL
+          SELECT user_id AS pid FROM chauffeur_profiles WHERE id = ${lookupAssetUuid}::uuid
+          UNION ALL
+          SELECT provider_id AS pid FROM intercity_trips WHERE id = ${lookupAssetUuid}::uuid
+          UNION ALL
+          SELECT provider_id AS pid FROM shuttle_routes WHERE id = ${lookupAssetUuid}::uuid
+          UNION ALL
+          SELECT provider_id AS pid FROM mover_listings WHERE id = ${lookupAssetUuid}::uuid
+          LIMIT 1;
+        `;
+        if (ownerLookup[0]?.pid && isValidUuid(ownerLookup[0].pid)) {
+          validProviderUuid = String(ownerLookup[0].pid);
+        }
+      } catch {}
+    }
+
+    const effectiveListingId =
+      listingId && String(listingId) !== 'item-1' && String(listingId) !== 'item-unknown'
+        ? sanitizePlainText(listingId, 100)
+        : lookupAssetUuid || (listingId ? sanitizePlainText(listingId, 100) : null);
 
     const inserted = await sql`
       INSERT INTO leads (
         listing_id, listing_title, category, provider_id, provider_name,
         customer_id, customer_name, customer_phone, action_type, city, notes, status
       ) VALUES (
-        ${listingId ? sanitizePlainText(listingId, 100) : null},
+        ${effectiveListingId},
         ${sanitizePlainText(listingTitle, 200) || 'Listing Inquiry'},
         ${sanitizePlainText(category, 50) || 'car'},
         ${validProviderUuid}::uuid,

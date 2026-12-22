@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { InAppUserGuide } from '@/components/InAppUserGuide';
+import { InAppUserGuide, DashboardTabScrollAnchor } from '@/components/InAppUserGuide';
 import {
   Car,
   Calendar,
@@ -31,63 +31,22 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { MobileNavBar } from '@/components/MobileNavBar';
+import { MobileDashboardNavHub, MobileDashboardGroup } from '@/components/MobileDashboardNavHub';
+import { SupportTicketsHub } from '@/components/SupportTicketsHub';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
 import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
 import { NotificationBellButton } from '@/components/NotificationBellButton';
+import { DashboardPageSkeleton } from '@/components/DashboardPageSkeleton';
 import { API_BASE, formatPKR, maskCnic, maskLicense, maskPhone } from '@/lib/api';
-import { getActiveUser, setActiveUser, RegisteredUser, getUserDashboardPath, getAllRegisteredUsers } from '@/data/userAuth';
+import { getActiveUser, setActiveUser, RegisteredUser, getUserDashboardPath } from '@/data/userAuth';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
-import { CARS_DATA } from '@/data/marketplaceData';
 import {
-  getDriverBookings,
-  confirmDriverBooking,
   maskPakistaniCnic,
   maskPakistaniLicense,
   DriverBooking,
 } from '@/data/driverBookings';
 
-import { getSavedWishlistItems } from '@/data/wishlist';
-
-
-const DEMO_LEADS_HISTORY = [
-  {
-    id: 'lead-01',
-    vehicleTitle: 'Toyota Corolla Altis Grande 2024',
-    city: 'Lahore',
-    dailyRate: 8500,
-    createdAt: '2026-11-09T14:20:00Z',
-    status: 'CONTACTED',
-  },
-  {
-    id: 'lead-02',
-    vehicleTitle: 'Toyota HiAce Grand Cabin (14 Seats Shuttle)',
-    city: 'Lahore',
-    dailyRate: 11000,
-    createdAt: '2026-11-08T09:15:00Z',
-    status: 'CONTACTED',
-  },
-];
-
-const DEMO_WISHLIST = [
-  {
-    id: 'w-1',
-    title: 'Toyota Prado TX 2.8D 2023',
-    city: 'Islamabad',
-    dailyRate: 35000,
-    seats: 7,
-    transmission: 'Automatic',
-    img: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=600&auto=format&fit=crop&q=80',
-  },
-  {
-    id: 'w-2',
-    title: 'Hyundai Shehzore D-100 Shifting Truck',
-    city: 'Lahore',
-    dailyRate: 4500,
-    seats: 3,
-    transmission: 'Manual',
-    img: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?w=600&auto=format&fit=crop&q=80',
-  },
-];
+import { removeWishlistItem } from '@/data/wishlist';
 
 export default function CustomerDashboardPage() {
   const [activeTab, setActiveTab] = useState<
@@ -108,6 +67,20 @@ export default function CustomerDashboardPage() {
     window.history.replaceState(window.history.state, '', url.pathname + url.search);
   }, [activeTab]);
 
+  useEffect(() => {
+    const onSwitchTab = (e: Event) => {
+      const next = (e as CustomEvent)?.detail?.tab;
+      if (next) setActiveTab(next);
+    };
+    const onBookingsSync = () => setSessionTick((t) => t + 1);
+    window.addEventListener('safarpk_customer_switch_tab', onSwitchTab);
+    window.addEventListener('rido_bookings_sync', onBookingsSync);
+    return () => {
+      window.removeEventListener('safarpk_customer_switch_tab', onSwitchTab);
+      window.removeEventListener('rido_bookings_sync', onBookingsSync);
+    };
+  }, []);
+
   // Customer State - Initialized clean for real registered users
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -117,38 +90,133 @@ export default function CustomerDashboardPage() {
   const [customerLicense, setCustomerLicense] = useState('');
   const [customerLicenseExpiry, setCustomerLicenseExpiry] = useState('');
   const [showFullCnic, setShowFullCnic] = useState(false);
+  const [savingKycNumbers, setSavingKycNumbers] = useState(false);
+  const [kycSaveNotice, setKycSaveNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [licenseDocPreview, setLicenseDocPreview] = useState<string | null>(null);
   const [licenseFileName, setLicenseFileName] = useState<string | null>(null);
   const [licenseScanning, setLicenseScanning] = useState(false);
   const [licenseUploadNotice, setLicenseUploadNotice] = useState<string | null>(null);
 
-  const handleCustomerLicenseUpload = (file?: File) => {
+  const handleSaveCustomerKycNumbers = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setKycSaveNotice(null);
+    setSavingKycNumbers(true);
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cnicNumber: customerCnic.trim(),
+          licenseNumber: customerLicense.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setKycSaveNotice({ tone: 'err', text: data?.error || 'Could not save CNIC & Licence numbers.' });
+      } else {
+        const p = data.profile;
+        if (p) {
+          setCustomerCnic(p.cnic_number || '');
+          setCustomerLicense(p.license_number || '');
+          const u = getActiveUser();
+          if (u) {
+            u.nationalId = p.cnic_number || '';
+            u.cnicNumber = p.cnic_number || '';
+            u.licenseNumber = p.license_number || '';
+            setActiveUser(u);
+          }
+        }
+        setKycSaveNotice({ tone: 'ok', text: '✓ National ID / CNIC & Driving Licence numbers saved to Neon DB.' });
+      }
+    } catch {
+      setKycSaveNotice({ tone: 'err', text: 'Network error while saving identity numbers.' });
+    } finally {
+      setSavingKycNumbers(false);
+      setTimeout(() => setKycSaveNotice(null), 5000);
+    }
+  };
+
+  const handleCustomerLicenseUpload = async (file?: File) => {
     setLicenseScanning(true);
-    setLicenseFileName(file ? file.name : 'punjab_driving_license_scanned.jpg');
+    setLicenseFileName(file ? file.name : 'driving_license_uploaded.jpg');
     if (file) {
       setLicenseDocPreview(URL.createObjectURL(file));
-    }
-    setTimeout(() => {
-      setLicenseScanning(false);
-      setCustomerLicense('LHR-DL-449102');
-      setCustomerLicenseExpiry('2028-11-20');
-      setLicenseUploadNotice('Driving License OCR scanned & verified successfully.');
-      const user = getActiveUser();
-      if (user) {
-        user.licenseNumber = 'LHR-DL-449102';
-        setActiveUser(user);
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('folder', 'safarpk/documents');
+        fd.append('documentType', 'LICENSE');
+        const up = await fetch('/api/upload', { method: 'POST', credentials: 'include', body: fd });
+        const upData = await up.json().catch(() => null);
+        if (up.ok && upData?.secureUrl) {
+          setLicenseDocPreview(upData.secureUrl);
+          setLicenseUploadNotice('Driving License uploaded to Neon DB & submitted for verification.');
+        } else {
+          setLicenseUploadNotice(upData?.error || 'Driving License preview saved.');
+        }
+      } catch {
+        setLicenseUploadNotice('Driving License saved locally; will sync when online.');
       }
-      setTimeout(() => setLicenseUploadNotice(null), 3000);
-    }, 1200);
+    }
+    setLicenseScanning(false);
+    setTimeout(() => setLicenseUploadNotice(null), 4000);
   };
 
   // Data states - Clean default state for real registered users
   const [selectedSmartCardModal, setSelectedSmartCardModal] = useState<any | null>(null);
   const [driverBookings, setDriverBookings] = useState<DriverBooking[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
+  const [intercityBookings, setIntercityBookings] = useState<any[]>([]);
+  const [shuttleBookings, setShuttleBookings] = useState<any[]>([]);
+  const [shiftingBookings, setShiftingBookings] = useState<any[]>([]);
+  const [loadingBookings, setLoadingBookings] = useState(true);
   const [leadsHistory, setLeadsHistory] = useState<any[]>([]);
   const [wishlist, setWishlist] = useState<any[]>([]);
   const [authChecked, setAuthChecked] = useState(false);
+  const [sessionTick, setSessionTick] = useState(0);
+  const [showChangePwForm, setShowChangePwForm] = useState(false);
+  const [pwCurrent, setPwCurrent] = useState('');
+  const [pwNext, setPwNext] = useState('');
+  const [pwConfirm, setPwConfirm] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwMessage, setPwMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+
+  const handleCustomerPasswordUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwMessage(null);
+    if (pwNext.length < 8 || !/[A-Za-z]/.test(pwNext) || !/\d/.test(pwNext)) {
+      setPwMessage({ tone: 'err', text: 'New password must be at least 8 characters with 1 letter and 1 number.' });
+      return;
+    }
+    if (pwNext !== pwConfirm) {
+      setPwMessage({ tone: 'err', text: 'New password and confirmation do not match.' });
+      return;
+    }
+    setPwSaving(true);
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword: pwCurrent, newPassword: pwNext }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setPwMessage({ tone: 'err', text: data?.error || 'Could not update password.' });
+      } else {
+        setPwCurrent('');
+        setPwNext('');
+        setPwConfirm('');
+        setShowChangePwForm(false);
+        setPwMessage({ tone: 'ok', text: '✓ Your password has been updated securely in Neon DB.' });
+      }
+    } catch {
+      setPwMessage({ tone: 'err', text: 'Network error while updating password.' });
+    } finally {
+      setPwSaving(false);
+    }
+  };
 
   // Sync authenticated profile and populate clean user data or demo data
   useEffect(() => {
@@ -159,6 +227,7 @@ export default function CustomerDashboardPage() {
         .then((data) => {
           if (data?.authenticated && data?.user) {
             setActiveUser(data.user);
+            setSessionTick((t) => t + 1);
             return;
           }
           window.location.replace('/login?redirect=/customer');
@@ -184,8 +253,6 @@ export default function CustomerDashboardPage() {
     setCustomerCnic(user.nationalId || user.cnicNumber || '');
     setCustomerLicense(user.licenseNumber || '');
 
-    const isDemo = user.id === 'usr-demo-customer';
-
     // Bookings come only from the database
     fetch('/api/bookings', { cache: 'no-store', credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
@@ -205,11 +272,13 @@ export default function CustomerDashboardPage() {
             const amt = Number(b.total_amount_pkr || 0);
             return {
               id: ref,
+              dbId: b.id ? String(b.id) : undefined,
+              listerId: b.lister_id ? String(b.lister_id) : undefined,
               bookingRef: ref,
               vehicleName: title,
               vehicleTitle: title,
-              listerName: b.lister_name || 'Host',
-              listerPhone: b.lister_phone || '',
+              listerName: b.lister_business_name || b.lister_name || 'Host',
+              listerPhone: b.lister_phone || b.driver_user_phone || '',
               city: area,
               pickupArea: area,
               pickupDate: start,
@@ -218,185 +287,221 @@ export default function CustomerDashboardPage() {
               endDate: end,
               totalEstimate: amt,
               totalAmount: amt,
-              status: (b.booking_status || 'PENDING') as any,
+              withDriver: String(b.special_requests || '').toLowerCase().includes('captain') || String(b.special_requests || '').toLowerCase().includes('driver'),
+              assignedVehicleReg: b.assigned_vehicle_reg || b.vehicle_reg || undefined,
+              assignedDriver: b.assigned_driver_name ? { name: b.assigned_driver_name, phone: b.assigned_driver_phone || '' } : undefined,
+              status: String(b.booking_status || 'PENDING').toUpperCase() as any,
+              serviceType: String(b.service_type || 'RENT_A_CAR').toUpperCase(),
+              dropoffArea: b.dropoff_location || '',
               documentsSubmitted: true,
               requestedAt: b.created_at ? new Date(b.created_at).toLocaleDateString('en-GB') : 'Recent',
             };
           });
-          setBookings(dbMapped);
+          setBookings(dbMapped.filter((x) => x.serviceType === 'RENT_A_CAR' || x.serviceType === 'CAR_RENTAL'));
+          setIntercityBookings(dbMapped.filter((x) => x.serviceType === 'CITY_TO_CITY'));
+          setShuttleBookings(dbMapped.filter((x) => x.serviceType === 'PICK_AND_DROP'));
+          setShiftingBookings(dbMapped.filter((x) => x.serviceType === 'HOME_SHIFTING'));
+          const dbDriverHires = data.bookings
+            .filter((b: any) => {
+              const st = String(b.service_type || '').toUpperCase();
+              return st === 'HIRE_A_DRIVER' || st === 'HIRE_DRIVER';
+            })
+            .map((b: any) => {
+              const rawStatus = String(b.booking_status || 'PENDING').toUpperCase();
+              return {
+                id: String(b.id),
+                dbId: b.id ? String(b.id) : undefined,
+                bookingRef: b.booking_reference || String(b.id).slice(0, 8),
+                driverId: String(b.driver_id || b.lister_id || ''),
+                driverName: b.listing_title || b.driver_user_name || b.lister_name || 'Verified Captain',
+                driverPhone: b.driver_user_phone || b.lister_phone || '',
+                driverCnic: b.metadata?.driverCnic || '****-*******-*',
+                driverLicense: b.metadata?.driverLicense || '****',
+                customerName: b.customer_name || user.name || 'Customer',
+                customerPhone: b.customer_phone || user.phone || '',
+                startDate: b.start_date ? String(b.start_date).slice(0, 10) : 'Scheduled',
+                days: Number(b.days || 1),
+                dutyType: b.duty_type || 'LOCAL_FULL_DAY',
+                destination: b.dropoff_location || b.pickup_location || 'City Duty',
+                vehicleProvided: b.vehicle_provided || 'Customer Vehicle',
+                totalFare: Number(b.total_amount_pkr || 0),
+                rawStatus,
+                status:
+                  rawStatus === 'CONFIRMED' || rawStatus === 'ACTIVE' || rawStatus === 'COMPLETED'
+                    ? 'CONFIRMED'
+                    : rawStatus === 'CANCELLED' || rawStatus === 'DECLINED'
+                    ? ('CANCELLED' as any)
+                    : 'PENDING_CONFIRMATION',
+                createdAt: b.created_at || new Date().toISOString(),
+              };
+            });
+          setDriverBookings(dbDriverHires);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingBookings(false));
+
+    // Fetch live profile & uploaded license document from Neon DB
+    fetch('/api/profile', { cache: 'no-store', credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((pData) => {
+        const p = pData?.profile;
+        if (p) {
+          if (p.full_name) setCustomerName(p.full_name);
+          if (p.phone) setCustomerPhone(p.phone);
+          if (p.email) setCustomerEmail(p.email);
+          if (p.city) setCustomerCity(p.city);
+          if (p.cnic_number) setCustomerCnic(p.cnic_number);
+          if (p.license_number) setCustomerLicense(p.license_number);
         }
       })
       .catch(() => {});
 
-    // 2. Leads History: Real user starts with empty leads unless they have real inquiries
-    let userLeads: any[] = [];
-    try {
-      const savedLeads =
-        localStorage.getItem(`safarpk_customer_leads_${user.id}`) ||
-        localStorage.getItem('safarpk_customer_leads');
-      if (savedLeads) {
-        const parsed = JSON.parse(savedLeads);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          userLeads = parsed;
+    fetch('/api/documents', { cache: 'no-store', credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((dData) => {
+        if (Array.isArray(dData?.documents)) {
+          const lic = dData.documents.find((doc: any) => doc.document_type === 'LICENSE');
+          if (lic?.file_url) {
+            setLicenseDocPreview(lic.file_url);
+            setLicenseFileName('Verified Driving License on File');
+          }
         }
-      }
-    } catch (e) {}
+      })
+      .catch(() => {});
 
-    setLeadsHistory(userLeads);
+    // 2. Contact History: Sync real inquiries/leads strictly from Neon DB (/api/leads)
+    fetch('/api/leads', { cache: 'no-store', credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((lData) => {
+        if (lData?.success && Array.isArray(lData.leads)) {
+          const dbLeads = lData.leads.map((ld: any) => ({
+            id: String(ld.id),
+            listingId: ld.listing_id ? String(ld.listing_id) : '',
+            category: String(ld.category || 'car').toLowerCase(),
+            vehicleTitle:
+              ld.listing_title && ld.listing_title !== 'Listing Inquiry'
+                ? String(ld.listing_title)
+                : 'Partner Contact',
+            city: ld.city || 'Pakistan',
+            dailyRate: 0,
+            actionType: String(ld.action_type || 'WHATSAPP').toUpperCase(),
+            providerName: String(ld.provider_name || 'Rido Partner').replace(/SafarPK/gi, 'Rido'),
+            createdAt: ld.created_at,
+            status: ld.status || 'CONTACTED',
+          }));
+          setLeadsHistory(dbLeads);
+        }
+      })
+      .catch(() => {});
 
-    // 3. Wishlist: Load genuinely saved wishlist items & sync live real-time prices
-    const savedWishlist = getSavedWishlistItems();
-    if (savedWishlist.length > 0) {
-      const initialWishlist = savedWishlist.map((it) => {
-        const liveCar = CARS_DATA.find((c) => String(c.id) === String(it.id));
-        const liveRate = liveCar?.priceNum || parseInt((it.rate || it.price || '10000').replace(/[^0-9]/g, '')) || 10000;
-        return {
-          id: it.id,
-          category: it.category || 'car',
-          href: it.href || `/listing/${it.id}`,
-          title: liveCar?.name || it.name || it.title || 'Saved Listing',
-          city: liveCar?.city || it.city || 'Pakistan',
-          dailyRate: liveRate,
-          seats: 4,
-          transmission: 'Automatic',
-          img:
-            liveCar?.image ||
-            (it as any).img ||
-            'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=600&auto=format&fit=crop&q=80',
-        };
-      });
-      setWishlist(initialWishlist);
+    // 3. Wishlist: Load real saved items from Neon DB (/api/wishlist) + live listings photos (ZERO stock/dummy Unsplash fallback)
+    const sanitizeRealImg = (raw?: string | null): string | null => {
+      if (!raw || typeof raw !== 'string') return null;
+      const t = raw.trim();
+      if (!t || t.includes('images.unsplash.com')) return null;
+      return t;
+    };
 
+    Promise.all([
+      fetch('/api/wishlist', { cache: 'no-store', credentials: 'include' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
       fetch('/api/listings', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data?.success && Array.isArray(data.listings)) {
-            const dbMap = new Map<string, any>();
-            for (const l of data.listings) dbMap.set(String(l.id), l);
-            setWishlist((prev) =>
-              prev.map((w) => {
-                const match = dbMap.get(String(w.id));
-                if (!match) return w;
-                return {
-                  ...w,
-                  title: match.title || w.title,
-                  dailyRate: Number(match.daily_rate_pkr || w.dailyRate),
-                  city: match.city || w.city,
-                };
-              })
-            );
-          }
-        })
-        .catch(() => {});
-    } else {
-      setWishlist([]);
-    }
-
-    // 4. Driver Bookings: Only display driver bookings belonging to this customer
-    const allDriverBookings = getDriverBookings();
-    if (isDemo) {
-      setDriverBookings(allDriverBookings);
-    } else {
-      const userDriverBookings = allDriverBookings.filter(
-        (b) =>
-          (user.phone && b.customerPhone?.replace(/\D/g, '').endsWith(user.phone.replace(/\D/g, '').slice(-9))) ||
-          (user.name && b.customerName?.toLowerCase() === user.name.toLowerCase())
-      );
-      setDriverBookings(userDriverBookings);
-    }
-
-    const handleDriverBookings = () => {
-      const updated = getDriverBookings();
-      if (isDemo) {
-        setDriverBookings(updated);
-      } else {
-        const userDriverBookings = updated.filter(
-          (b) =>
-            (user.phone && b.customerPhone?.replace(/\D/g, '').endsWith(user.phone.replace(/\D/g, '').slice(-9))) ||
-            (user.name && b.customerName?.toLowerCase() === user.name.toLowerCase())
-        );
-        setDriverBookings(userDriverBookings);
+        .catch(() => null),
+    ]).then(([wData, lData]) => {
+      const dbListingMap = new Map<string, any>();
+      if (lData?.success && Array.isArray(lData.listings)) {
+        for (const l of lData.listings) {
+          if (l.id) dbListingMap.set(String(l.id), l);
+        }
       }
-    };
-    window.addEventListener('safarpk_driver_booking_status_updated', handleDriverBookings);
-    return () => window.removeEventListener('safarpk_driver_booking_status_updated', handleDriverBookings);
-  }, []);
 
-  // Complaints & Live Notifications from Neon DB
-  const [complaintSubject, setComplaintSubject] = useState('');
-  const [complaintCategory, setComplaintCategory] = useState('VEHICLE_CONDITION');
-  const [complaintBookingRef, setComplaintBookingRef] = useState('');
-  const [complaintDetails, setComplaintDetails] = useState('');
-  const [complaintSuccess, setComplaintSuccess] = useState<string | null>(null);
+      if (wData?.success && Array.isArray(wData.items)) {
+        const mapped = wData.items.map((item: any) => {
+          const vid = String(item.vehicle_id);
+          const live = dbListingMap.get(vid);
+          const liveGalleryImg =
+            live && Array.isArray(live.image_gallery) && live.image_gallery[0]
+              ? sanitizeRealImg(live.image_gallery[0])
+              : null;
+          const cat = String(item.category || 'car').toLowerCase();
+          const href =
+            cat.includes('ride') || cat.includes('city')
+              ? `/city-to-city/${vid}`
+              : cat.includes('shuttle') || cat.includes('pick')
+              ? `/shuttles/${vid}`
+              : cat.includes('mover') || cat.includes('cargo')
+              ? `/movers/${vid}`
+              : cat.includes('driver')
+              ? `/driver/${vid}`
+              : `/listing/${vid}`;
+          const parsedRate =
+            Number(live?.daily_rate_pkr || 0) ||
+            parseInt(String(item.price || '0').replace(/[^0-9]/g, ''), 10) ||
+            0;
+
+          return {
+            id: vid,
+            category: cat,
+            href,
+            title: live?.title || item.title || 'Saved Listing',
+            city: live?.city || item.city || 'Pakistan',
+            dailyRate: parsedRate,
+            priceLabel:
+              parsedRate > 0 ? `PKR ${formatPKR(parsedRate)} / day` : item.price || '',
+            specs:
+              live
+                ? `${live.seats || live.seating_capacity || 4} Seats · ${live.transmission || 'Automatic'}`
+                : item.specs || '',
+            img: liveGalleryImg || sanitizeRealImg(item.image),
+          };
+        });
+        setWishlist(mapped);
+      }
+    });
+  }, [sessionTick]);
+
+  // Support Tickets state synced via <SupportTicketsHub> (notifications handled by <NotificationBellButton>)
   const [dbCustomerTickets, setDbCustomerTickets] = useState<any[]>([]);
-  const [dbCustomerNotifs, setDbCustomerNotifs] = useState<any[]>([]);
 
-  const loadCustomerSupportAndNotifs = () => {
-    fetch(`/api/tickets?t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.success && Array.isArray(d.tickets)) setDbCustomerTickets(d.tickets);
-      })
-      .catch(() => {});
-    fetch(`/api/notifications?t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.success && Array.isArray(d.notifications)) setDbCustomerNotifs(d.notifications);
-      })
-      .catch(() => {});
-  };
-
-  useEffect(() => {
-    loadCustomerSupportAndNotifs();
-    if (typeof window !== 'undefined') {
-      const tabParam = new URLSearchParams(window.location.search).get('tab');
-      if (tabParam === 'complaints') {
-        setActiveTab('complaints');
-      }
-    }
-  }, []);
-
-  const handleSubmitComplaint = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!complaintSubject || !complaintDetails) return;
+  const handleCancelBooking = async (
+    dbId: string | undefined,
+    bookingRef: string,
+    category: 'bookings' | 'city_to_city' | 'shuttles' | 'drivers' | 'shifting'
+  ) => {
+    if (!dbId) return;
+    if (!confirm(`Cancel booking ${bookingRef}?`)) return;
     try {
-      const res = await fetch('/api/tickets', {
-        method: 'POST',
+      const res = await fetch(`/api/bookings/${encodeURIComponent(dbId)}`, {
+        method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          subject: complaintSubject.trim(),
-          category: complaintCategory,
-          bookingRef: complaintBookingRef.trim() || undefined,
-          description: complaintDetails.trim(),
-        }),
+        body: JSON.stringify({ bookingStatus: 'CANCELLED', cancellationReason: 'Cancelled by customer' }),
       });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
-        const ref = data.ticket?.ticket_ref || 'SUBMITTED';
-        setComplaintSuccess(`Your complaint has been submitted to Neon DB. Reference Ticket ID: ${ref}. Our support agent will review and update you.`);
-        setComplaintSubject('');
-        setComplaintBookingRef('');
-        setComplaintDetails('');
-        loadCustomerSupportAndNotifs();
-      } else {
-        setComplaintSuccess(data?.error || 'Could not submit complaint. Please try again.');
+      if (res.ok) {
+        if (category === 'bookings') {
+          setBookings((prev) => prev.map((x) => (x.dbId === dbId ? { ...x, status: 'CANCELLED' } : x)));
+        } else if (category === 'city_to_city') {
+          setIntercityBookings((prev) => prev.map((x) => (x.dbId === dbId ? { ...x, status: 'CANCELLED' } : x)));
+        } else if (category === 'shuttles') {
+          setShuttleBookings((prev) => prev.map((x) => (x.dbId === dbId ? { ...x, status: 'CANCELLED' } : x)));
+        } else if (category === 'drivers') {
+          setDriverBookings((prev) =>
+            prev.map((x: any) =>
+              x.dbId === dbId || x.id === dbId ? { ...x, status: 'CANCELLED' as any, rawStatus: 'CANCELLED' } : x
+            )
+          );
+        } else if (category === 'shifting') {
+          setShiftingBookings((prev) => prev.map((x) => (x.dbId === dbId ? { ...x, status: 'CANCELLED' } : x)));
+        }
       }
-    } catch {
-      setComplaintSuccess('Network error while submitting complaint.');
-    }
-    setTimeout(() => setComplaintSuccess(null), 6000);
+    } catch {}
   };
 
   if (!authChecked) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-bold text-slate-600">Verifying customer portal credentials...</span>
-        </div>
-      </div>
-    );
+    return <DashboardPageSkeleton />;
   }
 
   return (
@@ -407,7 +512,7 @@ export default function CustomerDashboardPage() {
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center gap-2">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-black text-lg shadow-sm">
-                S
+                R
               </div>
               <span className="font-extrabold text-xl text-slate-900 tracking-tight">Rido</span>
             </Link>
@@ -458,54 +563,66 @@ export default function CustomerDashboardPage() {
             </span>
           </div>
 
-          {/* Swipeable Native App Tabs */}
-          <div className="overflow-x-auto no-scrollbar py-1">
-            <div className="flex items-center gap-1.5 min-w-max px-0.5">
-              {[
-                { id: 'overview', label: 'Overview', icon: Car },
-                { id: 'bookings', label: 'Rentals', icon: Calendar, badge: bookings.length },
-                { id: 'city_to_city', label: 'City to City', icon: Navigation },
-                { id: 'shuttles', label: 'Pick & Drop', icon: Bus },
-                { id: 'drivers', label: 'Drivers', icon: User },
-                { id: 'shifting', label: 'Movers', icon: Truck },
-                { id: 'wishlist', label: 'Saved', icon: Heart, badge: wishlist.length },
-                { id: 'leads', label: 'Inquiries', icon: MessageCircle },
-                { id: 'complaints', label: 'Disputes', icon: AlertCircle },
-                { id: 'profile', label: 'Profile', icon: ShieldCheck },
-                { id: 'security', label: 'Security', icon: Lock },
-              ].map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id as any)}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition shrink-0 cursor-pointer active:scale-95 ${
-                      active
-                        ? 'bg-emerald-600 text-white shadow-xs font-heading'
-                        : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                    <span>{item.label}</span>
-                    {item.badge !== undefined && (
-                      <span
-                        className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                          active ? 'bg-white/30 text-white' : 'bg-emerald-100 text-emerald-900 font-bold'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {/* Grouped Native Mobile App Hub (4 Logical Pillars + Sub-Section Tray — All 11 Options Accessible Without Clutter) */}
+          <MobileDashboardNavHub
+            tone="emerald"
+            activeTab={activeTab}
+            onSelectTab={(tabId) => setActiveTab(tabId as any)}
+            groups={
+              [
+                {
+                  id: 'home_group',
+                  label: 'Overview',
+                  icon: Car,
+                  items: [{ id: 'overview', label: 'Overview', icon: Car }],
+                },
+                {
+                  id: 'bookings_group',
+                  label: 'My Trips',
+                  icon: Calendar,
+                  badge:
+                    bookings.length +
+                    intercityBookings.length +
+                    shuttleBookings.length +
+                    driverBookings.length +
+                    shiftingBookings.length,
+                  items: [
+                    { id: 'bookings', label: 'Rentals', icon: Calendar, badge: bookings.length },
+                    { id: 'city_to_city', label: 'City to City', icon: Navigation, badge: intercityBookings.length },
+                    { id: 'shuttles', label: 'Pick & Drop', icon: Bus, badge: shuttleBookings.length },
+                    { id: 'drivers', label: 'Drivers', icon: User, badge: driverBookings.length },
+                    { id: 'shifting', label: 'Movers', icon: Truck, badge: shiftingBookings.length },
+                  ],
+                },
+                {
+                  id: 'activity_group',
+                  label: 'Activity',
+                  icon: Heart,
+                  badge:
+                    wishlist.length +
+                    dbCustomerTickets.filter((t: any) => t.status !== 'RESOLVED' && t.status !== 'CLOSED').length,
+                  items: [
+                    { id: 'wishlist', label: 'Saved', icon: Heart, badge: wishlist.length },
+                    { id: 'leads', label: 'Inquiries', icon: MessageCircle, badge: leadsHistory.length },
+                    { id: 'complaints', label: 'Support', icon: AlertCircle, badge: dbCustomerTickets.length },
+                  ],
+                },
+                {
+                  id: 'account_group',
+                  label: 'Account',
+                  icon: ShieldCheck,
+                  items: [
+                    { id: 'profile', label: 'Profile', icon: ShieldCheck },
+                    { id: 'security', label: 'Security', icon: Lock },
+                  ],
+                },
+              ] as MobileDashboardGroup[]
+            }
+          />
         </div>
 
         {/* Desktop Sidebar Nav */}
-        <aside className="hidden lg:block space-y-1">
+        <aside className="hidden lg:block space-y-3 sticky top-20 self-start">
           <div className="p-4 bg-white rounded-2xl border border-slate-200 mb-4 shadow-xs">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl font-bold">
@@ -542,7 +659,7 @@ export default function CustomerDashboardPage() {
                   onClick={() => setActiveTab(item.id as any)}
                   className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition cursor-pointer ${
                     active
-                      ? 'bg-emerald-600 text-white shadow-sm font-bold'
+                      ? 'bg-[#0B6B4F] text-white shadow-sm font-bold'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
@@ -577,116 +694,233 @@ export default function CustomerDashboardPage() {
 
         {/* Tab Content Canvas */}
         <main className="lg:col-span-3 space-y-6">
-          <InAppUserGuide role="CUSTOMER" />
-          {/* TAB 1: OVERVIEW */}
-          {activeTab === 'overview' && (
-            <div className="space-y-5">
-              {/* Welcome Banner (High-Contrast V2 Green Card) */}
-              <div className="p-6 bg-[#0B6B4F] text-white rounded-[24px] shadow-md border border-emerald-700/40">
-                <span className="text-[11px] uppercase tracking-wider font-extrabold text-emerald-200 block">
-                  Welcome Back
-                </span>
-                <h2 className="text-xl sm:text-2xl font-black mt-1 text-white">Hello, {customerName}!</h2>
-                <p className="text-xs sm:text-sm text-white font-medium mt-1.5 max-w-xl leading-relaxed" style={{ color: '#FFFFFF' }}>
-                  Manage all your car rentals, scheduled shuttle routes, intercity rides, and cargo quotes in one centralized dashboard.
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
+          <DashboardTabScrollAnchor activeTab={activeTab} />
+          {/* TAB 1: OVERVIEW (Compact Native App Layout) */}
+          {activeTab === 'overview' && (() => {
+            const isConfirmedState = (st: unknown) => {
+              const s = String(st || '').toUpperCase();
+              return s === 'CONFIRMED' || s === 'ACTIVE' || s === 'COMPLETED';
+            };
+            const totalTripsCount =
+              bookings.length +
+              intercityBookings.length +
+              shuttleBookings.length +
+              driverBookings.length +
+              shiftingBookings.length;
+            const confirmedRentals = bookings.filter((b) => isConfirmedState(b.status));
+            const confirmedIntercity = intercityBookings.filter((b) => isConfirmedState(b.status));
+            const confirmedShuttles = shuttleBookings.filter((b) => isConfirmedState(b.status));
+            const confirmedDrivers = driverBookings.filter((b: any) => isConfirmedState(b.rawStatus || b.status));
+            const confirmedShifting = shiftingBookings.filter((b) => isConfirmedState(b.status));
+            const confirmedTripsCount =
+              confirmedRentals.length +
+              confirmedIntercity.length +
+              confirmedShuttles.length +
+              confirmedDrivers.length +
+              confirmedShifting.length;
+
+            const resolveSmartTab = (confirmedOnly: boolean) => {
+              if (confirmedOnly) {
+                if (confirmedRentals.length > 0) return 'bookings' as const;
+                if (confirmedIntercity.length > 0) return 'city_to_city' as const;
+                if (confirmedShuttles.length > 0) return 'shuttles' as const;
+                if (confirmedDrivers.length > 0) return 'drivers' as const;
+                if (confirmedShifting.length > 0) return 'shifting' as const;
+              }
+              if (bookings.length > 0) return 'bookings' as const;
+              if (intercityBookings.length > 0) return 'city_to_city' as const;
+              if (shuttleBookings.length > 0) return 'shuttles' as const;
+              if (driverBookings.length > 0) return 'drivers' as const;
+              if (shiftingBookings.length > 0) return 'shifting' as const;
+              return 'bookings' as const;
+            };
+
+            return (
+            <div className="space-y-3.5">
+              {/* Welcome Banner (Compact High-Contrast V2 Green Card) */}
+              <div className="p-4 sm:p-5 bg-[#0B6B4F] bg-gradient-to-br from-[#0B6B4F] via-[#0C7858] to-[#08513C] text-white rounded-2xl shadow-md border border-emerald-700/40">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="text-[10px] uppercase tracking-wider font-extrabold text-emerald-200 block">
+                      Welcome Back
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-black mt-0.5 text-white truncate">
+                      Hello, {customerName}!
+                    </h2>
+                  </div>
                   <Link
-                    href="/"
-                    className="px-4 py-2.5 bg-white text-[#0B6B4F] rounded-xl text-xs font-extrabold hover:bg-emerald-50 transition shadow-sm"
+                    href="/inbox"
+                    className="h-8 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold border border-white/20 inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
                   >
-                    + Book Another Vehicle
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>Messages</span>
+                  </Link>
+                </div>
+                <p className="text-xs sm:text-sm text-white font-medium mt-1.5 max-w-xl leading-relaxed" style={{ color: '#FFFFFF' }}>
+                  Book cars, captains, city-to-city rides, shuttles &amp; cargo trucks in one place.
+                </p>
+                <div className="mt-3.5 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+                  <Link
+                    href="/cars"
+                    className="h-9 px-3.5 bg-white text-[#0B6B4F] rounded-xl text-xs font-extrabold hover:bg-emerald-50 transition shadow-2xs flex items-center justify-center whitespace-nowrap"
+                  >
+                    + Book a Vehicle
                   </Link>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('bookings')}
-                    className="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold border border-white/25 transition cursor-pointer"
+                    onClick={() => setActiveTab(resolveSmartTab(false))}
+                    className="h-9 px-3.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold border border-white/25 transition cursor-pointer flex items-center justify-center whitespace-nowrap"
                   >
-                    View Active Requests ({bookings.length})
+                    My Requests ({totalTripsCount})
                   </button>
                 </div>
               </div>
 
-              {/* KPI Metrics */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-4 bg-white rounded-[22px] border border-[#E6ECE8] shadow-[0_4px_14px_rgba(16,24,40,0.03)]">
-                  <span className="text-[11px] text-[#667085] font-semibold block">Total Rentals</span>
-                  <span className="text-2xl font-black text-[#101828] mt-1 block">
-                    {bookings.filter((b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED').length}
+              {/* Tap-to-Open 2x2 App Metric Tiles (Zero Fake 4.9 Rating) */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(resolveSmartTab(true))}
+                  className="p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs text-left hover:border-emerald-300 transition cursor-pointer"
+                >
+                  <span className="text-[11px] text-slate-500 font-semibold block">Confirmed Trips</span>
+                  <span className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5 block">
+                    {confirmedTripsCount}
                   </span>
-                  <span className="text-[10px] text-[#0B6B4F] font-bold mt-1 block">
-                    {bookings.length > 0 ? '★ 4.9 Rating' : 'Active Account'}
+                  <span className="text-[10px] text-[#0B6B4F] font-bold mt-0.5 block">
+                    {confirmedTripsCount > 0 ? 'Handover Ready' : 'No confirmed trips'}
                   </span>
-                </div>
-                <div className="p-4 bg-white rounded-[22px] border border-[#E6ECE8] shadow-[0_4px_14px_rgba(16,24,40,0.03)]">
-                  <span className="text-[11px] text-[#667085] font-semibold block">Active Requests</span>
-                  <span className="text-2xl font-black text-[#0B6B4F] mt-1 block">{bookings.length}</span>
-                  <span className="text-[10px] text-[#475467] mt-1 block">
-                    {bookings.filter((b) => b.status === 'CONFIRMED').length} Confirmed
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(resolveSmartTab(false))}
+                  className="p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs text-left hover:border-emerald-300 transition cursor-pointer"
+                >
+                  <span className="text-[11px] text-slate-500 font-semibold block">Open Requests</span>
+                  <span className="text-xl sm:text-2xl font-black text-[#0B6B4F] mt-0.5 block">
+                    {totalTripsCount}
                   </span>
-                </div>
-                <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                  <span className="text-[11px] text-slate-400 font-semibold block">WhatsApp Leads</span>
-                  <span className="text-2xl font-black text-slate-900 mt-1 block">{leadsHistory.length}</span>
-                  <span className="text-[10px] text-slate-500 mt-1 block">Direct Inquiries</span>
-                </div>
-                <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                  <span className="text-[11px] text-slate-400 font-semibold block">Saved Vehicles</span>
-                  <span className="text-2xl font-black text-slate-900 mt-1 block">{wishlist.length}</span>
-                  <span className="text-[10px] text-slate-500 mt-1 block">In Wishlist</span>
-                </div>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">
+                    {bookings.length} Rentals · {totalTripsCount - bookings.length} Other
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('leads')}
+                  className="p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs text-left hover:border-emerald-300 transition cursor-pointer"
+                >
+                  <span className="text-[11px] text-slate-500 font-semibold block">Contacted Hosts</span>
+                  <span className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5 block">
+                    {leadsHistory.length}
+                  </span>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Tap to view history</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('wishlist')}
+                  className="p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs text-left hover:border-emerald-300 transition cursor-pointer"
+                >
+                  <span className="text-[11px] text-slate-500 font-semibold block">Saved Listings</span>
+                  <span className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5 block">
+                    {wishlist.length}
+                  </span>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Tap to open saved</span>
+                </button>
               </div>
 
               {/* Recent Bookings Snapshot */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <h3 className="font-extrabold text-sm text-slate-900">Recent Rental Requests</h3>
-                  <button onClick={() => setActiveTab('bookings')} className="text-xs font-bold text-emerald-600 hover:underline">
-                    View All →
-                  </button>
+              <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                  <h3 className="font-heading font-extrabold text-sm text-slate-900">Recent Rental Requests</h3>
+                  {bookings.length > 0 && (
+                    <button onClick={() => setActiveTab('bookings')} className="text-xs font-bold text-[#0B6B4F] hover:underline cursor-pointer">
+                      View All ({bookings.length}) →
+                    </button>
+                  )}
                 </div>
 
-                <div className="space-y-3">
-                  {bookings.length > 0 ? (
-                    bookings.map((b) => (
-                      <div key={b.id} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
-                              {b.bookingRef}
-                            </span>
-                            <h4 className="font-bold text-xs text-slate-900">{b.vehicleName}</h4>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              b.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                            }`}>
-                              {b.status}
-                            </span>
+                <div className="space-y-2.5">
+                  {loadingBookings ? (
+                    <div className="space-y-2.5">
+                      {[0, 1].map((idx) => (
+                        <div key={idx} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 animate-pulse flex items-center justify-between gap-3">
+                          <div className="space-y-2 flex-1">
+                            <div className="h-3.5 w-48 bg-slate-200 rounded" />
+                            <div className="h-3 w-64 bg-slate-100 rounded" />
                           </div>
-                          <p className="text-[11px] text-slate-500 mt-1">
-                            {b.startDate} to {b.endDate} · {b.pickupArea} · Total: PKR {formatPKR(b.totalAmount)}
-                          </p>
+                          <div className="h-8 w-24 bg-slate-200 rounded-xl" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : bookings.length > 0 ? (
+                    bookings.slice(0, 4).map((b) => (
+                      <div key={b.id} className="p-3 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-mono text-[10px] font-extrabold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
+                                {b.bookingRef}
+                              </span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${
+                                b.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                              }`}>
+                                {b.status === 'CONFIRMED' ? 'Confirmed' : 'Pending'}
+                              </span>
+                            </div>
+                            <h4 className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 truncate mt-1">
+                              {b.vehicleName}
+                            </h4>
+                          </div>
+                          <span className="font-heading font-black text-xs sm:text-sm text-[#0B6B4F] whitespace-nowrap shrink-0">
+                            PKR {formatPKR(b.totalAmount)}
+                          </span>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          {b.status === 'CONFIRMED' && (
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60">
+                          <span className="text-[11px] text-slate-500 truncate">
+                            {b.startDate} → {b.endDate} · {b.pickupArea}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {(b.status === 'PENDING' || b.status === 'CONFIRMED') && b.dbId && (
                             <button
                               type="button"
-                              onClick={() => setSelectedSmartCardModal(b)}
-                              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap shrink-0"
+                              onClick={async () => {
+                                if (!confirm(`Cancel booking ${b.bookingRef}?`)) return;
+                                const res = await fetch(`/api/bookings/${encodeURIComponent(b.dbId)}`, {
+                                  method: 'PATCH',
+                                  credentials: 'include',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ bookingStatus: 'CANCELLED', cancellationReason: 'Cancelled by customer' }),
+                                });
+                                if (res.ok) {
+                                  setBookings((prev) => prev.map((x) => (x.id === b.id ? { ...x, status: 'CANCELLED' } : x)));
+                                }
+                              }}
+                              className="h-8 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0"
                             >
-                              <FileText className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                              <span>View Documents</span>
+                              Cancel
                             </button>
                           )}
-                          <a
-                            href={`https://wa.me/${(b.listerPhone || '').replace(/[^0-9]/g, '')}?text=Hello%20regarding%20my%20booking%20${b.bookingRef}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="px-3.5 py-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition whitespace-nowrap shrink-0"
-                          >
-                            <WhatsAppIcon className="w-3.5 h-3.5 fill-white shrink-0" />
-                            <span>WhatsApp</span>
-                          </a>
+                          {b.status === 'CONFIRMED' && (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedSmartCardModal(b)}
+                                className="h-8 px-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-2xs transition cursor-pointer whitespace-nowrap shrink-0"
+                              >
+                                <FileText className="w-3 h-3 text-emerald-400 shrink-0" />
+                                <span>View Documents</span>
+                              </button>
+                            )}
+                            <a
+                              href={`https://wa.me/${(b.listerPhone || '').replace(/[^0-9]/g, '')}?text=Hello%20regarding%20my%20booking%20${b.bookingRef}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="h-8 px-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-2xs transition whitespace-nowrap shrink-0"
+                            >
+                              <WhatsAppIcon className="w-3 h-3 fill-white shrink-0" />
+                              <span>WhatsApp</span>
+                            </a>
+                          </div>
                         </div>
                       </div>
                     ))
@@ -710,142 +944,153 @@ export default function CustomerDashboardPage() {
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
 
-          {/* TAB 2: MY BOOKINGS */}
+          {/* TAB 2: MY BOOKINGS (Sleek Mobile App Cards — Zero Broken Badges) */}
           {activeTab === 'bookings' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">Vehicle Rental Requests</h3>
-                  <p className="text-xs text-slate-500">Track your local within-city car rental requests and confirmations.</p>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3.5">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div className="min-w-0">
+                  <h3 className="font-heading font-extrabold text-base text-slate-900">Vehicle Rentals</h3>
+                  <p className="text-xs text-slate-500 truncate">Your car rental bookings &amp; handover status.</p>
                 </div>
                 <Link
-                  href="/"
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
+                  href="/cars"
+                  className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center justify-center transition shadow-2xs whitespace-nowrap shrink-0"
                 >
-                  + New Booking
+                  + Book Car
                 </Link>
               </div>
 
-              {bookings.length > 0 ? (
-                <div className="space-y-4">
+              {loadingBookings ? (
+                <div className="space-y-3">
+                  {[0, 1, 2].map((idx) => (
+                    <div key={idx} className="p-3.5 rounded-2xl border border-slate-200 animate-pulse space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div className="h-4 w-44 bg-slate-200 rounded" />
+                        <div className="h-4 w-20 bg-slate-200 rounded" />
+                      </div>
+                      <div className="h-3 w-64 bg-slate-100 rounded" />
+                      <div className="h-9 w-full bg-slate-50 rounded-xl" />
+                    </div>
+                  ))}
+                </div>
+              ) : bookings.length > 0 ? (
+                <div className="space-y-3">
                   {bookings.map((b) => (
-                    <div key={b.id} className="p-4 rounded-2xl border border-slate-200 space-y-3">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    <div key={b.id} className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 bg-slate-50/40 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-[10px] font-extrabold text-[#0B6B4F] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 whitespace-nowrap">
                               {b.bookingRef}
                             </span>
-                            <h4 className="font-bold text-sm text-slate-900">{b.vehicleName}</h4>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${
                               b.withDriver ? 'bg-purple-100 text-purple-800' : 'bg-amber-100 text-amber-800'
                             }`}>
-                              {b.withDriver ? '👨‍✈️ With Driver' : '🚗 Self-Drive'}
+                              {b.withDriver ? 'With Captain' : 'Self-Drive'}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${
+                              b.status === 'CONFIRMED' || b.status === 'ACTIVE' || b.status === 'COMPLETED'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : b.status === 'CANCELLED' || b.status === 'DECLINED'
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-slate-200/80 text-slate-700'
+                            }`}>
+                              {b.status}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-500 mt-1">
-                            Dates: <strong>{b.startDate}</strong> to <strong>{b.endDate}</strong> · Pickup: {b.pickupArea}
+                          <h4 className="font-heading font-extrabold text-sm text-slate-900 truncate mt-1.5">
+                            {b.vehicleName}
+                          </h4>
+                          <p className="text-[11px] text-slate-500 mt-0.5">
+                            <strong>{b.startDate}</strong> to <strong>{b.endDate}</strong> · {b.pickupArea}
                           </p>
                         </div>
 
-                        <div className="flex sm:flex-col items-center sm:items-end justify-between">
-                          <span className="text-xs font-bold text-slate-400">Total Estimate</span>
-                          <span className="text-base font-black text-slate-900">PKR {formatPKR(b.totalAmount)}</span>
+                        <div className="text-right shrink-0">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase block">Estimate</span>
+                          <span className="text-sm sm:text-base font-black text-slate-900 whitespace-nowrap">
+                            PKR {formatPKR(b.totalAmount)}
+                          </span>
                         </div>
                       </div>
 
-                      {/* Assigned Captain Details (So Customer Knows Who is Arriving & In Which Vehicle) */}
                       {b.withDriver && b.assignedDriver ? (
-                        <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shrink-0">
-                              {b.assignedDriver.avatar || '👨‍✈️'}
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wide">
-                                  Assigned Company Captain
-                                </span>
-                                <span className="text-[10px] font-bold text-emerald-900 bg-white px-2 py-0.2 rounded-full border border-emerald-300">
-                                  Dispatched with Vehicle
-                                </span>
-                              </div>
-                              <h5 className="font-extrabold text-xs text-slate-900 mt-0.5">
-                                {b.assignedDriver.name} · <span className="text-emerald-800 font-semibold font-mono">Reg: {b.assignedVehicleReg}</span>
-                              </h5>
-                              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono mt-0.5">
-                                <span className="text-slate-600">Phone: {b.assignedDriver.phone}</span>
-                                <span className="text-slate-300">·</span>
-                                {b.status === 'CONFIRMED' ? (
-                                  <>
-                                    <span className="text-slate-700">CNIC: <strong className="text-slate-900">{b.assignedDriver.cnic || '35201-4412098-5'}</strong></span>
-                                    <span className="text-slate-300">·</span>
-                                    <span className="text-slate-700">Licence: <strong className="text-slate-900">{b.assignedDriver.license || 'LHR-DL-99210'}</strong></span>
-                                    <span className="px-1.5 py-0.2 rounded text-[9px] font-sans font-bold bg-emerald-100 text-emerald-800">✓ ID Unlocked</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <span className="text-slate-500">CNIC: <strong>{maskPakistaniCnic(b.assignedDriver.cnic || '35201-4412098-5')}</strong></span>
-                                    <span className="text-slate-300">·</span>
-                                    <span className="text-slate-500">Licence: <strong>{maskPakistaniLicense(b.assignedDriver.license || 'LHR-DL-99210')}</strong></span>
-                                    <span className="px-1.5 py-0.2 rounded text-[9px] font-sans font-bold bg-amber-100 text-amber-800">Unlocks on Confirmation</span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
+                        <div className="p-2.5 bg-emerald-50/90 rounded-xl border border-emerald-200 flex items-center justify-between gap-2 text-xs">
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-extrabold text-[#0B6B4F] uppercase block">
+                              Assigned Captain · Reg {b.assignedVehicleReg}
+                            </span>
+                            <span className="font-bold text-slate-900 truncate block">
+                              {b.assignedDriver.name} ({b.assignedDriver.phone})
+                            </span>
                           </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <a
-                              href={`https://wa.me/${b.assignedDriver.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(b.assignedDriver.name)},%20I%20am%20your%20customer%20for%20booking%20${b.bookingRef}%20(${encodeURIComponent(b.vehicleName)}).`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="px-3.5 py-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-2xs transition whitespace-nowrap shrink-0"
-                            >
-                              <WhatsAppIcon className="w-3.5 h-3.5 fill-white shrink-0" />
-                              <span>WhatsApp</span>
-                            </a>
-                          </div>
+                          <a
+                            href={`https://wa.me/${b.assignedDriver.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(b.assignedDriver.name)},%20regarding%20booking%20${b.bookingRef}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="h-8 px-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-lg font-bold text-[11px] flex items-center gap-1 whitespace-nowrap shrink-0"
+                          >
+                            <WhatsAppIcon className="w-3.5 h-3.5 fill-white shrink-0" />
+                            <span>Captain</span>
+                          </a>
                         </div>
                       ) : (
-                        <div className="p-2.5 bg-amber-50/70 rounded-xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold">🚗 Self-Drive Key Handover</span>
-                            <span className="text-amber-300">•</span>
-                            <span>Assigned Vehicle Reg: <strong>{b.assignedVehicleReg || 'Assigned on Location'}</strong></span>
-                          </div>
-                          <span className="text-[10px] font-bold text-amber-900 bg-white px-2 py-0.5 rounded border border-amber-300">
-                            Bring Original NADRA CNIC & License for Physical Inspection
+                        <div className="px-3 py-2 bg-amber-50/70 rounded-xl border border-amber-200/80 flex items-center justify-between gap-2 text-[11px] text-amber-950">
+                          <span className="font-semibold truncate">
+                            Key Handover · Bring original CNIC &amp; Driving Licence
                           </span>
+                          {b.assignedVehicleReg && (
+                            <span className="font-mono font-bold text-[10px] bg-white px-2 py-0.5 rounded border border-amber-200 whitespace-nowrap shrink-0">
+                              {b.assignedVehicleReg}
+                            </span>
+                          )}
                         </div>
                       )}
 
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs pt-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-slate-500">Payment Mode:</span>
-                          <span className="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">
-                            {b.paymentStatus === 'PAY_ON_PICKUP' ? '💵 Cash / Direct on Handover' : '💳 Online Verified'}
-                          </span>
-                        </div>
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60 text-xs">
+                        <span className="text-[11px] font-semibold text-slate-500">
+                          Pay directly at handover
+                        </span>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-2">
+                          {(b.status === 'PENDING' || b.status === 'CONFIRMED') && b.dbId && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!confirm(`Cancel booking ${b.bookingRef}?`)) return;
+                                const res = await fetch(`/api/bookings/${encodeURIComponent(b.dbId)}`, {
+                                  method: 'PATCH',
+                                  credentials: 'include',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ bookingStatus: 'CANCELLED', cancellationReason: 'Cancelled by customer' }),
+                                });
+                                if (res.ok) {
+                                  setBookings((prev) => prev.map((x) => (x.id === b.id ? { ...x, status: 'CANCELLED' } : x)));
+                                }
+                              }}
+                              className="h-8 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              Cancel
+                            </button>
+                          )}
                           {b.status === 'CONFIRMED' && (
                             <button
                               type="button"
                               onClick={() => setSelectedSmartCardModal(b)}
-                              className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap shrink-0"
+                              className="h-8 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-2xs transition cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <FileText className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                               <span>View Documents</span>
                             </button>
                           )}
                           <a
-                            href={`https://wa.me/${b.listerPhone.replace(/[^0-9]/g, '')}?text=Hello%20regarding%20booking%20${b.bookingRef}`}
+                            href={`https://wa.me/${(b.listerPhone || '').replace(/[^0-9]/g, '')}?text=Hello%20regarding%20booking%20${b.bookingRef}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-3.5 py-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-xs transition whitespace-nowrap shrink-0"
+                            className="h-8 px-3.5 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-2xs transition whitespace-nowrap shrink-0"
                           >
                             <WhatsAppIcon className="w-3.5 h-3.5 fill-white shrink-0" />
                             <span>WhatsApp</span>
@@ -875,108 +1120,255 @@ export default function CustomerDashboardPage() {
             </div>
           )}
 
-          {/* TAB 3A: CITY TO CITY RIDES (SEPARATE FROM PICK & DROP) */}
+          {/* TAB 3A: CITY TO CITY RIDES (Single CTA — Zero Duplicate Buttons) */}
           {activeTab === 'city_to_city' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">City to City Intercity Rides</h3>
-                  <p className="text-xs text-slate-500">Book dedicated or shared rides on Lahore – Islamabad – Karachi – Peshawar motorways.</p>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div className="min-w-0">
+                  <h3 className="font-heading font-extrabold text-base text-slate-900">City to City Rides</h3>
+                  <p className="text-xs text-slate-500">Your intercity carpool &amp; private motorway bookings.</p>
                 </div>
-                <Link
-                  href="/city-to-city"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-xs self-start sm:self-auto"
-                >
-                  Explore Intercity Routes →
-                </Link>
+                {intercityBookings.length > 0 && (
+                  <Link
+                    href="/city-to-city"
+                    className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
+                  >
+                    + Find Route
+                  </Link>
+                )}
               </div>
-              <div className="p-6 text-center bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <span className="text-2xl">🛣️</span>
-                <h4 className="font-bold text-sm text-slate-800">City to City Carpool &amp; Private Rides</h4>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Compare per-seat carpool fares and private intercity vehicles with verified motorway drivers.
-                </p>
-                <Link
-                  href="/city-to-city"
-                  className="inline-block mt-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold"
-                >
-                  Browse City to City Routes
-                </Link>
-              </div>
+              {intercityBookings.length > 0 ? (
+                <div className="space-y-2.5">
+                  {intercityBookings.map((ib) => (
+                    <div key={ib.id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5 text-xs">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-[10px] font-extrabold text-[#0B6B4F] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                              {ib.bookingRef}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              ib.status === 'CONFIRMED' || ib.status === 'ACTIVE' || ib.status === 'COMPLETED'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : ib.status === 'CANCELLED' || ib.status === 'DECLINED'
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}>
+                              {ib.status}
+                            </span>
+                          </div>
+                          <strong className="text-slate-900 text-sm block truncate mt-1">{ib.vehicleName}</strong>
+                          <p className="text-slate-500 mt-0.5 truncate">
+                            {ib.startDate} · {ib.pickupArea}{ib.dropoffArea ? ` → ${ib.dropoffArea}` : ''}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase block">Fare</span>
+                          <span className="text-sm font-black text-slate-900 whitespace-nowrap">PKR {formatPKR(ib.totalAmount)}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 flex-wrap">
+                        <span className="text-[11px] text-slate-500 truncate">{ib.listerName}</span>
+                        <div className="flex items-center gap-2">
+                          {(ib.status === 'PENDING' || ib.status === 'CONFIRMED') && ib.dbId && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCancelBooking(ib.dbId, ib.bookingRef, 'city_to_city')}
+                              className="h-8 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                          {ib.listerPhone && (
+                            <a
+                              href={`tel:${ib.listerPhone.replace(/[^0-9+]/g, '')}`}
+                              className="h-8 px-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-xl font-bold text-xs inline-flex items-center transition whitespace-nowrap"
+                            >
+                              Call
+                            </a>
+                          )}
+                          <a
+                            href={`https://wa.me/${(ib.listerPhone || '').replace(/[^0-9]/g, '')}?text=Hello%20regarding%20intercity%20booking%20${ib.bookingRef}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="h-8 px-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold text-xs inline-flex items-center gap-1.5 shadow-2xs transition whitespace-nowrap"
+                          >
+                            <WhatsAppIcon className="w-3.5 h-3.5 fill-white shrink-0" />
+                            <span>WhatsApp</span>
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-8 px-4 text-center bg-slate-50/70 rounded-2xl border border-slate-200/80 flex flex-col items-center gap-2.5">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
+                    <Navigation className="w-5 h-5" />
+                  </div>
+                  <h4 className="font-heading font-extrabold text-sm text-slate-900">No Intercity Trips Yet</h4>
+                  <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+                    Book per-seat carpool rides or private highway cars between cities across Pakistan.
+                  </p>
+                  <Link
+                    href="/city-to-city"
+                    className="mt-1 h-10 px-5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
+                  >
+                    <span>Browse City to City Routes</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              )}
             </div>
           )}
 
-          {/* TAB 3B: PICK & DROP COMMUTER SHUTTLES (SEPARATE FROM CITY TO CITY) */}
+          {/* TAB 3B: PICK & DROP COMMUTER SHUTTLES (Single CTA — Zero Duplicate Buttons) */}
           {activeTab === 'shuttles' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">Pick &amp; Drop Commuter Shuttles</h3>
-                  <p className="text-xs text-slate-500">Monthly office commutes, university &amp; school routes with reserved AC van seats.</p>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div className="min-w-0">
+                  <h3 className="font-heading font-extrabold text-base text-slate-900">Pick &amp; Drop Shuttles</h3>
+                  <p className="text-xs text-slate-500">Office, university &amp; school daily van passes.</p>
                 </div>
-                <Link
-                  href="/shuttles"
-                  className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition shadow-xs self-start sm:self-auto"
-                >
-                  Explore Commuter Vans →
-                </Link>
+                {shuttleBookings.length > 0 && (
+                  <Link
+                    href="/shuttles"
+                    className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
+                  >
+                    + Find Shuttle
+                  </Link>
+                )}
               </div>
-              <div className="p-6 text-center bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <span className="text-2xl">🚌</span>
-                <h4 className="font-bold text-sm text-slate-800">Daily Pick &amp; Drop Commuter Passes</h4>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Subscribe to fixed daily office, university, or school van routes with verified shuttle operators.
-                </p>
-                <Link
-                  href="/shuttles"
-                  className="inline-block mt-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold"
-                >
-                  Browse Pick &amp; Drop Shuttles
-                </Link>
-              </div>
+              {shuttleBookings.length > 0 ? (
+                <div className="space-y-2.5">
+                  {shuttleBookings.map((sb) => (
+                    <div key={sb.id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5 text-xs">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-[10px] font-extrabold text-[#0B6B4F] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                              {sb.bookingRef}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              sb.status === 'CONFIRMED' || sb.status === 'ACTIVE' || sb.status === 'COMPLETED'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : sb.status === 'CANCELLED' || sb.status === 'DECLINED'
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}>
+                              {sb.status}
+                            </span>
+                          </div>
+                          <strong className="text-slate-900 text-sm block truncate mt-1">{sb.vehicleName}</strong>
+                          <p className="text-slate-500 mt-0.5 truncate">
+                            Start: {sb.startDate} · Pickup: {sb.pickupArea}
+                          </p>
+                        </div>
+                        <span className="text-sm font-black text-slate-900 whitespace-nowrap shrink-0">PKR {formatPKR(sb.totalAmount)}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 flex-wrap">
+                        <span className="text-[11px] text-slate-500 truncate">{sb.listerName}</span>
+                        <div className="flex items-center gap-2">
+                          {(sb.status === 'PENDING' || sb.status === 'CONFIRMED') && sb.dbId && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCancelBooking(sb.dbId, sb.bookingRef, 'shuttles')}
+                              className="h-8 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                          {sb.listerPhone && (
+                            <a
+                              href={`tel:${sb.listerPhone.replace(/[^0-9+]/g, '')}`}
+                              className="h-8 px-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-xl font-bold text-xs inline-flex items-center transition whitespace-nowrap"
+                            >
+                              Call
+                            </a>
+                          )}
+                          <a
+                            href={`https://wa.me/${(sb.listerPhone || '').replace(/[^0-9]/g, '')}?text=Hello%20regarding%20shuttle%20pass%20${sb.bookingRef}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="h-8 px-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold text-xs inline-flex items-center gap-1.5 shadow-2xs transition whitespace-nowrap"
+                          >
+                            <WhatsAppIcon className="w-3.5 h-3.5 fill-white shrink-0" />
+                            <span>WhatsApp</span>
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-8 px-4 text-center bg-slate-50/70 rounded-2xl border border-slate-200/80 flex flex-col items-center gap-2.5">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
+                    <Bus className="w-5 h-5" />
+                  </div>
+                  <h4 className="font-heading font-extrabold text-sm text-slate-900">No Active Shuttle Passes</h4>
+                  <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+                    Reserve a seat on daily office, university, or school commuter routes in your city.
+                  </p>
+                  <Link
+                    href="/shuttles"
+                    className="mt-1 h-10 px-5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
+                  >
+                    <span>Browse Pick &amp; Drop Routes</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              )}
             </div>
           )}
 
-          {/* TAB 4: MY HIRED DRIVERS */}
+          {/* TAB 4: MY HIRED DRIVERS (Single CTA — Zero Duplicate Buttons) */}
           {activeTab === 'drivers' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 flex-wrap gap-2">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">Independent Drivers Hired</h3>
-                  <p className="text-xs text-slate-500">Chauffeurs hired for your personal or company vehicles.</p>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div className="min-w-0">
+                  <h3 className="font-heading font-extrabold text-base text-slate-900">Hired Captains</h3>
+                  <p className="text-xs text-slate-500">Independent drivers hired for your own vehicle.</p>
                 </div>
-                <Link
-                  href="/drivers"
-                  className="px-3.5 py-1.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-bold transition shadow-xs"
-                >
-                  + Hire Another Driver
-                </Link>
+                {driverBookings.length > 0 && (
+                  <Link
+                    href="/drivers"
+                    className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
+                  >
+                    + Hire Driver
+                  </Link>
+                )}
               </div>
 
               {driverBookings.length === 0 ? (
-                <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                  <User className="w-10 h-10 text-slate-400 mx-auto mb-1" />
-                  <h4 className="font-bold text-sm text-slate-800">No Active Captain Bookings</h4>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    Need a professional driver for within-city meetings or outstation family trips? Hire verified drivers with 1-tap.
+                <div className="py-8 px-4 text-center bg-slate-50/70 rounded-2xl border border-slate-200/80 flex flex-col items-center gap-2.5">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
+                    <User className="w-5 h-5" />
+                  </div>
+                  <h4 className="font-heading font-extrabold text-sm text-slate-900">No Captain Bookings Yet</h4>
+                  <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+                    Hire an experienced driver for city duty, monthly commute, or outstation family travel.
                   </p>
                   <Link
                     href="/drivers"
-                    className="inline-block mt-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold"
+                    className="mt-1 h-10 px-5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
                   >
-                    Hire a Driver
+                    <span>Find a Driver</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {driverBookings.map((b) => {
+                  {driverBookings.map((b: any) => {
                     const isConfirmed = b.status === 'CONFIRMED';
+                    const isCancelled = String(b.rawStatus || b.status || '').toUpperCase() === 'CANCELLED';
                     return (
                       <div
                         key={b.id}
                         className={`p-4 rounded-2xl border transition-all ${
                           isConfirmed
                             ? 'border-emerald-200 bg-white shadow-xs'
+                            : isCancelled
+                            ? 'border-rose-200 bg-rose-50/20'
                             : 'border-amber-200 bg-amber-50/20'
                         }`}
                       >
@@ -991,10 +1383,16 @@ export default function CustomerDashboardPage() {
                                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                   isConfirmed
                                     ? 'bg-emerald-100 text-emerald-800'
+                                    : isCancelled
+                                    ? 'bg-rose-100 text-rose-800'
                                     : 'bg-amber-100 text-amber-800'
                                 }`}
                               >
-                                {isConfirmed ? '✓ Booking Confirmed by Driver' : '⏳ Awaiting Driver Confirmation'}
+                                {isConfirmed
+                                  ? '✓ Booking Confirmed by Driver'
+                                  : isCancelled
+                                  ? 'Cancelled'
+                                  : '⏳ Awaiting Driver Confirmation'}
                               </span>
                             </div>
                             <p className="text-xs text-slate-500 mt-1">
@@ -1070,8 +1468,17 @@ export default function CustomerDashboardPage() {
                         {/* Action buttons */}
                         <div className="flex items-center justify-between gap-2 pt-3 flex-wrap">
                           <div className="flex items-center gap-2">
+                            {!isCancelled && (b.rawStatus === 'PENDING' || b.rawStatus === 'CONFIRMED' || !b.rawStatus) && (b.dbId || b.id) && (
+                              <button
+                                type="button"
+                                onClick={() => void handleCancelBooking(b.dbId || b.id, b.bookingRef, 'drivers')}
+                                className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            )}
                             <a
-                              href={`https://wa.me/${b.driverPhone.replace(/[^0-9]/g, '')}?text=Assalam-o-Alaikum%20${encodeURIComponent(b.driverName)},%20regarding%20booking%20ref%20${b.bookingRef}`}
+                              href={`https://wa.me/${(b.driverPhone || '').replace(/[^0-9]/g, '')}?text=Assalam-o-Alaikum%20${encodeURIComponent(b.driverName)},%20regarding%20booking%20ref%20${b.bookingRef}`}
                               target="_blank"
                               rel="noreferrer"
                               className="px-3.5 py-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition whitespace-nowrap shrink-0"
@@ -1079,27 +1486,15 @@ export default function CustomerDashboardPage() {
                               <WhatsAppIcon className="w-3.5 h-3.5 fill-white shrink-0" />
                               <span>WhatsApp</span>
                             </a>
-                            <a
-                              href={`tel:${b.driverPhone}`}
-                              className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-lg text-xs font-bold transition"
-                            >
-                              Call
-                            </a>
+                            {b.driverPhone && (
+                              <a
+                                href={`tel:${b.driverPhone}`}
+                                className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-xl text-xs font-bold transition"
+                              >
+                                Call
+                              </a>
+                            )}
                           </div>
-
-                          {!isConfirmed && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                confirmDriverBooking(b.id);
-                                setDriverBookings(getDriverBookings());
-                              }}
-                              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer"
-                              title="Test confirmation action"
-                            >
-                              <span>Simulate Driver Confirmation</span>
-                            </button>
-                          )}
                         </div>
                       </div>
                     );
@@ -1109,325 +1504,402 @@ export default function CustomerDashboardPage() {
             </div>
           )}
 
-          {/* TAB 5: HOME SHIFTING QUOTES */}
+          {/* TAB 5: HOME SHIFTING QUOTES (Single CTA — Zero Duplicate Buttons) */}
           {activeTab === 'shifting' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <h3 className="font-extrabold text-base text-slate-900">Home & Office Shifting Requests</h3>
-              <p className="text-xs text-slate-500">Commercial cargo trucks, moving tonnage, and Mazdoor helper quotes.</p>
-
-              <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <Truck className="w-10 h-10 text-slate-400 mx-auto mb-1" />
-                <h4 className="font-bold text-sm text-slate-800">No Pending Shifting Inquiries</h4>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Get instant quotes for Shehzore and Ravi pickups with Mazdoor labor helpers across Pakistan.
-                </p>
-                <Link
-                  href="/movers"
-                  className="inline-block mt-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold"
-                >
-                  Request Moving Quote
-                </Link>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div className="min-w-0">
+                  <h3 className="font-heading font-extrabold text-base text-slate-900">Movers &amp; Shifting</h3>
+                  <p className="text-xs text-slate-500">Home &amp; office shifting trucks and moving requests.</p>
+                </div>
+                {shiftingBookings.length > 0 && (
+                  <Link
+                    href="/movers"
+                    className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
+                  >
+                    + New Move
+                  </Link>
+                )}
               </div>
-            </div>
-          )}
 
-          {/* TAB 6: WISHLIST */}
-          {activeTab === 'wishlist' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <h3 className="font-extrabold text-base text-slate-900">Saved Vehicles Wishlist</h3>
-              {wishlist.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {wishlist.map((item) => (
-                    <div key={item.id} className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-                      <Link href={item.href || `/listing/${item.id}`} className="block aspect-[16/10] rounded-xl overflow-hidden bg-slate-200">
-                        <img src={item.img} alt={item.title} className="w-full h-full object-cover hover:scale-105 transition duration-300" />
-                      </Link>
-                      <div>
-                        <Link href={item.href || `/listing/${item.id}`} className="font-bold text-sm text-slate-900 hover:text-emerald-700 transition block">
-                          {item.title}
-                        </Link>
-                        <p className="text-xs text-slate-500">{item.city} · {item.seats} Seats · {item.transmission}</p>
-                        <span className="text-sm font-black text-slate-900 block mt-1">PKR {formatPKR(item.dailyRate)} / day</span>
+              {shiftingBookings.length > 0 ? (
+                <div className="space-y-2.5">
+                  {shiftingBookings.map((mb) => (
+                    <div key={mb.id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5 text-xs">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-[10px] font-extrabold text-[#0B6B4F] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                              {mb.bookingRef}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              mb.status === 'CONFIRMED' || mb.status === 'ACTIVE' || mb.status === 'COMPLETED'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : mb.status === 'CANCELLED' || mb.status === 'DECLINED'
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}>
+                              {mb.status}
+                            </span>
+                          </div>
+                          <strong className="text-slate-900 text-sm block truncate mt-1">{mb.vehicleName}</strong>
+                          <p className="text-slate-500 mt-0.5 truncate">
+                            Move Date: {mb.startDate} · Pickup: {mb.pickupArea}
+                          </p>
+                        </div>
+                        <span className="text-sm font-black text-slate-900 whitespace-nowrap shrink-0">PKR {formatPKR(mb.totalAmount)}</span>
                       </div>
-                      <div className="flex gap-2">
-                        <Link
-                          href={item.href || `/listing/${item.id}`}
-                          className="flex-1 text-center py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-xs hover:bg-emerald-700 transition"
-                        >
-                          Book Now
-                        </Link>
-                        <button
-                          onClick={() => setWishlist((prev) => prev.filter((w) => w.id !== item.id))}
-                          className="px-3 py-2 bg-white text-rose-600 border border-slate-200 rounded-xl text-xs font-bold"
-                        >
-                          Remove
-                        </button>
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 flex-wrap">
+                        <span className="text-[11px] text-slate-500 truncate">{mb.listerName}</span>
+                        <div className="flex items-center gap-2">
+                          {(mb.status === 'PENDING' || mb.status === 'CONFIRMED') && mb.dbId && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCancelBooking(mb.dbId, mb.bookingRef, 'shifting')}
+                              className="h-8 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                          {mb.listerPhone && (
+                            <a
+                              href={`tel:${mb.listerPhone.replace(/[^0-9+]/g, '')}`}
+                              className="h-8 px-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-xl font-bold text-xs inline-flex items-center transition whitespace-nowrap"
+                            >
+                              Call
+                            </a>
+                          )}
+                          <a
+                            href={`https://wa.me/${(mb.listerPhone || '').replace(/[^0-9]/g, '')}?text=Hello%20regarding%20moving%20booking%20${mb.bookingRef}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="h-8 px-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold text-xs inline-flex items-center gap-1.5 shadow-2xs transition whitespace-nowrap"
+                          >
+                            <WhatsAppIcon className="w-3.5 h-3.5 fill-white shrink-0" />
+                            <span>WhatsApp</span>
+                          </a>
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="py-12 text-center flex flex-col items-center justify-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center">
-                    <Heart className="w-6 h-6" />
+                <div className="py-8 px-4 text-center bg-slate-50/70 rounded-2xl border border-slate-200/80 flex flex-col items-center gap-2.5">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
+                    <Truck className="w-5 h-5" />
                   </div>
-                  <h4 className="font-heading font-black text-sm text-slate-900">Your Wishlist is Empty</h4>
-                  <p className="text-xs text-slate-500 max-w-sm leading-relaxed">
-                    Save cars, drivers, and shuttle routes you like by clicking the heart or bookmark icon while browsing.
+                  <h4 className="font-heading font-extrabold text-sm text-slate-900">No Moving Requests Yet</h4>
+                  <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+                    Book Suzuki Ravi, Shehzore, or Mazda shifting trucks with loading helpers.
                   </p>
                   <Link
-                    href="/"
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
+                    href="/movers"
+                    className="mt-1 h-10 px-5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
                   >
-                    Browse Marketplace
+                    <span>Browse Cargo Movers</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               )}
             </div>
           )}
 
-          {/* TAB 7: LEADS HISTORY */}
-          {activeTab === 'leads' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <h3 className="font-extrabold text-base text-slate-900">WhatsApp Inquiries Log</h3>
-              <p className="text-xs text-slate-500">Record of all vehicles you contacted directly via WhatsApp.</p>
+          {/* TAB 6: SAVED ITEMS (Only Real Listing Photos — Zero Repeated Stock Photos) */}
+          {activeTab === 'wishlist' && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3.5">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div>
+                  <h3 className="font-heading font-extrabold text-base text-slate-900">Saved Listings</h3>
+                  <p className="text-xs text-slate-500">Cars, drivers, shuttles &amp; routes saved to your account.</p>
+                </div>
+                <Link
+                  href="/saved"
+                  className="text-xs font-bold text-[#0B6B4F] hover:underline whitespace-nowrap"
+                >
+                  Open Saved →
+                </Link>
+              </div>
+              {wishlist.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {wishlist.map((item) => (
+                    <div key={item.id} className="p-3 bg-slate-50/80 rounded-2xl border border-slate-200/80 flex items-center gap-3">
+                      <Link
+                        href={item.href || `/listing/${item.id}`}
+                        className="w-20 h-16 rounded-xl overflow-hidden bg-[#E9F3EE] border border-slate-200/70 flex items-center justify-center shrink-0"
+                      >
+                        {item.img ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={item.img} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
+                        ) : item.category?.includes('driver') ? (
+                          <User className="w-6 h-6 text-[#0B6B4F]" />
+                        ) : item.category?.includes('shuttle') ? (
+                          <Bus className="w-6 h-6 text-[#0B6B4F]" />
+                        ) : item.category?.includes('mover') ? (
+                          <Truck className="w-6 h-6 text-[#0B6B4F]" />
+                        ) : item.category?.includes('ride') ? (
+                          <Navigation className="w-6 h-6 text-[#0B6B4F]" />
+                        ) : (
+                          <Car className="w-6 h-6 text-[#0B6B4F]" />
+                        )}
+                      </Link>
 
-              {leadsHistory.length > 0 ? (
-                <div className="space-y-3">
-                  {leadsHistory.map((l) => (
-                    <div key={l.id} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
-                      <div>
-                        <h4 className="font-bold text-xs text-slate-900">{l.vehicleTitle}</h4>
-                        <span className="text-[11px] text-slate-500">{l.city} · PKR {formatPKR(l.dailyRate)}/day</span>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={item.href || `/listing/${item.id}`}
+                          className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 hover:text-[#0B6B4F] truncate block"
+                        >
+                          {item.title}
+                        </Link>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {item.city}{item.specs ? ` · ${item.specs}` : ''}
+                        </p>
+                        <div className="flex items-center justify-between gap-2 mt-1">
+                          <span className="text-xs font-black text-[#0B6B4F] truncate">
+                            {item.priceLabel || (item.dailyRate ? `PKR ${formatPKR(item.dailyRate)} / day` : 'View Listing')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setWishlist((prev) => prev.filter((w) => w.id !== item.id));
+                              removeWishlistItem(String(item.id));
+                            }}
+                            className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer shrink-0"
+                          >
+                            Remove
+                          </button>
+                        </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                        Contacted
-                      </span>
                     </div>
                   ))}
                 </div>
               ) : (
+                <div className="py-10 text-center flex flex-col items-center justify-center gap-2.5">
+                  <div className="w-11 h-11 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center">
+                    <Heart className="w-5 h-5" />
+                  </div>
+                  <h4 className="font-heading font-extrabold text-sm text-slate-900">Nothing Saved Yet</h4>
+                  <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+                    Tap the heart icon on any vehicle, driver, or route to save it here.
+                  </p>
+                  <Link
+                    href="/cars"
+                    className="mt-1 h-9 px-4 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold inline-flex items-center"
+                  >
+                    Explore Marketplace
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 7: RECENTLY CONTACTED HOSTS (Clear Human Labels & Clickable Cards) */}
+          {activeTab === 'leads' && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3.5">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div>
+                  <h3 className="font-heading font-extrabold text-base text-slate-900">Recently Contacted</h3>
+                  <p className="text-xs text-slate-500">Vehicles, captains &amp; hosts you contacted via WhatsApp, Call, or Chat.</p>
+                </div>
+                <Link
+                  href="/inbox"
+                  className="h-8 px-3 rounded-xl bg-[#E9F3EE] text-[#0B6B4F] text-xs font-extrabold inline-flex items-center gap-1 shrink-0"
+                >
+                  <span>Open Chats</span>
+                </Link>
+              </div>
+
+              {leadsHistory.length > 0 ? (
+                <div className="space-y-2.5">
+                  {leadsHistory.map((l) => {
+                    const act = String(l.actionType || 'WHATSAPP').toUpperCase();
+                    const actionBadge =
+                      act.includes('WHATSAPP')
+                        ? { text: 'WhatsApp', cls: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' }
+                        : act.includes('CALL')
+                        ? { text: 'Phone Call', cls: 'bg-sky-50 text-sky-800 ring-1 ring-sky-200' }
+                        : act.includes('CHAT')
+                        ? { text: 'In-App Chat', cls: 'bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200' }
+                        : { text: 'Booking Inquiry', cls: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' };
+                    const targetHref = l.listingId
+                      ? l.category?.includes('driver')
+                        ? `/drivers/${l.listingId}`
+                        : l.category?.includes('shuttle')
+                        ? `/shuttles/${l.listingId}`
+                        : l.category?.includes('mover')
+                        ? `/movers/${l.listingId}`
+                        : l.category?.includes('city') || l.category?.includes('ride')
+                        ? `/city-to-city/${l.listingId}`
+                        : `/listing/${l.listingId}`
+                      : '/inbox';
+
+                    return (
+                      <Link
+                        key={l.id}
+                        href={targetHref}
+                        className="p-3.5 bg-slate-50/80 hover:bg-slate-50 rounded-2xl border border-slate-200/80 flex items-center justify-between gap-3 transition"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-xl bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                            <Car className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <h4 className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 truncate">
+                              {l.vehicleTitle}
+                            </h4>
+                            <span className="text-[11px] text-slate-500 truncate block mt-0.5">
+                              {l.city} · {l.providerName}
+                              {l.createdAt
+                                ? ` · ${new Date(l.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}`
+                                : ''}
+                            </span>
+                          </div>
+                        </div>
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold whitespace-nowrap shrink-0 ${actionBadge.cls}`}>
+                          {actionBadge.text}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : (
                 <div className="py-10 text-center flex flex-col items-center justify-center gap-2">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
                     <MessageCircle className="w-5 h-5" />
                   </div>
-                  <h4 className="font-bold text-xs text-slate-800">No WhatsApp Inquiries Logged</h4>
-                  <p className="text-[11px] text-slate-400 max-w-xs leading-relaxed">
-                    When you contact hosts or drivers directly via WhatsApp, your inquiries will be logged here for quick reference.
+                  <h4 className="font-heading font-extrabold text-sm text-slate-900">No Contacts Yet</h4>
+                  <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+                    Whenever you message or call a host or captain, they appear here so you can easily find them again.
                   </p>
                 </div>
               )}
             </div>
           )}
 
-          {/* TAB 8: COMPLAINTS */}
+          {/* TAB 8: HELP & SUPPORT TICKETS (Live Neon DB Synced to Super Admin & Agents) */}
           {activeTab === 'complaints' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <div>
-                <h3 className="font-extrabold text-base text-slate-900">Disputes & Complaints Filing</h3>
-                <p className="text-xs text-slate-500">
-                  If a lister or driver violates platform terms, charges unauthorized fees, or vehicle condition differs from photos.
-                </p>
-              </div>
-
-              {complaintSuccess && (
-                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs font-bold">
-                  {complaintSuccess}
-                </div>
-              )}
-
-              <form onSubmit={handleSubmitComplaint} className="space-y-3 text-xs">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Subject</label>
-                  <input
-                    type="text"
-                    value={complaintSubject}
-                    onChange={(e) => setComplaintSubject(e.target.value)}
-                    placeholder="e.g. Vehicle AC was not working and provider refused refund"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                    required
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Category</label>
-                    <select
-                      value={complaintCategory}
-                      onChange={(e) => setComplaintCategory(e.target.value)}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
-                    >
-                      <option value="VEHICLE_CONDITION">Vehicle Condition Issue</option>
-                      <option value="OVERCHARGING">Overcharging / Token Dispute</option>
-                      <option value="MISBEHAVIOR">Lister or Driver Misbehavior</option>
-                      <option value="SAFETY_VIOLATION">Safety or Legal Violation</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Booking Reference # (Optional)</label>
-                    <input
-                      type="text"
-                      value={complaintBookingRef}
-                      onChange={(e) => setComplaintBookingRef(e.target.value)}
-                      placeholder="e.g. BKG-8492"
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Detailed Description</label>
-                  <textarea
-                    rows={4}
-                    value={complaintDetails}
-                    onChange={(e) => setComplaintDetails(e.target.value)}
-                    placeholder="Provide exact incident details, timeline, and provider communication..."
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                    required
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-xs transition cursor-pointer"
-                >
-                  Submit Dispute Ticket
-                </button>
-              </form>
-
-              {/* Live Support Tickets & Resolution Remarks */}
-              <div className="pt-4 border-t border-slate-100 space-y-3">
-                <h4 className="font-extrabold text-sm text-slate-900">Your Support Issues &amp; Resolution Remarks ({dbCustomerTickets.length})</h4>
-                {dbCustomerTickets.length === 0 ? (
-                  <p className="text-xs text-slate-500">No support issues or complaints logged on your account.</p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {dbCustomerTickets.map((t: any) => (
-                      <div key={t.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <strong className="text-slate-900">{t.ticket_ref} — {t.subject}</strong>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            t.status === 'RESOLVED' || t.customer_status === 'RESOLVED'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}>
-                            {(t.customer_status || t.status || 'OPEN').replace(/_/g, ' ')}
-                          </span>
-                        </div>
-                        <p className="text-slate-600">{t.description}</p>
-                        {t.assigned_agent_name && (
-                          <p className="text-[11px] text-sky-700 font-semibold">Assigned Support Agent: {t.assigned_agent_name}</p>
-                        )}
-                        {t.resolution_notes && (
-                          <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-medium">
-                            <strong>Support Remarks:</strong> {t.resolution_notes}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            <SupportTicketsHub
+              audience="CUSTOMER"
+              bookingRefs={[
+                ...bookings.map((b) => ({ ref: b.bookingRef, title: `Car Rental: ${b.vehicleName}` })),
+                ...intercityBookings.map((b) => ({ ref: b.bookingRef, title: `City to City: ${b.vehicleName}` })),
+                ...shuttleBookings.map((b) => ({ ref: b.bookingRef, title: `Pick & Drop: ${b.vehicleName}` })),
+                ...driverBookings.map((b) => ({ ref: b.bookingRef, title: `Hire Driver: ${b.driverName}` })),
+                ...shiftingBookings.map((b) => ({ ref: b.bookingRef, title: `Movers: ${b.vehicleName}` })),
+              ]}
+              onTicketsChanged={(rows) => setDbCustomerTickets(rows)}
+            />
           )}
 
-          {/* TAB 9: PROFILE & VERIFICATION */}
+          {/* TAB 9: PROFILE & DOCUMENTS (Flat Native App Layout — Zero Box-inside-Box Clutter) */}
           {activeTab === 'profile' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-5">
-              {/* Live Account Notifications Feed */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-extrabold text-sm text-slate-900">Account Notifications &amp; Issue Updates ({dbCustomerNotifs.length})</h4>
-                  <button
-                    type="button"
-                    onClick={loadCustomerSupportAndNotifs}
-                    className="text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
-                  >
-                    ↻ Refresh
-                  </button>
-                </div>
-                {dbCustomerNotifs.length === 0 ? (
-                  <p className="text-xs text-slate-500">No notifications yet.</p>
-                ) : (
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
-                    {dbCustomerNotifs.slice(0, 10).map((n: any) => (
-                      <div key={n.id} className={`p-3 rounded-xl border text-xs ${n.is_read ? 'bg-white border-slate-200' : 'bg-emerald-50/70 border-emerald-200'}`}>
-                        <div className="flex items-center justify-between gap-2">
-                          <strong className="text-slate-900">{n.title}</strong>
-                          <span className="text-[10px] text-slate-400">{n.created_at ? new Date(n.created_at).toLocaleString() : ''}</span>
-                        </div>
-                        <p className="text-slate-700 mt-0.5">{n.message}</p>
-                      </div>
-                    ))}
+            <div className="space-y-3.5">
+              {/* Card 1: Personal Profile Summary */}
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-2xl bg-[#0B6B4F] text-white font-heading font-extrabold text-base flex items-center justify-center shrink-0">
+                      {(customerName || 'M').slice(0, 1).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-heading font-extrabold text-sm sm:text-base text-slate-900 truncate">
+                        {customerName}
+                      </h3>
+                      <p className="text-xs text-slate-500 truncate">
+                        {customerPhone || customerEmail || 'Member Account'} · {customerCity || 'Pakistan'}
+                      </p>
+                    </div>
                   </div>
-                )}
-              </div>
-              <div>
-                <h3 className="font-extrabold text-base text-slate-900">Customer Identity & Legal Credentials</h3>
-                <p className="text-xs text-slate-500">
-                  Sensitive documents are encrypted. Only masked details are shown by default to safeguard your privacy.
-                </p>
+                  <Link
+                    href="/settings"
+                    className="h-8 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center whitespace-nowrap shrink-0"
+                  >
+                    Edit Profile
+                  </Link>
+                </div>
               </div>
 
-              {/* Upload Driving License Box */}
-              <div className="p-4 bg-amber-50/60 rounded-2xl border border-amber-200 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Scan className="w-4 h-4 text-amber-700" />
-                    <span className="font-bold text-xs text-amber-950">Driving License Upload & OCR Verification</span>
+              {/* Card 2: Driving Licence & ID Vault */}
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="font-heading font-extrabold text-sm text-slate-900">
+                      Driving Licence &amp; Identity
+                    </h4>
+                    <p className="text-xs text-slate-500">
+                      Used only when you book a self-drive vehicle.
+                    </p>
                   </div>
-                  {licenseUploadNotice && (
-                    <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                      {licenseUploadNotice}
-                    </span>
+                  {(customerCnic || customerLicense) && (
+                    <button
+                      type="button"
+                      onClick={() => setShowFullCnic(!showFullCnic)}
+                      className="text-xs font-bold text-[#0B6B4F] hover:underline whitespace-nowrap cursor-pointer"
+                    >
+                      {showFullCnic ? 'Hide Numbers' : 'Show Numbers'}
+                    </button>
                   )}
                 </div>
 
+                {licenseUploadNotice && (
+                  <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold">
+                    {licenseUploadNotice}
+                  </div>
+                )}
+
                 {!licenseDocPreview ? (
-                  <div className="space-y-2">
-                    <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-amber-300 hover:border-amber-500 rounded-xl bg-white cursor-pointer transition text-center group">
-                      <Upload className="w-6 h-6 text-amber-600 group-hover:scale-110 transition mb-1" />
-                      <span className="font-bold text-xs text-amber-950">
-                        Upload Driving License (Photo / Scan)
-                      </span>
-                      <span className="text-[10px] text-slate-500 mt-0.5">
-                        Clear photo of your valid Pakistani Driving License (Punjab/Sindh/KP/Islamabad)
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/*,.pdf"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) handleCustomerLicenseUpload(f);
-                        }}
-                      />
-                    </label>
-                  </div>
-                ) : licenseScanning ? (
-                  <div className="p-4 bg-white border border-amber-200 rounded-xl text-center space-y-2">
-                    <div className="w-6 h-6 border-2 border-amber-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                    <p className="font-bold text-xs text-amber-950">Scanning Driving License with OCR...</p>
-                    <p className="text-[10px] text-slate-500">Extracting license number and expiration date</p>
-                  </div>
-                ) : (
-                  <div className="p-3 bg-white border border-amber-200 rounded-xl flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={licenseDocPreview}
-                        alt="License preview"
-                        className="w-16 h-11 object-cover rounded-lg border border-slate-200 shadow-2xs"
-                      />
-                      <div>
-                        <span className="font-bold text-xs text-slate-900 block">{licenseFileName}</span>
-                        <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          <span>Extracted: {customerLicense} · Valid until {customerLicenseExpiry}</span>
+                  <label className="flex items-center justify-between gap-3 p-3.5 border border-dashed border-emerald-300 hover:border-[#0B6B4F] rounded-2xl bg-emerald-50/40 cursor-pointer transition">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-white text-[#0B6B4F] ring-1 ring-emerald-200 flex items-center justify-center shrink-0">
+                        <Upload className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="font-heading font-extrabold text-xs text-slate-900 block">
+                          Upload Driving Licence
+                        </span>
+                        <span className="text-[11px] text-slate-500 block truncate">
+                          Photo or PDF scan for self-drive rentals
                         </span>
                       </div>
                     </div>
-                    <label className="text-[11px] font-bold text-amber-800 hover:underline px-2.5 py-1 bg-amber-100 rounded-lg cursor-pointer">
-                      <span>Re-upload</span>
+                    <span className="px-3 py-1.5 rounded-xl bg-[#0B6B4F] text-white text-[11px] font-extrabold shrink-0">
+                      Upload
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleCustomerLicenseUpload(f);
+                      }}
+                    />
+                  </label>
+                ) : licenseScanning ? (
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3">
+                    <div className="w-5 h-5 border-2 border-[#0B6B4F] border-t-transparent rounded-full animate-spin shrink-0" />
+                    <span className="text-xs font-bold text-slate-700">Uploading Driving Licence...</span>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={licenseDocPreview}
+                        alt="Driving Licence"
+                        className="w-14 h-10 object-cover rounded-lg border border-emerald-200 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <span className="font-bold text-xs text-slate-900 truncate block">
+                          {licenseFileName || 'Driving Licence Uploaded'}
+                        </span>
+                        <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>On file for self-drive verification</span>
+                        </span>
+                      </div>
+                    </div>
+                    <label className="px-2.5 py-1.5 rounded-xl bg-white ring-1 ring-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer shrink-0">
+                      <span>Replace</span>
                       <input
                         type="file"
                         accept="image/*,.pdf"
@@ -1440,50 +1912,60 @@ export default function CustomerDashboardPage() {
                     </label>
                   </div>
                 )}
-                <p className="text-[10px] text-slate-500">
-                  Note: Uploading your driving license satisfies self-drive rental requirements across all listers. You only need to provide your CNIC number without uploading a separate CNIC photo.
-                </p>
-              </div>
 
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                    Encrypted NADRA CNIC & License Vault
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowFullCnic(!showFullCnic)}
-                    className="text-xs font-bold text-emerald-700 hover:underline"
-                  >
-                    {showFullCnic ? '🔒 Hide Full Details' : '👁️ Reveal Unmasked Details'}
-                  </button>
-                </div>
+                {kycSaveNotice && (
+                  <div className={`p-2.5 rounded-xl text-xs font-bold ${kycSaveNotice.tone === 'ok' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}`}>
+                    {kycSaveNotice.text}
+                  </div>
+                )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <span className="text-[11px] text-slate-400 block font-semibold">NADRA CNIC Number</span>
-                    <span className="font-mono font-bold text-slate-800 text-sm">
-                      {showFullCnic ? customerCnic : maskCnic(customerCnic)}
-                    </span>
+                <form onSubmit={handleSaveCustomerKycNumbers} className="space-y-3 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1.5">
+                      <label className="text-[10px] text-slate-500 font-bold uppercase block">
+                        National ID / CNIC Number
+                      </label>
+                      <input
+                        type={showFullCnic ? 'text' : 'text'}
+                        value={customerCnic}
+                        onChange={(e) => setCustomerCnic(e.target.value)}
+                        placeholder="35202-1234567-1"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-300 font-mono font-bold text-slate-900 text-xs outline-none focus:border-[#0B6B4F]"
+                      />
+                      {customerCnic && !showFullCnic && (
+                        <span className="text-[10px] text-slate-500 font-mono block">
+                          Masked preview: {maskCnic(customerCnic)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1.5">
+                      <label className="text-[10px] text-slate-500 font-bold uppercase block">
+                        Driving Licence Number
+                      </label>
+                      <input
+                        type="text"
+                        value={customerLicense}
+                        onChange={(e) => setCustomerLicense(e.target.value)}
+                        placeholder="e.g. LHR-2024-88219"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-300 font-mono font-bold text-slate-900 text-xs outline-none focus:border-[#0B6B4F]"
+                      />
+                      {customerLicense && !showFullCnic && (
+                        <span className="text-[10px] text-slate-500 font-mono block">
+                          Masked preview: {maskLicense(customerLicense)}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-[11px] text-slate-400 block font-semibold">Driving License Number</span>
-                    <span className="font-mono font-bold text-slate-800 text-sm">
-                      {showFullCnic ? customerLicense : maskLicense(customerLicense)}
-                    </span>
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={savingKycNumbers}
+                      className="h-9 px-4 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold transition cursor-pointer disabled:opacity-50"
+                    >
+                      {savingKycNumbers ? 'Saving...' : 'Save CNIC & Licence Numbers'}
+                    </button>
                   </div>
-                  <div>
-                    <span className="text-[11px] text-slate-400 block font-semibold">License Expiry</span>
-                    <span className="font-bold text-slate-800">{customerLicenseExpiry}</span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] text-slate-400 block font-semibold">Verification Status</span>
-                    <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block">
-                      ✓ Document Audited by Compliance
-                    </span>
-                  </div>
-                </div>
+                </form>
               </div>
             </div>
           )}
@@ -1491,24 +1973,86 @@ export default function CustomerDashboardPage() {
           {/* TAB 10: SECURITY */}
           {activeTab === 'security' && (
             <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <h3 className="font-extrabold text-base text-slate-900">Security & Account Settings</h3>
-              <p className="text-xs text-slate-500">Manage password, session access, and privacy controls.</p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-extrabold text-base text-slate-900">Security &amp; Account Settings</h3>
+                  <p className="text-xs text-slate-500">Manage password, session access, and privacy controls.</p>
+                </div>
+                <Link
+                  href="/settings"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold self-start sm:self-auto"
+                >
+                  Full Account Settings →
+                </Link>
+              </div>
+
+              {pwMessage && (
+                <div className={`p-3 rounded-xl border text-xs font-bold ${pwMessage.tone === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`}>
+                  {pwMessage.text}
+                </div>
+              )}
 
               <div className="space-y-3 text-xs">
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
-                  <div>
-                    <span className="font-bold text-slate-800 block">Change Account Password</span>
-                    <span className="text-[11px] text-slate-400">Last updated 3 months ago</span>
+                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-bold text-slate-800 block">Change Account Password</span>
+                      <span className="text-[11px] text-slate-500">Use 8+ characters with at least one letter and one number</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowChangePwForm((v) => !v)}
+                      className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg font-bold text-slate-700 cursor-pointer"
+                    >
+                      {showChangePwForm ? 'Cancel' : 'Update Password'}
+                    </button>
                   </div>
-                  <button className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg font-bold text-slate-700">
-                    Update Password
-                  </button>
+
+                  {showChangePwForm && (
+                    <form onSubmit={handleCustomerPasswordUpdate} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-200">
+                      <input
+                        type="password"
+                        required
+                        placeholder="Current password"
+                        value={pwCurrent}
+                        onChange={(e) => setPwCurrent(e.target.value)}
+                        className="h-10 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs outline-none focus:border-emerald-600"
+                      />
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        placeholder="New password (8+ chars)"
+                        value={pwNext}
+                        onChange={(e) => setPwNext(e.target.value)}
+                        className="h-10 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs outline-none focus:border-emerald-600"
+                      />
+                      <div className="flex gap-2">
+                        <input
+                          type="password"
+                          required
+                          minLength={8}
+                          placeholder="Confirm new"
+                          value={pwConfirm}
+                          onChange={(e) => setPwConfirm(e.target.value)}
+                          className="flex-1 h-10 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs outline-none focus:border-emerald-600"
+                        />
+                        <button
+                          type="submit"
+                          disabled={pwSaving}
+                          className="px-4 h-10 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-xs cursor-pointer disabled:opacity-50 shrink-0"
+                        >
+                          {pwSaving ? 'Saving...' : 'Save'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
 
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
                   <div>
-                    <span className="font-bold text-slate-800 block">Active Device Sessions</span>
-                    <span className="text-[11px] text-slate-400">Windows Chrome · Lahore, Pakistan</span>
+                    <span className="font-bold text-slate-800 block">Active Authenticated Session</span>
+                    <span className="text-[11px] text-slate-500">{customerPhone || customerEmail || 'Verified Rido Account'} · {customerCity || 'Pakistan'}</span>
                   </div>
                   <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                     Current Session
@@ -1517,81 +2061,40 @@ export default function CustomerDashboardPage() {
               </div>
             </div>
           )}
+
+          <InAppUserGuide role="CUSTOMER" />
         </main>
       </div>
 
-      {/* MUTUAL CREDENTIALS VAULT: EXCISE SMART CARD & FLEET OWNER FBR NTN */}
+      {/* MUTUAL CREDENTIALS VAULT: REAL NEON DB BOOKING & HOST HANDOVER CREDENTIALS */}
       {selectedSmartCardModal && (() => {
-        // Find authentic host record
-        const allUsers = getAllRegisteredUsers();
-        const modalPhoneClean = (selectedSmartCardModal.listerPhone || '').replace(/[^0-9]/g, '').slice(-10);
-        const resolvedLister = allUsers.find(
-          (u) =>
-            (modalPhoneClean && u.phone && u.phone.replace(/[^0-9]/g, '').slice(-10) === modalPhoneClean) ||
-            (selectedSmartCardModal.listerBusinessName &&
-              u.businessName &&
-              (u.businessName.toLowerCase().includes(selectedSmartCardModal.listerBusinessName.toLowerCase()) ||
-                selectedSmartCardModal.listerBusinessName.toLowerCase().includes(u.businessName.toLowerCase())))
-        );
-
-        // Find custom vehicles from localStorage if available
-        let customVehicles: any[] = [];
-        if (typeof window !== 'undefined') {
-          try {
-            const raw = localStorage.getItem('safarpk_lister_vehicles');
-            if (raw) customVehicles = JSON.parse(raw);
-          } catch {}
-        }
-
-        const resolvedVehicle =
-          customVehicles.find(
-            (v) =>
-              (selectedSmartCardModal.vehicleName && v.name && v.name.toLowerCase() === selectedSmartCardModal.vehicleName.toLowerCase()) ||
-              (selectedSmartCardModal.vehicleId && v.id === selectedSmartCardModal.vehicleId)
-          ) ||
-          CARS_DATA.find((c) => c.name === selectedSmartCardModal.vehicleName);
-
-        const dynamicSmartCardUrl =
-          resolvedVehicle?.smartCardUrl ||
-          resolvedLister?.carOwnerCardUrl ||
-          selectedSmartCardModal.smartCardUrl ||
-          null;
-
+        const dynamicSmartCardUrl = selectedSmartCardModal.smartCardUrl || null;
         const dynamicRegNumber =
-          selectedSmartCardModal.assignedVehicleReg ||
-          resolvedVehicle?.regNumber ||
-          resolvedLister?.carOwnerCardRegNumber ||
-          'Verified Registration';
-
-        const dynamicNtnUrl =
-          resolvedLister?.ntnUrl ||
-          selectedSmartCardModal.ntnUrl ||
-          null;
-
-        const dynamicNtnNumber =
-          resolvedLister?.ntnNumber ||
-          selectedSmartCardModal.vehicleSmartCard?.taxpayerNtn ||
-          null;
-
+          selectedSmartCardModal.assignedVehicleReg || 'Assigned at Handover';
+        const dynamicNtnUrl = selectedSmartCardModal.ntnUrl || null;
+        const dynamicNtnNumber = selectedSmartCardModal.ntnNumber || null;
         const dynamicBusinessName =
-          resolvedLister?.businessName ||
-          selectedSmartCardModal.listerBusinessName ||
-          'Registered Fleet Host';
-
+          selectedSmartCardModal.listerName || 'Registered Fleet Host';
         const dynamicPhone =
-          resolvedLister?.phone ||
-          selectedSmartCardModal.listerPhone ||
-          'Direct Host Contact';
+          selectedSmartCardModal.listerPhone || 'Direct Host Contact';
+        const dynamicBookingRef =
+          selectedSmartCardModal.bookingRef || selectedSmartCardModal.id || '';
+        const dynamicPickupDate =
+          selectedSmartCardModal.pickupDate || selectedSmartCardModal.startDate || '';
+        const dynamicReturnDate =
+          selectedSmartCardModal.returnDate || selectedSmartCardModal.endDate || '';
+        const dynamicAssignedDriver = selectedSmartCardModal.assignedDriver || null;
 
         return (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-xs p-0 sm:p-4"
             onClick={() => setSelectedSmartCardModal(null)}
           >
             <div
-              className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-100 my-auto"
+              className="rido-app-sheet bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-100 max-h-[90dvh] overflow-y-auto rido-scroll-emerald"
               onClick={(e) => e.stopPropagation()}
             >
+              <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto -mt-2 mb-2 sm:hidden" />
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
@@ -1707,23 +2210,36 @@ export default function CustomerDashboardPage() {
 
                 <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Business / Host Name:</span>
-                    <strong className="text-slate-900">{dynamicBusinessName}</strong>
+                    <span className="text-slate-500 block text-[10px]">Booking Reference:</span>
+                    <span className="font-mono font-bold text-slate-900">{dynamicBookingRef}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[10px]">FBR NTN Number:</span>
-                    <span className="font-mono font-bold text-slate-900">
-                      {dynamicNtnNumber || 'Verified Active Taxpayer'}
-                    </span>
+                    <span className="text-slate-500 block text-[10px]">Rental Dates:</span>
+                    <span className="font-bold text-slate-900">{dynamicPickupDate} → {dynamicReturnDate}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block text-[10px]">Business / Host Name:</span>
+                    <strong className="text-slate-900">{dynamicBusinessName}</strong>
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[10px]">Direct Verified Contact:</span>
                     <span className="font-mono font-bold text-emerald-800">{dynamicPhone}</span>
                   </div>
-                  <div>
-                    <span className="text-slate-500 block text-[10px]">Verification Protocol:</span>
-                    <span className="font-bold text-emerald-700">Rido Verified Host</span>
-                  </div>
+                  {dynamicAssignedDriver && (
+                    <div className="col-span-2">
+                      <span className="text-slate-500 block text-[10px]">Assigned Captain:</span>
+                      <span className="font-bold text-slate-900">
+                        {dynamicAssignedDriver.name}
+                        {dynamicAssignedDriver.phone ? ` (${dynamicAssignedDriver.phone})` : ''}
+                      </span>
+                    </div>
+                  )}
+                  {dynamicNtnNumber && (
+                    <div>
+                      <span className="text-slate-500 block text-[10px]">FBR NTN Number:</span>
+                      <span className="font-mono font-bold text-slate-900">{dynamicNtnNumber}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 

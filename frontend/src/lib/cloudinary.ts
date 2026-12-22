@@ -2,10 +2,10 @@
  * Rido Cloudinary Media Storage Utility (OWASP ASVS Level 2+ Compliant)
  * 
  * Provides:
- * 1. Strict binary magic byte inspection (JPEG, PNG, WebP only; rejects polyglots, SVGs & executables).
- * 2. File size validation (Strict 5MB cap).
- * 3. Whitelisted structured folders (safarpk/vehicles, safarpk/documents, safarpk/profiles).
- * 4. Automatic WebP formatting & adaptive quality optimization (fetch_format: auto, quality: auto).
+ * 1. Strict binary magic byte inspection (authentic raster images incl. iPhone HEIC/HEIF/AVIF, JPEG, PNG, WebP, GIF, BMP, TIFF + PDF rasterized to image; strictly rejects SVGs, HTML, polyglots & executables).
+ * 2. File size validation (Strict 3MB cap).
+ * 3. Whitelisted structured folders (safarpk/vehicles, safarpk/documents, safarpk/profiles, etc.).
+ * 4. Automatic WebP formatting & adaptive quality optimization (fetch_format: auto, quality: auto, PDF page-1 rasterization to WebP).
  * 5. Metadata stripping to prevent PII/GPS coordinate leaks (OWASP privacy compliance).
  * 6. Cloudinary signed upload token generation.
  * 7. Serverless upload utility with fallback resilience.
@@ -17,23 +17,64 @@ import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
 // Constants & Whitelists
 // -----------------------------------------------------------------------------
 
-export const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_UPLOAD_SIZE_BYTES = 3 * 1024 * 1024; // Strict 3 MB max per image/PDF
+
+export const MAX_UPLOAD_SIZE_ERROR_MESSAGE =
+  'Image size is large — max 3MB image for upload is allowed.';
 
 export const ALLOWED_FOLDERS = [
   'safarpk/vehicles',
   'safarpk/documents',
   'safarpk/profiles',
+  'safarpk/ledger-kyc',
+  'safarpk/support',
+  'rido/vehicles',
+  'rido/documents',
+  'rido/profiles',
+  'rido/ledger-kyc',
+  'rido/support',
 ] as const;
 
 export type AllowedFolder = (typeof ALLOWED_FOLDERS)[number];
 
 export const ALLOWED_MIME_TYPES = [
   'image/jpeg',
+  'image/jpg',
+  'image/pjpeg',
   'image/png',
   'image/webp',
+  'image/gif',
+  'image/avif',
+  'image/heic',
+  'image/heif',
+  'image/heic-sequence',
+  'image/heif-sequence',
+  'image/bmp',
+  'image/x-ms-bmp',
+  'image/tiff',
+  'image/x-tiff',
+  'application/pdf',
+  // iOS / Windows / Android browsers sometimes omit or send octet-stream for .heic/.heif;
+  // binary magic-byte inspection remains the authoritative gate.
+  'application/octet-stream',
 ] as const;
 
 export type AllowedMimeType = (typeof ALLOWED_MIME_TYPES)[number];
+
+const ISO_BMFF_HEIC_BRANDS = new Set([
+  'heic',
+  'heix',
+  'hevc',
+  'hevx',
+  'heim',
+  'heis',
+  'hevm',
+  'hevs',
+  'mif1',
+  'msf1',
+]);
+
+const ISO_BMFF_AVIF_BRANDS = new Set(['avif', 'avis']);
 
 // -----------------------------------------------------------------------------
 // Cloudinary SDK Configuration
@@ -99,19 +140,36 @@ export function getCloudinaryConfig() {
 export interface MagicByteValidationResult {
   valid: boolean;
   mimeType?: AllowedMimeType;
-  extension?: 'jpg' | 'png' | 'webp';
+  extension?: 'jpg' | 'png' | 'webp' | 'gif' | 'avif' | 'heic' | 'bmp' | 'tiff' | 'pdf';
+  isPdf?: boolean;
   error?: string;
 }
 
 /**
  * Inspects raw buffer header bytes to ensure content truly matches
- * an allowed image format, defeating extension & MIME spoofing.
+ * an allowed raster image format (incl. iPhone HEIC/HEIF/AVIF, JPEG, PNG, WebP, GIF, BMP, TIFF)
+ * or a PDF document (which is strictly rasterized to a static WebP image before serving).
+ * Strictly blocks SVG, HTML, scripts, ZIP/JAR/APK, and executable binaries/polyglots.
  */
 export function validateImageMagicBytes(buffer: Buffer): MagicByteValidationResult {
   if (!buffer || buffer.length < 12) {
     return {
       valid: false,
       error: 'File is empty or too small to be a valid image.',
+    };
+  }
+
+  // Defeat HTML/SVG/Script polyglots placed near the start of the buffer
+  const headAscii = buffer.subarray(0, Math.min(buffer.length, 512)).toString('latin1').toLowerCase();
+  if (
+    headAscii.includes('<svg') ||
+    headAscii.includes('<script') ||
+    headAscii.includes('<!doctype html') ||
+    headAscii.includes('<html')
+  ) {
+    return {
+      valid: false,
+      error: 'Unsafe file content detected. SVG, HTML, and script files are strictly prohibited.',
     };
   }
 
@@ -160,10 +218,105 @@ export function validateImageMagicBytes(buffer: Buffer): MagicByteValidationResu
     };
   }
 
-  // Any other format (including SVG, HTML, Executables, PDF) is rejected
+  // 4. GIF: GIF87a (47 49 46 38 37 61) or GIF89a (47 49 46 38 39 61)
+  if (
+    buffer[0] === 0x47 &&
+    buffer[1] === 0x49 &&
+    buffer[2] === 0x46 &&
+    buffer[3] === 0x38 &&
+    (buffer[4] === 0x37 || buffer[4] === 0x39) &&
+    buffer[5] === 0x61
+  ) {
+    return {
+      valid: true,
+      mimeType: 'image/gif',
+      extension: 'gif',
+    };
+  }
+
+  // 5. ISO-BMFF (iPhone HEIC / HEIF & AVIF): bytes 4-7 === 'ftyp' (66 74 79 70)
+  if (
+    buffer[4] === 0x66 &&
+    buffer[5] === 0x74 &&
+    buffer[6] === 0x79 &&
+    buffer[7] === 0x70
+  ) {
+    const majorBrand = buffer.subarray(8, 12).toString('ascii').toLowerCase();
+    // Also inspect compatible brands inside the ftyp box (up to 32 bytes)
+    const ftypBoxLen = Math.min(buffer.length, Math.max(16, buffer.readUInt32BE(0) || 24), 64);
+    const compatBrands: string[] = [majorBrand];
+    for (let offset = 16; offset + 4 <= ftypBoxLen; offset += 4) {
+      compatBrands.push(buffer.subarray(offset, offset + 4).toString('ascii').toLowerCase());
+    }
+
+    if (compatBrands.some((b) => ISO_BMFF_AVIF_BRANDS.has(b))) {
+      return {
+        valid: true,
+        mimeType: 'image/avif',
+        extension: 'avif',
+      };
+    }
+    if (compatBrands.some((b) => ISO_BMFF_HEIC_BRANDS.has(b))) {
+      return {
+        valid: true,
+        mimeType: 'image/heic',
+        extension: 'heic',
+      };
+    }
+  }
+
+  // 6. BMP: 'BM' (42 4D) with valid DIB header size at offset 14
+  if (buffer.length >= 26 && buffer[0] === 0x42 && buffer[1] === 0x4d) {
+    const dibHeaderSize = buffer.readUInt32LE(14);
+    if ([12, 40, 52, 56, 64, 108, 124].includes(dibHeaderSize)) {
+      return {
+        valid: true,
+        mimeType: 'image/bmp',
+        extension: 'bmp',
+      };
+    }
+  }
+
+  // 7. TIFF (iOS ProRAW / camera / scanner): II*\0 (49 49 2A 00) or MM\0* (4D 4D 00 2A)
+  if (
+    (buffer[0] === 0x49 && buffer[1] === 0x49 && buffer[2] === 0x2a && buffer[3] === 0x00) ||
+    (buffer[0] === 0x4d && buffer[1] === 0x4d && buffer[2] === 0x00 && buffer[3] === 0x2a)
+  ) {
+    return {
+      valid: true,
+      mimeType: 'image/tiff',
+      extension: 'tiff',
+    };
+  }
+
+  // 8. PDF: %PDF- (25 50 44 46 2D) — converted strictly into raster image, never served as raw PDF
+  if (
+    buffer[0] === 0x25 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x44 &&
+    buffer[3] === 0x46 &&
+    buffer[4] === 0x2d
+  ) {
+    const pdfContent = buffer.toString('latin1');
+    if (/\/(?:JS|JavaScript|Launch|EmbeddedFile|RichMedia)\b/.test(pdfContent)) {
+      return {
+        valid: false,
+        error: 'PDF contains active scripts or embedded executables and cannot be uploaded.',
+      };
+    }
+    return {
+      valid: true,
+      mimeType: 'application/pdf',
+      extension: 'pdf',
+      isPdf: true,
+    };
+  }
+
+  // Any other format (including SVG, HTML, Executables, ZIP, DOCX) is strictly rejected
   return {
     valid: false,
-    error: 'Invalid file format. Only authentic JPEG, PNG, and WebP images are permitted.',
+    error:
+      'Unsupported or unsafe file format. Only authentic image files (JPG, PNG, WebP, HEIC/iPhone, AVIF, GIF, BMP, TIFF) or PDF (converted to image) are allowed.',
   };
 }
 
@@ -270,7 +423,7 @@ export async function uploadToCloudinary(options: UploadOptions): Promise<Upload
     };
   }
 
-  // 2. Validate file size cap
+  // 2. Validate file size cap (Strict 3MB max)
   if (!buffer || buffer.length > MAX_UPLOAD_SIZE_BYTES) {
     return {
       success: false,
@@ -280,7 +433,7 @@ export async function uploadToCloudinary(options: UploadOptions): Promise<Upload
       format: '',
       bytes: buffer ? buffer.length : 0,
       folder,
-      error: `File size exceeds the 5MB limit (${((buffer?.length || 0) / 1024 / 1024).toFixed(2)} MB).`,
+      error: MAX_UPLOAD_SIZE_ERROR_MESSAGE,
     };
   }
 
@@ -305,7 +458,8 @@ export async function uploadToCloudinary(options: UploadOptions): Promise<Upload
   if (process.env.NODE_ENV === 'test') {
     const timestamp = Date.now();
     const safePublicId = `${folder}/${cleanFilename.replace(/\.[^/.]+$/, '')}_${timestamp}`;
-    const generatedUrl = `https://res.cloudinary.com/${cloudName}/image/upload/f_auto,q_auto/${safePublicId}.webp`;
+    const transformPart = magicValidation.isPdf ? 'f_webp,pg_1,q_auto' : 'f_auto,q_auto';
+    const generatedUrl = `https://res.cloudinary.com/${cloudName}/image/upload/${transformPart}/${safePublicId}.webp`;
 
     return {
       success: true,
@@ -333,6 +487,12 @@ export async function uploadToCloudinary(options: UploadOptions): Promise<Upload
     };
   }
 
+  const needsServerWebpConversion =
+    magicValidation.isPdf ||
+    magicValidation.extension === 'heic' ||
+    magicValidation.extension === 'tiff' ||
+    magicValidation.extension === 'bmp';
+
   // 4. Execute Cloudinary server-side upload stream with transformations
   return new Promise((resolve) => {
     const uploadStream = cloudinary.uploader.upload_stream(
@@ -340,12 +500,20 @@ export async function uploadToCloudinary(options: UploadOptions): Promise<Upload
         folder,
         public_id: `${cleanFilename.replace(/\.[^/.]+$/, '')}_${Date.now()}`,
         resource_type: 'image',
-        // Auto convert to WebP and apply adaptive quality
-        fetch_format: 'auto',
+        // Convert PDFs (page 1), iPhone HEIC/HEIF, TIFF, and BMP directly into stored WebP raster images
+        // so every browser renders them cleanly inside standard <img> tags and raw PDFs are never served.
+        ...(needsServerWebpConversion
+          ? {
+              format: 'webp',
+              ...(magicValidation.isPdf ? { pages: false, page: 1 } : {}),
+            }
+          : {
+              fetch_format: 'auto',
+            }),
         quality: 'auto',
         // Strip EXIF metadata to protect GPS and camera PII
         flags: 'strip_profile',
-        tags: ['safarpk', folder.split('/')[1], ...tags],
+        tags: ['rido', folder.split('/')[1], ...tags],
       },
       (error, result: UploadApiResponse | undefined) => {
         if (error || !result) {
@@ -362,12 +530,20 @@ export async function uploadToCloudinary(options: UploadOptions): Promise<Upload
           return;
         }
 
+        // Guarantee raster image extension (.webp) in URL if Cloudinary returned .pdf/.heic/.tiff
+        let finalSecureUrl = result.secure_url;
+        let finalUrl = result.url;
+        if (/\.(pdf|heic|heif|tif|tiff|bmp)(\?.*)?$/i.test(finalSecureUrl)) {
+          finalSecureUrl = finalSecureUrl.replace(/\.(pdf|heic|heif|tif|tiff|bmp)(\?.*)?$/i, '.webp$2');
+          finalUrl = finalUrl.replace(/\.(pdf|heic|heif|tif|tiff|bmp)(\?.*)?$/i, '.webp$2');
+        }
+
         resolve({
           success: true,
-          url: result.url,
-          secureUrl: result.secure_url,
+          url: finalUrl,
+          secureUrl: finalSecureUrl,
           publicId: result.public_id,
-          format: result.format || 'webp',
+          format: needsServerWebpConversion ? 'webp' : result.format || 'webp',
           bytes: result.bytes || buffer.length,
           width: result.width,
           height: result.height,

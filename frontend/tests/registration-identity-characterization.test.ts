@@ -49,59 +49,78 @@ async function registerCustomer() {
   }));
 }
 
-describe('registration identity mismatch characterization', () => {
+describe('Neon direct registration & identity collision protection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.sql.mockReset();
     mocks.logAuditEvent.mockResolvedValue(undefined);
-    mocks.postBackendJson.mockResolvedValue({
-      success: true,
-      data: { user: { id: prismaId, phone, email } },
-    });
   });
 
-  it('creates a session for a Prisma-only ID and mirrors it into the legacy users table', async () => {
-    mocks.sql.mockResolvedValueOnce([{ has_users: true, has_staff: true }])
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([{
-        id: prismaId, phone, email, user_type: 'CUSTOMER', account_status: 'APPROVED',
-        country_code: 'PK', first_name: 'Example', last_name: 'User', city: 'Lahore',
-      }]);
+  it('creates a Neon users row directly with V2 PBKDF2 password hash and issues a matching session', async () => {
+    mocks.sql
+      .mockResolvedValueOnce([]) // system_settings
+      .mockResolvedValueOnce([]) // otp_verifications
+      .mockResolvedValueOnce([]) // existing users collision check
+      .mockResolvedValueOnce([{ id: prismaId, phone, email, phone_verified: false }]) // INSERT INTO users RETURNING
+      .mockResolvedValueOnce([{ has_users: true, has_staff: true }]) // /api/auth/me table check
+      .mockResolvedValueOnce([
+        {
+          id: prismaId,
+          phone,
+          email,
+          full_name: 'Example User',
+          role: 'CUSTOMER',
+          city: 'Lahore',
+          is_blocked: false,
+          is_deactivated: false,
+          deleted_at: null,
+        },
+      ]);
 
     const response = await registerCustomer();
     expect(response.status).toBe(201);
-    expect((await response.json()).user.id).toBe(prismaId);
-    expect(mocks.sql).not.toHaveBeenCalled();
-    expect(mocks.ensureLegacyUserRow).toHaveBeenCalledWith(expect.objectContaining({ id: prismaId, phone }));
+    const body = await response.json();
+    expect(body.user.id).toBe(prismaId);
+    expect(mocks.postBackendJson).not.toHaveBeenCalled();
 
-    const restored = await me(new NextRequest('http://localhost:3000/api/auth/me', {
-      headers: { cookie: response.headers.get('set-cookie')! },
-    }));
+    const restored = await me(
+      new NextRequest('http://localhost:3000/api/auth/me', {
+        headers: { cookie: response.headers.get('set-cookie')! },
+      })
+    );
     expect(restored.status).toBe(200);
     expect((await restored.json()).user.id).toBe(prismaId);
-    expect(mocks.sql.mock.calls[1][0].join(' ')).toContain('FROM users WHERE id');
   });
 
   it.each(['phone', 'email'] as const)(
-    'accepts a registration colliding with a legacy user by %s, then rejects the new password',
+    'rejects a registration colliding with an existing Neon user by %s with 409 Conflict and preserves original login',
     async (identifierType) => {
       const legacyUser = {
-        id: legacyId, phone, email, password_hash: oldHash, full_name: 'Legacy User',
-        role: 'LISTER', is_blocked: false, is_deactivated: false, deleted_at: null,
+        id: legacyId,
+        phone,
+        email,
+        password_hash: oldHash,
+        full_name: 'Legacy User',
+        role: 'LISTER',
+        is_blocked: false,
+        is_deactivated: false,
+        deleted_at: null,
       };
-      mocks.sql.mockResolvedValueOnce([{ has_users: true, has_staff: true }])
+      mocks.sql
+        .mockResolvedValueOnce([]) // system_settings
+        .mockResolvedValueOnce([]) // otp_verifications
+        .mockResolvedValueOnce([{ id: legacyId }]) // existing user found -> 409
+        .mockResolvedValueOnce([{ has_users: true, has_staff: true }]) // login(newPassword)
         .mockResolvedValueOnce([legacyUser])
-        .mockResolvedValueOnce([{ has_users: true, has_staff: true }])
+        .mockResolvedValueOnce([{ has_users: true, has_staff: true }]) // login(oldPassword)
         .mockResolvedValueOnce([legacyUser]);
 
       const response = await registerCustomer();
-      expect(response.status).toBe(201);
-      expect(mocks.sql).not.toHaveBeenCalled();
+      expect(response.status).toBe(409);
 
       const identifier = identifierType === 'phone' ? phone : email;
       const denied = await login(post('/api/auth/login', { identifier, password: newPassword }));
       expect(denied.status).toBe(401);
-      expect(mocks.postBackendJson).toHaveBeenCalledTimes(1);
 
       const original = await login(post('/api/auth/login', { identifier, password: oldPassword }));
       expect(original.status).toBe(200);
@@ -109,46 +128,70 @@ describe('registration identity mismatch characterization', () => {
     }
   );
 
-  it('accepts a registration colliding with staff and continues authenticating the original staff identity', async () => {
+  it('rejects a registration colliding with platform_staff or users and keeps authenticating the original staff identity', async () => {
     const staff = {
-      id: legacyId, phone, email, password_hash: oldHash, full_name: 'Staff User',
-      role: 'SUPER_ADMIN', is_active: true,
+      id: legacyId,
+      phone,
+      email,
+      password_hash: oldHash,
+      full_name: 'Staff User',
+      role: 'SUPER_ADMIN',
+      is_active: true,
     };
-    mocks.sql.mockResolvedValueOnce([{ has_users: true, has_staff: true }])
+    mocks.sql
+      .mockResolvedValueOnce([]) // system_settings
+      .mockResolvedValueOnce([]) // otp_verifications
+      .mockResolvedValueOnce([{ id: legacyId }]) // existing collision -> 409
+      .mockResolvedValueOnce([{ has_users: true, has_staff: true }]) // login(newPassword)
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([staff])
-      .mockResolvedValueOnce([{ has_users: true, has_staff: true }])
+      .mockResolvedValueOnce([{ has_users: true, has_staff: true }]) // login(oldPassword)
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([staff]);
 
     const response = await registerCustomer();
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(409);
+
     const denied = await login(post('/api/auth/login', { identifier: email, password: newPassword }));
     expect(denied.status).toBe(401);
-    expect(mocks.postBackendJson).toHaveBeenCalledTimes(1);
 
     const original = await login(post('/api/auth/login', { identifier: email, password: oldPassword }));
     expect(original.status).toBe(200);
     expect((await original.json()).user).toMatchObject({ id: legacyId, role: 'SUPER_ADMIN' });
   });
 
-  it('resolves a same-ID same-role session to legacy data without proving the identities match', async () => {
-    mocks.sql.mockResolvedValueOnce([{ has_users: true, has_staff: true }])
-      .mockResolvedValueOnce([{
-        id: prismaId, phone: '923009999999', email: 'other@example.test',
-        full_name: 'Other Legacy User', role: 'CUSTOMER',
-        is_blocked: false, is_deactivated: false, deleted_at: null,
-      }]);
+  it('restores the newly registered Neon user profile cleanly via /api/auth/me', async () => {
+    mocks.sql
+      .mockResolvedValueOnce([]) // system_settings
+      .mockResolvedValueOnce([]) // otp_verifications
+      .mockResolvedValueOnce([]) // existing check
+      .mockResolvedValueOnce([{ id: prismaId, phone, email, phone_verified: true }]) // INSERT
+      .mockResolvedValueOnce([{ has_users: true, has_staff: true }]) // /api/auth/me
+      .mockResolvedValueOnce([
+        {
+          id: prismaId,
+          phone,
+          email,
+          full_name: 'Example User',
+          role: 'CUSTOMER',
+          is_blocked: false,
+          is_deactivated: false,
+          deleted_at: null,
+        },
+      ]);
 
     const response = await registerCustomer();
     expect(response.status).toBe(201);
-    const restored = await me(new NextRequest('http://localhost:3000/api/auth/me', {
-      headers: { cookie: response.headers.get('set-cookie')! },
-    }));
+    const restored = await me(
+      new NextRequest('http://localhost:3000/api/auth/me', {
+        headers: { cookie: response.headers.get('set-cookie')! },
+      })
+    );
     expect(restored.status).toBe(200);
     expect((await restored.json()).user).toMatchObject({
-      id: prismaId, email: 'other@example.test', name: 'Other Legacy User',
+      id: prismaId,
+      email,
+      name: 'Example User',
     });
-    expect(mocks.sql).toHaveBeenCalledTimes(2);
   });
 });

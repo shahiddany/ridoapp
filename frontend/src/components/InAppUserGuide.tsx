@@ -1,7 +1,38 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, Globe, CheckCircle2 } from 'lucide-react';
+import { getRoleTheme, RoleThemeTone } from '@/lib/roleTheme';
+
+/**
+ * Invisible anchor placed at the top of a dashboard's <main> canvas.
+ * Whenever `activeTab` changes (after initial mount), if the user is on mobile
+ * or has scrolled past the top of <main>, smoothly scrolls the active tab content into view.
+ */
+export function DashboardTabScrollAnchor({ activeTab }: { activeTab: string }) {
+  const anchorRef = useRef<HTMLDivElement | null>(null);
+  const mountedRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && activeTab) {
+      window.dispatchEvent(new CustomEvent('safarpk_active_tab_changed', { detail: { tab: activeTab } }));
+    }
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
+    const el = anchorRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const rect = el.getBoundingClientRect();
+    // Scroll into view if the top of the tab canvas is above viewport or far down on mobile
+    if (rect.top < 0 || rect.top > window.innerHeight * 0.45) {
+      const targetY = Math.max(0, window.scrollY + rect.top - 76);
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    }
+  }, [activeTab]);
+
+  return <div ref={anchorRef} className="h-0 w-full" aria-hidden="true" />;
+}
 
 export type GuideRole =
   | 'SUPER_ADMIN'
@@ -9,6 +40,8 @@ export type GuideRole =
   | 'LISTER'
   | 'DRIVER'
   | 'PROVIDER'
+  | 'PICK_AND_DROP'
+  | 'SHIFTING'
   | 'CITY_TO_CITY'
   | 'CUSTOMER';
 
@@ -23,44 +56,44 @@ const GUIDE_CONTENT: Record<GuideRole, Record<GuideLang, { heading: string; subt
   SUPER_ADMIN: {
     en: {
       heading: 'Super Admin Control Guide',
-      subtitle: 'Manage platform revenue, subscriptions, listings, agent RBAC, and brand settings from one unified console.',
+      subtitle: 'Manage platform revenue, white-glove partner concierge operations, Featured & #1 Top Trusted ads, agent RBAC, and brand settings from one unified console.',
       steps: [
-        { title: '1. Platform Overview & Revenue', desc: 'Track live Neon DB sales, active subscribers, and leads. Deleted test accounts are automatically subtracted from revenue.' },
-        { title: '2. Pending Approvals', desc: 'Verify partner payment slips and moderate pending vehicle/service listings. Approving an early renewal stacks days onto the existing expiry date.' },
-        { title: '3. Packages, Promos & Audience', desc: 'Create category-specific packages (Car Rental, Drivers, Pick & Drop, Movers, City to City), set New vs. Existing subscriber targeting, and link promo codes.' },
-        { title: '4. Staff Agents & RBAC', desc: 'Create staff agent accounts and assign granular permissions. Agents only see and execute permitted actions.' },
-        { title: '5. Portal Branding & Logos', desc: 'Upload custom Desktop, Mobile, Splash Screen, and Favicon icons in System & Branding settings—saved directly to Neon DB.' },
+        { title: '1. Overview & Quick Partner Concierge', desc: 'Track live Neon DB revenue and pick any partner to extend days, assign a paid package, activate Featured Ads + Blue Verified Star, or post listings on their behalf.' },
+        { title: '2. Approvals & Mandatory TID Check', desc: 'Verify partner payment slips with duplicate-TID fraud protection and approve pending listings across all 5 categories.' },
+        { title: '3. Featured Ads & #1 Top Trusted', desc: 'Pin 1 Top Trusted Partner per category permanently at Rank #1, manage Featured duration tiers (7d/15d/30d), and grant Featured slots.' },
+        { title: '4. Packages, Promos & Audience', desc: 'Create category-specific packages (Rent-a-Car, Drivers, Pick & Drop, Movers, City to City), target New vs. Existing subscribers, and configure bank/wallet accounts.' },
+        { title: '5. Staff Agents & Concierge RBAC', desc: 'Create staff agents and toggle permissions for package activation, Featured/Verified grants, and posting/editing partner listings.' },
       ],
     },
     ur: {
       heading: 'Super Admin Rehnumai',
-      subtitle: 'Ek hi dashboard se revenue, subscriptions, listings, agent permissions aur Rido branding manage karein.',
+      subtitle: 'Ek hi unified console se live revenue, partner concierge management, Featured aur #1 Top Trusted ads, aur agent permissions chalaein.',
       steps: [
-        { title: '1. Overview aur Live Revenue', desc: 'Neon DB se real-time sales, active partners aur leads dekhein. Test accounts delete karne par unka revenue khud minus ho jata hai.' },
-        { title: '2. Pending Approvals', desc: 'Partners ke payment slips verify karein aur pending listings approve/reject karein. Early renewal approve karne par naye din purani expiry par add ho jate hain.' },
-        { title: '3. Packages, Promos aur Audience', desc: 'Har category ke alag packages banayein aur set karein ke konsa package sirf New Users ko dikhe aur konsa Existing Subscribers ko.' },
-        { title: '4. Staff Agents aur Permissions (RBAC)', desc: 'Agents create karein aur unki permissions set karein. Har agent sirf wahi options dekh aur chala sakta hai jo aap allow karein.' },
-        { title: '5. Logo aur Branding', desc: 'System settings mein Desktop, Mobile, Splash Screen aur Favicon upload karein — ye direct database mein save ho kar har jagah live ho jata hai.' },
+        { title: '1. Overview aur Partner Concierge Desk', desc: 'Kisi bhi partner ka package khud select/activate karein, Featured Ads + Blue Verified Badge lagayein, ya unke liye listings post aur manage karein.' },
+        { title: '2. Approvals aur Duplicate TID Check', desc: 'Payment slip se Transaction ID verify karein (duplicate TID fraud check ke sath) aur pending listings approve karein.' },
+        { title: '3. Featured Ads aur #1 Top Trusted', desc: 'Har category mein 1 Top Trusted Partner ko hamesha #1 par pin karein aur Featured ads (7d/15d/30d) manage karein.' },
+        { title: '4. Packages, Promos aur Bank Accounts', desc: 'Har service ke alag packages banayein, New vs Existing subscribers set karein, aur receiving accounts dynamic update karein.' },
+        { title: '5. Staff Agents aur RBAC Permissions', desc: 'Agents ko package activate karne, Featured/Verified dene, aur partners ki listings post/manage karne ki permissions dein.' },
       ],
     },
   },
   AGENT: {
     en: {
       heading: 'Staff Agent Desk Guide',
-      subtitle: 'Your workspace is tailored by Super Admin RBAC permissions.',
+      subtitle: 'Your workspace is dynamically controlled by Super Admin RBAC permissions.',
       steps: [
-        { title: '1. Assigned Customers & Follow-Ups', desc: 'Review assigned customer complaints, leads, and subscription follow-ups.' },
-        { title: '2. Verification & Approvals', desc: 'If permitted, verify KYC documents, approve subscription receipts, and publish pending listings.' },
-        { title: '3. Ticket Resolution', desc: 'Update ticket status with clear remarks; customers receive automatic notifications.' },
+        { title: '1. Assigned Leads & Renewal Follow-Ups', desc: 'Follow up with unsubscribed or expiring partners and assigned customer inquiries.' },
+        { title: '2. White-Glove Partner Concierge', desc: 'When permitted, record direct partner payments (with mandatory TID), activate packages, turn on paid Featured Ads & Verified badges, and post/edit listings for busy partners.' },
+        { title: '3. Approvals & Ticket Resolution', desc: 'Verify KYC documents, approve payment slips, moderate listings, and resolve tickets with clear remarks.' },
       ],
     },
     ur: {
       heading: 'Staff Agent Desk Rehnumai',
-      subtitle: 'Aapka portal Super Admin ki di hui permissions ke mutabiq kaam karta hai.',
+      subtitle: 'Aapka portal Super Admin ki di hui permissions ke mutabiq live database par kaam karta hai.',
       steps: [
-        { title: '1. Assigned Customers aur Follow-ups', desc: 'Apne assigned customers ki complaints, leads aur renewal follow-ups check karein.' },
-        { title: '2. Verification aur Approvals', desc: 'Agar permission ho to KYC documents, payment slips aur pending listings approve karein.' },
-        { title: '3. Complaints Solve Karein', desc: 'Issue solve kar ke remarks likhein — customer ko uski profile notification mein update mil jayega.' },
+        { title: '1. Assigned Leads aur Follow-ups', desc: 'Expiring ya unsubscribed partners se rabta karein aur leads convert karein.' },
+        { title: '2. Partner Concierge Management', desc: 'Agar permission ho to partners ki company payment (Transaction ID ke sath) enter kar ke package activate karein, Featured/Verified on karein, aur unke liye listings post karein.' },
+        { title: '3. Approvals aur Ticket Solve', desc: 'Payment slips aur listings verify karein aur complaints remarks ke sath solve karein.' },
       ],
     },
   },
@@ -103,6 +136,46 @@ const GUIDE_CONTENT: Record<GuideRole, Record<GuideLang, { heading: string; subt
         { title: '1. Online / Offline Status', desc: 'Jab kaam ke liye available hon to Online rakhein, aur apna kiraya aur city update rakhein.' },
         { title: '2. CNIC aur License Verification', desc: 'Apna CNIC aur Driving License upload karein taake Verified badge mile.' },
         { title: '3. Plan aur Featured Boost', desc: 'Apna Chauffeur Pass active rakhein aur Featured boost se search mein top par aayein.' },
+      ],
+    },
+  },
+  PICK_AND_DROP: {
+    en: {
+      heading: 'Pick & Drop Shuttle Guide',
+      subtitle: 'Manage daily commuter routes, intermediate stops, live seat occupancy, and passenger passes.',
+      steps: [
+        { title: '1. Routes & Stops', desc: 'Publish school, university, and office shuttle routes with scheduled intermediate stops and monthly/daily fares.' },
+        { title: '2. Shuttles & Captains', desc: 'Register passenger vans/coasters, allot in-house drivers, or hire Rido-listed captains.' },
+        { title: '3. Featured & Pass Log', desc: 'Feature your top commuter routes in search and record direct monthly passenger passes in Pass Log.' },
+      ],
+    },
+    ur: {
+      heading: 'Pick & Drop Shuttle Rehnumai',
+      subtitle: 'Daily school, university aur office shuttle routes, stops aur seats aasani se manage karein.',
+      steps: [
+        { title: '1. Routes aur Stops', desc: 'Apne pickup/dropoff stops, subah/shaam timings aur monthly/daily kiraya add karein.' },
+        { title: '2. Shuttles aur Drivers', desc: 'Apni passenger vans/coasters add karein aur company drivers ya Rido-listed captains allot karein.' },
+        { title: '3. Featured aur Pass Log', desc: 'Apne best routes ko Featured karein aur direct monthly passengers ka record Pass Log mein rakhein.' },
+      ],
+    },
+  },
+  SHIFTING: {
+    en: {
+      heading: 'Movers & Cargo Partner Guide',
+      subtitle: 'Manage moving trucks, base/per-km & helper tariffs, customer quotes, and direct shifting jobs.',
+      steps: [
+        { title: '1. Trucks & Fare Calculator', desc: 'Register moving vehicles (Shehzore, Ravi, Mazda) and set base fare, per-km distance rate, and helper charges.' },
+        { title: '2. Shifting Quotes & Drivers', desc: 'Respond to incoming moving quotations, allot drivers, and hire Rido-listed captains when needed.' },
+        { title: '3. Featured & Job Log', desc: 'Feature your moving fleet at the top of search and log direct shifting/cargo jobs with client IDs.' },
+      ],
+    },
+    ur: {
+      heading: 'Movers aur Cargo Rehnumai',
+      subtitle: 'Moving trucks, per-km aur labour rates, customer quotes aur direct jobs manage karein.',
+      steps: [
+        { title: '1. Trucks aur Rates', desc: 'Apne moving trucks register karein aur base fare, per-km aur helper charges set karein.' },
+        { title: '2. Shifting Quotes aur Drivers', desc: 'Customers ke shifting quotes check karein, drivers assign karein ya Rido captains hire karein.' },
+        { title: '3. Featured aur Job Log', desc: 'Apni service ko Featured karein aur direct home/cargo shifting jobs Job Log mein save karein.' },
       ],
     },
   },
@@ -170,21 +243,35 @@ const GUIDE_CONTENT: Record<GuideRole, Record<GuideLang, { heading: string; subt
 
 export function InAppUserGuide({
   role,
+  themeTone,
   dark = false,
 }: {
   role: GuideRole;
+  themeTone?: RoleThemeTone;
   dark?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<GuideLang>('en');
   const content = GUIDE_CONTENT[role][lang];
+  const resolvedTone: RoleThemeTone =
+    themeTone ||
+    (role === 'CITY_TO_CITY'
+      ? 'teal'
+      : role === 'DRIVER'
+      ? 'sky'
+      : role === 'PICK_AND_DROP'
+      ? 'violet'
+      : role === 'PROVIDER' || role === 'SHIFTING'
+      ? 'orange'
+      : 'emerald');
+  const theme = getRoleTheme(resolvedTone);
 
   return (
     <div
-      className={`rounded-2xl border transition ${
+      className={`mt-6 rounded-2xl border transition ${
         dark
-          ? 'bg-slate-900/90 border-slate-800 text-slate-100'
-          : 'bg-white border-slate-200 text-slate-900 shadow-2xs'
+          ? 'bg-slate-900/70 border-slate-800 text-slate-100'
+          : 'bg-slate-50/90 border-slate-200/90 text-slate-900'
       }`}
     >
       <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
@@ -195,7 +282,7 @@ export function InAppUserGuide({
         >
           <span
             className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-              dark ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              dark ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : theme.iconBox
             }`}
           >
             <BookOpen className="w-4 h-4" />
@@ -219,7 +306,7 @@ export function InAppUserGuide({
               onClick={() => { setLang('en'); setOpen(true); }}
               className={`px-2 py-1 rounded-md transition cursor-pointer ${
                 lang === 'en'
-                  ? 'bg-[#0B6B4F] text-white'
+                  ? `${theme.btnBg} text-white`
                   : dark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -230,7 +317,7 @@ export function InAppUserGuide({
               onClick={() => { setLang('ur'); setOpen(true); }}
               className={`px-2 py-1 rounded-md transition cursor-pointer ${
                 lang === 'ur'
-                  ? 'bg-[#0B6B4F] text-white'
+                  ? `${theme.btnBg} text-white`
                   : dark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -252,7 +339,7 @@ export function InAppUserGuide({
                 }`}
               >
                 <div className="flex items-center gap-1.5 text-xs font-extrabold">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${dark ? 'text-emerald-500' : theme.btnText}`} />
                   <span>{s.title}</span>
                 </div>
                 <p className={`text-[11px] leading-relaxed ${dark ? 'text-slate-400' : 'text-slate-600'}`}>{s.desc}</p>

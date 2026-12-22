@@ -31,8 +31,10 @@ export default function PostAdRedirectPage() {
       return;
     }
     if (role === 'PROVIDER') {
-      // Service Provider routes to their specific route/cargo manager
-      if (user.providerSubtype === 'COMMERCIAL_CARGO') {
+      // Service Provider routes strictly to their own service dashboard
+      if (user.providerSubtype === 'CITY_TO_CITY') {
+        router.replace('/intercity?tab=routes&action=new');
+      } else if (user.providerSubtype === 'COMMERCIAL_CARGO') {
         router.replace('/provider?mode=commercial_cargo&tab=pricing');
       } else {
         router.replace('/provider?mode=pick_and_drop&tab=routes');

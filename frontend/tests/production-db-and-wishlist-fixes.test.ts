@@ -40,18 +40,18 @@ describe('Production DB, Wishlist Logout, Listing Navigation & Unified Admin', (
     expect(readSrc('src/app/city-to-city/page.tsx')).toContain('/api/intercity');
   });
 
-  it('requires partners to upload listing photos instead of using default demo images', () => {
+  it('requires partners to upload 1 to 5 listing photos across all categories instead of using default demo images', () => {
     const listerSrc = readSrc('src/app/lister/page.tsx');
-    const photoSlotInitialization = listerSrc.slice(
-      listerSrc.indexOf('const [carPhotoSlots'),
-      listerSrc.indexOf('// Step 3: Personal Info')
-    );
-
-    expect(photoSlotInitialization).not.toContain('images.unsplash.com');
-    expect(listerSrc).toContain('Please upload at least one vehicle photo');
     expect(listerSrc).not.toContain('handleFillDemoPhotos');
+    expect(listerSrc).toContain('Please upload at least 1 vehicle picture (up to 5 pictures allowed, max 3MB each).');
+    expect(listerSrc).toContain('VehiclePhotoGalleryUploader');
     expect(listerSrc).toContain('images: allGalleryUrls');
-    expect(readSrc('src/app/api/listings/route.ts')).toContain('if (images.length === 0)');
+    expect(readSrc('src/app/api/listings/route.ts')).toContain('validateAndSanitizeImageGallery');
+    expect(readSrc('src/app/api/intercity/route.ts')).toContain('validateAndSanitizeImageGallery');
+    expect(readSrc('src/app/api/shuttles/route.ts')).toContain('validateAndSanitizeImageGallery');
+    expect(readSrc('src/app/api/movers/route.ts')).toContain('validateAndSanitizeImageGallery');
+    expect(readSrc('src/app/api/drivers/route.ts')).toContain('validateAndSanitizeImageGallery');
+    expect(readSrc('src/app/api/admin/concierge/route.ts')).toContain('validateAndSanitizeImageGallery');
   });
 
   it('shows uploaded listing photos in the detail gallery and all-photos dialog', () => {

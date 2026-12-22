@@ -86,13 +86,14 @@ export const EditDialog: React.FC<EditDialogProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-sm transition-opacity"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-slate-950/60 backdrop-blur-xs transition-opacity"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden my-auto border border-slate-100 animate-in fade-in zoom-in-95 duration-150"
+        className="rido-app-sheet bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-lg w-full p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90dvh] sm:max-h-[88vh] overflow-hidden border border-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto -mt-2 mb-2 sm:hidden shrink-0" />
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
           <div>
@@ -110,7 +111,7 @@ export const EditDialog: React.FC<EditDialogProps> = ({
         </div>
 
         {/* Scrollable Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto py-4 space-y-3.5 text-xs">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto py-4 pr-1 space-y-3.5 text-xs rido-scroll-emerald">
           {fields.map((field) => (
             <div key={field.name} className="space-y-1">
               <div className="flex items-center justify-between">

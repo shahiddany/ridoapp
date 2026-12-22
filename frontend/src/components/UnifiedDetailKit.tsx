@@ -1,9 +1,82 @@
 'use client';
 
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, Phone, MessageSquare, ShieldCheck, Lock } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Phone, MessageSquare, ShieldCheck, Lock, Camera } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
+
+export function UnifiedPhotoGalleryViewer({
+  images,
+  title,
+}: {
+  images?: string[];
+  title: string;
+}) {
+  const valid = Array.isArray(images)
+    ? images.map((u) => String(u || '').trim()).filter((u) => Boolean(u) && !u.endsWith('.svg'))
+    : [];
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  if (valid.length === 0) return null;
+  const safeIdx = Math.min(activeIdx, valid.length - 1);
+
+  return (
+    <div className="rounded-3xl bg-white border border-slate-200/90 p-3 sm:p-4 shadow-xs space-y-2.5">
+      <div className="relative aspect-[16/9] sm:aspect-[21/9] max-h-[380px] w-full rounded-2xl overflow-hidden bg-slate-900">
+        <img
+          src={valid[safeIdx]}
+          alt={`${title} — photo ${safeIdx + 1}`}
+          className="w-full h-full object-cover"
+        />
+        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-xs font-bold backdrop-blur-sm">
+          <Camera className="w-3.5 h-3.5" />
+          <span>
+            {safeIdx + 1} / {valid.length}
+          </span>
+        </span>
+
+        {valid.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => setActiveIdx((prev) => (prev - 1 + valid.length) % valid.length)}
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-md cursor-pointer transition"
+              aria-label="Previous vehicle photo"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveIdx((prev) => (prev + 1) % valid.length)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-md cursor-pointer transition"
+              aria-label="Next vehicle photo"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {valid.length > 1 && (
+        <div className="grid grid-cols-5 gap-2">
+          {valid.slice(0, 5).map((img, idx) => (
+            <button
+              key={`thumb-${idx}`}
+              type="button"
+              onClick={() => setActiveIdx(idx)}
+              className={`relative aspect-[4/3] rounded-xl overflow-hidden border-2 transition cursor-pointer ${
+                idx === safeIdx ? 'border-[#0B6B4F] ring-2 ring-emerald-500/30' : 'border-slate-200 opacity-80 hover:opacity-100'
+              }`}
+            >
+              <img src={img} alt={`${title} thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export const DETAIL_PAGE_CANVAS_CLASS =
   'min-h-screen bg-[#F4F7F5] font-sans text-[#101828] flex flex-col';
@@ -14,12 +87,14 @@ export const DETAIL_CARD_CLASS =
 export function UnifiedHostCard({
   hostName,
   storeHref,
-  subtitle = 'Rido Certified Fleet Partner · Replies quickly',
-  shieldTitle = 'Rido Certified Vehicle & Host',
-  shieldDescription = 'Excise smart card & host identity certified on file. Full mutual credentials unlock upon booking confirmation.',
+  isVerified = false,
+  subtitle = 'Fleet Partner · Replies quickly',
+  shieldTitle = 'Privacy & Direct Contact Protection',
+  shieldDescription = 'Identity documents remain masked publicly. Full mutual credentials unlock upon booking confirmation.',
 }: {
   hostName: string;
   storeHref: string;
+  isVerified?: boolean;
   subtitle?: string;
   shieldTitle?: string;
   shieldDescription?: string;
@@ -43,9 +118,12 @@ export function UnifiedHostCard({
             {initials}
           </div>
           <div className="min-w-0">
-            <h3 className="font-heading font-extrabold text-sm sm:text-base text-[#101828] group-hover:text-[#0B6B4F] transition truncate">
-              Hosted by {hostName}
-            </h3>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h3 className="font-heading font-extrabold text-sm sm:text-base text-[#101828] group-hover:text-[#0B6B4F] transition truncate">
+                Hosted by {hostName}
+              </h3>
+              <BlueVerifiedBadge verified={isVerified} showText />
+            </div>
             <p className="text-xs text-[#667085] truncate mt-0.5">{subtitle}</p>
           </div>
         </div>

@@ -16,6 +16,8 @@ export interface WishlistItem {
   city?: string;
   rate?: string;
   price?: string;
+  image?: string;
+  img?: string;
   href?: string;
   contacted?: string;
   savedAt?: string;
@@ -76,8 +78,10 @@ export function getSavedWishlistItems(): WishlistItem[] {
                   sub: p.specs ? `${p.specs} · ${p.city || 'Karachi'}` : (p.sub || p.city || 'Verified Listing'),
                   specs: p.specs,
                   city: p.city,
-                  rate: p.rate || p.price || 'PKR 10,000 / day',
-                  price: p.rate || p.price || 'PKR 10,000 / day',
+                  rate: p.rate || p.price || '',
+                  price: p.rate || p.price || '',
+                  image: p.image || p.img || undefined,
+                  img: p.image || p.img || undefined,
                   href: p.href || (
                     mappedCat === 'ride' || p.id?.startsWith('r-') || p.id?.startsWith('c2c-') ? `/city-to-city/${p.id}` :
                       mappedCat === 'shuttle' || p.id?.startsWith('s-') ? `/shuttles/${p.id}` :
@@ -205,6 +209,7 @@ export function saveWishlistItem(item: WishlistItem): void {
         city: item.city || 'Pakistan',
         rate: item.rate || item.price || '',
         price: item.price || item.rate || '',
+        image: item.image || item.img || '',
         href: item.href || `/listing/${item.id}`,
         savedAt: new Date().toISOString(),
       });
@@ -241,6 +246,7 @@ export function saveWishlistItem(item: WishlistItem): void {
     if (activeUser && activeUser.id) {
       fetch('/api/wishlist', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           vehicleId: item.id,
@@ -249,7 +255,7 @@ export function saveWishlistItem(item: WishlistItem): void {
           city: item.city,
           price: item.price || item.rate,
           specs: item.specs,
-          image: '',
+          image: item.image || item.img || '',
         }),
       }).catch(() => { });
     }
@@ -303,12 +309,11 @@ export function removeWishlistItem(id: string): void {
     window.dispatchEvent(new Event('safarpk_saved_updated'));
     window.dispatchEvent(new Event('safarpk_favorites_updated'));
 
-    // Background sync deletion to Neon DB if logged in
-    if (activeUser && activeUser.id) {
-      fetch(`/api/wishlist?vehicleId=${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-      }).catch(() => { });
-    }
+    // Background sync deletion to Neon DB via HTTP-only session cookie
+    fetch(`/api/wishlist?vehicleId=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    }).catch(() => { });
   } catch (e) {
     console.error('Failed to remove wishlist item:', e);
   }

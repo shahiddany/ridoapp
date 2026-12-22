@@ -17,6 +17,7 @@ interface SavedItem {
   name: string;
   sub: string;
   price: string;
+  image?: string;
   href: string;
   contacted?: string;
 }
@@ -79,9 +80,13 @@ export default function SavedItemsPage() {
       ])
         .then(([dbData, listingsData]) => {
           const livePriceMap = new Map<string, string>();
+          const liveImageMap = new Map<string, string>();
           for (const c of CARS_DATA) {
             if (c.id && c.priceNum) {
               livePriceMap.set(String(c.id), `PKR ${Number(c.priceNum).toLocaleString()} / day`);
+            }
+            if (c.id && c.image && !c.image.includes('images.unsplash.com')) {
+              liveImageMap.set(String(c.id), c.image);
             }
           }
           if (listingsData?.success && Array.isArray(listingsData.listings)) {
@@ -89,35 +94,49 @@ export default function SavedItemsPage() {
               if (l.id && l.daily_rate_pkr) {
                 livePriceMap.set(String(l.id), `PKR ${Number(l.daily_rate_pkr).toLocaleString()} / day`);
               }
+              const realPhoto = Array.isArray(l.image_gallery) && l.image_gallery[0] ? String(l.image_gallery[0]) : '';
+              if (l.id && realPhoto && !realPhoto.includes('images.unsplash.com')) {
+                liveImageMap.set(String(l.id), realPhoto);
+              }
             }
           }
+
+          const sanitizeRealPhoto = (raw?: string): string | undefined => {
+            if (!raw || typeof raw !== 'string') return undefined;
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed.includes('images.unsplash.com')) return undefined;
+            return trimmed;
+          };
 
           if (dbData && dbData.success && Array.isArray(dbData.items) && dbData.items.length > 0) {
             const dbMapped: SavedItem[] = dbData.items.map((v: any) => {
               const cat = mapCategory(v.category);
-              const livePrice = livePriceMap.get(String(v.vehicle_id)) || v.price || 'PKR 5,000 / day';
+              const livePrice = livePriceMap.get(String(v.vehicle_id)) || v.price || '';
+              const realImg = liveImageMap.get(String(v.vehicle_id)) || sanitizeRealPhoto(v.image);
               return {
                 id: v.vehicle_id,
                 category: cat,
                 name: v.title || 'Saved Listing',
                 sub: v.specs ? `${v.specs} · ${v.city || 'Pakistan'}` : (v.city || 'Pakistan'),
                 price: livePrice,
+                image: realImg,
                 href: resolveItemHref(cat, v.vehicle_id, v.href),
               };
             });
             setItems(dbMapped);
           } else {
-            // DB returned no items — fall back to localStorage with live price resolution
             const savedList = getSavedWishlistItems();
             const mapped: SavedItem[] = savedList.map((p) => {
               const cat = mapCategory(p.category || '');
-              const livePrice = livePriceMap.get(String(p.id)) || p.rate || p.price || 'PKR 10,000 / day';
+              const livePrice = livePriceMap.get(String(p.id)) || p.rate || p.price || '';
+              const realImg = liveImageMap.get(String(p.id)) || sanitizeRealPhoto(p.image || p.img);
               return {
                 id: p.id,
                 category: cat,
                 name: p.title || p.name || 'Saved Listing',
-                sub: p.specs ? `${p.specs} · ${p.city || 'Karachi'}` : (p.sub || p.city || 'Verified Partner'),
+                sub: p.specs ? `${p.specs} · ${p.city || 'Pakistan'}` : (p.sub || p.city || 'Pakistan'),
                 price: livePrice,
+                image: realImg,
                 href: resolveItemHref(cat, p.id, p.href),
                 contacted: p.contacted,
               };
@@ -127,16 +146,17 @@ export default function SavedItemsPage() {
           setIsLoading(false);
         })
         .catch(() => {
-          // API call failed — fall back to localStorage
           const savedList = getSavedWishlistItems();
           const mapped: SavedItem[] = savedList.map((p) => {
             const cat = mapCategory(p.category || '');
+            const rawImg = p.image || p.img || '';
             return {
               id: p.id,
               category: cat,
               name: p.title || p.name || 'Saved Listing',
-              sub: p.specs ? `${p.specs} · ${p.city || 'Karachi'}` : (p.sub || p.city || 'Verified Partner'),
-              price: p.rate || p.price || 'PKR 10,000 / day',
+              sub: p.specs ? `${p.specs} · ${p.city || 'Pakistan'}` : (p.sub || p.city || 'Pakistan'),
+              price: p.rate || p.price || '',
+              image: rawImg && !rawImg.includes('images.unsplash.com') ? rawImg : undefined,
               href: resolveItemHref(cat, p.id, p.href),
               contacted: p.contacted,
             };
@@ -310,15 +330,27 @@ export default function SavedItemsPage() {
                   href={item.href}
                   className="flex items-center gap-3.5 flex-1 min-w-0"
                 >
-                  {getCategoryIcon(item.category)}
+                  {item.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="w-16 h-14 rounded-2xl object-cover bg-slate-100 border border-slate-200/80 shrink-0"
+                      loading="lazy"
+                    />
+                  ) : (
+                    getCategoryIcon(item.category)
+                  )}
                   <div className="flex-1 min-w-0">
                     <h3 className="font-heading font-bold text-sm text-[#101828] truncate">
                       {item.name}
                     </h3>
                     <p className="text-xs text-[#667085] truncate mt-0.5">{item.sub}</p>
-                    <span className="font-heading font-black text-sm text-[#101828] block mt-1">
-                      {item.price}
-                    </span>
+                    {item.price && (
+                      <span className="font-heading font-black text-sm text-[#0B6B4F] block mt-1">
+                        {item.price}
+                      </span>
+                    )}
                     {item.contacted && (
                       <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#EFF8FF] text-[#175CD3] text-[11px] font-bold">
                         {item.contacted}

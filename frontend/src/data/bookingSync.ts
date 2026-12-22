@@ -465,27 +465,39 @@ export function createUnifiedBooking(
   all.unshift(newBooking);
   saveUnifiedBookings(all);
 
-  // Sync with Backend PostgreSQL / SQLite Database via REST API
-  if (typeof window !== 'undefined') {
-    fetch(`${getApiBaseUrl()}/bookings`, {
+  // Sync with Next.js Neon DB Bookings API (/api/bookings) when creating a UUID-backed booking
+  if (typeof window !== 'undefined' && /^[0-9a-f-]{36}$/i.test(String(newBooking.listingId || ''))) {
+    const mappedServiceType =
+      newBooking.serviceType === 'CHAUFFEUR'
+        ? 'HIRE_DRIVER'
+        : newBooking.serviceType === 'CITY_TO_CITY'
+          ? 'CITY_TO_CITY'
+          : newBooking.serviceType === 'SHUTTLE'
+            ? 'PICK_AND_DROP'
+            : newBooking.serviceType === 'MOVER'
+              ? 'HOME_SHIFTING'
+              : 'RENT_A_CAR';
+    fetch('/api/bookings', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        bookingRef: newBooking.id,
-        isGuest: newBooking.customerId === 'usr-customer-guest' || !newBooking.customerId,
-        customerId: newBooking.customerId !== 'usr-customer-guest' ? newBooking.customerId : undefined,
-        customerName: newBooking.customerName,
-        customerPhone: newBooking.customerPhone,
-        customerCnic: newBooking.customerCnic,
-        serviceCategory: newBooking.serviceType,
         listingId: newBooking.listingId,
+        listingTitle: newBooking.listingTitle,
+        listerId: /^[0-9a-f-]{36}$/i.test(String(newBooking.providerId || '')) ? newBooking.providerId : undefined,
+        serviceType: mappedServiceType,
         startDate: newBooking.pickupDate,
         endDate: newBooking.returnDate || newBooking.pickupDate,
-        pickupCity: newBooking.pickupLocation,
-        withDriver: newBooking.metadata?.driveMode === 'WITH_CHAUFFEUR',
-        totalAmount: newBooking.totalAmount,
+        pickupLocation: newBooking.pickupLocation,
+        dropoffLocation: newBooking.destinationLocation,
+        totalAmountPkr: newBooking.totalAmount,
+        customerCnic: newBooking.customerCnic,
+        metadata: newBooking.metadata,
       }),
     }).catch(() => {});
+  }
+
+  if (typeof window !== 'undefined') {
 
     window.dispatchEvent(
       new CustomEvent(EVENT_BOOKING_CREATED, {
@@ -529,13 +541,16 @@ export function updateBookingStatus(
 
   saveUnifiedBookings(all);
 
-  // Sync status with Backend PostgreSQL / SQLite Database
+  // Sync status with Next.js Neon DB Bookings API (/api/bookings) when updating a UUID-backed booking
   if (typeof window !== 'undefined') {
-    fetch(`${getApiBaseUrl()}/bookings/${bookingId}/status`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
-    }).catch(() => {});
+    if (/^[0-9a-f-]{36}$/i.test(String(bookingId || ''))) {
+      fetch('/api/bookings', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookingId, status }),
+      }).catch(() => {});
+    }
 
     window.dispatchEvent(
       new CustomEvent(EVENT_BOOKING_STATUS_UPDATED, {

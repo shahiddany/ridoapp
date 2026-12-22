@@ -5,16 +5,19 @@ import Link from 'next/link';
 import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
+import { SupportTicketsHub } from '@/components/SupportTicketsHub';
+import { getRoleTheme, resolveRoleThemeFromUser } from '@/lib/roleTheme';
 import { Loader2, Camera, CheckCircle2, AlertCircle, LogOut } from 'lucide-react';
 
 type Role = 'CUSTOMER' | 'LISTER' | 'PROVIDER' | 'DRIVER' | 'AGENT' | 'SUPER_ADMIN';
-type SectionId = 'profile' | 'location' | 'documents' | 'subscription' | 'preferences' | 'contact' | 'security';
+type SectionId = 'profile' | 'location' | 'documents' | 'subscription' | 'preferences' | 'contact' | 'security' | 'support';
 
 interface Me {
   id: string;
   phone: string;
   name: string;
   role: Role;
+  providerSubtype?: string;
 }
 
 interface Profile {
@@ -29,6 +32,10 @@ interface Profile {
   gps_location: string | null;
   currency: string | null;
   language: string | null;
+  cnic_number?: string | null;
+  cnic_locked?: boolean | null;
+  license_number?: string | null;
+  license_locked?: boolean | null;
 }
 
 interface DocRule {
@@ -61,14 +68,19 @@ const ROLE_LABEL: Record<Role, string> = {
   SUPER_ADMIN: 'Super admin',
 };
 
-const DASHBOARD_BY_ROLE: Record<Role, string> = {
-  CUSTOMER: '/customer',
-  LISTER: '/lister',
-  PROVIDER: '/provider',
-  DRIVER: '/driver',
-  AGENT: '/agent',
-  SUPER_ADMIN: '/admin',
-};
+function resolveDashboardForMe(u: Me): string {
+  if (u.role === 'PROVIDER') {
+    const sub = String(u.providerSubtype || '').toUpperCase();
+    if (sub === 'CITY_TO_CITY') return '/intercity';
+    if (sub === 'COMMERCIAL_CARGO') return '/provider?mode=commercial_cargo';
+    return '/provider?mode=pick_and_drop';
+  }
+  if (u.role === 'LISTER') return '/lister';
+  if (u.role === 'DRIVER') return '/driver';
+  if (u.role === 'AGENT') return '/agent';
+  if (u.role === 'SUPER_ADMIN') return '/admin';
+  return '/customer';
+}
 
 const CURRENCIES = ['PKR', 'USD', 'AED', 'GBP'];
 const LANGUAGES = [
@@ -93,9 +105,9 @@ const UPLOAD_TYPE: Record<string, string> = {
 const uploadTypeFor = (ruleType: string) => UPLOAD_TYPE[ruleType] ?? ruleType;
 
 function sectionsFor(role: Role): SectionId[] {
-  if (role === 'CUSTOMER') return ['profile', 'documents', 'preferences', 'contact', 'security'];
-  if (role === 'AGENT' || role === 'SUPER_ADMIN') return ['profile', 'preferences', 'contact', 'security'];
-  return ['profile', 'location', 'documents', 'subscription', 'preferences', 'contact', 'security'];
+  if (role === 'CUSTOMER') return ['profile', 'documents', 'support', 'security', 'preferences'];
+  if (role === 'AGENT' || role === 'SUPER_ADMIN') return ['profile', 'security', 'preferences'];
+  return ['profile', 'location', 'documents', 'subscription', 'support', 'security', 'preferences'];
 }
 
 const SECTION_LABEL: Record<SectionId, string> = {
@@ -106,6 +118,7 @@ const SECTION_LABEL: Record<SectionId, string> = {
   preferences: 'Preferences',
   contact: 'Contact',
   security: 'Security',
+  support: 'Help & Support',
 };
 
 const inputCls =
@@ -146,11 +159,16 @@ export default function SettingsPage() {
     gpsLocation: '',
     currency: 'PKR',
     language: 'en',
+    cnicNumber: '',
+    licenseNumber: '',
   });
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
 
   const sections = useMemo(() => (me ? sectionsFor(me.role) : []), [me]);
-  const isPartner = me?.role === 'LISTER' || me?.role === 'PROVIDER';
+  const isPartner = me?.role === 'LISTER' || me?.role === 'PROVIDER' || me?.role === 'DRIVER';
+  const userTone = useMemo(() => resolveRoleThemeFromUser(me), [me]);
+  const theme = useMemo(() => getRoleTheme(userTone), [userTone]);
+  const roleInputCls = `w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-[16px] sm:text-sm text-slate-900 outline-none ${theme.ringFocus}`;
 
   const loadAll = useCallback(async () => {
     try {
@@ -180,6 +198,8 @@ export default function SettingsPage() {
           gpsLocation: p.gps_location ?? '',
           currency: p.currency ?? 'PKR',
           language: p.language ?? 'en',
+          cnicNumber: p.cnic_number ?? '',
+          licenseNumber: p.license_number ?? '',
         });
       }
       // Rules repeat per provider subtype, so collapse them to one row per document type.
@@ -316,7 +336,7 @@ export default function SettingsPage() {
         return (
           <section className={cardCls}>
             <div className="flex items-center gap-4">
-              <div className="relative w-20 h-20 rounded-full bg-emerald-50 border border-emerald-100 overflow-hidden flex items-center justify-center text-[#0B6B4F] font-heading font-bold text-xl shrink-0">
+              <div className={`relative w-20 h-20 rounded-full ${theme.iconBox} overflow-hidden flex items-center justify-center font-heading font-bold text-xl shrink-0`}>
                 {profile.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover" loading="lazy" />
@@ -343,23 +363,49 @@ export default function SettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelCls}>Full name</label>
-                <input className={inputCls} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
+                <input className={roleInputCls} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
               </div>
               {isPartner && (
                 <div>
                   <label className={labelCls}>Business name</label>
-                  <input className={inputCls} value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} />
+                  <input className={roleInputCls} value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} />
                 </div>
               )}
               <div>
                 <label className={labelCls}>City</label>
-                <input className={inputCls} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+                <input className={roleInputCls} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+              </div>
+              <div>
+                <label className={labelCls}>Login phone</label>
+                <p className="h-11 px-3.5 flex items-center rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700">
+                  {profile.phone ?? me.phone}
+                </p>
+              </div>
+              <div>
+                <label className={labelCls}>National ID / CNIC Number</label>
+                <input
+                  className={roleInputCls}
+                  placeholder="35202-1234567-1"
+                  disabled={Boolean(profile.cnic_locked)}
+                  value={form.cnicNumber}
+                  onChange={(e) => setForm({ ...form, cnicNumber: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Driving Licence Number</label>
+                <input
+                  className={roleInputCls}
+                  placeholder="e.g. LHR-2024-88219"
+                  disabled={Boolean(profile.license_locked)}
+                  value={form.licenseNumber}
+                  onChange={(e) => setForm({ ...form, licenseNumber: e.target.value })}
+                />
               </div>
               <div className="sm:col-span-2">
                 <label className={labelCls}>About you</label>
                 <textarea
                   rows={3}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-[16px] sm:text-sm text-slate-900 outline-none focus:border-[#0B6B4F]"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-[16px] sm:text-sm text-slate-900 outline-none ${theme.ringFocus}`}
                   value={form.bio}
                   onChange={(e) => setForm({ ...form, bio: e.target.value })}
                 />
@@ -371,11 +417,18 @@ export default function SettingsPage() {
                 disabled={saving}
                 onClick={() =>
                   saveProfile(
-                    { fullName: form.fullName, businessName: form.businessName, city: form.city, bio: form.bio },
+                    {
+                      fullName: form.fullName,
+                      businessName: form.businessName,
+                      city: form.city,
+                      bio: form.bio,
+                      cnicNumber: form.cnicNumber.trim(),
+                      licenseNumber: form.licenseNumber.trim(),
+                    },
                     'Profile saved.'
                   )
                 }
-                className="h-11 px-5 rounded-xl bg-[#0B6B4F] text-white text-sm font-semibold disabled:opacity-50"
+                className={`h-11 px-5 rounded-xl ${theme.btnBg} text-white text-sm font-semibold disabled:opacity-50`}
               >
                 Save profile
               </button>
@@ -388,11 +441,11 @@ export default function SettingsPage() {
           <section className={cardCls}>
             <div>
               <label className={labelCls}>Showroom or pickup address</label>
-              <input className={inputCls} value={form.showroomAddress} onChange={(e) => setForm({ ...form, showroomAddress: e.target.value })} />
+              <input className={roleInputCls} value={form.showroomAddress} onChange={(e) => setForm({ ...form, showroomAddress: e.target.value })} />
             </div>
             <div>
               <label className={labelCls}>Map link or GPS coordinates</label>
-              <input className={inputCls} placeholder="https://maps.google.com/..." value={form.gpsLocation} onChange={(e) => setForm({ ...form, gpsLocation: e.target.value })} />
+              <input className={roleInputCls} placeholder="https://maps.google.com/..." value={form.gpsLocation} onChange={(e) => setForm({ ...form, gpsLocation: e.target.value })} />
             </div>
             <div className="flex justify-end">
               <button
@@ -401,7 +454,7 @@ export default function SettingsPage() {
                 onClick={() =>
                   saveProfile({ showroomAddress: form.showroomAddress, gpsLocation: form.gpsLocation }, 'Location saved.')
                 }
-                className="h-11 px-5 rounded-xl bg-[#0B6B4F] text-white text-sm font-semibold disabled:opacity-50"
+                className={`h-11 px-5 rounded-xl ${theme.btnBg} text-white text-sm font-semibold disabled:opacity-50`}
               >
                 Save location
               </button>
@@ -412,6 +465,46 @@ export default function SettingsPage() {
       case 'documents':
         return (
           <section className={cardCls}>
+            <div className="grid gap-4 sm:grid-cols-2 pb-4 border-b border-slate-100">
+              <div>
+                <label className={labelCls}>National ID / CNIC Number</label>
+                <input
+                  className={roleInputCls}
+                  placeholder="35202-1234567-1"
+                  disabled={Boolean(profile.cnic_locked)}
+                  value={form.cnicNumber}
+                  onChange={(e) => setForm({ ...form, cnicNumber: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Driving Licence Number</label>
+                <input
+                  className={roleInputCls}
+                  placeholder="e.g. LHR-2024-88219"
+                  disabled={Boolean(profile.license_locked)}
+                  value={form.licenseNumber}
+                  onChange={(e) => setForm({ ...form, licenseNumber: e.target.value })}
+                />
+              </div>
+              <div className="sm:col-span-2 flex justify-end">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() =>
+                    saveProfile(
+                      {
+                        cnicNumber: form.cnicNumber.trim(),
+                        licenseNumber: form.licenseNumber.trim(),
+                      },
+                      'Identity & Licence numbers saved to Neon DB.'
+                    )
+                  }
+                  className={`h-10 px-4 rounded-xl ${theme.btnBg} text-white text-xs sm:text-sm font-semibold disabled:opacity-50`}
+                >
+                  Save CNIC &amp; Licence Numbers
+                </button>
+              </div>
+            </div>
             {docRules.length === 0 ? (
               <p className="text-sm text-slate-500">No documents are required for your account right now.</p>
             ) : (
@@ -474,7 +567,7 @@ export default function SettingsPage() {
                 ))}
               </ul>
             )}
-            <Link href="/subscription" className="inline-flex h-11 items-center justify-center px-5 rounded-xl bg-[#0B6B4F] text-white text-sm font-semibold">
+            <Link href="/subscription" className={`inline-flex h-11 items-center justify-center px-5 rounded-xl ${theme.btnBg} text-white text-sm font-semibold`}>
               Manage subscription
             </Link>
           </section>
@@ -486,7 +579,7 @@ export default function SettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelCls}>Currency</label>
-                <select className={inputCls} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
+                <select className={roleInputCls} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
                   {CURRENCIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
@@ -494,7 +587,7 @@ export default function SettingsPage() {
               </div>
               <div>
                 <label className={labelCls}>Language</label>
-                <select className={inputCls} value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
+                <select className={roleInputCls} value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
                   {LANGUAGES.map((l) => (
                     <option key={l.value} value={l.value}>{l.label}</option>
                   ))}
@@ -506,7 +599,7 @@ export default function SettingsPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => saveProfile({ currency: form.currency, language: form.language }, 'Preferences saved.')}
-                className="h-11 px-5 rounded-xl bg-[#0B6B4F] text-white text-sm font-semibold disabled:opacity-50"
+                className={`h-11 px-5 rounded-xl ${theme.btnBg} text-white text-sm font-semibold disabled:opacity-50`}
               >
                 Save preferences
               </button>
@@ -533,21 +626,26 @@ export default function SettingsPage() {
           </section>
         );
 
+      case 'support':
+        return (
+          <SupportTicketsHub audience={isPartner ? 'PARTNER' : 'CUSTOMER'} themeTone={userTone} />
+        );
+
       case 'security':
         return (
           <section className={cardCls}>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className={labelCls}>Current password</label>
-                <input type="password" autoComplete="current-password" className={inputCls} value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+                <input type="password" autoComplete="current-password" className={roleInputCls} value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
               </div>
               <div>
                 <label className={labelCls}>New password</label>
-                <input type="password" autoComplete="new-password" className={inputCls} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+                <input type="password" autoComplete="new-password" className={roleInputCls} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
               </div>
               <div>
                 <label className={labelCls}>Confirm new password</label>
-                <input type="password" autoComplete="new-password" className={inputCls} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
+                <input type="password" autoComplete="new-password" className={roleInputCls} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
               </div>
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -558,7 +656,7 @@ export default function SettingsPage() {
                 type="button"
                 disabled={saving || !pw.current || !pw.next}
                 onClick={changePassword}
-                className="h-11 px-5 rounded-xl bg-[#0B6B4F] text-white text-sm font-semibold disabled:opacity-50"
+                className={`h-11 px-5 rounded-xl ${theme.btnBg} text-white text-sm font-semibold disabled:opacity-50`}
               >
                 Update password
               </button>
@@ -583,8 +681,28 @@ export default function SettingsPage() {
         )}
 
         {!loadError && (!me || !profile) && (
-          <div className="flex items-center justify-center gap-2 py-24 text-sm text-slate-500">
-            <Loader2 className="w-4 h-4 animate-spin" /> Loading your settings
+          <div className="space-y-5 animate-pulse py-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-2">
+                <div className="h-6 w-48 bg-slate-200 rounded-lg" />
+                <div className="h-4 w-32 bg-slate-100 rounded-lg" />
+              </div>
+              <div className="h-9 w-24 bg-slate-200 rounded-xl" />
+            </div>
+            <div className="flex gap-2">
+              {[0, 1, 2, 3, 4].map((idx) => (
+                <div key={idx} className="h-9 w-24 bg-slate-200 rounded-full" />
+              ))}
+            </div>
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+              <div className="h-20 w-20 rounded-full bg-slate-200" />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="h-11 bg-slate-100 rounded-xl" />
+                <div className="h-11 bg-slate-100 rounded-xl" />
+                <div className="h-11 bg-slate-100 rounded-xl" />
+                <div className="h-24 sm:col-span-2 bg-slate-100 rounded-xl" />
+              </div>
+            </div>
           </div>
         )}
 
@@ -598,7 +716,7 @@ export default function SettingsPage() {
                   {profile.city ? ` · ${profile.city}` : ''}
                 </p>
               </div>
-              <Link href={DASHBOARD_BY_ROLE[me.role]} className="shrink-0 h-9 px-3.5 inline-flex items-center rounded-xl border border-slate-300 text-xs font-medium text-slate-800 hover:bg-white">
+              <Link href={resolveDashboardForMe(me)} className="shrink-0 h-9 px-3.5 inline-flex items-center rounded-xl border border-slate-300 text-xs font-medium text-slate-800 hover:bg-white">
                 Dashboard
               </Link>
             </div>
@@ -610,7 +728,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={() => setActive(id)}
                   className={`shrink-0 h-9 px-4 rounded-full text-xs sm:text-sm font-medium border ${
-                    active === id ? 'bg-[#0B6B4F] text-white border-[#0B6B4F]' : 'bg-white text-slate-700 border-slate-200'
+                    active === id ? `${theme.btnBg} text-white border-transparent` : 'bg-white text-slate-700 border-slate-200'
                   }`}
                 >
                   {SECTION_LABEL[id]}

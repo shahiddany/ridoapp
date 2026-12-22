@@ -1,195 +1,269 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { getStoreSlugForOwner, slugify, getStoreSecureToken } from '@/data/storefrontEngine';
-import { ExternalLink, Copy, Check, MessageSquare, Store, UserCheck, ShieldCheck, Key } from 'lucide-react';
+import { getStoreSecureToken } from '@/data/storefrontEngine';
+import { getActiveUser } from '@/data/userAuth';
+import { ExternalLink, Copy, Check, Share2, Store, UserCheck, Lock } from 'lucide-react';
+import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { getRoleTheme, RoleThemeTone } from '@/lib/roleTheme';
 
 interface DashboardStoreWidgetProps {
   type: 'STORE' | 'DRIVER';
   identifier: string;
+  userId?: string;
   subtitle?: string;
   isSubscribed?: boolean;
+  themeTone?: RoleThemeTone;
 }
 
 export function DashboardStoreWidget({
   type,
   identifier,
+  userId,
   subtitle,
   isSubscribed = true,
+  themeTone,
 }: DashboardStoreWidgetProps) {
-  const [copiedType, setCopiedType] = useState<'vanity' | 'secure' | null>(null);
+  const theme = getRoleTheme(themeTone || (type === 'DRIVER' ? 'sky' : 'emerald'));
+  const [copied, setCopied] = useState(false);
+  const [liveToken, setLiveToken] = useState<string>('');
+  const [liveSub, setLiveSub] = useState<boolean>(isSubscribed);
+  const [displayHost, setDisplayHost] = useState<string>('rido.pk');
 
-  const slug = type === 'STORE' ? getStoreSlugForOwner(identifier) : slugify(identifier);
-  const secureToken = getStoreSecureToken(identifier);
-  const vanityPath = type === 'STORE' ? `/store/${slug}` : `/driver/${slug}`;
-  const securePath = type === 'STORE' ? `/store/${secureToken}` : `/driver/${secureToken}`;
+  useEffect(() => {
+    setLiveSub(isSubscribed);
+  }, [isSubscribed]);
 
-  const getFullUrl = (path: string) => {
-    if (typeof window !== 'undefined') {
-      return `${window.location.origin}${path}`;
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.host) {
+      setDisplayHost(window.location.host);
     }
-    return `https://rido.pk${path}`;
+    const active = getActiveUser();
+    const fallbackSeed = userId || active?.id || identifier;
+    setLiveToken(getStoreSecureToken(fallbackSeed));
+
+    fetch('/api/showroom?self=1', { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && data?.token) {
+          setLiveToken(String(data.token));
+          if (typeof data.isSubscribed === 'boolean') {
+            setLiveSub(data.isSubscribed);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [identifier, userId]);
+
+  const resolvedToken = liveToken || getStoreSecureToken(userId || identifier);
+  const publicPath = type === 'STORE' ? `/store/${resolvedToken}` : `/driver/${resolvedToken}`;
+
+  const getFullUrl = () => {
+    if (typeof window !== 'undefined') {
+      return `${window.location.origin}${publicPath}`;
+    }
+    return `https://rido.pk${publicPath}`;
   };
 
-  const handleCopy = (which: 'vanity' | 'secure') => {
+  const handleCopy = () => {
     try {
-      const url = getFullUrl(which === 'vanity' ? vanityPath : securePath);
-      navigator.clipboard.writeText(url);
-      setCopiedType(which);
-      setTimeout(() => setCopiedType(null), 2500);
+      navigator.clipboard.writeText(getFullUrl());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2400);
     } catch {}
   };
 
   const handleWhatsAppShare = () => {
-    const fullUrl = getFullUrl(vanityPath);
+    const fullUrl = getFullUrl();
     const message =
       type === 'STORE'
-        ? `Assalam-o-Alaikum! View all our available active vehicles and transport services on Rido here: ${fullUrl}`
-        : `Assalam-o-Alaikum! View my verified captain credentials, licence categories, and hire rates on Rido here: ${fullUrl}`;
+        ? `Assalam-o-Alaikum! Browse our complete available fleet, photos, and live rates in our digital showroom here: ${fullUrl}`
+        : `Assalam-o-Alaikum! View my verified captain profile, licence categories, and hire rates here: ${fullUrl}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
   };
 
+  const handleNativeShare = async () => {
+    const fullUrl = getFullUrl();
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: identifier || 'Rido Showroom',
+          text:
+            type === 'STORE'
+              ? `View ${identifier}'s complete fleet & rates:`
+              : `View ${identifier}'s captain profile & rates:`,
+          url: fullUrl,
+        });
+        return;
+      } catch {}
+    }
+    handleCopy();
+  };
+
+  const toneStyles: Record<
+    RoleThemeTone,
+    {
+      cardBorder: string;
+      headerStrip: string;
+      badgeActive: string;
+      urlBox: string;
+      urlAccent: string;
+      copyBtn: string;
+      openBtn: string;
+    }
+  > = {
+    emerald: {
+      cardBorder: 'border-emerald-200/80',
+      headerStrip: 'bg-emerald-50/70 border-b border-emerald-100',
+      badgeActive: 'bg-[#0B6B4F] text-white border-[#0B6B4F]',
+      urlBox: 'bg-slate-900 border-slate-800',
+      urlAccent: 'text-emerald-300',
+      copyBtn: 'bg-[#0B6B4F] hover:bg-[#08513C] text-white',
+      openBtn: 'border-emerald-200 bg-white hover:bg-emerald-50 text-[#0B6B4F]',
+    },
+    teal: {
+      cardBorder: 'border-teal-200/90',
+      headerStrip: 'bg-teal-50/70 border-b border-teal-100',
+      badgeActive: 'bg-teal-600 text-white border-teal-600',
+      urlBox: 'bg-slate-900 border-slate-800',
+      urlAccent: 'text-teal-300',
+      copyBtn: 'bg-teal-600 hover:bg-teal-700 text-white',
+      openBtn: 'border-teal-200 bg-white hover:bg-teal-50 text-teal-800',
+    },
+    sky: {
+      cardBorder: 'border-sky-200/90',
+      headerStrip: 'bg-sky-50/70 border-b border-sky-100',
+      badgeActive: 'bg-sky-600 text-white border-sky-600',
+      urlBox: 'bg-slate-900 border-slate-800',
+      urlAccent: 'text-sky-300',
+      copyBtn: 'bg-sky-600 hover:bg-sky-700 text-white',
+      openBtn: 'border-sky-200 bg-white hover:bg-sky-50 text-sky-800',
+    },
+    violet: {
+      cardBorder: 'border-violet-200/90',
+      headerStrip: 'bg-violet-50/70 border-b border-violet-100',
+      badgeActive: 'bg-violet-600 text-white border-violet-600',
+      urlBox: 'bg-slate-900 border-slate-800',
+      urlAccent: 'text-violet-300',
+      copyBtn: 'bg-violet-600 hover:bg-violet-700 text-white',
+      openBtn: 'border-violet-200 bg-white hover:bg-violet-50 text-violet-800',
+    },
+    orange: {
+      cardBorder: 'border-orange-200/90',
+      headerStrip: 'bg-orange-50/70 border-b border-orange-100',
+      badgeActive: 'bg-[#C2410C] text-white border-[#C2410C]',
+      urlBox: 'bg-slate-900 border-slate-800',
+      urlAccent: 'text-orange-300',
+      copyBtn: 'bg-[#C2410C] hover:bg-[#9A3412] text-white',
+      openBtn: 'border-orange-200 bg-white hover:bg-orange-50 text-[#9A3412]',
+    },
+  };
+
+  const ts = toneStyles[theme.tone];
+
   return (
-    <div className="p-6 bg-slate-900 text-white rounded-3xl border border-slate-700 shadow-xl flex flex-col gap-6">
-      {/* Top Header & Badge Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-2xs border ${
-            isSubscribed
-              ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
-              : 'bg-amber-500/20 text-amber-400 border-amber-500/40'
-          }`}>
-            {type === 'STORE' ? <Store className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
-            <span>{type === 'STORE' ? 'Public Fleet Storefront' : 'Public Driver Profile'}</span>
-          </span>
-          <span className="text-xs text-slate-300 font-medium">
-            {isSubscribed ? '● Active & Live Online' : '⚠️ Hidden · Subscription Required'}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <a
-            href={vanityPath}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs font-extrabold transition flex items-center gap-1.5 shadow-md cursor-pointer"
-          >
-            <span>{type === 'STORE' ? 'Preview Store' : 'Preview Profile'}</span>
-            <ExternalLink className="w-3.5 h-3.5 text-slate-700" />
-          </a>
-          <button
-            type="button"
-            onClick={handleWhatsAppShare}
-            className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md cursor-pointer"
-          >
-            <MessageSquare className="w-3.5 h-3.5 fill-white/20" />
-            <span>Share WhatsApp</span>
-          </button>
-        </div>
-      </div>
-
-      {/* URLs Row (Vanity URL + Encrypted Secure URL) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Vanity URL Card */}
-        <div className={`p-4 rounded-2xl bg-slate-950 border flex flex-col justify-between gap-3 ${
-          isSubscribed ? 'border-emerald-500/40' : 'border-slate-800'
-        }`}>
-          <div>
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-slate-400 font-semibold flex items-center gap-1">
-                <Store className="w-3.5 h-3.5 text-emerald-400" />
-                Custom Vanity URL
-              </span>
-              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Public</span>
-            </div>
-            <div className="font-mono text-sm text-emerald-300 font-bold truncate select-all">
-              rido.pk{vanityPath}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => handleCopy('vanity')}
-            className="h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 border border-slate-700 cursor-pointer w-full"
-          >
-            {copiedType === 'vanity' ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-emerald-300">Vanity Link Copied!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5 text-slate-300" />
-                <span>Copy Custom Link</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {/* Encrypted Secure Token URL Card */}
-        <div className={`p-4 rounded-2xl bg-slate-950 border flex flex-col justify-between gap-3 ${
-          isSubscribed ? 'border-blue-500/40' : 'border-slate-800'
-        }`}>
-          <div>
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-slate-400 font-semibold flex items-center gap-1">
-                <Key className="w-3.5 h-3.5 text-blue-400" />
-                Encrypted Secure Link
-              </span>
-              <span className="text-[10px] uppercase font-bold text-blue-400 tracking-wider">Protected</span>
-            </div>
-            <div className="font-mono text-sm text-blue-300 font-bold truncate select-all">
-              rido.pk{securePath}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => handleCopy('secure')}
-            className="h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 border border-slate-700 cursor-pointer w-full"
-          >
-            {copiedType === 'secure' ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-blue-400" />
-                <span className="text-blue-300">Secure Token Copied!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5 text-slate-300" />
-                <span>Copy Encrypted Link</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Subscription Status Message / Guide */}
-      <div className={`p-4 rounded-2xl border text-xs sm:text-sm leading-relaxed ${
-        isSubscribed
-          ? 'bg-slate-950/60 border-slate-800 text-slate-300'
-          : 'bg-amber-950/30 border-amber-600/40 text-amber-200'
-      }`}>
-        {!isSubscribed ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <strong className="block text-amber-300 font-extrabold text-sm mb-0.5">
-                ⚠️ Storefront & Fleet Listings Offline (Subscription Inactive)
-              </strong>
-              Your public storefront and vehicle listings are currently hidden from prospective customers because your subscription plan is inactive or pending renewal.
-            </div>
-            <Link
-              href="/subscription"
-              className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider shrink-0 text-center transition"
+    <div className={`bg-white rounded-2xl border ${ts.cardBorder} shadow-sm overflow-hidden`}>
+      {/* Crisp High-Contrast Top Strip */}
+      <div className={`px-4 sm:px-5 py-3.5 ${ts.headerStrip} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5`}>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1 border ${
+                liveSub ? ts.badgeActive : 'bg-amber-100 text-amber-900 border-amber-300'
+              }`}
             >
-              Activate Plan Now
-            </Link>
+              {type === 'STORE' ? <Store className="w-3 h-3" /> : <UserCheck className="w-3 h-3" />}
+              <span>{type === 'STORE' ? 'Digital Showroom Link' : 'Public Captain Link'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700">
+              <Lock className={`w-3 h-3 ${liveSub ? 'text-emerald-600' : 'text-amber-600'}`} />
+              <span>{liveSub ? 'Encrypted & Public' : 'Paused (Plan Required)'}</span>
+            </span>
           </div>
-        ) : (
-          <p className="text-slate-300">
+          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
             {subtitle ||
               (type === 'STORE'
-                ? 'Share your dedicated store link or encrypted token with private clients and on WhatsApp status so customers can browse all your active vehicle listings in one single verified place.'
-                : 'Share your public captain profile with clients so they can review your licence categories, driving rates, and hire you directly.')}
+                ? 'Send one encrypted showroom link to WhatsApp or walk-in clients so they can browse your full inventory and pricing without sending photos one by one.'
+                : 'Share one encrypted captain link so clients can view your rates and hire you directly.')}
           </p>
+        </div>
+
+        <a
+          href={publicPath}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`h-8 px-3 rounded-xl border text-[11px] font-extrabold inline-flex items-center gap-1.5 self-start sm:self-center shrink-0 whitespace-nowrap transition shadow-xs ${ts.openBtn}`}
+        >
+          <span>Open Showroom</span>
+          <ExternalLink className="w-3 h-3" />
+        </a>
+      </div>
+
+      {/* Body: Encrypted Public URL Bar + High-Contrast Actions */}
+      <div className="p-4 sm:px-5 sm:py-4 space-y-3 bg-white">
+        <div className={`p-2.5 rounded-xl ${ts.urlBox} border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5`}>
+          <div className="min-w-0 flex items-center gap-2 px-1.5">
+            <span className="px-2 py-0.5 rounded-md bg-white/10 text-white font-mono text-[10px] font-extrabold uppercase shrink-0 border border-white/15">
+              URL
+            </span>
+            <span className={`font-mono text-xs sm:text-sm ${ts.urlAccent} font-bold truncate select-all`}>
+              {`${displayHost}${publicPath}`}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="flex-1 sm:flex-none h-9 px-3.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-xs"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <span className="text-emerald-700">Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5 text-slate-700 shrink-0" />
+                  <span>Copy Link</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleWhatsAppShare}
+              className="flex-1 sm:flex-none h-9 px-3.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-xs"
+            >
+              <WhatsAppIcon className="w-3.5 h-3.5 fill-white shrink-0" />
+              <span>WhatsApp</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNativeShare}
+              aria-label="Share showroom link"
+              className="h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-700 transition cursor-pointer whitespace-nowrap"
+            >
+              <Share2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Share</span>
+            </button>
+          </div>
+        </div>
+
+        {!liveSub && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+            <span className="text-amber-950 font-semibold">
+              ⚠️ Activate a subscription package so visitors opening your showroom link can view your live inventory and contact you directly.
+            </span>
+            <Link
+              href="/subscription"
+              className="h-8 px-3.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] inline-flex items-center justify-center whitespace-nowrap shrink-0 shadow-xs"
+            >
+              Activate Package
+            </Link>
+          </div>
         )}
       </div>
     </div>

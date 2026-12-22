@@ -129,34 +129,10 @@ function LoginContent() {
         return;
       }
 
-      // If server returned specific password error or 404 for non-demo users, report error
-      if (data && data.error && (apiRes.status === 401 || (apiRes.status === 404 && !cleanId.startsWith('usr-demo-')))) {
-        // Check if demo user fallback applies before showing error
-        const localRes = authenticateUser(cleanId, password);
-        if (localRes.success && localRes.user) {
-          setLoading(false);
-          const pending = executePendingWishlistIfAny();
-          let dest: string;
-          if (pending.executed) {
-            dest = pending.returnUrl || '/saved';
-          } else if (returnUrl) {
-            dest = returnUrl;
-          } else {
-            dest = getUserDashboardPath(localRes.user);
-          }
-          router.push(dest);
-          return;
-        }
-
-        setError(data.error);
-        setLoading(false);
-        return;
-      }
-      if (!apiRes.ok && !cleanId.startsWith('usr-demo-')) {
-        setError(data?.error || 'Authentication service is temporarily unavailable. Please try again.');
-        setLoading(false);
-        return;
-      }
+      // Strict Neon DB authentication: never silently create a cookie-less localStorage session
+      setError(data?.error || 'Invalid phone/email or password. Please verify your credentials.');
+      setLoading(false);
+      return;
     } catch (apiErr) {
       clearTimeout(timeoutId);
       console.warn('Neon DB login API call error:', apiErr);
@@ -164,27 +140,6 @@ function LoginContent() {
       setLoading(false);
       return;
     }
-
-    // 2. Offline / Local fallback (e.g. for demo users or offline mode)
-    const localRes = authenticateUser(cleanId, password);
-    setLoading(false);
-
-    if (!localRes.success || !localRes.user) {
-      setError(localRes.error || 'Authentication failed. Please check credentials.');
-      return;
-    }
-
-    const pending = executePendingWishlistIfAny();
-    let dest: string;
-    if (pending.executed) {
-      dest = pending.returnUrl || '/saved';
-    } else if (returnUrl) {
-      dest = returnUrl;
-    } else {
-      dest = getUserDashboardPath(localRes.user);
-    }
-
-    router.push(dest);
   };
 
   const quickSwitch = async (demoId: string) => {
@@ -209,20 +164,11 @@ function LoginContent() {
           window.location.assign(dest);
           return;
         }
+        setError(data?.error || `Could not sign in to ${demoId}.`);
+        return;
       } catch {}
 
-      // 2. Local demo fallback
-      const res = authenticateUser(demoId, 'password123');
-      if (res.success && res.user) {
-        const pending = executePendingWishlistIfAny();
-        const dest = pending.executed
-          ? pending.returnUrl || '/saved'
-          : returnUrl || getUserDashboardPath(res.user);
-        window.location.assign(dest);
-        return;
-      }
-
-      setError(`Could not sign in to ${demoId}. Please try again.`);
+      setError(`Network error connecting to authentication server.`);
     } finally {
       setLoading(false);
     }
@@ -374,8 +320,8 @@ function LoginContent() {
           </AuthBottomFeedback>
         </form>
 
-        {/* Separate Quick Testing Accounts Card (hidden when internet is disconnected) */}
-        {isConnected && (
+        {/* Separate Quick Testing Accounts Card (only rendered in local development, never in live production) */}
+        {process.env.NODE_ENV !== 'production' && isConnected && (
         <section className="w-full max-w-[440px] rounded-[24px] border border-dashed border-[#D0D5DD] bg-white/80 p-4 sm:p-5 space-y-2.5">
           <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#667085] uppercase">
             <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
@@ -446,7 +392,7 @@ function LoginContent() {
               className="h-11 rounded-2xl bg-[#0F172A] hover:bg-slate-800 text-white flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs"
             >
               <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-              <span>Super Admin</span>
+              <span>Command Console</span>
             </button>
 
             <button
@@ -455,7 +401,7 @@ function LoginContent() {
               className="h-11 rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-blue-100 text-[#1E3A8A] flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs"
             >
               <User className="w-3.5 h-3.5" />
-              <span>Agent Demo</span>
+              <span>Support Team Desk</span>
             </button>
           </div>
         </section>

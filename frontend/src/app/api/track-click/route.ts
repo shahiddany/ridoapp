@@ -87,20 +87,103 @@ export async function POST(req: NextRequest) {
     const userRole = session?.role || 'GUEST';
 
     const sql = getNeonSqlClient();
-    let verifiedListing: { owner_id: string; title: string; owner_role: string | null } | null = null;
+    let verifiedListing: {
+      owner_id: string;
+      title: string;
+      owner_role: string | null;
+      owner_subtype: string | null;
+      resolved_category: string | null;
+    } | null = null;
+
     if (isValidUuid(listingId)) {
       const listingRows = await sql`
-        SELECT v.owner_id, v.title, u.role AS owner_role
-        FROM vehicle_listings v
-        LEFT JOIN users u ON u.id = v.owner_id
-        WHERE v.id = ${listingId}::uuid
+        WITH all_assets AS (
+          SELECT v.id::text AS asset_id, v.owner_id, v.title, 'CAR_RENTAL' AS resolved_category
+          FROM vehicle_listings v
+          UNION ALL
+          SELECT d.id::text AS asset_id, d.user_id AS owner_id, COALESCE(d.full_name, 'Verified Captain') AS title, 'DRIVER_PROFILE' AS resolved_category
+          FROM chauffeur_profiles d
+          UNION ALL
+          SELECT ic.id::text AS asset_id, ic.provider_id AS owner_id, (ic.origin_city || ' to ' || ic.destination_city) AS title, 'CITY_TO_CITY' AS resolved_category
+          FROM intercity_trips ic
+          UNION ALL
+          SELECT sh.id::text AS asset_id, sh.provider_id AS owner_id, COALESCE(sh.route_name, 'Pick & Drop Shuttle') AS title, 'PICK_AND_DROP' AS resolved_category
+          FROM shuttle_routes sh
+          UNION ALL
+          SELECT mv.id::text AS asset_id, mv.provider_id AS owner_id, COALESCE(mv.company_name, 'Home Shifting & Cargo') AS title, 'HOME_SHIFTING' AS resolved_category
+          FROM mover_listings mv
+          UNION ALL
+          SELECT u2.id::text AS asset_id, u2.id AS owner_id, COALESCE(u2.business_name, u2.full_name, 'Digital Showroom') AS title, 'STOREFRONT' AS resolved_category
+          FROM users u2
+          WHERE u2.role IN ('LISTER', 'DRIVER', 'PROVIDER') AND u2.deleted_at IS NULL
+        )
+        SELECT a.owner_id, a.title, a.resolved_category, u.role AS owner_role, u.provider_subtype AS owner_subtype
+        FROM all_assets a
+        LEFT JOIN users u ON u.id = a.owner_id
+        WHERE a.asset_id = ${listingId}
         LIMIT 1;
-      `;
+      `.catch(() => []);
       if (listingRows[0]) {
-        verifiedListing = listingRows[0] as { owner_id: string; title: string; owner_role: string | null };
+        verifiedListing = listingRows[0] as {
+          owner_id: string;
+          title: string;
+          owner_role: string | null;
+          owner_subtype: string | null;
+          resolved_category: string | null;
+        };
         listerId = verifiedListing.owner_id;
-        listingTitle = sanitizePlainText(verifiedListing.title, 150) || listingTitle;
+        if (!body.listingTitle || body.listingTitle === 'Marketplace Listing' || body.listingTitle === 'Listing') {
+          listingTitle = sanitizePlainText(verifiedListing.title, 150) || listingTitle;
+        }
       }
+    } else if (isValidUuid(listerId)) {
+      const ownerRows = await sql`
+        SELECT id AS owner_id, COALESCE(business_name, full_name, 'Verified Host') AS title, role AS owner_role, provider_subtype AS owner_subtype
+        FROM users
+        WHERE id = ${listerId}::uuid AND deleted_at IS NULL
+        LIMIT 1;
+      `.catch(() => []);
+      if (ownerRows[0]) {
+        verifiedListing = {
+          ...(ownerRows[0] as { owner_id: string; title: string; owner_role: string | null; owner_subtype: string | null }),
+          resolved_category: category,
+        };
+      }
+    }
+
+    const effectiveCategory =
+      category === 'LISTER' && verifiedListing?.resolved_category
+        ? verifiedListing.resolved_category
+        : category;
+
+    // Server-side 5-second burst deduplication so duplicate client calls on a single tap never inflate analytics
+    const recentDup = await sql`
+      SELECT id, created_at
+      FROM analytics_events
+      WHERE client_ip = ${clientIp}
+        AND listing_id = ${listingId}
+        AND event_type = ${normalizedCta}
+        AND created_at >= NOW() - INTERVAL '5 seconds'
+      ORDER BY created_at DESC
+      LIMIT 1;
+    `.catch(() => []);
+
+    if (recentDup.length > 0) {
+      return NextResponse.json(
+        {
+          success: true,
+          deduplicated: true,
+          event: {
+            id: recentDup[0].id,
+            ctaType: normalizedCta,
+            listingId,
+            listingTitle,
+            timestamp: recentDup[0].created_at,
+          },
+          clientIp,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
     }
 
     const inserted = await sql`
@@ -112,7 +195,7 @@ export async function POST(req: NextRequest) {
         ${normalizedCta},
         ${listingId},
         ${listingTitle},
-        ${category},
+        ${effectiveCategory},
         ${listerId},
         ${listerName},
         ${listerPhone},
@@ -128,7 +211,9 @@ export async function POST(req: NextRequest) {
       const dashboardPath = verifiedListing.owner_role === 'DRIVER'
         ? '/driver'
         : verifiedListing.owner_role === 'PROVIDER'
-          ? '/provider'
+          ? String(verifiedListing.owner_subtype || '').toUpperCase() === 'CITY_TO_CITY'
+            ? '/intercity'
+            : '/provider'
           : '/lister';
       const alertTitle = `Customer activity: ${listingTitle}`;
       const activity = normalizedCta === 'VIEW' ? 'viewed this listing' : `selected ${normalizedCta.replaceAll('_', ' ').toLowerCase()}`;

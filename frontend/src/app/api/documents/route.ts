@@ -157,7 +157,7 @@ export async function POST(req: NextRequest) {
       LIMIT 1;
     `;
     if (lockedCheck.length > 0) {
-      return jsonError('This document has already been verified and locked by Admin.', 409);
+      return jsonError('This document has already been verified and locked for security.', 409);
     }
 
     const inserted = await sql`

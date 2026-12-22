@@ -16,6 +16,9 @@ export const runtime = 'nodejs';
 
 const LIST_LIMIT = 30;
 
+let lastNotificationPruneAt = 0;
+const PRUNE_INTERVAL_MS = 10 * 60 * 1000;
+
 export async function GET(req: NextRequest) {
   const auth = await requireSession(req);
   if (auth.error) return auth.error;
@@ -23,11 +26,22 @@ export async function GET(req: NextRequest) {
 
   try {
     const sql = getNeonSqlClient();
+    // Auto-prune notifications older than 90 days (throttled so 5s live polling stays fast)
+    const nowMs = Date.now();
+    if (nowMs - lastNotificationPruneAt > PRUNE_INTERVAL_MS) {
+      lastNotificationPruneAt = nowMs;
+      await sql`
+        DELETE FROM notifications
+        WHERE user_id = ${session.id}::uuid
+          AND created_at < NOW() - INTERVAL '90 days';
+      `.catch(() => {});
+    }
+
     const rows = await sql`
       SELECT id, type, title, message, link_url, is_read, created_at
       FROM notifications
       WHERE user_id = ${session.id}::uuid
-        AND created_at >= NOW() - INTERVAL '30 days'
+        AND created_at >= NOW() - INTERVAL '90 days'
       ORDER BY created_at DESC
       LIMIT ${LIST_LIMIT};
     `;

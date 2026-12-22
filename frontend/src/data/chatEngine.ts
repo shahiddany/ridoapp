@@ -904,8 +904,11 @@ export function sendChatMessage({
     );
   }
 
-  // 4. Smart Auto-Reply for Listers/Providers/Drivers when enabled
-  if (senderUser.role === 'CUSTOMER' && isListerAutoReplyEnabled(receiverId)) {
+  // 4. Smart Auto-Reply: for UUID-backed partners, `/api/chat` (`start_or_open` / `send_message`) persists
+  // the partner's Neon DB `role_preferences.autoReplyEnabled` & `autoReplyMessage` directly into `chat_messages`.
+  // Only run client-side fallback when receiverId is a legacy non-UUID demo partner.
+  const isDbUuidReceiver = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receiverId);
+  if (!isDbUuidReceiver && senderUser.role === 'CUSTOMER' && isListerAutoReplyEnabled(receiverId)) {
     triggerSmartHostReply({
       conversationId,
       userMessage: text.trim(),
@@ -1276,7 +1279,8 @@ export function startOrOpenConversation({
     }).catch(() => {});
   }
 
-  if (currentUser.role === 'CUSTOMER') {
+  const isDbUuidPartner = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(partnerId);
+  if (!isDbUuidPartner && currentUser.role === 'CUSTOMER') {
     triggerSmartHostReply({
       conversationId: convId,
       userMessage: finalGreeting,
@@ -1429,8 +1433,22 @@ export function acceptChatBooking(conversationId: string, listerName: string): C
   const conv = allConvs.find((c) => c.id === conversationId);
   if (!conv) return null;
 
+  const activeActor = typeof window !== 'undefined' ? getActiveUser() : null;
+  const customerId =
+    conv.participantIds.find(
+      (pid) =>
+        pid !== activeActor?.id &&
+        String(conv.participantRoles?.[pid] || '').toUpperCase() === 'CUSTOMER'
+    ) ||
+    conv.participantIds.find((pid) => pid !== activeActor?.id) ||
+    'all';
+  const customerName =
+    (customerId !== 'all' && conv.participantNames?.[customerId]) ||
+    conv.bookingMetadata?.customerName ||
+    'Customer';
+
   conv.bookingStatus = 'Confirmed';
-  conv.lastMessageText = `✅ Booking Confirmed by ${listerName}`;
+  conv.lastMessageText = `✅ Booking Confirmed by ${listerName} (Ref: ${conv.bookingRef || conversationId}).`;
   conv.lastMessageTimestamp = now;
   conv.updatedAt = now;
   saveAllConversations(allConvs);
@@ -1438,15 +1456,16 @@ export function acceptChatBooking(conversationId: string, listerName: string): C
   const sysMsg: ChatMessage = {
     id: `msg-conf-${now}-${Math.floor(Math.random() * 1000)}`,
     conversationId,
-    senderId: 'system',
-    senderName: 'Rido Booking',
-    senderRole: 'LISTER',
-    receiverId: 'all',
-    receiverName: 'All Participants',
+    senderId: activeActor?.id || 'system',
+    senderName: listerName || 'Rido Booking',
+    senderRole: (activeActor?.role as any) || 'LISTER',
+    receiverId: customerId,
+    receiverName: customerName,
     text: `✅ Booking Confirmed by ${listerName} (Ref: ${conv.bookingRef || conversationId}).`,
     timestamp: now,
     timeStr: formatMessageTime(now),
-    read: true,
+    read: false,
+    ref: conv.bookingRef,
     expiresAt: now + RETENTION_MS,
   };
 
@@ -1461,11 +1480,21 @@ export function acceptChatBooking(conversationId: string, listerName: string): C
       keepalive: true,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        action: 'send_message',
-        message: sysMsg,
-        conversation: conv,
+        action: 'accept_booking',
+        conversationId,
+        bookingRef: conv.bookingRef,
+        messageId: sysMsg.id,
+        timeStr: sysMsg.timeStr,
       }),
-    }).catch(() => {});
+    })
+      .then(() => {
+        window.dispatchEvent(
+          new CustomEvent('safarpk_notifications_updated', {
+            detail: { userId: customerId },
+          })
+        );
+      })
+      .catch(() => {});
 
     window.dispatchEvent(
       new CustomEvent('safarpk_chat_updated', {

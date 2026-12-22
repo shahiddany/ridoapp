@@ -38,7 +38,7 @@ import { getActiveUser, RegisteredUser, logoutActiveUser, getUserDashboardPath }
 import { getUserUnreadMessageCount } from '@/data/chatEngine';
 import { useCountry } from '@/app/context/CountryContext';
 import { useSettings } from '@/app/context/SettingsContext';
-import { getSiteBranding, SiteBranding } from '@/data/branding';
+import { getSiteBranding, DEFAULT_BRANDING, SiteBranding } from '@/data/branding';
 import { checkIsAppInstalled } from '@/data/offlineCache';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
 import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
@@ -70,7 +70,7 @@ export function getDashboardHref(roleOrUser?: string | RegisteredUser | null, pr
         return '/provider?mode=commercial_cargo';
       }
       if (providerSubtype === 'CITY_TO_CITY') {
-        return '/provider?mode=city_to_city';
+        return '/intercity';
       }
       return '/provider?mode=pick_and_drop';
     case 'SUPER_ADMIN':
@@ -105,7 +105,7 @@ export function AppHeader({
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showMobileUserMenu, setShowMobileUserMenu] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [branding, setBranding] = useState<SiteBranding>(getSiteBranding());
+  const [branding, setBranding] = useState<SiteBranding>(DEFAULT_BRANDING);
   const [partnerExpiryAlert, setPartnerExpiryAlert] = useState<{
     type: 'ENDING_SOON' | 'CLAIM_7_DAYS';
     subId: string;
@@ -346,7 +346,7 @@ export function AppHeader({
       if (activeUser.providerSubtype === 'CITY_TO_CITY') {
         return 'bg-teal-50 text-teal-800 border-teal-200/90 hover:bg-teal-100';
       }
-      return 'bg-teal-50 text-teal-800 border-teal-200/90 hover:bg-teal-100';
+      return 'bg-violet-50 text-violet-800 border-violet-200/90 hover:bg-violet-100';
     }
     if (role === 'DRIVER') {
       return 'bg-blue-50 text-blue-800 border-blue-200/90 hover:bg-blue-100';
@@ -923,7 +923,7 @@ export function MobileNavigationDrawer({
   const [mounted, setMounted] = useState(false);
   const [activeUser, setActiveUserState] = useState<RegisteredUser | null>(propActiveUser ?? null);
   const [isStandalone, setIsStandalone] = useState(false);
-  const [branding, setBranding] = useState<SiteBranding>(propBranding || getSiteBranding());
+  const [branding, setBranding] = useState<SiteBranding>(propBranding || DEFAULT_BRANDING);
 
   const [openAccordions, setOpenAccordions] = useState({
     services: true,

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AppHeader } from '@/components/AppHeader';
@@ -20,7 +20,8 @@ import {
 } from '@/data/wishlist';
 import { useCountry } from '@/app/context/CountryContext';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
-import { UnifiedMobileStickyBar } from '@/components/UnifiedDetailKit';
+import { UnifiedMobileStickyBar, UnifiedPhotoGalleryViewer } from '@/components/UnifiedDetailKit';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
   MapPin,
   Calendar,
@@ -87,30 +88,35 @@ export default function CityRideDetailPage() {
               const fullFare = seatFare * totalSeats;
               setRemoteRide({
                 id: String(trip.id),
-                op: trip.provider_name || 'Verified Intercity Host',
+                providerId: trip.provider_id ? String(trip.provider_id) : undefined,
+                op: trip.provider_name || trip.operator_name || 'Intercity Operator',
                 car: trip.vehicle_type || 'AC Motorway Vehicle',
                 fromCity: trip.origin_city || 'Origin',
                 toCity: trip.destination_city || 'Destination',
-                bag: '1 medium bag / passenger',
-                time: trip.departure_time || 'Scheduled Departure',
+                bag: trip.baggage_allowance || '1 medium bag / passenger',
+                time: trip.schedule_label || trip.departure_time || 'Scheduled Departure',
                 duration: trip.route_via || 'Direct Highway / Motorway',
-                one: fullFare,
-                ret: Math.round(fullFare * 1.8),
-                ver: true,
-                tags: ['Verified Schedule', trip.route_via || 'Motorway'].filter(Boolean),
-                category: 'Seat Sharing (Carpool)',
-                phone: trip.provider_phone || '+92 300 1234567',
-                whatsapp: (trip.provider_phone || '923001234567').replace(/\D/g, ''),
-                rideType: 'SEAT_SHARING',
+                one: Number(trip.full_car_fare_pkr) > 0 ? Number(trip.full_car_fare_pkr) : fullFare,
+                ret: Math.round((Number(trip.full_car_fare_pkr) > 0 ? Number(trip.full_car_fare_pkr) : fullFare) * 1.8),
+                ver: Boolean(trip.is_verified_partner),
+                isFeaturedDb: Boolean(trip.is_featured),
+                isTopTrusted: Boolean(trip.is_top_trusted),
+                tags: ['Scheduled Route', trip.route_via || 'Motorway'].filter(Boolean),
+                category: trip.ride_type === 'FULL_CAR' ? 'Full Private Car' : 'Seat Sharing (Carpool)',
+                phone: trip.provider_phone || trip.phone || '+92 300 1234567',
+                whatsapp: (trip.provider_phone || trip.phone || '923001234567').replace(/\D/g, ''),
+                rideType: trip.ride_type === 'SEATS' ? 'SEAT_SHARING' : (trip.ride_type || 'SEAT_SHARING'),
                 pricePerSeat: seatFare,
                 availableSeats: Number(trip.available_seats) || 1,
                 totalSeats,
-                departureTime: trip.departure_time || 'Daily Schedule',
-                departureDate: 'Scheduled',
-                pickupPoint: `${trip.origin_city} Main Interchange`,
-                dropPoint: `${trip.destination_city} Main Terminal`,
+                departureTime: trip.schedule_label || trip.departure_time || 'Daily Schedule',
+                departureDate: trip.departure_time ? String(trip.departure_time).slice(0, 10) : 'Scheduled',
+                pickupPoint: trip.pickup_point || `${trip.origin_city} Main Interchange`,
+                dropPoint: trip.drop_point || `${trip.destination_city} Main Terminal`,
+                image: Array.isArray(trip.image_gallery) && trip.image_gallery[0] ? String(trip.image_gallery[0]) : '',
+                images: Array.isArray(trip.image_gallery) ? trip.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
                 rating: 4.8,
-              });
+              } as any);
             }
           }
         })
@@ -137,8 +143,15 @@ export default function CityRideDetailPage() {
   const [tripType, setTripType] = useState<'oneway' | 'return'>('oneway');
   const [bookingMode, setBookingMode] = useState<'seat' | 'full_car'>('full_car');
   const [seatsRequested, setSeatsRequested] = useState<number>(1);
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [returnDate, setReturnDate] = useState('2026-11-23');
+  const [selectedDate, setSelectedDate] = useState<string>('');
+  const [returnDate, setReturnDate] = useState('');
+
+  useEffect(() => {
+    const today = new Date().toISOString().split('T')[0];
+    setSelectedDate((prev) => prev || today);
+    const ret = new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0];
+    setReturnDate((prev) => prev || ret);
+  }, []);
   const [passengerCount, setPassengerCount] = useState(2);
   const [pickupAddress, setPickupAddress] = useState('');
   const [dropoffAddress, setDropoffAddress] = useState('');
@@ -148,6 +161,28 @@ export default function CityRideDetailPage() {
   const [featuresOpen, setFeaturesOpen] = useState(false);
   const [policiesOpen, setPoliciesOpen] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+
+  const trackedViewIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ride?.id || trackedViewIdRef.current === ride.id) return;
+    trackedViewIdRef.current = ride.id;
+    fetch('/api/track-click', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        ctaType: 'VIEW',
+        listingId: ride.id,
+        listingTitle: `${ride.fromCity} to ${ride.toCity} (${ride.car})`,
+        listerId: (ride as any).providerId || '',
+        listerPhone: ride.phone || '',
+        listerName: ride.op,
+        category: 'CITY_TO_CITY',
+        city: ride.fromCity || 'Pakistan',
+      }),
+    }).catch(() => {});
+  }, [ride?.id]);
 
   useEffect(() => {
     if (!ride) return;
@@ -240,19 +275,19 @@ export default function CityRideDetailPage() {
   const handleCall = () => {
     if (!ride) return;
     setPhoneRevealed(true);
-    recordClickEvent({
-      clickType: 'CALL_CLICK',
-      targetId: ride.id,
-      targetTitle: `${ride.fromCity} to ${ride.toCity} (${ride.car})`,
-      targetCategory: 'CITY_TO_CITY',
-      targetOwnerName: ride.op,
-      city: ride.fromCity,
-    });
+    const partnerUuid = (ride as any).providerId;
     recordLead({
-      userId: ride.id,
+      providerId: partnerUuid,
+      listingId: ride.id,
+      listingTitle: `${ride.fromCity} to ${ride.toCity} (${ride.car})`,
+      targetOwnerId: partnerUuid,
+      targetOwnerName: ride.op,
+      targetOwnerPhone: ride.phone,
+      listerPhone: ride.phone,
       customerName: 'Direct Caller',
       customerPhone: 'Phone Dial',
       customerCity: ride.fromCity,
+      type: 'DIRECT_CALL',
       serviceType: 'City to City',
       notes: `Direct call for ride ${ride.fromCity} ➔ ${ride.toCity} with ${ride.op}`,
     });
@@ -263,19 +298,19 @@ export default function CityRideDetailPage() {
 
   const handleWhatsApp = () => {
     if (!ride) return;
-    recordClickEvent({
-      clickType: 'WHATSAPP_CLICK',
-      targetId: ride.id,
-      targetTitle: `${ride.fromCity} to ${ride.toCity} (${ride.car})`,
-      targetCategory: 'CITY_TO_CITY',
-      targetOwnerName: ride.op,
-      city: ride.fromCity,
-    });
+    const partnerUuid = (ride as any).providerId;
     recordLead({
-      userId: ride.id,
+      providerId: partnerUuid,
+      listingId: ride.id,
+      listingTitle: `${ride.fromCity} to ${ride.toCity} (${ride.car})`,
+      targetOwnerId: partnerUuid,
+      targetOwnerName: ride.op,
+      targetOwnerPhone: ride.phone,
+      listerPhone: ride.phone,
       customerName: 'WhatsApp Inquirer',
       customerPhone: 'WhatsApp Chat',
       customerCity: ride.fromCity,
+      type: 'WHATSAPP',
       serviceType: 'City to City',
       notes: `Direct WhatsApp inquiry for ride ${ride.fromCity} ➔ ${ride.toCity}`,
     });
@@ -301,7 +336,7 @@ export default function CityRideDetailPage() {
       return;
     }
 
-    if (user.role === 'LISTER' || user.role === 'DRIVER' || user.role === 'PROVIDER') {
+    if ((ride as any).providerId && user.id === (ride as any).providerId) {
       router.push('/inbox');
       return;
     }
@@ -311,31 +346,17 @@ export default function CityRideDetailPage() {
       targetId: ride.id,
       targetTitle: `${ride.fromCity} to ${ride.toCity} (${ride.car})`,
       targetCategory: 'CITY_TO_CITY',
+      targetOwnerId: (ride as any).providerId,
       targetOwnerName: ride.op,
+      targetOwnerPhone: ride.phone,
       city: ride.fromCity,
     });
-    fetch('/api/track-click', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-      body: JSON.stringify({
-        ctaType: 'IN_APP_CHAT',
-        listingId: ride.id,
-        listingTitle: `${ride.fromCity} to ${ride.toCity} (${ride.car})`,
-        listerPhone: ride.phone,
-        listerName: ride.op,
-        category: 'CITY_TO_CITY',
-        city: ride.fromCity,
-        userId: user.id,
-        userRole: user.role,
-      }),
-    }).catch(() => {});
 
     const convId = startOrOpenConversation({
       currentUser: user,
-      partnerId: ride.id,
+      partnerId: (ride as any).providerId || ride.id,
       partnerName: ride.op,
-      partnerRole: 'LISTER',
+      partnerRole: 'PROVIDER',
       partnerPhone: ride.whatsapp || ride.phone || '+92 300 1234567',
       about: `City to City: ${ride.fromCity} ➔ ${ride.toCity} (${ride.car})`,
       bookingMetadata: {
@@ -370,14 +391,76 @@ export default function CityRideDetailPage() {
     } catch {}
   };
 
-  const handleBookingSubmit = (e: React.FormEvent) => {
+  const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ride) return;
+    const user = getActiveUser();
+    if (!user) {
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : `/city-to-city/${ride.id}`;
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
+
+    const isUuidTrip = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(ride.id));
+    try {
+      if (isUuidTrip && bookingMode === 'seat') {
+        const res = await fetch('/api/intercity/book', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tripId: ride.id,
+            seatsCount: seatsRequested,
+            pickupLocation: pickupAddress || ride.pickupPoint || ride.fromCity,
+            dropoffLocation: dropoffAddress || ride.dropPoint || ride.toCity,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          alert(data?.error || 'Could not reserve intercity seat.');
+          return;
+        }
+      } else {
+        const res = await fetch('/api/bookings', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            listerId: (ride as any).providerId,
+            listingId: ride.id,
+            listingTitle: `${ride.fromCity} to ${ride.toCity} (${ride.car})`,
+            serviceType: 'CITY_TO_CITY',
+            startDate: selectedDate,
+            endDate: tripType === 'return' && returnDate ? returnDate : selectedDate,
+            pickupLocation: pickupAddress || ride.pickupPoint || ride.fromCity,
+            dropoffLocation: dropoffAddress || ride.dropPoint || ride.toCity,
+            totalAmountPkr: currentFare,
+            specialRequests: `${bookingMode === 'seat' ? `${seatsRequested} seat(s)` : 'Full Car'} · ${tripType}`,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          alert(data?.error || 'Could not place intercity booking.');
+          return;
+        }
+      }
+    } catch {
+      alert('Network error while placing intercity booking.');
+      return;
+    }
+
     recordLead({
-      userId: ride.id,
-      customerName: 'Booking Requester',
-      customerPhone: 'Online Request',
+      providerId: (ride as any).providerId,
+      listingId: ride.id,
+      listingTitle: `${ride.fromCity} to ${ride.toCity} (${ride.car})`,
+      targetOwnerId: (ride as any).providerId,
+      targetOwnerName: ride.op,
+      targetOwnerPhone: ride.phone,
+      listerPhone: ride.phone,
+      customerName: user.name || 'Booking Requester',
+      customerPhone: user.phone || 'Online Request',
       customerCity: ride.fromCity,
+      type: 'BOOKING_REQUEST',
       serviceType: 'City to City',
       notes: `Request for ${ride.fromCity} to ${ride.toCity} on ${selectedDate} (${bookingMode === 'seat' ? `${seatsRequested} seat(s)` : 'Full Car'} · ${tripType}) · Pickup: ${pickupAddress}`,
     });
@@ -580,25 +663,44 @@ export default function CityRideDetailPage() {
           </div>
         </div>
 
+        {/* Uploaded Vehicle Photo Gallery (1 to 5 Photos) */}
+        <UnifiedPhotoGalleryViewer
+          images={(ride as any).images}
+          title={`${ride.car} — ${ride.fromCity} to ${ride.toCity}`}
+        />
+
         {/* Route Hero Card */}
         <div className="rounded-3xl bg-gradient-to-r from-blue-900 via-slate-900 to-indigo-950 text-white p-6 sm:p-10 shadow-lg relative overflow-hidden">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-bold text-blue-200 border border-white/20">
-                {ride.rideType === 'SEAT_SHARING' ? (
-                  <Users className="w-3.5 h-3.5 text-emerald-300" />
-                ) : ride.rideType === 'BOTH' ? (
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                ) : (
-                  <Car className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-bold text-blue-200 border border-white/20">
+                  {ride.rideType === 'SEAT_SHARING' ? (
+                    <Users className="w-3.5 h-3.5 text-emerald-300" />
+                  ) : ride.rideType === 'BOTH' ? (
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  ) : (
+                    <Car className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {ride.rideType === 'SEAT_SHARING'
+                      ? `Carpool Seat Sharing · ${ride.availableSeats || 1} Seat Available`
+                      : ride.rideType === 'BOTH'
+                      ? 'Seat Sharing & Private Car Service'
+                      : 'Private Intercity Motorway Service'}
+                  </span>
+                </div>
+                {Boolean((ride as any).isTopTrusted) && (
+                  <span className="px-3 py-1 rounded-full bg-slate-950 text-amber-300 border border-amber-400/70 text-xs font-black uppercase">
+                    👑 #1 Top Trusted
+                  </span>
                 )}
-                <span>
-                  {ride.rideType === 'SEAT_SHARING'
-                    ? `Carpool Seat Sharing · ${ride.availableSeats || 1} Seat Available`
-                    : ride.rideType === 'BOTH'
-                    ? 'Seat Sharing & Private Car Service'
-                    : 'Private Intercity Motorway Service'}
-                </span>
+                {Boolean((ride as any).isFeaturedDb) && (
+                  <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-black uppercase">
+                    ★ Featured
+                  </span>
+                )}
+                <BlueVerifiedBadge verified={Boolean(ride.ver)} showText style={{ background: '#FFFFFF' }} />
               </div>
               <h1 className="font-heading font-black text-lg sm:text-2xl md:text-3xl lg:text-4xl tracking-tight leading-tight">
                 {ride.fromCity} <span className="text-blue-400">➔</span> {ride.toCity}
@@ -669,6 +771,7 @@ export default function CityRideDetailPage() {
                   <h3 className="font-heading font-extrabold text-sm sm:text-base text-slate-900 group-hover:text-blue-700 transition truncate">
                     Operated by {ride.op}
                   </h3>
+                  <BlueVerifiedBadge verified={Boolean(ride.ver)} showText />
                   <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[10px] font-bold">
                     Fleet Store ➔
                   </span>
@@ -678,7 +781,7 @@ export default function CityRideDetailPage() {
                 </p>
               </div>
               <span className="hidden sm:inline-block px-3 py-1 rounded-full bg-white text-slate-700 text-xs font-bold border border-slate-200 shadow-2xs">
-                Verified Fleet
+                Direct Host
               </span>
             </Link>
 
@@ -1094,7 +1197,7 @@ export default function CityRideDetailPage() {
                   <span>Submit Intercity Ride Inquiry</span>
                 </button>
                 <p className="text-[11px] text-slate-500 text-center font-medium pt-1">
-                  Direct operator booking · Pay at pickup
+                  Direct operator booking · Instant WhatsApp confirmation
                 </p>
               </form>
             )}

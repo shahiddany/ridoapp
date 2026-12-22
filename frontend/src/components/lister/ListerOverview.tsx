@@ -13,14 +13,20 @@ import {
   BarChart2,
   Settings,
   ArrowRight,
-  Loader2,
+  BookOpen,
+  Wallet,
 } from 'lucide-react';
 import { ListerBookingRequests } from '@/components/lister/ListerBookingRequests';
-import { ConfirmedBookingTotal } from '@/components/lister/ConfirmedBookingTotal';
 
 interface DashboardData {
   profile: { name: string | null; businessName: string | null; city: string | null; phone: string | null };
   listings: { total: number; live: number; paused: number; pending: number };
+  ledger?: {
+    totalEntries: number;
+    activeOut: number;
+    monthSalesPkr: number;
+    allTimeSalesPkr: number;
+  };
   last30Days: {
     views: number;
     whatsappClicks: number;
@@ -75,17 +81,17 @@ function StatCard({
 }) {
   const body = (
     <>
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold text-slate-500">{label}</span>
-        <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${tone}`}>
-          <Icon className="w-4 h-4" />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold text-slate-500 truncate">{label}</span>
+        <span className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${tone}`}>
+          <Icon className="w-3.5 h-3.5" />
         </span>
       </div>
-      <span className="text-2xl font-black text-slate-900 mt-2 block">{value}</span>
-      <span className="text-[11px] text-slate-500 block mt-0.5">{hint}</span>
+      <span className="text-lg sm:text-2xl font-black text-slate-900 mt-1.5 block truncate">{value}</span>
+      <span className="text-[10px] sm:text-[11px] text-slate-500 block mt-0.5 truncate">{hint}</span>
     </>
   );
-  const cls = 'p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs text-left';
+  const cls = 'p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs text-left';
   if (!onClick) return <div className={cls}>{body}</div>;
   return (
     <button type="button" onClick={onClick} className={`${cls} hover:border-emerald-300 transition cursor-pointer`}>
@@ -95,11 +101,11 @@ function StatCard({
 }
 
 const QUICK_ACTIONS = [
-  { tab: 'add_vehicle', label: 'Add vehicle', icon: Plus },
-  { tab: 'requests', label: 'Review requests', icon: CalendarCheck },
-  { tab: 'analytics', label: 'Full analytics', icon: BarChart2 },
-  { tab: 'availability', label: 'Availability calendar', icon: Clock },
-  { tab: 'settings', label: 'Account & password', icon: Settings },
+  { tab: 'ledger', label: 'Log direct rental & customer ID (Sales Log)', icon: BookOpen },
+  { tab: 'add_vehicle', label: 'Add new vehicle to showroom', icon: Plus },
+  { tab: 'requests', label: 'Review online booking requests', icon: CalendarCheck },
+  { tab: 'analytics', label: 'Full analytics & clicks report', icon: BarChart2 },
+  { tab: 'settings', label: 'Account, auto-reply & support', icon: Settings },
 ];
 
 export function ListerOverview({ businessName, operatingCity, statusMessage, onNavigate }: ListerOverviewProps) {
@@ -126,104 +132,132 @@ export function ListerOverview({ businessName, operatingCity, statusMessage, onN
   }, [load]);
 
   const maxViews = Math.max(1, ...(data?.topListings.map((l) => l.views) || [1]));
+  const combinedMonthlyRevenue =
+    Number(data?.bookings.revenueCollected || 0) + Number(data?.ledger?.monthSalesPkr || 0);
 
   return (
-    <div className="space-y-6">
-      <div className="p-6 bg-[#101828] text-white rounded-[24px] shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800">
-        <div>
-          <span className="text-xs uppercase tracking-wider font-bold text-emerald-400">Overview · {operatingCity}</span>
-          <h2 className="text-lg sm:text-2xl font-black mt-1 text-white">{businessName}</h2>
+    <div className="space-y-4">
+      {/* Sleek Mobile-First & Clean Desktop Fleet Command Banner */}
+      <div className="p-4 sm:p-5 bg-slate-900 bg-gradient-to-br from-slate-900 via-slate-900 to-[#0B3B2E] text-white rounded-2xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 border border-slate-800">
+        <div className="min-w-0">
+          <span className="text-[10px] uppercase tracking-wider font-extrabold text-emerald-400 block">
+            Fleet Showroom · {operatingCity}
+          </span>
+          <h2 className="text-lg sm:text-xl font-black mt-0.5 text-white truncate">{businessName}</h2>
           <p className="text-xs sm:text-sm text-white font-medium mt-1.5 leading-relaxed">{statusMessage}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => onNavigate('add_vehicle')}
-          className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-md whitespace-nowrap self-start sm:self-auto cursor-pointer"
-        >
-          + Add another vehicle
-        </button>
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate('ledger')}
+            className="h-9 px-3.5 bg-white text-slate-950 hover:bg-emerald-50 rounded-xl text-xs font-extrabold transition shadow-2xs whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#0B6B4F]" />
+            <span>+ Log Sale</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('add_vehicle')}
+            className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold transition shadow-2xs whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer"
+          >
+            <span>+ Add Vehicle</span>
+          </button>
+        </div>
       </div>
 
       {error && <p className="text-xs text-red-600 font-semibold">{error}</p>}
 
       {!data && !error && (
-        <div className="flex items-center gap-2 text-xs text-slate-500 py-6">
-          <Loader2 className="w-4 h-4 animate-spin" /> Loading your numbers...
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 animate-pulse">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="p-3.5 bg-white rounded-2xl border border-slate-200 h-24 space-y-2">
+              <div className="h-3 w-20 bg-slate-200 rounded" />
+              <div className="h-6 w-16 bg-slate-200 rounded" />
+              <div className="h-2.5 w-28 bg-slate-100 rounded" />
+            </div>
+          ))}
         </div>
       )}
 
       {data && (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             <StatCard
-              label="Live vehicles"
+              label="Showroom Fleet"
               value={`${data.listings.live} / ${data.listings.total}`}
-              hint={`${data.listings.paused} paused · ${data.listings.pending} awaiting approval`}
+              hint={`${data.listings.pending} pending · ${data.listings.paused} paused`}
               icon={Car}
               tone="bg-emerald-100 text-emerald-700"
               onClick={() => onNavigate('fleet')}
             />
             <StatCard
-              label="Pending requests"
+              label="Online Requests"
               value={String(data.bookings.pending)}
-              hint={data.bookings.pending > 0 ? 'Needs your confirmation' : 'Nothing waiting'}
+              hint={data.bookings.pending > 0 ? 'Awaiting confirmation' : `${data.bookings.confirmed} confirmed`}
               icon={Clock}
               tone="bg-amber-100 text-amber-700"
               onClick={() => onNavigate('requests')}
             />
             <StatCard
-              label="Confirmed & in progress"
-              value={String(data.bookings.confirmed + data.bookings.active)}
-              hint={`${data.bookings.completed} completed · ${data.bookings.total} total`}
-              icon={CalendarCheck}
-              tone="bg-blue-100 text-blue-700"
-              onClick={() => onNavigate('requests')}
+              label="Vehicles Out"
+              value={String((data.ledger?.activeOut || 0) + data.bookings.active)}
+              hint={`${data.ledger?.totalEntries || 0} logged in Sales Log`}
+              icon={BookOpen}
+              tone="bg-sky-100 text-sky-700"
+              onClick={() => onNavigate('ledger')}
             />
-            <ConfirmedBookingTotal />
+            <StatCard
+              label="Monthly Business"
+              value={`PKR ${combinedMonthlyRevenue.toLocaleString()}`}
+              hint="Online + Direct Sales Log"
+              icon={Wallet}
+              tone="bg-emerald-100 text-[#0B6B4F]"
+              onClick={() => onNavigate('ledger')}
+            />
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-extrabold text-sm text-slate-900">Last 30 days</h3>
-                <p className="text-[11px] text-slate-500">How customers are finding and contacting your vehicles</p>
+                <h3 className="font-heading font-extrabold text-sm text-slate-900">30-Day Traffic &amp; Leads</h3>
+                <p className="text-[11px] text-slate-500">Real views &amp; customer contact clicks across your listings</p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('analytics')}
-                className="text-xs font-bold text-emerald-600 hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-[#0B6B4F] hover:underline flex items-center gap-1 cursor-pointer"
               >
-                Analytics <ArrowRight className="w-3 h-3" />
+                Full Report <ArrowRight className="w-3 h-3" />
               </button>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
               {[
-                { label: 'Listing views', value: data.last30Days.views, icon: Eye },
-                { label: 'WhatsApp taps', value: data.last30Days.whatsappClicks, icon: MessageCircle },
-                { label: 'Call taps', value: data.last30Days.callClicks, icon: Phone },
-                { label: 'In-app chats', value: data.last30Days.chatClicks, icon: MessagesSquare },
-                { label: 'Booking clicks', value: data.last30Days.bookingClicks, icon: CalendarCheck },
+                { label: 'Views', value: data.last30Days.views, icon: Eye },
+                { label: 'WhatsApp', value: data.last30Days.whatsappClicks, icon: MessageCircle },
+                { label: 'Calls', value: data.last30Days.callClicks, icon: Phone },
+                { label: 'Chats', value: data.last30Days.chatClicks, icon: MessagesSquare },
+                { label: 'Bookings', value: data.last30Days.bookingClicks, icon: CalendarCheck },
               ].map((m) => (
-                <div key={m.label} className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <m.icon className="w-4 h-4 text-slate-400" />
-                  <span className="text-xl font-black text-slate-900 block mt-1">{m.value}</span>
-                  <span className="text-[11px] text-slate-500">{m.label}</span>
+                <div key={m.label} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <m.icon className="w-3.5 h-3.5 text-slate-400" />
+                  <span className="text-base sm:text-xl font-black text-slate-900 block mt-1">{m.value}</span>
+                  <span className="text-[10px] sm:text-[11px] text-slate-500 block truncate">{m.label}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
                 <div>
-                  <h3 className="font-extrabold text-sm text-slate-900">Customer requests</h3>
-                  <p className="text-[11px] text-slate-500">Confirm, message or chat with the customer without leaving this page</p>
+                  <h3 className="font-heading font-extrabold text-sm text-slate-900">Recent Customer Requests</h3>
+                  <p className="text-[11px] text-slate-500">Confirm or message online bookings directly</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onNavigate('requests')}
-                  className="text-xs font-bold text-emerald-600 hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#0B6B4F] hover:underline cursor-pointer"
                 >
                   View all →
                 </button>
@@ -231,9 +265,9 @@ export function ListerOverview({ businessName, operatingCity, statusMessage, onN
               <ListerBookingRequests limit={5} showFilters={false} onChanged={load} />
             </div>
 
-            <div className="space-y-6">
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2">
-                <h3 className="font-extrabold text-sm text-slate-900 mb-2">Quick actions</h3>
+            <div className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-1.5">
+                <h3 className="font-heading font-extrabold text-sm text-slate-900 mb-1.5">Quick Actions</h3>
                 {QUICK_ACTIONS.map(({ tab, label, icon: Icon }) => (
                   <button
                     key={tab}
@@ -241,19 +275,19 @@ export function ListerOverview({ businessName, operatingCity, statusMessage, onN
                     onClick={() => onNavigate(tab)}
                     className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-100 hover:border-emerald-200 text-xs font-bold text-slate-800 transition cursor-pointer"
                   >
-                    <span className="flex items-center gap-2">
-                      <Icon className="w-4 h-4 text-emerald-600" />
-                      {label}
+                    <span className="flex items-center gap-2 truncate">
+                      <Icon className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
+                      <span className="truncate">{label}</span>
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   </button>
                 ))}
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
-                <h3 className="font-extrabold text-sm text-slate-900">Top vehicles (30 days)</h3>
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-2.5">
+                <h3 className="font-heading font-extrabold text-sm text-slate-900">Top Vehicles (30 Days)</h3>
                 {data.topListings.length === 0 ? (
-                  <p className="text-xs text-slate-500">No vehicles yet. Add your first vehicle to start getting views.</p>
+                  <p className="text-xs text-slate-500">Add your first vehicle to start tracking views and showroom clicks.</p>
                 ) : (
                   data.topListings.map((l) => (
                     <div key={l.id} className="space-y-1">

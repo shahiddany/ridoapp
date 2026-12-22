@@ -8,11 +8,16 @@ import {
   EyeOff,
   Edit3,
   RefreshCw,
+  Hand,
+  Clock,
+  ShieldCheck,
+  Award,
 } from 'lucide-react';
 import {
   isSubscriptionFollowUpEnabled,
   setSubscriptionFollowUpEnabled,
 } from '@/data/subscriptionLeads';
+import { formatTransactionRefDisplay, isPendingTransactionRef } from '@/lib/paymentSlipOcr';
 
 export type UpsellLeadStatus =
   | 'NEW'
@@ -41,10 +46,14 @@ interface DbUpsellLead {
   subscription_status: string | null;
   subscription_plan_name: string | null;
   subscription_amount_pkr?: number | null;
+  subscription_expires_at?: string | null;
+  lead_bucket?: 'EXPIRING_SOON' | 'EXPIRED' | 'NEW_UNSUBSCRIBED' | 'CONVERTED';
+  days_until_expiry?: number | null;
   assigned_agent_id: string | null;
   assigned_agent_name: string | null;
   assigned_at: string | null;
   contacted_at: string | null;
+  claimed_by_agent?: boolean;
   upsell_status: UpsellLeadStatus;
   upsell_notes: string | null;
   follow_up_date: string | null;
@@ -57,6 +66,12 @@ interface DbUpsellLead {
   payment_mode: string | null;
   transaction_ref: string | null;
   revenue_recorded: boolean;
+  commission_rate_percent?: number;
+  commission_amount_pkr?: number;
+  account_holder_agent_id?: string | null;
+  account_holder_agent_name?: string | null;
+  account_holder_until?: string | null;
+  holder_until?: string | null;
   upsell_updated_at: string | null;
 }
 
@@ -67,6 +82,9 @@ interface StaffAgentOption {
   email: string | null;
   desk: string | null;
   city: string | null;
+  commission_rate_percent?: number;
+  monthly_target_count?: number;
+  monthly_target_pkr?: number;
 }
 
 interface PlanOption {
@@ -107,7 +125,7 @@ function getStatusMeta(status: string) {
 
 function getSlaState(lead: DbUpsellLead) {
   if (!lead.assigned_at) {
-    return { level: 'UNASSIGNED' as const, hours: 0, label: 'Unassigned' };
+    return { level: 'UNASSIGNED' as const, hours: 0, label: 'Unassigned (Available to Claim)' };
   }
   const isContacted = Boolean(lead.contacted_at) || lead.upsell_status !== 'NEW';
   if (isContacted) {
@@ -131,6 +149,7 @@ export function SubscriptionFollowUpDesk({
   agentName = 'Support Agent',
   agentId,
 }: SubscriptionFollowUpDeskProps) {
+  const isSuperAdmin = currentRole === 'SUPER_ADMIN';
   const [leads, setLeads] = useState<DbUpsellLead[]>([]);
   const [agents, setAgents] = useState<StaffAgentOption[]>([]);
   const [plans, setPlans] = useState<PlanOption[]>([]);
@@ -139,7 +158,7 @@ export function SubscriptionFollowUpDesk({
   const [loading, setLoading] = useState(true);
   const [deskEnabled, setDeskEnabled] = useState(true);
 
-  const [deskViewTab, setDeskViewTab] = useState<'UNSUBSCRIBED' | 'CONVERTED' | 'COMMISSIONS'>('UNSUBSCRIBED');
+  const [deskViewTab, setDeskViewTab] = useState<'UNSUBSCRIBED' | 'EXPIRING' | 'CONVERTED' | 'COMMISSIONS'>('UNSUBSCRIBED');
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'LISTER' | 'DRIVER' | 'PROVIDER'>('ALL');
   const [listingFilter, setListingFilter] = useState<'ALL' | 'POSTED_LISTING' | 'NO_LISTING'>('ALL');
@@ -154,8 +173,10 @@ export function SubscriptionFollowUpDesk({
   const [noteText, setNoteText] = useState('');
   const [followUpDate, setFollowUpDate] = useState('');
   const [saving, setSaving] = useState(false);
+  const [claimingId, setClaimingId] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [revealedPhones, setRevealedPhones] = useState<Record<string, boolean>>({});
+  const [editingCommRate, setEditingCommRate] = useState<Record<string, string>>({});
 
   const loadUpsellLeads = async () => {
     setLoading(true);
@@ -167,7 +188,14 @@ export function SubscriptionFollowUpDesk({
       const data = await res.json().catch(() => null);
       if (res.ok && data?.success) {
         setLeads(Array.isArray(data.leads) ? data.leads : []);
-        setAgents(Array.isArray(data.agents) ? data.agents : []);
+        const agList = Array.isArray(data.agents) ? data.agents : [];
+        setAgents(agList);
+        const rateMap: Record<string, string> = {};
+        agList.forEach((a: StaffAgentOption) => {
+          rateMap[a.id] = String(a.commission_rate_percent ?? 10);
+        });
+        setEditingCommRate(rateMap);
+
         const pList = Array.isArray(data.plans) ? data.plans : [];
         setPlans(pList);
         if (pList.length > 0 && !selectedPlanId) setSelectedPlanId(pList[0].id);
@@ -197,49 +225,88 @@ export function SubscriptionFollowUpDesk({
 
   useEffect(() => {
     setDeskEnabled(isSubscriptionFollowUpEnabled());
+    fetch(`/api/settings?t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (typeof data?.settings?.subscriptionFollowupEnabled === 'boolean') {
+          const dbEnabled = Boolean(data.settings.subscriptionFollowupEnabled);
+          setDeskEnabled(dbEnabled);
+          setSubscriptionFollowUpEnabled(dbEnabled);
+        }
+      })
+      .catch(() => {});
     loadUpsellLeads();
     const onToggle = () => setDeskEnabled(isSubscriptionFollowUpEnabled());
     window.addEventListener('safarpk_subscription_followup_toggle', onToggle);
     return () => window.removeEventListener('safarpk_subscription_followup_toggle', onToggle);
   }, []);
 
+  // Prevent Agents from ever opening COMMISSIONS tab
+  useEffect(() => {
+    if (!isSuperAdmin && deskViewTab === 'COMMISSIONS') {
+      setDeskViewTab('UNSUBSCRIBED');
+    }
+  }, [isSuperAdmin, deskViewTab]);
+
   const scopedLeads = useMemo(() => {
-    if (currentRole === 'AGENT' && viewerId) {
+    if (!isSuperAdmin && viewerId) {
       return leads.filter(
         (l) =>
+          (!l.assigned_agent_id && l.upsell_status !== 'CONVERTED') ||
           l.assigned_agent_id === viewerId ||
           l.assigned_agent_name === agentName ||
           l.converted_by_agent_id === viewerId ||
-          l.converted_by_agent_name === agentName
+          l.converted_by_agent_name === agentName ||
+          l.account_holder_agent_id === viewerId
       );
     }
     return leads;
-  }, [leads, currentRole, viewerId, agentName]);
+  }, [leads, isSuperAdmin, viewerId, agentName]);
+
+  const expiringLeads = useMemo(
+    () =>
+      scopedLeads.filter(
+        (l) => l.lead_bucket === 'EXPIRING_SOON' || l.lead_bucket === 'EXPIRED'
+      ),
+    [scopedLeads]
+  );
 
   const unsubscribedLeads = useMemo(
-    () => scopedLeads.filter((l) => l.upsell_status !== 'CONVERTED'),
+    () =>
+      scopedLeads.filter(
+        (l) =>
+          l.upsell_status !== 'CONVERTED' &&
+          l.lead_bucket !== 'EXPIRING_SOON'
+      ),
     [scopedLeads]
   );
 
   const convertedLeads = useMemo(
-    () => scopedLeads.filter((l) => l.upsell_status === 'CONVERTED'),
+    () => scopedLeads.filter((l) => l.upsell_status === 'CONVERTED' && l.lead_bucket !== 'EXPIRING_SOON'),
     [scopedLeads]
   );
 
   const filteredLeads = useMemo(() => {
-    const base = deskViewTab === 'CONVERTED' ? convertedLeads : unsubscribedLeads;
+    const base =
+      deskViewTab === 'CONVERTED'
+        ? convertedLeads
+        : deskViewTab === 'EXPIRING'
+        ? expiringLeads
+        : unsubscribedLeads;
     const q = searchQuery.toLowerCase().trim();
     return base.filter((l) => {
       if (roleFilter !== 'ALL' && l.role !== roleFilter) return false;
-      if (deskViewTab === 'UNSUBSCRIBED') {
+      if (deskViewTab !== 'CONVERTED') {
         if (listingFilter === 'POSTED_LISTING' && l.listing_count <= 0) return false;
         if (listingFilter === 'NO_LISTING' && l.listing_count > 0) return false;
         if (statusFilter !== 'ALL' && l.upsell_status !== statusFilter) return false;
       }
       if (agentFilter === 'UNASSIGNED' && l.assigned_agent_id) return false;
+      if (agentFilter === 'MINE' && l.assigned_agent_id !== viewerId && l.converted_by_agent_id !== viewerId) return false;
       if (
         agentFilter !== 'ALL' &&
         agentFilter !== 'UNASSIGNED' &&
+        agentFilter !== 'MINE' &&
         l.assigned_agent_id !== agentFilter &&
         l.converted_by_agent_id !== agentFilter
       ) {
@@ -252,10 +319,11 @@ export function SubscriptionFollowUpDesk({
         (l.phone || '').includes(q) ||
         (l.city || '').toLowerCase().includes(q) ||
         (l.latest_listing_title || '').toLowerCase().includes(q) ||
-        (l.converted_by_agent_name || '').toLowerCase().includes(q)
+        (l.converted_by_agent_name || '').toLowerCase().includes(q) ||
+        (l.account_holder_agent_name || '').toLowerCase().includes(q)
       );
     });
-  }, [deskViewTab, convertedLeads, unsubscribedLeads, searchQuery, roleFilter, listingFilter, statusFilter, agentFilter]);
+  }, [deskViewTab, convertedLeads, expiringLeads, unsubscribedLeads, searchQuery, roleFilter, listingFilter, statusFilter, agentFilter, viewerId]);
 
   const stats = useMemo(() => {
     let postedListing = 0;
@@ -264,8 +332,11 @@ export function SubscriptionFollowUpDesk({
     let yellow24 = 0;
     let red48 = 0;
     let convertedRevenue = 0;
-    for (const l of unsubscribedLeads) {
+    let unassignedCount = 0;
+    const activePool = scopedLeads.filter((l) => l.upsell_status !== 'CONVERTED' || l.lead_bucket === 'EXPIRING_SOON');
+    for (const l of activePool) {
       if (l.listing_count > 0) postedListing++;
+      if (!l.assigned_agent_id) unassignedCount++;
       if (l.upsell_status === 'NEW') pendingCall++;
       else contacted++;
       const sla = getSlaState(l);
@@ -277,6 +348,9 @@ export function SubscriptionFollowUpDesk({
     }
     return {
       total: unsubscribedLeads.length,
+      expiringCount: expiringLeads.length,
+      expiringSoonActive: expiringLeads.filter((l) => l.lead_bucket === 'EXPIRING_SOON').length,
+      unassignedCount,
       convertedCount: convertedLeads.length,
       convertedRevenue,
       postedListing,
@@ -285,14 +359,16 @@ export function SubscriptionFollowUpDesk({
       yellow24,
       red48,
     };
-  }, [unsubscribedLeads, convertedLeads]);
+  }, [scopedLeads, unsubscribedLeads, expiringLeads, convertedLeads]);
 
   const agentTargets = useMemo(() => {
+    if (!isSuperAdmin) return [];
     const map = new Map<
       string,
       {
         id: string;
         name: string;
+        commissionRate: number;
         assigned: number;
         contacted: number;
         pending: number;
@@ -300,14 +376,18 @@ export function SubscriptionFollowUpDesk({
         red: number;
         convertedCount: number;
         convertedRevenue: number;
+        totalCommissionPkr: number;
         thisMonthConvertedCount: number;
         thisMonthRevenue: number;
+        thisMonthCommissionPkr: number;
+        activeAccountHoldings: number;
       }
     >();
     for (const ag of agents) {
       map.set(ag.id, {
         id: ag.id,
         name: ag.full_name || ag.username || ag.email || 'Agent',
+        commissionRate: Number(ag.commission_rate_percent ?? 10),
         assigned: 0,
         contacted: 0,
         pending: 0,
@@ -315,8 +395,11 @@ export function SubscriptionFollowUpDesk({
         red: 0,
         convertedCount: 0,
         convertedRevenue: 0,
+        totalCommissionPkr: 0,
         thisMonthConvertedCount: 0,
         thisMonthRevenue: 0,
+        thisMonthCommissionPkr: 0,
+        activeAccountHoldings: 0,
       });
     }
     const now = new Date();
@@ -324,10 +407,16 @@ export function SubscriptionFollowUpDesk({
     const curYear = now.getFullYear();
 
     for (const l of leads) {
+      if (l.account_holder_agent_id && (!l.account_holder_until || new Date(l.account_holder_until) > now)) {
+        const holder = map.get(l.account_holder_agent_id);
+        if (holder) holder.activeAccountHoldings++;
+      }
+
       if (l.assigned_agent_id) {
         const existing = map.get(l.assigned_agent_id) || {
           id: l.assigned_agent_id,
           name: l.assigned_agent_name || 'Agent',
+          commissionRate: 10,
           assigned: 0,
           contacted: 0,
           pending: 0,
@@ -335,8 +424,11 @@ export function SubscriptionFollowUpDesk({
           red: 0,
           convertedCount: 0,
           convertedRevenue: 0,
+          totalCommissionPkr: 0,
           thisMonthConvertedCount: 0,
           thisMonthRevenue: 0,
+          thisMonthCommissionPkr: 0,
+          activeAccountHoldings: 0,
         };
         existing.assigned++;
         const sla = getSlaState(l);
@@ -351,6 +443,7 @@ export function SubscriptionFollowUpDesk({
         const convAgent = map.get(l.converted_by_agent_id) || {
           id: l.converted_by_agent_id,
           name: l.converted_by_agent_name || 'Staff',
+          commissionRate: 10,
           assigned: 0,
           contacted: 0,
           pending: 0,
@@ -358,24 +451,33 @@ export function SubscriptionFollowUpDesk({
           red: 0,
           convertedCount: 0,
           convertedRevenue: 0,
+          totalCommissionPkr: 0,
           thisMonthConvertedCount: 0,
           thisMonthRevenue: 0,
+          thisMonthCommissionPkr: 0,
+          activeAccountHoldings: 0,
         };
         const amt = Number(l.converted_amount_pkr || l.subscription_amount_pkr || 0);
+        const commAmt =
+          l.commission_amount_pkr !== undefined && Number(l.commission_amount_pkr) > 0
+            ? Number(l.commission_amount_pkr)
+            : Math.round((amt * convAgent.commissionRate) / 100);
         convAgent.convertedCount++;
         convAgent.convertedRevenue += amt;
+        convAgent.totalCommissionPkr += commAmt;
         if (l.converted_at) {
           const dt = new Date(l.converted_at);
           if (dt.getMonth() === curMonth && dt.getFullYear() === curYear) {
             convAgent.thisMonthConvertedCount++;
             convAgent.thisMonthRevenue += amt;
+            convAgent.thisMonthCommissionPkr += commAmt;
           }
         }
         map.set(l.converted_by_agent_id, convAgent);
       }
     }
     return Array.from(map.values());
-  }, [agents, leads]);
+  }, [isSuperAdmin, agents, leads]);
 
   const handleAssignAgent = async (userId: string, nextAgentId: string) => {
     const ag = agents.find((a) => a.id === nextAgentId);
@@ -405,7 +507,57 @@ export function SubscriptionFollowUpDesk({
               : l
           )
         );
-        setSaveNotice(nextAgentId ? `✅ Assigned to ${nextAgentName}` : '✅ Agent unassigned');
+        setSaveNotice(
+          nextAgentId
+            ? `✅ Assigned to ${nextAgentName} & instant notification sent to Agent!`
+            : '✅ Agent unassigned'
+        );
+        setTimeout(() => setSaveNotice(null), 3500);
+      }
+    } catch {}
+  };
+
+  const handleClaimLead = async (userId: string, partnerName: string) => {
+    setClaimingId(userId);
+    try {
+      const res = await fetch('/api/admin/upsell-leads', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'CLAIM_LEAD',
+          userId,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        await loadUpsellLeads();
+        setSaveNotice(`✅ You claimed "${partnerName}"! Contact & convert them to hold this account until next renewal.`);
+      } else {
+        setSaveNotice(`⚠️ ${data?.error || 'Unable to claim lead.'}`);
+      }
+      setTimeout(() => setSaveNotice(null), 4000);
+    } catch {}
+    setClaimingId(null);
+  };
+
+  const handleSaveCommissionRate = async (targetAgentId: string) => {
+    const rate = Number(editingCommRate[targetAgentId] ?? 10);
+    try {
+      const res = await fetch('/api/admin/upsell-leads', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'UPDATE_AGENT_COMMISSION',
+          agentId: targetAgentId,
+          commissionRatePercent: rate,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        await loadUpsellLeads();
+        setSaveNotice(`✅ Updated commission rate to ${rate}% in Neon DB.`);
         setTimeout(() => setSaveNotice(null), 3000);
       }
     } catch {}
@@ -442,8 +594,8 @@ export function SubscriptionFollowUpDesk({
         setSaveNotice(
           selectedStatus === 'CONVERTED'
             ? data.revenueAddedNow
-              ? `✅ Marked Converted & added PKR ${Number(data.record.converted_amount_pkr || 0).toLocaleString()} to Revenue!`
-              : '✅ Marked Converted (payment was already in Revenue — no duplicate added).'
+              ? `✅ Converted & added PKR ${Number(data.record.converted_amount_pkr || 0).toLocaleString()}! Account Holder badge assigned until next renewal.`
+              : '✅ Marked Converted & Account Holder badge assigned until next renewal (payment already in Revenue).'
             : `✅ Saved call outcome for ${selectedLead.business_name || selectedLead.full_name || 'Partner'}`
         );
         setSelectedLead(null);
@@ -453,7 +605,7 @@ export function SubscriptionFollowUpDesk({
     setSaving(false);
   };
 
-  if (currentRole === 'AGENT' && !deskEnabled) {
+  if (!isSuperAdmin && !deskEnabled) {
     return (
       <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-3 shadow-xs">
         <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto text-xl">
@@ -476,19 +628,19 @@ export function SubscriptionFollowUpDesk({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-slate-950 uppercase tracking-wider">
-              Partner Upsell &amp; Conversion Desk
+              Partner Subscriptions, Expiring Renewals &amp; Lead Conversion Desk
             </span>
             <span className="text-xs text-slate-400">
-              {currentRole === 'SUPER_ADMIN'
-                ? 'Assign unsubscribed partners, track 24h/48h SLA & verify agent conversions'
-                : `Assigned to ${agentName} · Call partners, mark issues & track your conversions`}
+              {isSuperAdmin
+                ? 'Monitor new unsubscribed & expiring partners, assign agents with instant alerts, and audit commissions'
+                : `${agentName} · Claim unassigned leads, follow up on expiring renewals & hold converted accounts`}
             </span>
           </div>
           <h2 className="font-heading font-extrabold text-xl">
-            Unsubscribed Follow-Ups ({stats.total}) · Converted ({stats.convertedCount})
+            New Unsubscribed ({stats.total}) · Expiring / Expired ({stats.expiringCount}) · Converted ({stats.convertedCount})
           </h2>
           <p className="text-xs text-slate-300">
-            Authentic Converted Subscription Revenue:{' '}
+            {isSuperAdmin ? 'Total Converted Subscription Revenue: ' : 'Your Converted Sales Revenue: '}
             <strong className="text-emerald-400">PKR {stats.convertedRevenue.toLocaleString()}</strong>
           </p>
         </div>
@@ -503,13 +655,29 @@ export function SubscriptionFollowUpDesk({
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh DB</span>
           </button>
-          {currentRole === 'SUPER_ADMIN' && (
+          {isSuperAdmin && (
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 const next = !deskEnabled;
                 setDeskEnabled(next);
                 setSubscriptionFollowUpEnabled(next);
+                try {
+                  const res = await fetch('/api/settings', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ subscriptionFollowupEnabled: next }),
+                  });
+                  if (res.ok) {
+                    setSaveNotice(
+                      next
+                        ? '✅ Subscription Follow-Up Desk is now VISIBLE to Agents (saved in Neon DB).'
+                        : '🔒 Subscription Follow-Up Desk is now HIDDEN from Agents (saved in Neon DB).'
+                    );
+                    setTimeout(() => setSaveNotice(null), 3500);
+                  }
+                } catch {}
               }}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
                 deskEnabled
@@ -529,7 +697,7 @@ export function SubscriptionFollowUpDesk({
         </div>
       )}
 
-      {/* View Switcher Tabs */}
+      {/* View Switcher Tabs (COMMISSIONS strictly Super Admin ONLY) */}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -540,7 +708,18 @@ export function SubscriptionFollowUpDesk({
               : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
           }`}
         >
-          🔥 Unsubscribed &amp; Pending Calls ({stats.total})
+          🔥 New Registered &amp; Unsubscribed ({stats.total})
+        </button>
+        <button
+          type="button"
+          onClick={() => setDeskViewTab('EXPIRING')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${
+            deskViewTab === 'EXPIRING'
+              ? 'bg-amber-600 text-white shadow-xs'
+              : 'bg-white text-amber-900 border border-amber-300 hover:bg-amber-50'
+          }`}
+        >
+          ⏰ Expiring Soon &amp; Renewal Due ({stats.expiringCount})
         </button>
         <button
           type="button"
@@ -551,87 +730,128 @@ export function SubscriptionFollowUpDesk({
               : 'bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50'
           }`}
         >
-          ✅ Converted / Paid Leads ({stats.convertedCount})
+          ✅ Converted / Active Holders ({stats.convertedCount})
         </button>
-        <button
-          type="button"
-          onClick={() => setDeskViewTab('COMMISSIONS')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${
-            deskViewTab === 'COMMISSIONS'
-              ? 'bg-indigo-700 text-white shadow-xs'
-              : 'bg-white text-indigo-800 border border-indigo-200 hover:bg-indigo-50'
-          }`}
-        >
-          💼 Agent Monthly Targets &amp; Commission Record
-        </button>
+        {isSuperAdmin && (
+          <button
+            type="button"
+            onClick={() => setDeskViewTab('COMMISSIONS')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${
+              deskViewTab === 'COMMISSIONS'
+                ? 'bg-indigo-700 text-white shadow-xs'
+                : 'bg-white text-indigo-800 border border-indigo-200 hover:bg-indigo-50'
+            }`}
+          >
+            💼 Super Admin Only: Agent Commissions &amp; Account Holdings
+          </button>
+        )}
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-          <span className="text-[11px] font-bold text-slate-500 block">Pending Unsubscribed</span>
+          <span className="text-[11px] font-bold text-slate-500 block">New Unsubscribed</span>
           <strong className="text-xl font-black text-slate-900">{stats.total}</strong>
         </div>
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 shadow-2xs">
+          <span className="text-[11px] font-bold text-amber-800 block">⏰ Expiring in ≤7 Days</span>
+          <strong className="text-xl font-black text-amber-950">{stats.expiringSoonActive}</strong>
+        </div>
         <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 shadow-2xs">
-          <span className="text-[11px] font-bold text-sky-700 block">Posted Listing &amp; Left</span>
-          <strong className="text-xl font-black text-sky-900">{stats.postedListing}</strong>
+          <span className="text-[11px] font-bold text-sky-700 block">Open to Claim</span>
+          <strong className="text-xl font-black text-sky-900">{stats.unassignedCount}</strong>
         </div>
         <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 shadow-2xs">
           <span className="text-[11px] font-bold text-emerald-700 block">Converted / Paid</span>
           <strong className="text-xl font-black text-emerald-900">{stats.convertedCount}</strong>
         </div>
         <div className="p-3.5 rounded-2xl bg-emerald-900 text-white border border-emerald-800 shadow-2xs">
-          <span className="text-[11px] font-bold text-emerald-300 block">Converted Revenue</span>
+          <span className="text-[11px] font-bold text-emerald-300 block">Converted Sales</span>
           <strong className="text-lg font-black">PKR {stats.convertedRevenue.toLocaleString()}</strong>
         </div>
-        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 shadow-2xs">
-          <span className="text-[11px] font-bold text-amber-800 block">🟡 24h+ Warning</span>
-          <strong className="text-xl font-black text-amber-900">{stats.yellow24}</strong>
-        </div>
         <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-300 shadow-2xs">
-          <span className="text-[11px] font-bold text-rose-800 block">🔴 48h+ Overdue</span>
+          <span className="text-[11px] font-bold text-rose-800 block">🔴 48h+ SLA Overdue</span>
           <strong className="text-xl font-black text-rose-900">{stats.red48}</strong>
         </div>
       </div>
 
-      {/* Agent Commission & Monthly Targets Table */}
-      {deskViewTab === 'COMMISSIONS' && (
+      {/* Super Admin ONLY: Agent Commission & Monthly Targets Table */}
+      {isSuperAdmin && deskViewTab === 'COMMISSIONS' && (
         <div className="p-5 rounded-3xl bg-white border border-slate-200 space-y-4 shadow-xs">
-          <div>
-            <h3 className="font-extrabold text-base text-slate-900">
-              Agent Monthly Conversions, Target SLA &amp; Commission Record
-            </h3>
-            <p className="text-xs text-slate-500">
-              Verified Neon DB record of each agent&apos;s assigned leads, pending SLA, and converted subscriber revenue for monthly commission payout.
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-black uppercase mb-1">
+                <ShieldCheck className="w-3 h-3" /> Private to Super Admin Only (Hidden from Agents)
+              </div>
+              <h3 className="font-extrabold text-base text-slate-900">
+                Agent Sales, Commission Payouts &amp; Active Account Holdings
+              </h3>
+              <p className="text-xs text-slate-500">
+                Live Neon DB audit of converted sales, configurable commission %, monthly commission payable, and partners held until their next renewal charge.
+              </p>
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
                   <th className="py-2 pr-3">Agent</th>
-                  <th className="py-2 px-3">Assigned</th>
-                  <th className="py-2 px-3">Pending</th>
-                  <th className="py-2 px-3">24h+ / 48h+</th>
-                  <th className="py-2 px-3">This Month Converted</th>
+                  <th className="py-2 px-3">Active Held Accounts</th>
+                  <th className="py-2 px-3">Assigned / Pending</th>
                   <th className="py-2 px-3">This Month Sales</th>
-                  <th className="py-2 pl-3">All-Time Converted Sales</th>
+                  <th className="py-2 px-3">Commission %</th>
+                  <th className="py-2 px-3">This Month Commission</th>
+                  <th className="py-2 pl-3">All-Time Commission</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {agentTargets.map((ag) => (
                   <tr key={ag.id} className="hover:bg-slate-50">
                     <td className="py-3 pr-3 font-extrabold text-slate-900">{ag.name}</td>
-                    <td className="py-3 px-3 font-bold">{ag.assigned}</td>
-                    <td className="py-3 px-3">{ag.pending}</td>
                     <td className="py-3 px-3">
-                      <span className="text-amber-600 font-bold">🟡 {ag.yellow}</span> ·{' '}
-                      <span className="text-rose-600 font-bold">🔴 {ag.red}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-[11px]">
+                        🏅 {ag.activeAccountHoldings} active
+                      </span>
                     </td>
-                    <td className="py-3 px-3 font-extrabold text-emerald-700">{ag.thisMonthConvertedCount} partners</td>
-                    <td className="py-3 px-3 font-black text-emerald-800">PKR {ag.thisMonthRevenue.toLocaleString()}</td>
+                    <td className="py-3 px-3 font-semibold">
+                      {ag.assigned} assigned · {ag.pending} pending
+                      {(ag.yellow > 0 || ag.red > 0) && (
+                        <span className="ml-1.5 text-[10px]">
+                          {ag.yellow > 0 && <span className="text-amber-600 font-bold">🟡{ag.yellow} </span>}
+                          {ag.red > 0 && <span className="text-rose-600 font-bold">🔴{ag.red}</span>}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-3 font-black text-emerald-800">
+                      {ag.thisMonthConvertedCount} sales · PKR {ag.thisMonthRevenue.toLocaleString()}
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="inline-flex items-center gap-1">
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={editingCommRate[ag.id] ?? String(ag.commissionRate)}
+                          onChange={(e) =>
+                            setEditingCommRate((prev) => ({ ...prev, [ag.id]: e.target.value }))
+                          }
+                          className="w-14 px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-900"
+                        />
+                        <span className="font-bold text-slate-500">%</span>
+                        <button
+                          type="button"
+                          onClick={() => handleSaveCommissionRate(ag.id)}
+                          className="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </td>
+                    <td className="py-3 px-3 font-black text-indigo-800">
+                      PKR {ag.thisMonthCommissionPkr.toLocaleString()}
+                    </td>
                     <td className="py-3 pl-3 font-bold text-slate-700">
-                      {ag.convertedCount} (PKR {ag.convertedRevenue.toLocaleString()})
+                      PKR {ag.totalCommissionPkr.toLocaleString()} ({ag.convertedCount} sales)
                     </td>
                   </tr>
                 ))}
@@ -641,19 +861,19 @@ export function SubscriptionFollowUpDesk({
         </div>
       )}
 
-      {/* Super Admin Agent Targets Quick Filter */}
-      {deskViewTab !== 'COMMISSIONS' && currentRole === 'SUPER_ADMIN' && agentTargets.length > 0 && (
+      {/* Quick Ownership Filter Bar */}
+      {deskViewTab !== 'COMMISSIONS' && (
         <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3 shadow-2xs">
           <div className="flex items-center justify-between">
             <h3 className="font-extrabold text-xs text-slate-900 uppercase tracking-wider">
-              Agent Assigned Targets &amp; SLA Status (Click to filter)
+              {isSuperAdmin ? 'Filter by Assigned Agent / Pool' : 'Filter Your Leads vs Open Unassigned Pool'}
             </h3>
             <button
               type="button"
               onClick={() => setAgentFilter('ALL')}
               className="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
             >
-              Show All Leads
+              Show All
             </button>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -666,29 +886,41 @@ export function SubscriptionFollowUpDesk({
                   : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
               }`}
             >
-              Unassigned ({unsubscribedLeads.filter((l) => !l.assigned_agent_id).length})
+              ✋ Unassigned / Open to Claim ({stats.unassignedCount})
             </button>
-            {agentTargets.map((ag) => (
+            {!isSuperAdmin && (
               <button
-                key={ag.id}
                 type="button"
-                onClick={() => setAgentFilter(ag.id)}
-                className={`px-3 py-2 rounded-xl border text-xs text-left cursor-pointer transition ${
-                  agentFilter === ag.id
-                    ? 'bg-emerald-900 text-white border-emerald-900'
-                    : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'
+                onClick={() => setAgentFilter('MINE')}
+                className={`px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition ${
+                  agentFilter === 'MINE'
+                    ? 'bg-emerald-800 text-white border-emerald-800'
+                    : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
                 }`}
               >
-                <div className="font-extrabold">{ag.name}</div>
-                <div className="text-[10px] opacity-90 flex items-center gap-2 mt-0.5">
-                  <span>Assigned: {ag.assigned}</span>
-                  <span>· Converted: {ag.convertedCount}</span>
-                  <span>· Pending: {ag.pending}</span>
-                  {ag.yellow > 0 && <span className="text-amber-600 font-bold">· 🟡 {ag.yellow}</span>}
-                  {ag.red > 0 && <span className="text-rose-600 font-bold">· 🔴 {ag.red}</span>}
-                </div>
+                👤 My Claimed &amp; Assigned Leads
               </button>
-            ))}
+            )}
+            {isSuperAdmin &&
+              agentTargets.map((ag) => (
+                <button
+                  key={ag.id}
+                  type="button"
+                  onClick={() => setAgentFilter(ag.id)}
+                  className={`px-3 py-2 rounded-xl border text-xs text-left cursor-pointer transition ${
+                    agentFilter === ag.id
+                      ? 'bg-emerald-900 text-white border-emerald-900'
+                      : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <div className="font-extrabold">{ag.name}</div>
+                  <div className="text-[10px] opacity-90 flex items-center gap-2 mt-0.5">
+                    <span>Assigned: {ag.assigned}</span>
+                    <span>· Held: {ag.activeAccountHoldings}</span>
+                    <span>· Pending: {ag.pending}</span>
+                  </div>
+                </button>
+              ))}
           </div>
         </div>
       )}
@@ -706,13 +938,13 @@ export function SubscriptionFollowUpDesk({
               className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900"
             />
           </div>
-          {deskViewTab === 'UNSUBSCRIBED' && (
+          {deskViewTab !== 'CONVERTED' && (
             <select
               value={listingFilter}
               onChange={(e) => setListingFilter(e.target.value as any)}
               className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"
             >
-              <option value="ALL">All Unsubscribed Partners</option>
+              <option value="ALL">All Partner Activity</option>
               <option value="POSTED_LISTING">Posted Listing &amp; Left (Hot Upsell)</option>
               <option value="NO_LISTING">Registered Only (0 Listings)</option>
             </select>
@@ -727,7 +959,7 @@ export function SubscriptionFollowUpDesk({
             <option value="DRIVER">Drivers</option>
             <option value="PROVIDER">Pick &amp; Drop / City / Movers</option>
           </select>
-          {deskViewTab === 'UNSUBSCRIBED' && (
+          {deskViewTab !== 'CONVERTED' && (
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
@@ -747,12 +979,17 @@ export function SubscriptionFollowUpDesk({
       {/* Leads List */}
       {deskViewTab !== 'COMMISSIONS' && (
         loading ? (
-          <div className="p-10 text-center bg-white rounded-3xl border border-slate-200 text-xs text-slate-500">
-            Loading partners from Neon DB...
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="p-5 rounded-2xl bg-white border border-slate-200 animate-pulse space-y-2">
+                <div className="h-4 w-48 bg-slate-200 rounded" />
+                <div className="h-3 w-72 bg-slate-100 rounded" />
+              </div>
+            ))}
           </div>
         ) : filteredLeads.length === 0 ? (
           <div className="p-10 text-center bg-white rounded-3xl border border-slate-200 text-xs text-slate-500">
-            No matching leads in this view.
+            No matching partner leads in this view.
           </div>
         ) : (
           <div className="space-y-3">
@@ -762,19 +999,27 @@ export function SubscriptionFollowUpDesk({
               const isPhoneShown = Boolean(revealedPhones[lead.id]);
               const rawPhone = lead.phone || '';
               const maskedPhone = rawPhone.length > 6 ? `${rawPhone.slice(0, 4)}****${rawPhone.slice(-3)}` : rawPhone || 'N/A';
+              const holderName = lead.account_holder_agent_name || lead.converted_by_agent_name;
+              const holderUntilRaw = lead.holder_until || lead.account_holder_until || lead.subscription_expires_at;
+              const isHolderActive = Boolean(
+                holderName && (!holderUntilRaw || new Date(holderUntilRaw).getTime() > Date.now())
+              );
+
               const cardBorder =
-                lead.upsell_status === 'CONVERTED'
+                lead.lead_bucket === 'EXPIRING_SOON'
+                  ? 'border-2 border-amber-400 bg-amber-50/40'
+                  : lead.upsell_status === 'CONVERTED'
                   ? 'border-2 border-emerald-400 bg-emerald-50/30'
                   : sla.level === 'RED'
-                    ? 'border-2 border-rose-500 bg-rose-50/40'
-                    : sla.level === 'YELLOW'
-                      ? 'border-2 border-amber-400 bg-amber-50/40'
-                      : 'border border-slate-200 bg-white';
+                  ? 'border-2 border-rose-500 bg-rose-50/40'
+                  : sla.level === 'YELLOW'
+                  ? 'border-2 border-amber-400 bg-amber-50/40'
+                  : 'border border-slate-200 bg-white';
 
               return (
                 <div key={lead.id} className={`p-4 rounded-2xl shadow-2xs space-y-3 ${cardBorder}`}>
                   <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
-                    <div className="space-y-1 min-w-0">
+                    <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-extrabold text-sm text-slate-900">
                           {lead.business_name || lead.full_name || 'Partner'}
@@ -785,31 +1030,52 @@ export function SubscriptionFollowUpDesk({
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusMeta.color}`}>
                           {statusMeta.label}
                         </span>
+
+                        {lead.lead_bucket === 'EXPIRING_SOON' && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-600 text-white inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            Expiring in {Math.max(0, Number(lead.days_until_expiry ?? 0))} day(s)
+                            {lead.subscription_expires_at
+                              ? ` (${new Date(lead.subscription_expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})`
+                              : ''}
+                          </span>
+                        )}
+
+                        {lead.lead_bucket === 'EXPIRED' && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-700 text-white">
+                            ⚠️ Subscription Expired
+                            {lead.subscription_expires_at
+                              ? ` (${new Date(lead.subscription_expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})`
+                              : ''}
+                          </span>
+                        )}
+
                         {lead.upsell_status === 'CONVERTED' && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-700 text-white">
                             💰 PKR {Number(lead.converted_amount_pkr || lead.subscription_amount_pkr || 0).toLocaleString()} ·{' '}
                             {lead.converted_plan_name || lead.subscription_plan_name || 'Paid'}
                           </span>
                         )}
-                        {lead.converted_by_agent_name && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
-                            👤 Converted by: {lead.converted_by_agent_name}
-                            {lead.converted_at ? ` (${new Date(lead.converted_at).toLocaleDateString()})` : ''}
+
+                        {isHolderActive && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-700 text-white inline-flex items-center gap-1">
+                            <Award className="w-3 h-3" />
+                            Account Holder: {holderName}
+                            {holderUntilRaw
+                              ? ` (until ${new Date(holderUntilRaw).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})`
+                              : ''}
                           </span>
                         )}
+
+                        {isSuperAdmin && lead.upsell_status === 'CONVERTED' && Number(lead.commission_amount_pkr || 0) > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-900 border border-purple-300">
+                            🔒 Comm ({lead.commission_rate_percent || 10}%): PKR {Number(lead.commission_amount_pkr).toLocaleString()}
+                          </span>
+                        )}
+
                         {lead.listing_count > 0 && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
-                            🚗 {lead.listing_count} Listing{lead.listing_count > 1 ? 's' : ''} ({lead.latest_listing_title || 'Vehicle'})
-                          </span>
-                        )}
-                        {lead.upsell_status !== 'CONVERTED' && sla.level === 'RED' && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white animate-pulse">
-                            {sla.label}
-                          </span>
-                        )}
-                        {lead.upsell_status !== 'CONVERTED' && sla.level === 'YELLOW' && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-slate-950">
-                            {sla.label}
+                            🚗 {lead.listing_count} Listing{lead.listing_count > 1 ? 's' : ''} ({lead.latest_listing_title || 'Active'})
                           </span>
                         )}
                       </div>
@@ -832,15 +1098,21 @@ export function SubscriptionFollowUpDesk({
 
                       <p className="text-[11px] text-slate-500 flex flex-wrap items-center gap-3">
                         <span>Registered: {new Date(lead.created_at).toLocaleDateString()}</span>
-                        {lead.assigned_at && (
+                        {lead.assigned_agent_name ? (
                           <span>
-                            Assigned to <strong>{lead.assigned_agent_name || 'Agent'}</strong> on{' '}
-                            {new Date(lead.assigned_at).toLocaleString()}
+                            {lead.claimed_by_agent ? '✋ Claimed by ' : 'Assigned to '}
+                            <strong className="text-slate-800">{lead.assigned_agent_name}</strong>
+                            {lead.assigned_at ? ` on ${new Date(lead.assigned_at).toLocaleDateString()}` : ''}
                           </span>
+                        ) : (
+                          <span className="text-amber-700 font-bold">Unassigned — open for Agent takeover</span>
                         )}
                         {lead.payment_mode && (
                           <span className="text-emerald-800 font-semibold">
-                            Method: {lead.payment_mode}{lead.transaction_ref ? ` · TID: ${lead.transaction_ref}` : ''}
+                            Method: {lead.payment_mode} · TID:{' '}
+                            <strong className={isPendingTransactionRef(lead.transaction_ref) ? 'text-amber-700' : 'font-mono'}>
+                              {formatTransactionRefDisplay(lead.transaction_ref)}
+                            </strong>
                           </span>
                         )}
                       </p>
@@ -854,7 +1126,7 @@ export function SubscriptionFollowUpDesk({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      {currentRole === 'SUPER_ADMIN' && lead.upsell_status !== 'CONVERTED' && (
+                      {isSuperAdmin && (lead.upsell_status !== 'CONVERTED' || lead.lead_bucket === 'EXPIRING_SOON') && (
                         <select
                           value={lead.assigned_agent_id || ''}
                           onChange={(e) => handleAssignAgent(lead.id, e.target.value)}
@@ -869,10 +1141,24 @@ export function SubscriptionFollowUpDesk({
                         </select>
                       )}
 
+                      {!isSuperAdmin && !lead.assigned_agent_id && lead.upsell_status !== 'CONVERTED' && (
+                        <button
+                          type="button"
+                          disabled={claimingId === lead.id}
+                          onClick={() => handleClaimLead(lead.id, lead.business_name || lead.full_name || 'Partner')}
+                          className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          <Hand className="w-3.5 h-3.5" />
+                          <span>{claimingId === lead.id ? 'Claiming...' : 'Take Over / Claim Lead'}</span>
+                        </button>
+                      )}
+
                       {rawPhone && (
                         <a
                           href={`https://wa.me/${rawPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                            `Assalam-o-Alaikum ${lead.full_name || 'Partner'}! This is ${agentName} from Rido. We noticed you registered${lead.listing_count > 0 ? ` and posted "${lead.latest_listing_title}"` : ''} — let us help you activate your partner subscription!`
+                            lead.lead_bucket === 'EXPIRING_SOON'
+                              ? `Assalam-o-Alaikum ${lead.full_name || 'Partner'}! This is ${agentName} from Rido. Your partner subscription is expiring soon — let us help you renew smoothly so your listings stay active!`
+                              : `Assalam-o-Alaikum ${lead.full_name || 'Partner'}! This is ${agentName} from Rido. We noticed you registered${lead.listing_count > 0 ? ` and posted "${lead.latest_listing_title}"` : ''} — let us help you activate your partner subscription!`
                           )}`}
                           target="_blank"
                           rel="noreferrer"
@@ -890,7 +1176,11 @@ export function SubscriptionFollowUpDesk({
                           setSelectedStatus(lead.upsell_status === 'NEW' ? 'CONTACTED' : lead.upsell_status);
                           setNoteText(lead.upsell_notes || '');
                           setFollowUpDate(lead.follow_up_date || '');
-                          setTxRef(lead.transaction_ref || '');
+                          setTxRef(
+                            lead.transaction_ref && !isPendingTransactionRef(lead.transaction_ref)
+                              ? lead.transaction_ref
+                              : ''
+                          );
                           if (lead.payment_mode) setSelectedPaymentMode(lead.payment_mode);
                         }}
                         className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
@@ -909,15 +1199,16 @@ export function SubscriptionFollowUpDesk({
 
       {/* Call Outcome & Conversion Modal */}
       {selectedLead && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 my-6">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="rido-app-sheet bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto rido-scroll-emerald">
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto -mt-2 mb-1 sm:hidden" />
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="font-extrabold text-base text-slate-900">
                   Update Call Status: {selectedLead.business_name || selectedLead.full_name}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Mark what happened after calling this partner so Super Admin sees live progress.
+                  Mark call progress or conversion. Converted accounts assign your Account Holder badge until next renewal.
                 </p>
               </div>
               <button
@@ -950,7 +1241,7 @@ export function SubscriptionFollowUpDesk({
                   💰 Conversion &amp; Payment Details
                   {selectedLead.revenue_recorded || selectedLead.subscription_status === 'ACTIVE'
                     ? ' (Already active in Revenue — amount will NOT be double-added)'
-                    : ' (Will record in Neon DB Revenue under your name)'}
+                    : ' (Will record in Neon DB Revenue & assign Account Holder badge)'}
                 </p>
                 {plans.length > 0 && (
                   <div>
@@ -1013,7 +1304,7 @@ export function SubscriptionFollowUpDesk({
                 rows={3}
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
-                placeholder="e.g. Partner said monthly fee is high, requested 7-day trial or discount..."
+                placeholder="e.g. Partner requested renewal assistance or 7-day extension..."
                 className="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-900"
               />
             </div>

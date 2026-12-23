@@ -38,6 +38,7 @@ import {
   Clock,
   Lock,
 } from 'lucide-react';
+import { resolveFallbackVehicleWebp } from '@/components/ui/VehicleShowcaseVisual';
 import { getActiveUser } from '@/data/userAuth';
 
 export default function StorefrontPage() {
@@ -427,7 +428,7 @@ export default function StorefrontPage() {
   const movers = store.listings.movers;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-between font-sans text-slate-800">
+    <div className="min-h-screen bg-[var(--bg)] flex flex-col justify-between font-sans text-[var(--ink)]">
       <AppHeader />
 
       {/* Mobile App Navigation Top Bar */}
@@ -762,15 +763,19 @@ export default function StorefrontPage() {
                           href={`/listing/${car.id}`}
                           className="relative block aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100"
                         >
-                          {car.image ? (
+                          {car.image && !String(car.image).includes('images.unsplash.com') ? (
                             <img
                               src={car.image}
                               alt={car.name}
                               className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                             />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-slate-300">
-                              <Car className="w-12 h-12" />
+                            <div className="w-full h-full rido-vehicle-stage flex items-center justify-center p-4">
+                              <img
+                                src={resolveFallbackVehicleWebp(car.name)}
+                                alt={car.name}
+                                className="w-[86%] h-[86%] object-contain"
+                              />
                             </div>
                           )}
                           {Array.isArray((car as any).images) && (car as any).images.length > 1 && (

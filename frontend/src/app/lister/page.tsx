@@ -49,9 +49,14 @@ import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import { FeaturedUpsellBanner } from '@/components/FeaturedUpsellBanner';
 import { NotificationBellButton } from '@/components/NotificationBellButton';
 import { DashboardPageSkeleton } from '@/components/DashboardPageSkeleton';
+import { RidoBrandLogo } from '@/components/RidoBrandLogo';
+import { PortalQuickControls } from '@/components/ui/PortalQuickControls';
 import { ListingApprovalCountdown, ListingLiveStatusStrip } from '@/components/ListingApprovalCountdown';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
 import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
+import { RidoWorkShell } from '@/components/v4/RidoWorkShell';
+import { V4Switch } from '@/components/v4/RidoPrimitives';
+import { resolveFallbackVehicleWebp } from '@/components/ui/VehicleShowcaseVisual';
 import { API_BASE, formatPKR, maskCnic, maskLicense, maskPhone } from '@/lib/api';
 import { isValidYouTubeUrl } from '@/lib/youtubeHelper';
 import { SubscriptionPricingSection } from '@/components/SubscriptionPricingSection';
@@ -1583,238 +1588,123 @@ export default function ListerDashboardPage() {
     return <DashboardPageSkeleton />;
   }
 
+  const subValidUntilMs = currentUser?.subscription?.validUntil
+    ? new Date(currentUser.subscription.validUntil).getTime()
+    : 0;
+  const subDaysLeft =
+    currentUser?.subscription?.status === 'ACTIVE' && subValidUntilMs > Date.now()
+      ? Math.max(1, Math.ceil((subValidUntilMs - Date.now()) / 86_400_000))
+      : null;
+  const planDaysLeftBadge = subDaysLeft
+    ? `Plan: ${subDaysLeft}d left`
+    : currentUser?.subscription?.status === 'ACTIVE'
+    ? 'Plan: Active'
+    : currentUser?.subscription?.status === 'PENDING_APPROVAL'
+    ? 'Plan: In review'
+    : null;
+
+  const listerTabTitles: Record<string, { title: string; subtitle?: string }> = {
+    overview: { title: 'Home', subtitle: `${operatingCity} · Showroom overview, requests & views` },
+    fleet: { title: 'Your cars', subtitle: 'Manage your live, paused & in-review fleet' },
+    requests: { title: 'Customer requests', subtitle: 'Accept or decline online car bookings' },
+    ledger: { title: 'Trip log', subtitle: 'Direct & online rental log + Customer Finder' },
+    add_vehicle: { title: 'Post a car', subtitle: 'Publish a vehicle to the Rido marketplace' },
+    intercity: { title: 'City to city routes', subtitle: 'Scheduled carpool seats & full private trips' },
+    analytics: { title: 'Views and clicks', subtitle: 'Real views, WhatsApp, calls & booking clicks' },
+    availability: { title: 'Busy dates', subtitle: 'Block dates when a car is out or unavailable' },
+    team: { title: 'Drivers team', subtitle: 'Manage company drivers or hire Rido captains' },
+    profile: { title: 'Storefront and map', subtitle: 'Showroom location, business papers & encrypted link' },
+    subscription: { title: 'Plan and invoices', subtitle: 'Subscription pass, featured quota & payment history' },
+    settings: { title: 'Settings', subtitle: 'Account details, auto-reply & support tickets' },
+  };
+  const currentMeta = listerTabTitles[activeTab] || listerTabTitles.overview;
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans pb-32 md:pb-0">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-black text-lg shadow-sm">
-                {brandName.charAt(0).toUpperCase()}
-              </div>
-              <span className="font-extrabold text-xl text-slate-900 tracking-tight">{brandName}</span>
-            </Link>
-            <span className="hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-              Lister & Fleet Partner Desk
-            </span>
+    <>
+      <RidoWorkShell
+        activeUser={currentUser}
+        actorTitle={businessName || 'Car Owner'}
+        actorRoleLabel={`${operatingCity} · Car owner`}
+        isVerifiedPartner={isVerifiedPartner}
+        planDaysLeftBadge={planDaysLeftBadge}
+        pageTitle={currentMeta.title}
+        pageSubtitle={currentMeta.subtitle}
+        showMobileHero={activeTab === 'overview'}
+        mobileHeroHeadline={
+          fleetList.length > 0
+            ? `${fleetList.filter((f) => f.status === 'LIVE').length} live · ${fleetList.length} cars`
+            : `Welcome, ${businessName}`
+        }
+        primaryAction={
+          <button
+            type="button"
+            onClick={() => setActiveTab('add_vehicle')}
+            className="h-[46px] px-4 rounded-[16px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-sm inline-flex items-center gap-2 shadow-xs transition cursor-pointer"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>+ Post your car</span>
+          </button>
+        }
+        topBanner={
+          <div className="hidden">
+            <MobilePullToRefresh />
+            <OfflineStatusBanner />
           </div>
-
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <NotificationBellButton activeUser={currentUser} />
-            <Link
-              href="/"
-              className="text-xs font-bold px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition"
-            >
-              <span className="hidden sm:inline">← Public Marketplace</span>
-              <span className="sm:hidden">← Market</span>
-            </Link>
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <div className="w-8 h-8 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shadow">
-                🏢
-              </div>
-              <div className="hidden md:block text-left text-xs">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-slate-900 leading-tight">{businessName}</span>
-                  <BlueVerifiedBadge verified={isVerifiedPartner} showText size={13} />
-                </div>
-                <span className="text-[10px] text-slate-500 font-semibold">{operatingCity} · Fleet Partner</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <MobilePullToRefresh />
-        <OfflineStatusBanner />
-      </header>
-
-      {/* Main Workspace Layout */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
-        {/* Mobile App Navigation Bar (Horizontal Scrollable Chips with zero clutter) */}
-        <div className="lg:hidden col-span-1 space-y-2.5">
-          <div className="p-3 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-base font-black shrink-0">
-                🏢
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h3 className="font-heading font-extrabold text-xs text-slate-900 truncate">{businessName}</h3>
-                  <BlueVerifiedBadge verified={isVerifiedPartner} showText size={12} />
-                </div>
-                <span className="text-[10px] text-slate-500 font-bold block truncate">{operatingCity} · Fleet Partner</span>
-              </div>
-            </div>
-            <span
-              className={`text-[9px] font-black px-2 py-0.5 rounded-full border shrink-0 ${
-                currentUser?.subscription?.status === 'ACTIVE'
-                  ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                  : currentUser?.subscription?.status === 'PENDING_APPROVAL'
-                  ? 'text-amber-800 bg-amber-50 border-amber-300'
-                  : 'text-slate-600 bg-slate-100 border-slate-300'
-              }`}
-            >
-              {currentUser?.subscription?.status === 'ACTIVE'
-                ? 'Pro Fleet'
-                : currentUser?.subscription?.status === 'PENDING_APPROVAL'
-                ? 'Pending'
-                : 'Unsubscribed'}
-            </span>
-          </div>
-
-          {/* Grouped Native Mobile App Hub (4 Logical Fleet Pillars + Sub-Section Tray — All 10 Options Accessible Without Clutter) */}
-          <MobileDashboardNavHub
-            tone="emerald"
-            activeTab={activeTab}
-            onSelectTab={(tabId) => setActiveTab(tabId as any)}
-            groups={
-              [
-                {
-                  id: 'overview_group',
-                  label: 'Overview',
-                  icon: Car,
-                  items: [{ id: 'overview', label: 'Overview', icon: Car }],
-                },
-                {
-                  id: 'fleet_group',
-                  label: 'Fleet',
-                  icon: PlusCircle,
-                  badge: fleetList.length,
-                  items: [
-                    { id: 'fleet', label: 'My Vehicles', icon: Car, badge: fleetList.length },
-                    { id: 'add_vehicle', label: '+ Add Car', icon: PlusCircle },
-                    { id: 'availability', label: 'Calendar', icon: Clock },
-                    { id: 'team', label: 'Drivers', icon: Users },
-                  ],
-                },
-                {
-                  id: 'leads_group',
-                  label: 'Bookings',
-                  icon: Calendar,
-                  items: [
-                    { id: 'requests', label: 'Requests', icon: Calendar },
-                    { id: 'ledger', label: 'Sales Log', icon: BookOpen },
-                    { id: 'analytics', label: 'Leads & Clicks', icon: BarChart2 },
-                  ],
-                },
-                {
-                  id: 'business_group',
-                  label: 'Business',
-                  icon: Building2,
-                  items: [
-                    { id: 'profile', label: 'Storefront', icon: Building2 },
-                    {
-                      id: 'subscription',
-                      label: 'Billing',
-                      icon: Receipt,
-                      badge: currentUser?.subscription?.status === 'ACTIVE' ? 'Active' : undefined,
-                    },
-                    { id: 'settings', label: 'Settings', icon: Settings },
-                  ],
-                },
-              ] as MobileDashboardGroup[]
-            }
-          />
-        </div>
-
-        {/* Desktop Sidebar Nav */}
-        <aside className="hidden lg:block space-y-3 sticky top-20 self-start">
-          <div className="p-4 bg-white rounded-2xl border border-slate-200 mb-4 shadow-xs">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl font-bold">
-                🚗
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h3 className="font-bold text-sm text-slate-900">{businessName}</h3>
-                  <BlueVerifiedBadge verified={isVerifiedPartner} showText size={13} />
-                </div>
-                <span className="text-[11px] text-slate-500 block">{listerName} (Manager)</span>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded border inline-block mt-0.5 ${
-                    currentUser?.subscription?.status === 'ACTIVE'
-                      ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                      : currentUser?.subscription?.status === 'PENDING_APPROVAL'
-                      ? 'text-amber-800 bg-amber-50 border-amber-300'
-                      : 'text-rose-700 bg-rose-50 border-rose-200'
-                  }`}
-                >
-                  {currentUser?.subscription?.planName ||
-                    (currentUser?.subscription?.status === 'ACTIVE'
-                      ? 'Pro Fleet Plan'
-                      : currentUser?.subscription?.status === 'PENDING_APPROVAL'
-                      ? 'Pending Approval'
-                      : 'Unsubscribed')}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <nav className="bg-white rounded-2xl border border-slate-200 p-2 space-y-1 shadow-xs text-xs font-semibold">
-            {[
-              { id: 'overview', label: 'Fleet Overview', icon: Car },
-              { id: 'fleet', label: 'My Vehicles Roster', icon: Car, badge: fleetList.length },
-              { id: 'analytics', label: 'Ad Analytics & Leads', icon: BarChart2, badge: 'Live' },
-              { id: 'add_vehicle', label: '+ Add New Vehicle', icon: PlusCircle },
-              { id: 'requests', label: 'Customer Requests', icon: Calendar },
-              { id: 'ledger', label: 'Sales Log & Customer Finder', icon: BookOpen },
-              { id: 'availability', label: 'Availability Calendar', icon: Clock },
-              { id: 'subscription', label: 'Billing & Invoices', icon: Receipt, badge: currentUser?.subscription?.status === 'ACTIVE' ? 'Active' : undefined },
-              { id: 'profile', label: 'Business Profile & Map', icon: Building2 },
-              { id: 'team', label: 'Team & Drivers', icon: Users },
-              { id: 'settings', label: 'Lister Settings', icon: Settings },
-            ].map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id as any)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition cursor-pointer ${
-                    active
-                      ? 'bg-[#0B6B4F] text-white shadow-sm font-bold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
-                  </div>
-                  {item.badge !== undefined && (
-                    <span
-                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-                        active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
-
-        {/* Tab Canvas */}
-        <main className="lg:col-span-3 space-y-6">
+        }
+        sections={[
+          {
+            items: [
+              { id: 'overview', label: 'Home', icon: Building2 },
+              { id: 'fleet', label: 'Cars', icon: Car, badgeCount: fleetList.length },
+              { id: 'requests', label: 'Requests', icon: Calendar },
+              { id: 'ledger', label: 'Log', icon: BookOpen },
+              { id: 'inbox_link', label: 'Inbox', icon: MessageCircle, href: '/inbox' },
+            ],
+          },
+          {
+            title: 'Your business',
+            items: [
+              { id: 'add_vehicle', label: 'Post a car', icon: PlusCircle },
+              { id: 'intercity', label: 'City to city routes', icon: Navigation, badgeCount: listerIntercityRides.length || undefined },
+              { id: 'analytics', label: 'Views and clicks', icon: BarChart2 },
+              { id: 'availability', label: 'Busy dates', icon: Clock },
+              { id: 'team', label: 'Drivers team', icon: Users },
+              { id: 'profile', label: 'Storefront and map', icon: MapPin },
+              { id: 'subscription', label: 'Plan and invoices', icon: Receipt },
+              { id: 'settings', label: 'Settings', icon: Settings },
+            ],
+          },
+        ]}
+        activeTab={activeTab}
+        onSelectTab={(id) => setActiveTab(id as any)}
+        mobileTabs={[
+          { id: 'overview', label: 'Home', icon: Building2 },
+          { id: 'fleet', label: 'Cars', icon: Car, badgeCount: fleetList.length },
+          { id: 'ledger', label: 'Log', icon: BookOpen },
+          { id: 'inbox_link', label: 'Inbox', icon: MessageCircle, href: '/inbox' },
+          { id: 'more_hub', label: 'Account', icon: Settings, isMoreHub: true },
+        ]}
+      >
+        <div className="space-y-6 pb-20 md:pb-0">
           <DashboardTabScrollAnchor activeTab={activeTab} />
           <SubscriptionExtensionCelebration />
           {/* SUBSCRIPTION GATEWAY & PROMOTIONAL BANNER (gated until live DB subscription loads; hidden on Billing tab) */}
           {activeTab !== 'subscription' && !isLoadingSubscription && currentUser && (!currentUser.subscription || currentUser.subscription.status === 'UNSUBSCRIBED') && (
-            <div className="p-4 bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-amber-500/10 border-2 border-emerald-600/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+            <div className="p-4 bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-amber-500/10 border-2 border-emerald-600/30 rounded-[24px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                   <Sparkles className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-extrabold text-sm text-slate-900">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h4 className="font-extrabold text-sm text-[var(--ink)]">
                       Welcome, {businessName}! Activate Your Fleet Listing Quota
                     </h4>
                     <span className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">
                       Subscription Pass Required
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-0.5">
+                  <p className="text-xs text-[var(--mut)] mt-0.5">
                     You can create and manage your vehicle drafts right now. To publish vehicles live on the marketplace and receive direct customer calls, please select an active subscription pass.
                   </p>
                 </div>
@@ -1822,15 +1712,15 @@ export default function ListerDashboardPage() {
               <button
                 type="button"
                 onClick={() => window.location.assign('/subscription')}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-md transition cursor-pointer shrink-0"
+                className="px-5 py-2.5 bg-[var(--a)] hover:bg-[var(--a2)] text-white rounded-xl text-xs font-black shadow-md transition cursor-pointer shrink-0"
               >
-                ⚡ Choose Package & Unlock Quota
+                ⚡ Choose Package &amp; Unlock Quota
               </button>
             </div>
           )}
 
           {activeTab !== 'subscription' && currentUser?.subscription?.status === 'PENDING_APPROVAL' && (
-            <div className="p-4 bg-amber-50 border border-amber-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+            <div className="p-4 bg-amber-50 border border-amber-300 rounded-[24px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-3">
                 <Clock className="w-5 h-5 text-amber-600 shrink-0 animate-pulse" />
                 <div>
@@ -1863,6 +1753,8 @@ export default function ListerDashboardPage() {
               <ListerOverview
                 businessName={businessName}
                 operatingCity={operatingCity}
+                planName={currentUser?.subscription?.planName || null}
+                planDaysLeftText={planDaysLeftBadge}
                 statusMessage={
                   currentUser?.subscription?.status === 'ACTIVE'
                     ? `Your fleet is currently LIVE in ${operatingCity}. Direct booking leads and online booking requests appear instantly below.`
@@ -1894,357 +1786,364 @@ export default function ListerDashboardPage() {
             </div>
           )}
 
-          {/* TAB 2: FLEET ROSTER */}
+          {/* TAB 2: FLEET ROSTER (v4 Clean Table on Desktop + App Cards on Mobile) */}
           {activeTab === 'fleet' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
+            <div className="space-y-4">
               {(() => {
                 const activeQuotaLimit = Number(currentUser?.subscription?.quota || 2);
                 const usedQuotaCount = fleetList.filter((f) => f.status !== 'REJECTED').length;
                 const quotaReached = currentUser?.subscription?.status === 'ACTIVE' && usedQuotaCount >= activeQuotaLimit;
                 return (
-                  <>
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                      <div>
-                        <h3 className="font-extrabold text-base text-slate-900">
-                          My Vehicles Roster ({usedQuotaCount} / {activeQuotaLimit} Quota Used)
-                        </h3>
-                        <p className="text-xs text-slate-500">Currently active and inspected rental fleet.</p>
-                      </div>
+                  <div className="rounded-[24px] bg-[var(--card)] border border-[var(--line)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-heading font-extrabold text-base text-[var(--ink)]">
+                        {usedQuotaCount} of {activeQuotaLimit} car slots used
+                      </h3>
+                      <p className="text-xs text-[var(--mut)]">
+                        Toggle Live/Pause anytime, block busy dates, or put featured cars on top.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('availability')}
+                        className="h-10 px-3.5 rounded-[14px] bg-[var(--bg-2)] hover:bg-[var(--mint)] border border-[var(--line)] text-xs font-heading font-bold text-[var(--ink)] transition cursor-pointer"
+                      >
+                        Busy dates
+                      </button>
                       {quotaReached ? (
                         <Link
                           href={`/subscription?upgrade=true&minQuota=${activeQuotaLimit + 1}`}
-                          className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-extrabold transition shadow-sm"
+                          className="h-10 px-4 bg-[#FFC93C] text-[#1A1A1A] rounded-[14px] text-xs font-heading font-extrabold inline-flex items-center transition"
                         >
-                          ⚡ Limit Reached — Upgrade Package
+                          ⚡ Upgrade quota
                         </Link>
                       ) : (
                         <button
+                          type="button"
                           onClick={() => setActiveTab('add_vehicle')}
-                          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
+                          className="h-10 px-4 bg-[var(--a)] hover:bg-[var(--a2)] text-white rounded-[14px] text-xs font-heading font-bold transition cursor-pointer"
                         >
-                          + Add Vehicle
+                          + Post a car
                         </button>
                       )}
                     </div>
-                    {quotaReached && (
-                      <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                        <div className="text-amber-950">
-                          <strong>Listing Limit Reached ({usedQuotaCount}/{activeQuotaLimit}):</strong> Your existing live vehicles remain active and will not be paused. Upgrade your package to post more vehicles!
-                        </div>
-                        <Link
-                          href={`/subscription?upgrade=true&minQuota=${activeQuotaLimit + 1}`}
-                          className="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold shrink-0 text-center"
-                        >
-                          Upgrade &amp; Pay →
-                        </Link>
-                      </div>
-                    )}
-                  </>
+                  </div>
                 );
               })()}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {isLoadingFleet ? (
-                  [1, 2].map((sk) => (
-                    <div key={sk} className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 animate-pulse space-y-2.5">
+              {isLoadingFleet ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {[1, 2].map((sk) => (
+                    <div key={sk} className="p-4 bg-[var(--card)] rounded-[24px] border border-[var(--line)] animate-pulse space-y-3">
                       <div className="flex items-start gap-3">
-                        <div className="w-16 h-16 rounded-xl bg-slate-200 shrink-0" />
-                        <div className="flex-1 space-y-1.5">
-                          <div className="h-4 w-40 bg-slate-200 rounded" />
-                          <div className="h-3 w-28 bg-slate-200 rounded" />
-                          <div className="h-3 w-20 bg-slate-200 rounded" />
+                        <div className="w-20 h-16 rounded-2xl bg-[var(--bg-2)] shrink-0" />
+                        <div className="flex-1 space-y-2">
+                          <div className="h-4 w-40 bg-[var(--bg-2)] rounded" />
+                          <div className="h-3 w-28 bg-[var(--bg-2)] rounded" />
                         </div>
                       </div>
-                      <div className="h-7 w-full bg-slate-200 rounded-xl" />
                     </div>
-                  ))
-                ) : fleetList.length === 0 ? (
-                  <div className="md:col-span-2 p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
-                    No vehicles added yet. Click &ldquo;+ Add Vehicle&rdquo; above to publish your first listing.
-                  </div>
-                ) : (
-                fleetList.map((f) => (
-                  <div key={f.id} className="p-3 sm:p-3.5 bg-white rounded-2xl border border-slate-200 hover:border-emerald-300 transition shadow-2xs flex flex-col justify-between space-y-2.5">
-                    <div className="space-y-2">
-                      {/* Top: Compact Thumbnail + Info */}
-                      <div className="flex items-start gap-2.5">
-                        <div className="relative w-16 h-16 sm:w-20 sm:h-16 shrink-0 rounded-xl overflow-hidden bg-[#E9F3EE] border border-slate-200 flex items-center justify-center">
-                          {f.img && !String(f.img).includes('images.unsplash.com') ? (
-                            <img
-                              src={f.img}
-                              alt={f.title}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <Car className="w-6 h-6 text-[#0B6B4F]" />
-                          )}
-                          {Array.isArray(f.images) && f.images.length > 1 && (
-                            <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-slate-900/75 text-white text-[9px] font-bold">
-                              +{f.images.length - 1}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-1.5">
-                            <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">{f.title}</h4>
-                            <span
-                              className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                                f.status === 'LIVE'
-                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                  : f.status === 'REJECTED'
-                                  ? 'bg-rose-100 text-rose-800 border border-rose-200'
-                                  : f.status === 'PENDING_APPROVAL'
-                                  ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                                  : 'bg-slate-200 text-slate-700'
-                              }`}
-                            >
-                              {f.status === 'REJECTED' ? 'Needs Revision' : f.status === 'PENDING_APPROVAL' ? 'In Review' : f.status}
-                            </span>
-                          </div>
+                  ))}
+                </div>
+              ) : fleetList.length === 0 ? (
+                <div className="p-10 text-center rounded-[26px] bg-[var(--card)] border border-dashed border-[var(--line)] text-sm text-[var(--mut)]">
+                  No cars posted yet. Click &ldquo;+ Post a car&rdquo; above to add your first vehicle.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {fleetList.map((f) => {
+                    const hasRealPhoto = Boolean(f.img && !String(f.img).includes('images.unsplash.com'));
+                    const fallbackIll = resolveFallbackVehicleWebp(`${f.title || ''} ${(f as any).category || ''}`);
+                    const toggleVehicleLive = () => {
+                      if (f.status === 'PENDING_APPROVAL') return;
+                      const isActivating = f.status !== 'LIVE';
+                      if (isActivating && currentUser?.subscription?.status !== 'ACTIVE') {
+                        setShowSubscriptionRequiredModal(true);
+                        setWizardSuccessMsg('⚠️ Active subscription required to make listings LIVE. Please activate your subscription pass or contact support.');
+                        setTimeout(() => setWizardSuccessMsg(null), 4000);
+                        return;
+                      }
+                      const nextStatus = f.status === 'LIVE' ? 'PAUSED' : 'LIVE';
+                      const updated = fleetList.map((item) =>
+                        item.id === f.id ? { ...item, status: nextStatus } : item
+                      );
+                      setFleetList(updated);
+                      if (currentUser && currentUser.id !== 'usr-demo-lister') {
+                        try {
+                          localStorage.setItem(`safarpk_fleet_${currentUser.id}`, JSON.stringify(updated));
+                        } catch (e) {}
+                        fetch(`/api/listings/${encodeURIComponent(f.id)}`, {
+                          method: 'PATCH',
+                          credentials: 'include',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ isPaused: nextStatus !== 'LIVE' }),
+                        }).catch(() => {});
+                      }
+                    };
 
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 mt-0.5">
-                            <span className="font-mono font-bold px-1.5 py-0.2 rounded bg-slate-100 border border-slate-200 text-slate-800 text-[10px]">
-                              {f.reg}
-                            </span>
-                            <span>📍 {f.city}</span>
-                            <span className="font-extrabold text-[#0B6B4F]">PKR {formatPKR(f.dailyRate)}/day</span>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-1.5 text-[10px] text-slate-500 mt-1">
-                            <span className="truncate">
-                              👨‍✈️ <strong className="text-slate-700">{f.assignedDriver || 'Self-Drive'}</strong>
-                            </span>
-                            <span className="text-emerald-700 font-bold shrink-0">
-                              {f.views} Views · {f.leads} Leads
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {f.status === 'PENDING_APPROVAL' && (
-                        <ListingApprovalCountdown createdAt={(f as any).createdAt} compact themeTone="emerald" />
-                      )}
-
-                      {(f.status === 'LIVE' || f.status === 'PAUSED') && (
-                        <ListingLiveStatusStrip
-                          themeTone="emerald"
-                          subscriptionExpiresAt={(f as any).subscriptionExpiresAt || currentUser?.subscription?.validUntil || null}
-                          isPaused={f.status === 'PAUSED' || Boolean(f.isPaused)}
-                          compact
-                        />
-                      )}
-
-                      {f.status === 'REJECTED' && (
-                        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-900 space-y-0.5">
-                          <div className="font-bold">❌ Needs Revision: {(f as any).moderationNote || (f as any).pauseReason || 'Did not meet listing requirements.'}</div>
-                          <p className="text-[10px] text-rose-700 font-medium">
-                            Edit vehicle details/photos and save to re-submit to Admin for approval.
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Actions Toolbar */}
-                    <div className="grid grid-cols-3 gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditVehicle(f)}
-                        className="py-1.5 px-2 text-xs font-bold rounded-xl border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition flex items-center justify-center gap-1 cursor-pointer shadow-2xs"
+                    return (
+                      <div
+                        key={f.id}
+                        className="p-4 bg-[var(--card)] rounded-[26px] border border-[var(--line)] hover:border-[var(--a)]/50 transition shadow-2xs flex flex-col justify-between space-y-3"
                       >
-                        <Edit3 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                        <span>Edit</span>
-                      </button>
-                      {f.status === 'REJECTED' ? (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditVehicle(f)}
-                          className="py-1.5 px-2 text-xs font-extrabold rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white transition flex items-center justify-center gap-1 cursor-pointer shadow-2xs truncate"
-                          title="Edit & re-submit this vehicle for Admin approval"
-                        >
-                          <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                          <span>Re-submit</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={f.status === 'PENDING_APPROVAL'}
-                          onClick={() => {
-                            if (f.status === 'PENDING_APPROVAL') return;
-                            const isActivating = f.status !== 'LIVE';
-                            if (isActivating && currentUser?.subscription?.status !== 'ACTIVE') {
-                              setShowSubscriptionRequiredModal(true);
-                              setWizardSuccessMsg('⚠️ Active subscription required to make listings LIVE. Please activate your subscription pass or contact support.');
-                              setTimeout(() => setWizardSuccessMsg(null), 4000);
-                              return;
-                            }
-                            const nextStatus = f.status === 'LIVE' ? 'PAUSED' : 'LIVE';
-                            const updated = fleetList.map((item) =>
-                              item.id === f.id ? { ...item, status: nextStatus } : item
-                            );
-                            setFleetList(updated);
-                            if (currentUser && currentUser.id !== 'usr-demo-lister') {
-                              try {
-                                localStorage.setItem(`safarpk_fleet_${currentUser.id}`, JSON.stringify(updated));
-                              } catch (e) {}
-                              fetch(`/api/listings/${encodeURIComponent(f.id)}`, {
-                                method: 'PATCH',
-                                credentials: 'include',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ isPaused: nextStatus !== 'LIVE' }),
-                              }).catch(() => {});
-                            }
-                          }}
-                          className="py-1.5 px-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-100 transition cursor-pointer text-center truncate disabled:opacity-60 disabled:cursor-not-allowed"
-                        >
-                          {f.status === 'PENDING_APPROVAL'
-                            ? '⏳ In Review'
-                            : f.status === 'LIVE'
-                            ? 'Pause'
-                            : 'Activate'}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (confirm(`Delete listing "${f.title}" (${f.reg}) from your fleet roster?`)) {
-                            const remaining = fleetList.filter((item) => item.id !== f.id);
-                            setFleetList(remaining);
-                            if (currentUser && currentUser.id !== 'usr-demo-lister') {
-                              try {
-                                localStorage.setItem(`safarpk_fleet_${currentUser.id}`, JSON.stringify(remaining));
-                              } catch {}
-                              fetch(`/api/listings/${encodeURIComponent(f.id)}`, {
-                                method: 'DELETE',
-                                credentials: 'include',
-                              }).catch(() => {});
-                            }
-                          }
-                        }}
-                        className="py-1.5 px-2 bg-white text-rose-600 border border-slate-200 rounded-xl hover:bg-rose-50 transition cursor-pointer flex items-center justify-center gap-1"
-                        title="Delete vehicle"
-                      >
-                        <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>Delete</span>
-                      </button>
-
-                      {/* Featured Ad Toggle & Weekly Boost (Works immediately on PENDING_APPROVAL & LIVE listings!) */}
-                      {(() => {
-                        if (featuredQuotaLimit <= 0) return null;
-                        const isItemFeatured = Boolean((f as any).isFeatured || f.adTier === 'FEATURED');
-                        const usedFeatured = fleetList.filter((item: any) => Boolean(item.isFeatured || item.adTier === 'FEATURED')).length;
-                        const canFeatureMore = usedFeatured < featuredQuotaLimit;
-                        const isPendingReview = f.status === 'PENDING_APPROVAL';
-                        if (f.status !== 'LIVE' && !isPendingReview) return null;
-
-                        const windowStartMs = (f as any).boostWindowStartedAt
-                          ? new Date((f as any).boostWindowStartedAt).getTime()
-                          : 0;
-                        const windowExpired = !windowStartMs || Date.now() - windowStartMs >= 7 * 86_400_000;
-                        const usedBoosts = windowExpired ? 0 : Number((f as any).weeklyBoostsUsed || 0);
-                        const remainingBoosts = Math.max(0, weeklyBoostQuotaLimit - usedBoosts);
-                        const showBoostBtn = !isPendingReview && isItemFeatured && weeklyBoostQuotaLimit > 0;
-
-                        return (
-                          <>
-                            {(isItemFeatured || canFeatureMore) && (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const nextFeat = !isItemFeatured;
-                                  const res = await fetch(`/api/listings/${encodeURIComponent(f.id)}`, {
-                                    method: 'PATCH',
-                                    credentials: 'include',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ isFeatured: nextFeat }),
-                                  });
-                                  const data = await res.json().catch(() => null);
-                                  if (!res.ok || !data?.success) {
-                                    setWizardSuccessMsg(`⚠️ ${data?.error || 'Could not update Featured status.'}`);
-                                    setTimeout(() => setWizardSuccessMsg(null), 4000);
-                                    return;
-                                  }
-                                  setFleetList((prev) =>
-                                    prev.map((item) =>
-                                      item.id === f.id
-                                        ? { ...item, isFeatured: nextFeat, adTier: nextFeat ? 'FEATURED' : 'NORMAL' }
-                                        : item
-                                    )
-                                  );
-                                  setWizardSuccessMsg(
-                                    nextFeat
-                                      ? isPendingReview
-                                        ? `★ "${f.title}" queued as Featured #1 right after approval!`
-                                        : `★ "${f.title}" is now Featured with Blue Verified Badge at #1!`
-                                      : `Removed "${f.title}" from Featured slot.`
-                                  );
-                                  setTimeout(() => setWizardSuccessMsg(null), 4000);
-                                }}
-                                className={`${showBoostBtn ? 'col-span-2' : 'col-span-3'} py-1.5 px-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                                  isItemFeatured
-                                    ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-xs'
-                                    : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300'
-                                }`}
-                              >
-                                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">
-                                  {isItemFeatured
-                                    ? isPendingReview
-                                      ? `★ Queued Featured #1 (${usedFeatured}/${featuredQuotaLimit})`
-                                      : `★ Featured (${usedFeatured}/${featuredQuotaLimit})`
-                                    : isPendingReview
-                                    ? `★ Queue as Featured (${usedFeatured}/${featuredQuotaLimit})`
-                                    : `★ Make Featured (${usedFeatured}/${featuredQuotaLimit})`}
+                        <div className="space-y-2.5">
+                          <div className="flex items-start gap-3">
+                            <div className="relative w-24 h-[72px] shrink-0 rounded-[18px] overflow-hidden rido-vehicle-stage border border-[var(--line)] flex items-center justify-center">
+                              <img
+                                src={hasRealPhoto ? f.img : fallbackIll}
+                                alt={f.title}
+                                className={hasRealPhoto ? 'w-full h-full object-cover' : 'w-[86%] h-[86%] object-contain'}
+                              />
+                              {Array.isArray(f.images) && f.images.length > 1 && (
+                                <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-slate-900/75 text-white text-[9px] font-bold">
+                                  +{f.images.length - 1}
                                 </span>
-                              </button>
-                            )}
+                              )}
+                            </div>
 
-                            {showBoostBtn && (
-                              <button
-                                type="button"
-                                disabled={remainingBoosts <= 0}
-                                onClick={async () => {
-                                  const res = await fetch(`/api/listings/${encodeURIComponent(f.id)}`, {
-                                    method: 'PATCH',
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <h4 className="font-heading font-extrabold text-[15px] text-[var(--ink)] truncate">
+                                    {f.title}
+                                  </h4>
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                    <span className="rido-plate text-[10px]! px-1.5! py-0.5!">
+                                      {f.reg}
+                                    </span>
+                                    <span className="text-xs text-[var(--mut)]">{f.city}</span>
+                                  </div>
+                                </div>
+                                {f.status !== 'PENDING_APPROVAL' && f.status !== 'REJECTED' ? (
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <span className="text-[11px] font-bold text-[var(--mut)]">
+                                      {f.status === 'LIVE' ? 'Live' : 'Paused'}
+                                    </span>
+                                    <V4Switch
+                                      checked={f.status === 'LIVE'}
+                                      onChange={() => toggleVehicleLive()}
+                                      label={`Toggle ${f.title} live`}
+                                    />
+                                  </div>
+                                ) : (
+                                  <span
+                                    className={`shrink-0 px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold ${
+                                      f.status === 'REJECTED'
+                                        ? 'bg-rose-500/15 text-rose-700'
+                                        : 'bg-amber-500/15 text-amber-800'
+                                    }`}
+                                  >
+                                    {f.status === 'REJECTED' ? 'Needs revision' : 'In review'}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center justify-between gap-2 mt-2 text-xs">
+                                <span className="font-heading font-extrabold text-[var(--a)]">
+                                  Rs {formatPKR(f.dailyRate)} / day
+                                </span>
+                                <span className="text-[11px] font-semibold text-[var(--mut)]">
+                                  {f.views} views · {f.leads} leads
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {f.status === 'PENDING_APPROVAL' && (
+                            <ListingApprovalCountdown createdAt={(f as any).createdAt} compact themeTone="emerald" />
+                          )}
+
+                          {(f.status === 'LIVE' || f.status === 'PAUSED') && (
+                            <ListingLiveStatusStrip
+                              themeTone="emerald"
+                              subscriptionExpiresAt={(f as any).subscriptionExpiresAt || currentUser?.subscription?.validUntil || null}
+                              isPaused={f.status === 'PAUSED' || Boolean(f.isPaused)}
+                              compact
+                            />
+                          )}
+
+                          {f.status === 'REJECTED' && (
+                            <div className="p-3 rounded-[16px] bg-rose-500/10 border border-rose-500/25 text-[11px] text-rose-800 space-y-0.5">
+                              <div className="font-bold">
+                                ❌ Needs Revision: {(f as any).moderationNote || (f as any).pauseReason || 'Did not meet listing requirements.'}
+                              </div>
+                              <p className="text-[10.5px] opacity-90">
+                                Edit vehicle details/photos and save to re-submit to Admin for approval.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Actions Toolbar */}
+                        <div className="grid grid-cols-3 gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditVehicle(f)}
+                            className="h-9 px-2.5 text-xs font-heading font-bold rounded-[12px] border border-[var(--line)] bg-[var(--bg-2)] hover:border-[var(--a)] text-[var(--ink)] transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5 text-[var(--a)] shrink-0" />
+                            <span>Edit</span>
+                          </button>
+                          {f.status === 'REJECTED' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditVehicle(f)}
+                              className="h-9 px-2.5 text-xs font-heading font-extrabold rounded-[12px] bg-[var(--a)] hover:bg-[var(--a2)] text-white transition flex items-center justify-center gap-1 cursor-pointer truncate"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                              <span>Re-submit</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab('availability')}
+                              className="h-9 px-2.5 text-xs font-heading font-bold rounded-[12px] border border-[var(--line)] bg-[var(--bg-2)] hover:border-[var(--a)] text-[var(--ink)] transition cursor-pointer text-center truncate"
+                            >
+                              Busy dates
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm(`Delete listing "${f.title}" (${f.reg}) from your fleet roster?`)) {
+                                const remaining = fleetList.filter((item) => item.id !== f.id);
+                                setFleetList(remaining);
+                                if (currentUser && currentUser.id !== 'usr-demo-lister') {
+                                  try {
+                                    localStorage.setItem(`safarpk_fleet_${currentUser.id}`, JSON.stringify(remaining));
+                                  } catch {}
+                                  fetch(`/api/listings/${encodeURIComponent(f.id)}`, {
+                                    method: 'DELETE',
                                     credentials: 'include',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ boostAction: true }),
-                                  });
-                                  const data = await res.json().catch(() => null);
-                                  if (!res.ok || !data?.success) {
-                                    setWizardSuccessMsg(`⚠️ ${data?.error || 'Could not boost listing.'}`);
-                                    setTimeout(() => setWizardSuccessMsg(null), 4500);
-                                    return;
-                                  }
-                                  setFleetList((prev) =>
-                                    prev.map((item) =>
-                                      item.id === f.id
-                                        ? {
-                                            ...item,
-                                            weeklyBoostsUsed: data.weeklyBoostsUsed,
-                                            boostWindowStartedAt: data.listing?.boost_window_started_at || new Date().toISOString(),
-                                            lastBoostedAt: data.listing?.last_boosted_at || new Date().toISOString(),
-                                          }
-                                        : item
-                                    )
-                                  );
-                                  setWizardSuccessMsg(
-                                    `🚀 "${f.title}" boosted to #1! (${data.remainingBoosts}/${data.weeklyBoostQuota} weekly boosts left)`
-                                  );
-                                  setTimeout(() => setWizardSuccessMsg(null), 4500);
-                                }}
-                                className="col-span-1 py-1.5 px-2 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1 bg-sky-600 hover:bg-sky-700 text-white shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
-                                title="Boost this Featured listing back to #1 in fair sequence"
-                              >
-                                <span>🚀 Boost ({remainingBoosts}/{weeklyBoostQuotaLimit})</span>
-                              </button>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </div>
-                )))}
-              </div>
+                                  }).catch(() => {});
+                                }
+                              }
+                            }}
+                            className="h-9 px-2.5 bg-[var(--bg-2)] text-rose-600 border border-[var(--line)] rounded-[12px] hover:bg-rose-500/10 transition cursor-pointer flex items-center justify-center gap-1 text-xs font-heading font-bold"
+                            title="Delete vehicle"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                            <span>Delete</span>
+                          </button>
+
+                          {/* Featured Ad Toggle & Weekly Boost */}
+                          {(() => {
+                            if (featuredQuotaLimit <= 0) return null;
+                            const isItemFeatured = Boolean((f as any).isFeatured || f.adTier === 'FEATURED');
+                            const usedFeatured = fleetList.filter((item: any) => Boolean(item.isFeatured || item.adTier === 'FEATURED')).length;
+                            const canFeatureMore = usedFeatured < featuredQuotaLimit;
+                            const isPendingReview = f.status === 'PENDING_APPROVAL';
+                            if (f.status !== 'LIVE' && !isPendingReview) return null;
+
+                            const windowStartMs = (f as any).boostWindowStartedAt
+                              ? new Date((f as any).boostWindowStartedAt).getTime()
+                              : 0;
+                            const windowExpired = !windowStartMs || Date.now() - windowStartMs >= 7 * 86_400_000;
+                            const usedBoosts = windowExpired ? 0 : Number((f as any).weeklyBoostsUsed || 0);
+                            const remainingBoosts = Math.max(0, weeklyBoostQuotaLimit - usedBoosts);
+                            const showBoostBtn = !isPendingReview && isItemFeatured && weeklyBoostQuotaLimit > 0;
+
+                            return (
+                              <>
+                                {(isItemFeatured || canFeatureMore) && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      const nextFeat = !isItemFeatured;
+                                      const res = await fetch(`/api/listings/${encodeURIComponent(f.id)}`, {
+                                        method: 'PATCH',
+                                        credentials: 'include',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ isFeatured: nextFeat }),
+                                      });
+                                      const data = await res.json().catch(() => null);
+                                      if (!res.ok || !data?.success) {
+                                        setWizardSuccessMsg(`⚠️ ${data?.error || 'Could not update Featured status.'}`);
+                                        setTimeout(() => setWizardSuccessMsg(null), 4000);
+                                        return;
+                                      }
+                                      setFleetList((prev) =>
+                                        prev.map((item) =>
+                                          item.id === f.id
+                                            ? { ...item, isFeatured: nextFeat, adTier: nextFeat ? 'FEATURED' : 'NORMAL' }
+                                            : item
+                                        )
+                                      );
+                                      setWizardSuccessMsg(
+                                        nextFeat
+                                          ? isPendingReview
+                                            ? `★ "${f.title}" queued as Featured #1 right after approval!`
+                                            : `★ "${f.title}" is now Featured with Blue Verified Badge at #1!`
+                                          : `Removed "${f.title}" from Featured slot.`
+                                      );
+                                      setTimeout(() => setWizardSuccessMsg(null), 4000);
+                                    }}
+                                    className={`${showBoostBtn ? 'col-span-2' : 'col-span-3'} h-9 px-2.5 rounded-[12px] text-xs font-heading font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                                      isItemFeatured
+                                        ? 'bg-[#FFC93C] text-[#1A1A1A]'
+                                        : 'bg-[#FFF5D6] text-[#8A5A00] border border-[#FFC93C]/50'
+                                    }`}
+                                  >
+                                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                                    <span className="truncate">
+                                      {isItemFeatured
+                                        ? isPendingReview
+                                          ? `★ Queued on top (${usedFeatured}/${featuredQuotaLimit})`
+                                          : `★ On top (${usedFeatured}/${featuredQuotaLimit})`
+                                        : `★ Put on top (${usedFeatured}/${featuredQuotaLimit})`}
+                                    </span>
+                                  </button>
+                                )}
+
+                                {showBoostBtn && (
+                                  <button
+                                    type="button"
+                                    disabled={remainingBoosts <= 0}
+                                    onClick={async () => {
+                                      const res = await fetch(`/api/listings/${encodeURIComponent(f.id)}`, {
+                                        method: 'PATCH',
+                                        credentials: 'include',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ boostAction: true }),
+                                      });
+                                      const data = await res.json().catch(() => null);
+                                      if (!res.ok || !data?.success) {
+                                        setWizardSuccessMsg(`⚠️ ${data?.error || 'Could not boost listing.'}`);
+                                        setTimeout(() => setWizardSuccessMsg(null), 4500);
+                                        return;
+                                      }
+                                      setFleetList((prev) =>
+                                        prev.map((item) =>
+                                          item.id === f.id
+                                            ? {
+                                                ...item,
+                                                weeklyBoostsUsed: data.weeklyBoostsUsed,
+                                                boostWindowStartedAt: data.listing?.boost_window_started_at || new Date().toISOString(),
+                                                lastBoostedAt: data.listing?.last_boosted_at || new Date().toISOString(),
+                                              }
+                                            : item
+                                        )
+                                      );
+                                      setWizardSuccessMsg(
+                                        `🚀 "${f.title}" boosted to #1! (${data.remainingBoosts}/${data.weeklyBoostQuota} weekly boosts left)`
+                                      );
+                                      setTimeout(() => setWizardSuccessMsg(null), 4500);
+                                    }}
+                                    className="col-span-1 h-9 px-2 rounded-[12px] text-xs font-heading font-extrabold transition cursor-pointer flex items-center justify-center gap-1 bg-[var(--a)] hover:bg-[var(--a2)] text-white disabled:opacity-50"
+                                  >
+                                    <span>🚀 Boost ({remainingBoosts}/{weeklyBoostQuotaLimit})</span>
+                                  </button>
+                                )}
+                              </>
+                            );
+                          })()}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -2492,7 +2391,7 @@ export default function ListerDashboardPage() {
                       </button>
                     </div>
 
-                    <form onSubmit={handlePublishIntercityRide} className="flex flex-col flex-1 min-h-0 text-xs">
+                    <form suppressHydrationWarning onSubmit={handlePublishIntercityRide} className="flex flex-col flex-1 min-h-0 text-xs">
                       <div className="p-5 overflow-y-auto flex-1 space-y-4 rido-scroll-emerald">
                         {/* From City & To City (All Pakistan Cities) */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2546,7 +2445,7 @@ export default function ListerDashboardPage() {
                             <>
                               <div>
                                 <label className="font-bold text-slate-700 block mb-1">Price Per Seat (PKR) *</label>
-                                <input
+                                <input suppressHydrationWarning
                                   type="number"
                                   value={newC2cPricePerSeat}
                                   onChange={(e) => setNewC2cPricePerSeat(Number(e.target.value))}
@@ -2557,7 +2456,7 @@ export default function ListerDashboardPage() {
                               </div>
                               <div>
                                 <label className="font-bold text-slate-700 block mb-1">Available Seats *</label>
-                                <select
+                                <select suppressHydrationWarning
                                   value={newC2cAvailableSeats}
                                   onChange={(e) => setNewC2cAvailableSeats(Number(e.target.value))}
                                   className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl font-bold"
@@ -2576,7 +2475,7 @@ export default function ListerDashboardPage() {
                             <>
                               <div>
                                 <label className="font-bold text-slate-700 block mb-1">Full Car One-Way (PKR) *</label>
-                                <input
+                                <input suppressHydrationWarning
                                   type="number"
                                   value={newC2cFullCarOne}
                                   onChange={(e) => setNewC2cFullCarOne(Number(e.target.value))}
@@ -2587,7 +2486,7 @@ export default function ListerDashboardPage() {
                               </div>
                               <div>
                                 <label className="font-bold text-slate-700 block mb-1">Full Car Return Trip (PKR)</label>
-                                <input
+                                <input suppressHydrationWarning
                                   type="number"
                                   value={newC2cFullCarRet}
                                   onChange={(e) => setNewC2cFullCarRet(Number(e.target.value))}
@@ -2603,7 +2502,7 @@ export default function ListerDashboardPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Vehicle Model *</label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={newC2cCar}
                               onChange={(e) => setNewC2cCar(e.target.value)}
@@ -2614,7 +2513,7 @@ export default function ListerDashboardPage() {
                           </div>
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Departure Schedule *</label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={newC2cTime}
                               onChange={(e) => setNewC2cTime(e.target.value)}
@@ -2640,7 +2539,7 @@ export default function ListerDashboardPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Pickup Point in {newC2cFrom || 'Origin'}</label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={newC2cPickup}
                               onChange={(e) => setNewC2cPickup(e.target.value)}
@@ -2650,7 +2549,7 @@ export default function ListerDashboardPage() {
                           </div>
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Drop-off Point in {newC2cTo || 'Destination'}</label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={newC2cDrop}
                               onChange={(e) => setNewC2cDrop(e.target.value)}
@@ -2846,7 +2745,7 @@ export default function ListerDashboardPage() {
                     {/* Dropdown or Custom Input */}
                     {isCustomBrand ? (
                       <div className="space-y-1">
-                        <input
+                        <input suppressHydrationWarning
                           type="text"
                           value={carBrand}
                           onChange={(e) => setCarBrand(e.target.value)}
@@ -2859,7 +2758,7 @@ export default function ListerDashboardPage() {
                       </div>
                     ) : (
                       <div className="relative">
-                        <select
+                        <select suppressHydrationWarning
                           value={STANDARD_CAR_BRANDS.includes(carBrand) ? carBrand : 'CUSTOM'}
                           onChange={(e) => {
                             if (e.target.value === 'CUSTOM') {
@@ -2885,7 +2784,7 @@ export default function ListerDashboardPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Model is required *</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         value={carModel}
                         onChange={(e) => {
@@ -2899,7 +2798,7 @@ export default function ListerDashboardPage() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Vehicle Registration Plate Number</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         value={regNumber}
                         onChange={(e) => setRegNumber(e.target.value.toUpperCase())}
@@ -2913,7 +2812,7 @@ export default function ListerDashboardPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Year *</label>
-                      <select
+                      <select suppressHydrationWarning
                         value={carYear}
                         onChange={(e) => setCarYear(e.target.value)}
                         className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium cursor-pointer text-xs"
@@ -2928,7 +2827,7 @@ export default function ListerDashboardPage() {
                       <label className="font-bold text-slate-700 block mb-1">Rent / Day (PKR) *</label>
                       <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2">
                         <span className="font-bold text-slate-500 text-xs">PKR</span>
-                        <input
+                        <input suppressHydrationWarning
                           type="number"
                           value={carRentPerDay}
                           onChange={(e) => setCarRentPerDay(e.target.value)}
@@ -2944,7 +2843,7 @@ export default function ListerDashboardPage() {
                       <label className="font-bold text-slate-600 block mb-1">Rent / Week (Optional)</label>
                       <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2">
                         <span className="font-bold text-slate-400 text-xs">PKR</span>
-                        <input
+                        <input suppressHydrationWarning
                           type="number"
                           value={carWeeklyRent}
                           onChange={(e) => setCarWeeklyRent(e.target.value)}
@@ -2959,7 +2858,7 @@ export default function ListerDashboardPage() {
                       <label className="font-bold text-slate-600 block mb-1">Rent / Month (Optional)</label>
                       <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2">
                         <span className="font-bold text-slate-400 text-xs">PKR</span>
-                        <input
+                        <input suppressHydrationWarning
                           type="number"
                           value={carMonthlyRent}
                           onChange={(e) => setCarMonthlyRent(e.target.value)}
@@ -2974,7 +2873,7 @@ export default function ListerDashboardPage() {
                   {/* Description */}
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Description</label>
-                    <textarea
+                    <textarea suppressHydrationWarning
                       rows={3}
                       value={carDescription}
                       onChange={(e) => setCarDescription(e.target.value)}
@@ -3118,7 +3017,7 @@ export default function ListerDashboardPage() {
                           </label>
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <label className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-bold transition ${carServiceScope === 'BOTH' ? 'bg-emerald-50 border-emerald-500 text-emerald-900' : 'bg-white border-slate-200 text-slate-700'}`}>
-                              <input
+                              <input suppressHydrationWarning
                                 type="radio"
                                 name="serviceScope"
                                 value="BOTH"
@@ -3129,7 +3028,7 @@ export default function ListerDashboardPage() {
                               <span>Both (Self-Drive or Driver)</span>
                             </label>
                             <label className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-bold transition ${carServiceScope === 'WITH_DRIVER' ? 'bg-emerald-50 border-emerald-500 text-emerald-900' : 'bg-white border-slate-200 text-slate-700'}`}>
-                              <input
+                              <input suppressHydrationWarning
                                 type="radio"
                                 name="serviceScope"
                                 value="WITH_DRIVER"
@@ -3140,7 +3039,7 @@ export default function ListerDashboardPage() {
                               <span>With Driver Only</span>
                             </label>
                             <label className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-bold transition ${carServiceScope === 'WITHOUT_DRIVER' ? 'bg-emerald-50 border-emerald-500 text-emerald-900' : 'bg-white border-slate-200 text-slate-700'}`}>
-                              <input
+                              <input suppressHydrationWarning
                                 type="radio"
                                 name="serviceScope"
                                 value="WITHOUT_DRIVER"
@@ -3156,7 +3055,7 @@ export default function ListerDashboardPage() {
                         {/* Fuel Package Option (For Driver Bundles) */}
                         <div className="p-3 bg-emerald-50/50 border border-emerald-200/80 rounded-xl space-y-2">
                           <label className="flex items-center gap-2 cursor-pointer">
-                            <input
+                            <input suppressHydrationWarning
                               type="checkbox"
                               checked={carFuelIncluded}
                               onChange={(e) => setCarFuelIncluded(e.target.checked)}
@@ -3171,7 +3070,7 @@ export default function ListerDashboardPage() {
                               <label className="text-[11px] font-bold text-slate-700 block mb-1">
                                 Included Fuel Mileage Allowance:
                               </label>
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 value={carFuelKmAllowance}
                                 onChange={(e) => setCarFuelKmAllowance(e.target.value)}
@@ -3189,7 +3088,7 @@ export default function ListerDashboardPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Daily Km Limit <span className="text-[10px] text-slate-400 font-normal">(Blank = Unlimited)</span></label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={carMileageDaily}
                               onChange={(e) => setCarMileageDaily(e.target.value)}
@@ -3200,7 +3099,7 @@ export default function ListerDashboardPage() {
 
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Weekly Km Limit <span className="text-[10px] text-slate-400 font-normal">(Optional)</span></label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={carMileageWeekly}
                               onChange={(e) => setCarMileageWeekly(e.target.value)}
@@ -3211,7 +3110,7 @@ export default function ListerDashboardPage() {
 
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Monthly Km Limit <span className="text-[10px] text-slate-400 font-normal">(Optional)</span></label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={carMileageMonthly}
                               onChange={(e) => setCarMileageMonthly(e.target.value)}
@@ -3225,7 +3124,7 @@ export default function ListerDashboardPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Extra Mileage Rate (PKR / km) <span className="text-[10px] text-slate-400 font-normal">(Optional)</span></label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={carExtraKmRate}
                               onChange={(e) => setCarExtraKmRate(e.target.value)}
@@ -3239,7 +3138,7 @@ export default function ListerDashboardPage() {
 
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Refundable Security Deposit (PKR) <span className="text-[10px] text-slate-400 font-normal">(Optional)</span></label>
-                            <input
+                            <input suppressHydrationWarning
                               type="number"
                               value={carDeposit}
                               onChange={(e) => setCarDeposit(e.target.value)}
@@ -3253,7 +3152,7 @@ export default function ListerDashboardPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Body Type</label>
-                            <select
+                            <select suppressHydrationWarning
                               value={carBodyType}
                               onChange={(e) => setCarBodyType(e.target.value)}
                               className="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-medium cursor-pointer"
@@ -3270,7 +3169,7 @@ export default function ListerDashboardPage() {
 
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Engine Capacity</label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={carEngineCapacity}
                               onChange={(e) => setCarEngineCapacity(e.target.value)}
@@ -3281,7 +3180,7 @@ export default function ListerDashboardPage() {
 
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Horsepower (HP)</label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={carHorsepower}
                               onChange={(e) => setCarHorsepower(e.target.value)}
@@ -3295,7 +3194,7 @@ export default function ListerDashboardPage() {
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Doors</label>
-                            <select
+                            <select suppressHydrationWarning
                               value={carDoors}
                               onChange={(e) => setCarDoors(Number(e.target.value))}
                               className="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-medium cursor-pointer"
@@ -3308,7 +3207,7 @@ export default function ListerDashboardPage() {
 
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Luggage Boot</label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={carBags}
                               onChange={(e) => setCarBags(e.target.value)}
@@ -3319,7 +3218,7 @@ export default function ListerDashboardPage() {
 
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Min Driver Age</label>
-                            <input
+                            <input suppressHydrationWarning
                               type="number"
                               value={carMinAge}
                               onChange={(e) => setCarMinAge(e.target.value)}
@@ -3333,7 +3232,7 @@ export default function ListerDashboardPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Exterior Color</label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={carExteriorColor}
                               onChange={(e) => setCarExteriorColor(e.target.value)}
@@ -3344,7 +3243,7 @@ export default function ListerDashboardPage() {
 
                           <div>
                             <label className="font-bold text-slate-700 block mb-1">Interior Color</label>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={carInteriorColor}
                               onChange={(e) => setCarInteriorColor(e.target.value)}
@@ -3373,7 +3272,7 @@ export default function ListerDashboardPage() {
 
                     {showCustomFeatureInput && (
                       <div className="flex items-center gap-1.5 p-2 bg-emerald-50/70 border border-emerald-200 rounded-xl">
-                        <input
+                        <input suppressHydrationWarning
                           type="text"
                           value={customFeatureInput}
                           onChange={(e) => setCustomFeatureInput(e.target.value)}
@@ -3511,7 +3410,7 @@ export default function ListerDashboardPage() {
                         </span>
                       )}
                     </div>
-                    <input
+                    <input suppressHydrationWarning
                       type="url"
                       value={carYoutubeUrl}
                       onChange={(e) => setCarYoutubeUrl(e.target.value)}
@@ -3528,7 +3427,7 @@ export default function ListerDashboardPage() {
                     <label className="text-xs font-extrabold text-slate-900 block">
                       Vehicle Registration Plate Number
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={regNumber}
                       onChange={(e) => setRegNumber(e.target.value.toUpperCase())}
@@ -3588,7 +3487,7 @@ export default function ListerDashboardPage() {
                                   <span className="text-[10px] font-bold text-amber-700">Uploading to secure vault...</span>
                                 )}
                               </div>
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 value={ownerCnic}
                                 onChange={(e) => setOwnerCnic(e.target.value)}
@@ -3620,7 +3519,7 @@ export default function ListerDashboardPage() {
                                   <span className="text-xs text-slate-600 font-bold">
                                     {cnicScanState === 'SCANNING' ? 'Uploading CNIC...' : 'Choose CNIC image or PDF (Max 3MB)'}
                                   </span>
-                                  <input
+                                  <input suppressHydrationWarning
                                     type="file"
                                     accept="image/*,.pdf"
                                     className="hidden"
@@ -3646,21 +3545,21 @@ export default function ListerDashboardPage() {
                                 )}
                               </div>
                               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                <input
+                                <input suppressHydrationWarning
                                   type="text"
                                   value={regNumber}
                                   onChange={(e) => setRegNumber(e.target.value.toUpperCase())}
                                   placeholder="Plate # (e.g. ISB-24-1024)"
                                   className="p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold uppercase"
                                 />
-                                <input
+                                <input suppressHydrationWarning
                                   type="text"
                                   value={chassisNumber}
                                   onChange={(e) => setChassisNumber(e.target.value.toUpperCase())}
                                   placeholder="Chassis # (Optional)"
                                   className="p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono uppercase"
                                 />
-                                <input
+                                <input suppressHydrationWarning
                                   type="text"
                                   value={engineNumber}
                                   onChange={(e) => setEngineNumber(e.target.value.toUpperCase())}
@@ -3701,7 +3600,7 @@ export default function ListerDashboardPage() {
                                   <span className="text-xs text-slate-600 font-bold">
                                     {smartCardScanState === 'SCANNING' ? 'Uploading Smart Card...' : 'Choose Smart Card image or PDF (Max 3MB)'}
                                   </span>
-                                  <input
+                                  <input suppressHydrationWarning
                                     type="file"
                                     accept="image/*,.pdf"
                                     className="hidden"
@@ -3761,7 +3660,7 @@ export default function ListerDashboardPage() {
 
                   {/* First and Last Name */}
                   <div>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={personalFullName}
                       onChange={(e) => setPersonalFullName(e.target.value)}
@@ -3773,7 +3672,7 @@ export default function ListerDashboardPage() {
 
                   {/* Primary Phone / WhatsApp */}
                   <div>
-                    <input
+                    <input suppressHydrationWarning
                       type="tel"
                       value={personalPrimaryNumber}
                       onChange={(e) => setPersonalPrimaryNumber(e.target.value)}
@@ -3785,7 +3684,7 @@ export default function ListerDashboardPage() {
 
                   {/* Secondary Number */}
                   <div>
-                    <input
+                    <input suppressHydrationWarning
                       type="tel"
                       value={personalSecondaryNumber}
                       onChange={(e) => setPersonalSecondaryNumber(e.target.value)}
@@ -3796,7 +3695,7 @@ export default function ListerDashboardPage() {
 
                   {/* Shop Name */}
                   <div>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={shopName}
                       onChange={(e) => setShopName(e.target.value)}
@@ -3809,7 +3708,7 @@ export default function ListerDashboardPage() {
                   <div>
                     {!showCustomCityLister || !canAddCustomCity ? (
                       <div className="relative">
-                        <select
+                        <select suppressHydrationWarning
                           value={personalCity}
                           onChange={(e) => {
                             if (e.target.value === '__CUSTOM__' && canAddCustomCity) {
@@ -3841,7 +3740,7 @@ export default function ListerDashboardPage() {
                       </div>
                     ) : (
                       <div className="flex items-center gap-2 p-1.5 bg-white border-2 border-emerald-600 rounded-xl">
-                        <input
+                        <input suppressHydrationWarning
                           type="text"
                           autoFocus
                           value={customCityListerInput}
@@ -3916,7 +3815,7 @@ export default function ListerDashboardPage() {
 
                   {/* Search Location with Pin Icon on the Right (Matching Image 1) */}
                   <div className="relative">
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={personalSearchLocation}
                       onClick={() => setShowMapModal(true)}
@@ -3942,7 +3841,7 @@ export default function ListerDashboardPage() {
                     if (slotsLeft <= 0) return null;
                     return (
                       <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-sky-50 border border-amber-300 cursor-pointer">
-                        <input
+                        <input suppressHydrationWarning
                           type="checkbox"
                           checked={publishAsFeatured}
                           onChange={(e) => setPublishAsFeatured(e.target.checked)}
@@ -4063,7 +3962,7 @@ export default function ListerDashboardPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
                         <div>
                           <label className="font-bold text-slate-700 block mb-1">Select Fleet Vehicle</label>
-                          <select
+                          <select suppressHydrationWarning
                             value={activeVeh.id}
                             onChange={(e) => setSelectedAvailVehicleId(e.target.value)}
                             className="w-full p-2.5 rounded-xl bg-white border border-slate-300 font-bold text-slate-900"
@@ -4079,7 +3978,7 @@ export default function ListerDashboardPage() {
                         <div>
                           <label className="font-bold text-slate-700 block mb-1">Block Date (Booked / Maintenance)</label>
                           <div className="flex items-center gap-2">
-                            <input
+                            <input suppressHydrationWarning
                               type="date"
                               value={newBlockedDate}
                               onChange={(e) => setNewBlockedDate(e.target.value)}
@@ -4167,7 +4066,7 @@ export default function ListerDashboardPage() {
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Company Name</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
@@ -4176,7 +4075,7 @@ export default function ListerDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Operating City</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={operatingCity}
                     onChange={(e) => setOperatingCity(e.target.value)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 cursor-pointer"
@@ -4191,7 +4090,7 @@ export default function ListerDashboardPage() {
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Confirmed Location Pin</label>
                 <div className="flex gap-2">
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={confirmedMapLocation}
                     readOnly
@@ -4325,7 +4224,7 @@ export default function ListerDashboardPage() {
                     <div className="flex items-center gap-2 shrink-0">
                       <div>
                         <label className="text-[10px] text-slate-400 block font-semibold mb-0.5">Assign Fleet Vehicle</label>
-                        <select
+                        <select suppressHydrationWarning
                           value={drv.assignedVehicleTitle}
                           onChange={async (e) => {
                             const newCar = e.target.value;
@@ -4458,8 +4357,8 @@ export default function ListerDashboardPage() {
           )}
 
           <InAppUserGuide role="LISTER" themeTone="emerald" />
-        </main>
-      </div>
+        </div>
+      </RidoWorkShell>
 
       {/* ========================================================================= */}
       {/* ADD DRIVER TO FLEET MODAL                                                 */}
@@ -4488,10 +4387,10 @@ export default function ListerDashboardPage() {
               </button>
             </div>
 
-            <form onSubmit={handleAddListerDriverSubmit} className="p-5 overflow-y-auto flex-1 space-y-3 rido-scroll-emerald">
+            <form suppressHydrationWarning onSubmit={handleAddListerDriverSubmit} className="p-5 overflow-y-auto flex-1 space-y-3 rido-scroll-emerald">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Driver Full Name *</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   required
                   value={newListerDriverName}
@@ -4504,7 +4403,7 @@ export default function ListerDashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Direct Contact / Phone *</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="tel"
                     required
                     value={newListerDriverPhone}
@@ -4515,7 +4414,7 @@ export default function ListerDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">National ID (CNIC / Passport)</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={newListerDriverCnic}
                     onChange={(e) => setNewListerDriverCnic(e.target.value)}
@@ -4527,7 +4426,7 @@ export default function ListerDashboardPage() {
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">License Category</label>
-                <select
+                <select suppressHydrationWarning
                   value={newListerDriverLicense}
                   onChange={(e) => setNewListerDriverLicense(e.target.value)}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -4541,7 +4440,7 @@ export default function ListerDashboardPage() {
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Assign to Fleet Vehicle *</label>
-                <select
+                <select suppressHydrationWarning
                   value={newListerDriverAssignVehicle}
                   onChange={(e) => setNewListerDriverAssignVehicle(e.target.value)}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900"
@@ -4642,7 +4541,7 @@ export default function ListerDashboardPage() {
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={mapSearchTerm}
                       onChange={(e) => setMapSearchTerm(e.target.value)}
@@ -4741,12 +4640,12 @@ export default function ListerDashboardPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveVehicleEdit} className="flex flex-col flex-1 min-h-0">
+            <form suppressHydrationWarning onSubmit={handleSaveVehicleEdit} className="flex flex-col flex-1 min-h-0">
               <div className="p-5 overflow-y-auto flex-1 space-y-3.5 rido-scroll-emerald">
                 {/* Vehicle Title & Model */}
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Vehicle Make, Model &amp; Year *</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     required
                     value={editingVehicle.title}
@@ -4760,7 +4659,7 @@ export default function ListerDashboardPage() {
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Registration # *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       value={editingVehicle.reg}
@@ -4770,7 +4669,7 @@ export default function ListerDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Operating City</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={editingVehicle.city}
                       onChange={(e) => setEditingVehicle({ ...editingVehicle, city: e.target.value })}
                       className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -4786,7 +4685,7 @@ export default function ListerDashboardPage() {
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Daily Rent Rate (PKR / Day) *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       required
                       value={editingVehicle.dailyRate}
@@ -4796,7 +4695,7 @@ export default function ListerDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">With-Driver Daily Rent (PKR)</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       value={editingVehicle.withDriverRate || editingVehicle.dailyRate + 2500}
                       onChange={(e) => setEditingVehicle({ ...editingVehicle, withDriverRate: Number(e.target.value) })}
@@ -4809,7 +4708,7 @@ export default function ListerDashboardPage() {
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Weekly Rent (PKR, Optional)</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       value={editingVehicle.weeklyRate || ''}
                       onChange={(e) => setEditingVehicle({ ...editingVehicle, weeklyRate: e.target.value ? Number(e.target.value) : undefined })}
@@ -4819,7 +4718,7 @@ export default function ListerDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Monthly Rent (PKR, Optional)</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       value={editingVehicle.monthlyRate || ''}
                       onChange={(e) => setEditingVehicle({ ...editingVehicle, monthlyRate: e.target.value ? Number(e.target.value) : undefined })}
@@ -4854,7 +4753,7 @@ export default function ListerDashboardPage() {
                   />
                   <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
                     <label className="font-bold text-slate-700 block mb-1">YouTube Video URL (Optional)</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="url"
                       value={editingVehicle.youtubeUrl || ''}
                       onChange={(e) => setEditingVehicle({ ...editingVehicle, youtubeUrl: e.target.value })}
@@ -4867,7 +4766,7 @@ export default function ListerDashboardPage() {
                 {/* Description */}
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Description</label>
-                  <textarea
+                  <textarea suppressHydrationWarning
                     rows={2}
                     value={editingVehicle.description || ''}
                     onChange={(e) => setEditingVehicle({ ...editingVehicle, description: e.target.value })}
@@ -4880,7 +4779,7 @@ export default function ListerDashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Driver Option</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={editingVehicle.serviceScope || editingVehicle.driverMode || 'BOTH'}
                       onChange={(e) =>
                         setEditingVehicle({
@@ -4899,7 +4798,7 @@ export default function ListerDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Transmission</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={editingVehicle.transmission || 'Automatic'}
                       onChange={(e) => setEditingVehicle({ ...editingVehicle, transmission: e.target.value })}
                       className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -4923,7 +4822,7 @@ export default function ListerDashboardPage() {
                   <label className="font-bold text-slate-700 block mb-1">
                     {isPakistan ? 'Assigned Driver / Captain Name' : 'Assigned Captain / Driver Name'}
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={editingVehicle.assignedDriver || ''}
                     onChange={(e) => setEditingVehicle({ ...editingVehicle, assignedDriver: e.target.value })}
@@ -4935,7 +4834,7 @@ export default function ListerDashboardPage() {
                 {/* Location Area */}
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Showroom / Pickup Location</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={editingVehicle.location || ''}
                     onChange={(e) => setEditingVehicle({ ...editingVehicle, location: e.target.value })}
@@ -5075,9 +4974,9 @@ export default function ListerDashboardPage() {
           </div>
         </div>
       )}
-
-      {/* Global Mobile Bottom Navigation Bar */}
-      <MobileNavBar />
-    </div>
+      <div className="hidden">
+        <MobileNavBar />
+      </div>
+    </>
   );
 }

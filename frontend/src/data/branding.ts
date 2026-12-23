@@ -1,10 +1,13 @@
 export interface SiteBranding {
   portalName: string;
-  primaryColorHex?: string; // Dynamic global brand accent color (default #0B6B4F)
-  desktopLogoUrl: string; // Base64 data URL or external URL
-  mobileLogoUrl: string;  // Base64 data URL or external URL
-  splashLogoUrl: string;  // Base64 data URL or external URL for Mobile Splash Screen
-  faviconUrl: string;     // Base64 data URL or external URL for Browser Favicon / App Icon
+  primaryColorHex?: string;       // Dynamic global brand accent color (default #0B6B4F)
+  desktopLogoUrl: string;         // Light theme Desktop Header logo
+  desktopDarkLogoUrl?: string;    // Dark theme / Dark Hero Desktop Header logo
+  mobileLogoUrl: string;          // Light theme Mobile Top Bar logo
+  mobileDarkLogoUrl?: string;     // Dark theme / Dark Hero Mobile Top Bar logo
+  splashLogoUrl: string;          // Light theme Mobile Splash Screen logo
+  splashDarkLogoUrl?: string;     // Dark theme Mobile Splash Screen logo
+  faviconUrl: string;             // Browser Favicon / App Icon
   updatedAt: string;
 }
 
@@ -12,10 +15,13 @@ export const DEFAULT_BRANDING: SiteBranding = {
   portalName: 'Rido',
   primaryColorHex: '#0B6B4F',
   desktopLogoUrl: '',
+  desktopDarkLogoUrl: '',
   mobileLogoUrl: '',
+  mobileDarkLogoUrl: '',
   splashLogoUrl: '',
+  splashDarkLogoUrl: '',
   faviconUrl: '',
-  updatedAt: new Date().toISOString(),
+  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 const BRANDING_STORAGE_KEY = 'safarpk_site_branding';
@@ -40,10 +46,13 @@ export function getSiteBranding(): SiteBranding {
       portalName: cleanName,
       primaryColorHex: cleanColor,
       desktopLogoUrl: parsed.desktopLogoUrl || '',
+      desktopDarkLogoUrl: parsed.desktopDarkLogoUrl || '',
       mobileLogoUrl: parsed.mobileLogoUrl || '',
+      mobileDarkLogoUrl: parsed.mobileDarkLogoUrl || '',
       splashLogoUrl: parsed.splashLogoUrl || '',
+      splashDarkLogoUrl: parsed.splashDarkLogoUrl || '',
       faviconUrl: parsed.faviconUrl || '',
-      updatedAt: parsed.updatedAt || new Date().toISOString(),
+      updatedAt: parsed.updatedAt || DEFAULT_BRANDING.updatedAt,
     };
   } catch {
     return DEFAULT_BRANDING;
@@ -79,10 +88,6 @@ export function resetSiteBranding(): SiteBranding {
   return DEFAULT_BRANDING;
 }
 
-/**
- * Returns the live business brand name (e.g. "Rido", or whatever Super Admin saves in Branding & Logos).
- * Safe to call anywhere on client or server.
- */
 export function getBrandName(): string {
   return getSiteBranding().portalName || DEFAULT_BRANDING.portalName;
 }

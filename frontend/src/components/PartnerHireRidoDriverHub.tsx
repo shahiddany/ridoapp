@@ -404,7 +404,7 @@ export function PartnerHireRidoDriverHub({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="sm:col-span-2 relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-          <input
+          <input suppressHydrationWarning
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -412,7 +412,7 @@ export function PartnerHireRidoDriverHub({
             className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
           />
         </div>
-        <select
+        <select suppressHydrationWarning
           value={cityFilter}
           onChange={(e) => setCityFilter(e.target.value)}
           className="p-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-800"
@@ -427,7 +427,7 @@ export function PartnerHireRidoDriverHub({
 
       {/* Inline Hire Form when a driver is chosen */}
       {selectedDriver && (
-        <form
+        <form suppressHydrationWarning
           onSubmit={handleSubmitHireRequest}
           className="p-4 sm:p-5 rounded-2xl bg-sky-50/70 border-2 border-sky-300 space-y-4"
         >
@@ -452,7 +452,7 @@ export function PartnerHireRidoDriverHub({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="font-bold text-slate-700 block mb-1">Duty Scope</label>
-              <select
+              <select suppressHydrationWarning
                 value={dutyType}
                 onChange={(e) => handleDutyTypeChange(e.target.value as any)}
                 className="w-full p-2.5 rounded-xl bg-white border border-slate-300 font-bold text-slate-900"
@@ -465,7 +465,7 @@ export function PartnerHireRidoDriverHub({
             <div>
               <label className="font-bold text-slate-700 block mb-1">Fleet Vehicle / Route</label>
               {fleetOptions.length > 0 ? (
-                <select
+                <select suppressHydrationWarning
                   value={selectedFleetLabel}
                   onChange={(e) => setSelectedFleetLabel(e.target.value)}
                   className="w-full p-2.5 rounded-xl bg-white border border-slate-300 font-bold text-slate-900"
@@ -478,7 +478,7 @@ export function PartnerHireRidoDriverHub({
                   <option value={`${partnerBusinessName} Pool Vehicle`}>Other Pool Vehicle</option>
                 </select>
               ) : (
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={selectedFleetLabel}
                   onChange={(e) => setSelectedFleetLabel(e.target.value)}
@@ -490,13 +490,13 @@ export function PartnerHireRidoDriverHub({
             <div>
               <label className="font-bold text-slate-700 block mb-1">Start Date &amp; Days</label>
               <div className="flex items-center gap-1.5">
-                <input
+                <input suppressHydrationWarning
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                   className="flex-1 p-2 rounded-xl bg-white border border-slate-300 text-slate-900"
                 />
-                <input
+                <input suppressHydrationWarning
                   type="number"
                   min={1}
                   max={365}
@@ -514,7 +514,7 @@ export function PartnerHireRidoDriverHub({
               <label className="font-bold text-slate-700 block mb-1">
                 Why / Duty Instructions (Shown Directly to Driver) *
               </label>
-              <input
+              <input suppressHydrationWarning
                 type="text"
                 required
                 value={hireReason}
@@ -525,7 +525,7 @@ export function PartnerHireRidoDriverHub({
             </div>
             <div>
               <label className="font-bold text-slate-700 block mb-1">Offered Payout (PKR) *</label>
-              <input
+              <input suppressHydrationWarning
                 type="number"
                 min={500}
                 required

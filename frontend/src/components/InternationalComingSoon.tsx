@@ -192,7 +192,7 @@ export function InternationalComingSoon({
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form suppressHydrationWarning onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1 border-b border-slate-200 pb-3">
                 <h3 className="font-heading font-bold text-lg text-slate-900 flex items-center gap-2">
                   <Car className="w-5 h-5 text-[#0B6B4F]" />
@@ -210,7 +210,7 @@ export function InternationalComingSoon({
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       maxLength={150}
@@ -228,7 +228,7 @@ export function InternationalComingSoon({
                   </label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       maxLength={40}
@@ -248,7 +248,7 @@ export function InternationalComingSoon({
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                    <input
+                    <input suppressHydrationWarning
                       type="email"
                       required
                       maxLength={150}
@@ -264,7 +264,7 @@ export function InternationalComingSoon({
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Operating City in {country.name} *
                   </label>
-                  <select
+                  <select suppressHydrationWarning
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     className="w-full h-10 px-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold"
@@ -279,7 +279,7 @@ export function InternationalComingSoon({
                     <option value="__other__">Other City in {country.name}</option>
                   </select>
                   {city === '__other__' && (
-                    <input
+                    <input suppressHydrationWarning
                       aria-label="Other city"
                       type="text"
                       required
@@ -298,7 +298,7 @@ export function InternationalComingSoon({
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Service Category *
                   </label>
-                  <select
+                  <select suppressHydrationWarning
                     value={serviceType}
                     onChange={(e) => setServiceType(e.target.value)}
                     className="w-full h-10 px-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold"
@@ -315,7 +315,7 @@ export function InternationalComingSoon({
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Fleet Details / Vehicles Owned
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     maxLength={2000}
                     value={fleetDetails}
@@ -330,7 +330,7 @@ export function InternationalComingSoon({
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Additional Notes (Optional)
                 </label>
-                <textarea
+                <textarea suppressHydrationWarning
                   rows={2}
                   maxLength={2000}
                   value={notes}

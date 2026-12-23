@@ -597,7 +597,7 @@ export function SubscriptionPricingSection({
         {/* Promo Input Bar */}
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <input
+            <input suppressHydrationWarning
               type="text"
               placeholder="e.g. LAUNCHPK, GERMANY20, VIP50"
               value={promoInput}
@@ -839,12 +839,12 @@ export function SubscriptionPricingSection({
             </div>
 
             {/* Proof Submission Form */}
-            <form onSubmit={handleConfirmSubscription} className="space-y-3">
+            <form suppressHydrationWarning onSubmit={handleConfirmSubscription} className="space-y-3">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
                   Bank Reference / Transaction ID <span className="text-slate-400 font-normal">(Optional if slip attached)</span>
                 </label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   placeholder="Optional if slip attached — e.g. TRX-9028194"
                   value={transactionRef}
@@ -863,7 +863,7 @@ export function SubscriptionPricingSection({
                     <span className="text-slate-600 font-semibold">
                       {paymentSlipUploaded ? '✓ Slip Attached' : 'Attach Bank Slip'}
                     </span>
-                    <input
+                    <input suppressHydrationWarning
                       type="file"
                       accept="image/*,.pdf"
                       onChange={() => setPaymentSlipUploaded(true)}

@@ -1,79 +1,195 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* =========================================================================
+   RIDO v4 DESIGN TOKENS — LIGHT, DARK & ROLE OVERRIDES
+   ========================================================================= */
 :root {
-  --background: #FFFFFF;
-  --foreground: #101828;
+  color-scheme: light;
+  --a: #0B6B4F;
+  --g: #0B6B4F;
+  --gd: #07503B;
+  --gx: #063D2D;
+  --mint: #E4F2EC;
+  --ink: #0F1B2D;
+  --mut: #566275;
+  --bg: #F4F6F7;
+  --line: #E1E6EA;
+  --card: #FFFFFF;
+  --gold: #FFC93C;
+  --red: #C62F3B;
+  --seg: #E6ECE9;
+  --glass: rgba(255, 255, 255, 0.96);
+  --st1: #0E7D5D;
+  --st2: #063D2D;
+  --hint: #8A9794;
+
+  --background: var(--bg);
+  --foreground: var(--ink);
   --brand-primary: #0B6B4F;
-  color-scheme: light only;
+
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --sb: env(safe-area-inset-bottom, 0px);
+  --st: env(safe-area-inset-top, 0px);
 }
 
+:root.dark {
+  color-scheme: dark;
+  --a: #63D6AC;
+  --g: #0F7F5E;
+  --gd: #B6F0D9;
+  --gx: #04120E;
+  --mint: #12352A;
+  --ink: #EDF5F2;
+  --mut: #9DB0AA;
+  --bg: #08110F;
+  --line: #22332E;
+  --card: #101C19;
+  --seg: #1A2925;
+  --glass: rgba(16, 28, 25, 0.96);
+  --st1: #0C5C46;
+  --st2: #04120E;
+  --hint: #6E827C;
+
+  --background: var(--bg);
+  --foreground: var(--ink);
+}
+
+/* Role-specific skins (Light + Dark) */
+[data-role="driver"] {
+  --a: #0271A9;
+  --g: #0271A9;
+  --gd: #014C73;
+  --gx: #083A57;
+  --mint: #DFF1FC;
+}
+
+:root.dark [data-role="driver"],
+:root.dark[data-role="driver"] {
+  --a: #5BC0F5;
+  --g: #0271A9;
+  --gd: #B3E3FD;
+  --gx: #052233;
+  --mint: #0B2C40;
+}
+
+[data-role="pickdrop"] {
+  --a: #6D32D9;
+  --g: #6D32D9;
+  --gd: #491B9B;
+  --gx: #33126F;
+  --mint: #EDE6FD;
+}
+
+:root.dark [data-role="pickdrop"],
+:root.dark[data-role="pickdrop"] {
+  --a: #B79BFA;
+  --g: #6D32D9;
+  --gd: #DCD0FD;
+  --gx: #1B0A3B;
+  --mint: #281A4A;
+}
+
+[data-role="movers"] {
+  --a: #B53C0B;
+  --g: #B53C0B;
+  --gd: #7A2706;
+  --gx: #5A1E08;
+  --mint: #FCE9DF;
+}
+
+:root.dark [data-role="movers"],
+:root.dark[data-role="movers"] {
+  --a: #FB9A63;
+  --g: #B53C0B;
+  --gd: #FDD1B5;
+  --gx: #2E1004;
+  --mint: #3D1F10;
+}
+
+[data-role="intercity"] {
+  --a: #0B7A71;
+  --g: #0B7A71;
+  --gd: #084A45;
+  --gx: #0A3F3C;
+  --mint: #DEF3F1;
+}
+
+:root.dark [data-role="intercity"],
+:root.dark[data-role="intercity"] {
+  --a: #54D3C7;
+  --g: #0B7A71;
+  --gd: #A5EFE7;
+  --gx: #052422;
+  --mint: #0F3330;
+}
+
+[data-role="staff"] {
+  --a: #1D3B50;
+  --g: #1D3B50;
+  --gd: #122636;
+  --gx: #0C1C28;
+  --mint: #E2ECF3;
+}
+
+:root.dark [data-role="staff"],
+:root.dark[data-role="staff"] {
+  --a: #8FBEDB;
+  --g: #1D3B50;
+  --gd: #CBE2F0;
+  --gx: #07121A;
+  --mint: #16293A;
+}
+
+[data-role="admin"] {
+  --a: #17324A;
+  --g: #17324A;
+  --gd: #0E2030;
+  --gx: #0A1722;
+  --mint: #E2ECF3;
+}
+
+:root.dark [data-role="admin"],
+:root.dark[data-role="admin"] {
+  --a: #8FBEDB;
+  --g: #17324A;
+  --gd: #CBE2F0;
+  --gx: #060E16;
+  --mint: #16293A;
+}
+
+/* =========================================================================
+   BASE DOCUMENT, ACCESSIBILITY & CROSS-BROWSER RULES
+   ========================================================================= */
 html {
   font-size: 16px;
-  color-scheme: light only;
-  forced-color-adjust: none;
-  background-color: #FFFFFF;
-  color: #101828;
+  background-color: var(--bg);
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overscroll-behavior-y: contain; /* Disables default native browser pull-to-refresh circle */
+  overscroll-behavior-y: contain;
   -webkit-text-size-adjust: 100%;
 }
 
-/* Keep native controls & autofill readable even when user OS/browser is in Dark Mode */
-input,
-select,
-textarea,
-button,
-option {
-  color-scheme: light;
+body {
+  color: var(--ink);
+  background-color: var(--bg);
+  font-family: var(--font-inter), Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100vw;
+  min-height: 100dvh;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-overflow-scrolling: touch;
 }
 
-option {
-  background-color: #FFFFFF;
-  color: #101828;
-}
-
-select[class*="bg-slate-8"],
-select[class*="bg-slate-9"],
-select[class*="bg-[#0"],
-select[class*="bg-[#101828"] {
-  color-scheme: dark;
-}
-
-select[class*="bg-slate-8"] option,
-select[class*="bg-slate-9"] option,
-select[class*="bg-[#0"] option,
-select[class*="bg-[#101828"] option {
-  background-color: #0F172A;
-  color: #F8FAFC;
-}
-
-input:-webkit-autofill,
-textarea:-webkit-autofill,
-select:-webkit-autofill {
-  -webkit-text-fill-color: #101828;
-  transition: background-color 9999s ease-in-out 0s;
-}
-
-input[class*="bg-slate-8"]:-webkit-autofill,
-input[class*="bg-slate-9"]:-webkit-autofill,
-textarea[class*="bg-slate-8"]:-webkit-autofill,
-textarea[class*="bg-slate-9"]:-webkit-autofill {
-  -webkit-text-fill-color: #FFFFFF;
-}
-
-@media (max-width: 640px) {
-  html {
-    font-size: 15px;
-  }
-  input,
-  select,
-  textarea {
-    font-size: 16px;
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 h1,
@@ -81,46 +197,436 @@ h2,
 h3,
 h4,
 .font-heading {
-  font-family: var(--font-heading), var(--font-inter), system-ui, -apple-system, sans-serif;
-  letter-spacing: -0.015em;
+  font-family: var(--font-heading), "Plus Jakarta Sans", var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.02em;
 }
 
-body {
-  color: #101828;
+:focus-visible {
+  outline: 3px solid #F0A800;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Form controls respect light/dark mode cleanly */
+input,
+select,
+textarea,
+button,
+option {
+  color-scheme: inherit;
+}
+
+:root:not(.dark) option {
   background-color: #FFFFFF;
-  font-family: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  overflow-x: hidden;
-  width: 100%;
-  max-width: 100vw;
-  min-height: 100%;
-  position: relative;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-overflow-scrolling: touch;
+  color: #0F1B2D;
 }
 
-*, *::before, *::after {
-  box-sizing: border-box;
+:root.dark option {
+  background-color: #101C19;
+  color: #EDF5F2;
 }
 
-/* Custom scrollbar utility to completely prevent scrollbars on tabs, cards, and forms */
+:root:not(.dark) input:-webkit-autofill,
+:root:not(.dark) textarea:-webkit-autofill,
+:root:not(.dark) select:-webkit-autofill {
+  -webkit-text-fill-color: #0F1B2D;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+:root.dark input:-webkit-autofill,
+:root.dark textarea:-webkit-autofill,
+:root.dark select:-webkit-autofill {
+  -webkit-text-fill-color: #EDF5F2;
+  -webkit-box-shadow: 0 0 0px 1000px #101C19 inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Prevent iOS Safari zoom on input focus (< 768px) */
+@media (max-width: 767px) {
+
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* =========================================================================
+   GLOBAL DARK MODE HARMONY FOR ALL SCREENS & LEGACY TAILWIND SURFACES
+   Ensures zero blinding-white cards or invisible dark-on-dark text anywhere!
+   ========================================================================= */
+:root.dark .bg-white:not(.keep-light),
+:root.dark .bg-white\/95:not(.keep-light),
+:root.dark .bg-white\/90:not(.keep-light),
+:root.dark .bg-white\/85:not(.keep-light),
+:root.dark .bg-white\/80:not(.keep-light) {
+  background-color: var(--card) !important;
+}
+
+:root.dark .bg-slate-50,
+:root.dark .bg-slate-50\/80,
+:root.dark .bg-slate-50\/70,
+:root.dark .bg-slate-50\/60,
+:root.dark .bg-slate-50\/50,
+:root.dark .bg-gray-50,
+:root.dark .bg-\[\#F8FAFC\],
+:root.dark .bg-\[\#F7F8FA\],
+:root.dark .bg-\[\#F4F7F5\],
+:root.dark .bg-\[\#F4F6F7\] {
+  background-color: var(--bg) !important;
+}
+
+:root.dark .bg-slate-100,
+:root.dark .bg-slate-100\/80,
+:root.dark .bg-gray-100 {
+  background-color: var(--seg) !important;
+}
+
+:root.dark .text-slate-900,
+:root.dark .text-slate-950,
+:root.dark .text-gray-900,
+:root.dark .text-\[\#101828\],
+:root.dark .text-\[\#0F1B2D\] {
+  color: var(--ink) !important;
+}
+
+:root.dark .text-slate-800,
+:root.dark .text-slate-700,
+:root.dark .text-gray-800,
+:root.dark .text-gray-700 {
+  color: #D6E4DF !important;
+}
+
+:root.dark .text-slate-600,
+:root.dark .text-slate-500,
+:root.dark .text-slate-400,
+:root.dark .text-gray-600,
+:root.dark .text-gray-500 {
+  color: var(--mut) !important;
+}
+
+:root.dark .border-slate-100,
+:root.dark .border-slate-200,
+:root.dark .border-slate-200\/80,
+:root.dark .border-slate-200\/70,
+:root.dark .border-slate-200\/60,
+:root.dark .border-slate-300,
+:root.dark .border-gray-100,
+:root.dark .border-gray-200,
+:root.dark .border-\[\#E1E6EA\],
+:root.dark .border-\[\#EEF0F2\],
+:root.dark .border-\[\#E4E7EC\] {
+  border-color: var(--line) !important;
+}
+
+:root.dark .divide-slate-100> :not([hidden])~ :not([hidden]),
+:root.dark .divide-slate-200> :not([hidden])~ :not([hidden]) {
+  border-color: var(--line) !important;
+}
+
+/* Soft semantic tints in Dark Mode so badges & notices never look washed out or dark-on-light */
+:root.dark .bg-emerald-50,
+:root.dark .bg-emerald-50\/80,
+:root.dark .bg-emerald-50\/70,
+:root.dark .bg-emerald-50\/60,
+:root.dark .bg-\[\#E9F3EE\],
+:root.dark .bg-\[\#E4F2EC\] {
+  background-color: #12352A !important;
+}
+
+:root.dark .text-emerald-700,
+:root.dark .text-emerald-800,
+:root.dark .text-emerald-900,
+:root.dark .text-\[\#0B6B4F\],
+:root.dark .text-\[\#07503B\] {
+  color: #63D6AC !important;
+}
+
+:root.dark .border-emerald-100,
+:root.dark .border-emerald-200,
+:root.dark .border-emerald-200\/80,
+:root.dark .border-emerald-300 {
+  border-color: #215242 !important;
+}
+
+:root.dark .bg-teal-50,
+:root.dark .bg-teal-50\/80,
+:root.dark .bg-teal-50\/60 {
+  background-color: #0F3330 !important;
+}
+
+:root.dark .text-teal-700,
+:root.dark .text-teal-800,
+:root.dark .text-teal-900 {
+  color: #54D3C7 !important;
+}
+
+:root.dark .border-teal-200,
+:root.dark .border-teal-200\/80 {
+  border-color: #1E4F4B !important;
+}
+
+:root.dark .bg-sky-50,
+:root.dark .bg-sky-50\/80,
+:root.dark .bg-sky-50\/60,
+:root.dark .bg-blue-50 {
+  background-color: #0B2C40 !important;
+}
+
+:root.dark .text-sky-700,
+:root.dark .text-sky-800,
+:root.dark .text-sky-900,
+:root.dark .text-blue-700,
+:root.dark .text-blue-800 {
+  color: #6EC6F7 !important;
+}
+
+:root.dark .border-sky-200,
+:root.dark .border-blue-200 {
+  border-color: #1A4B69 !important;
+}
+
+:root.dark .bg-violet-50,
+:root.dark .bg-violet-50\/80,
+:root.dark .bg-purple-50 {
+  background-color: #281A4A !important;
+}
+
+:root.dark .text-violet-700,
+:root.dark .text-violet-800,
+:root.dark .text-purple-700 {
+  color: #C4AEFC !important;
+}
+
+:root.dark .border-violet-200,
+:root.dark .border-purple-200 {
+  border-color: #412C75 !important;
+}
+
+:root.dark .bg-orange-50,
+:root.dark .bg-orange-50\/80,
+:root.dark .bg-amber-50,
+:root.dark .bg-amber-50\/80,
+:root.dark .bg-yellow-50 {
+  background-color: #36240D !important;
+}
+
+:root.dark .text-orange-700,
+:root.dark .text-orange-800,
+:root.dark .text-orange-900,
+:root.dark .text-amber-700,
+:root.dark .text-amber-800,
+:root.dark .text-amber-900,
+:root.dark .text-\[\#9A3412\] {
+  color: #FCD37D !important;
+}
+
+:root.dark .border-orange-200,
+:root.dark .border-amber-200,
+:root.dark .border-amber-300 {
+  border-color: #5C3D16 !important;
+}
+
+:root.dark .bg-rose-50,
+:root.dark .bg-red-50 {
+  background-color: #3A151B !important;
+}
+
+:root.dark .text-rose-700,
+:root.dark .text-rose-800,
+:root.dark .text-red-700,
+:root.dark .text-red-800 {
+  color: #FCA5A5 !important;
+}
+
+:root.dark .border-rose-200,
+:root.dark .border-red-200 {
+  border-color: #63242E !important;
+}
+
+/* =========================================================================
+   RIDO v4 COMPONENT PRIMITIVES
+   ========================================================================= */
+
+/* Hero & Sidebar Gradients */
+.rido-hero-gradient {
+  background: radial-gradient(75% 90% at 65% 55%, var(--st1), var(--st2));
+}
+
+.rido-work-sidebar {
+  background: radial-gradient(120% 60% at 20% 0%, var(--g), var(--gx));
+}
+
+.rido-work-banner {
+  background: radial-gradient(120% 90% at 20% 0%, var(--g), var(--gx));
+}
+
+/* Vehicle / Thumbnail Stage */
+.rido-vehicle-stage {
+  background: radial-gradient(80% 90% at 50% 70%, #EAF5F0, #C6DBD1);
+}
+
+:root.dark .rido-vehicle-stage {
+  background: radial-gradient(80% 90% at 50% 70%, #24463B, #0D1D18);
+}
+
+/* Yellow Number Plate Pill (#FFC93C with crisp dark ink in BOTH light & dark modes!) */
+.rido-plate {
+  display: inline-flex;
+  align-items: center;
+  background-color: #FFC93C !important;
+  color: #1A1A1A !important;
+  font-family: var(--font-heading), var(--font-mono), sans-serif;
+  font-weight: 800;
+  font-size: 12.5px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1.5px solid #1A1A1A !important;
+  white-space: nowrap;
+}
+
+/* 1-second Yellow Flash when Natural-Language Typed Search updates a Ready Field */
+@keyframes ridoFieldHitFlash {
+
+  0%,
+  58% {
+    background-color: #FFC93C;
+    border-color: #FFC93C;
+    color: #1C1600;
+  }
+
+  100% {
+    background-color: var(--bg);
+    border-color: var(--line);
+  }
+}
+
+.rido-field-hit {
+  animation: ridoFieldHitFlash 1.1s var(--ease);
+}
+
+.rido-field-hit,
+.rido-field-hit * {
+  transition: color 0.25s ease;
+}
+
+/* Flat Clean Card (No heavy shadows on cards — only 1px border) */
+.rido-card {
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+
+/* Segmented Toggle */
+.rido-seg {
+  display: flex;
+  background-color: var(--seg);
+  border-radius: 15px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.rido-seg button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--mut);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.rido-seg button[aria-pressed="true"],
+.rido-seg button[data-active="true"] {
+  background-color: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(10, 40, 30, 0.14);
+}
+
+/* Shimmer Skeleton */
+@keyframes ridoShimmer {
+  from {
+    background-position: 120% 0;
+  }
+
+  to {
+    background-position: -60% 0;
+  }
+}
+
+.rido-skeleton {
+  border-radius: 22px;
+  background: linear-gradient(100deg, var(--seg) 40%, var(--card) 50%, var(--seg) 60%) 0 / 220% 100%;
+  animation: ridoShimmer 1.05s linear infinite;
+}
+
+/* Glassmorphism Surfaces (Dark-mode aware) */
+.glass-surface {
+  background: var(--glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--line);
+}
+
+.glass-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.glass-card:hover {
+  border-color: var(--a);
+}
+
+.glass-pill {
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+}
+
+/* Native App Touch Feedback */
+.app-touch-card {
+  transition: transform 0.15s var(--ease);
+}
+
+.app-touch-card:active {
+  transform: scale(0.98);
+}
+
+/* No-scrollbar helpers */
 .no-scrollbar::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none !important;
   scrollbar-width: none !important;
 }
 
-/* Ensure mobile horizontal bars never display unsightly scrollbars */
 @media (max-width: 768px) {
+
   [role="radiogroup"],
   [role="tablist"],
   .mobile-no-scrollbar {
     -ms-overflow-style: none !important;
     scrollbar-width: none !important;
   }
+
   [role="radiogroup"]::-webkit-scrollbar,
   [role="tablist"]::-webkit-scrollbar,
   .mobile-no-scrollbar::-webkit-scrollbar {
@@ -130,79 +636,24 @@ body {
   }
 }
 
-/* Glassmorphism Classes with Native Mobile App Feel */
-.glass-surface {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
-}
-
-.glass-card {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.glass-card:hover {
-  transform: translateY(-2px);
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 16px 36px -8px rgba(16, 185, 129, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
-  border-color: rgba(16, 185, 129, 0.35);
-}
-
-.glass-pill {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-}
-
-/* Native App Touch Feedback */
-.app-touch-card {
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
-}
-.app-touch-card:active {
-  transform: scale(0.985);
-}
-
-/* Calm category transition loading pulse */
-@keyframes calmFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.animate-calm-in {
-  animation: calmFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* Ambient Background Mesh */
-.ambient-mesh {
-  background: 
-    radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
-    radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.09) 0%, transparent 45%),
-    radial-gradient(circle at 50% 80%, rgba(245, 158, 11, 0.06) 0%, transparent 50%),
-    #f8fafc;
-}
-
-/* Mobile Safe Area Padding */
+/* Safe Area Padding */
 .pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 1rem);
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 /* Marquee Animation */
 @keyframes marquee {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
+  0% {
+    transform: translateX(0%);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
 .animate-marquee {
@@ -214,60 +665,51 @@ body {
   animation-play-state: paused;
 }
 
-/* =========================================================================
-   Unified Mobile-App Typography Standard
-   Gives every page, dashboard, and listing an ultra-clean, native mobile app feel.
-   Headings are compact, crisp, readable, eye-catching, and never oversized.
-   ========================================================================= */
-@media (max-width: 768px) {
-  /* H1: Primary Page Headers (e.g., "Hire a verified driver & captain", "Move freely") */
-  h1, .app-h1 {
-    font-size: 1.25rem !important; /* 20px */
-    line-height: 1.625rem !important; /* 26px */
-    letter-spacing: -0.02em !important;
-    font-weight: 800 !important;
+/* Calm Fade-in & Bottom Sheet Animations */
+@keyframes calmFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 
-  /* H2: Section Titles & Control Center Headers */
-  h2, .app-h2 {
-    font-size: 1.0625rem !important; /* 17px */
-    line-height: 1.45rem !important; /* 23px */
-    letter-spacing: -0.015em !important;
-    font-weight: 700 !important;
-  }
-
-  /* H3: Card Titles & Subsections */
-  h3, .app-h3 {
-    font-size: 0.9375rem !important; /* 15px */
-    line-height: 1.35rem !important; /* 21.6px */
-    letter-spacing: -0.01em !important;
-  }
-
-  /* Subtitles & Descriptive paragraphs directly under H1/H2 (size/spacing only — NEVER override intentional light text on dark/green banners!) */
-  .page-subtitle,
-  h1 + p,
-  .app-h1 + p {
-    font-size: 0.8125rem !important; /* 13px */
-    line-height: 1.25rem !important; /* 20px */
-    font-weight: 400;
-  }
-
-  /* Section subtitles under H2 */
-  h2 + p,
-  .app-h2 + p {
-    font-size: 0.75rem !important; /* 12px */
-    line-height: 1.15rem !important;
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* Pull-to-Refresh Car Race Animations (Mobile Only) */
+.animate-calm-in {
+  animation: calmFadeIn 0.24s var(--ease) forwards;
+}
+
+@keyframes ridoSheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rido-app-sheet {
+  animation: ridoSheetSlideUp 0.24s var(--ease) forwards;
+}
+
+/* Pull-to-Refresh Animations */
 @keyframes carRevEngine {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0) scale(1);
   }
+
   25% {
     transform: translateY(-1.5px) scale(1.02);
   }
+
   75% {
     transform: translateY(1px) scale(0.99);
   }
@@ -278,9 +720,11 @@ body {
     transform: translateY(0) scale(1);
     opacity: 1;
   }
+
   15% {
-    transform: translateY(5px) scale(0.96); /* Pre-launch squat */
+    transform: translateY(5px) scale(0.96);
   }
+
   100% {
     transform: translateY(-220px) scale(1.18);
     opacity: 0;
@@ -292,6 +736,7 @@ body {
     opacity: 0.85;
     transform: translateY(0) scale(0.6);
   }
+
   100% {
     opacity: 0;
     transform: translateY(22px) scale(1.8);
@@ -302,6 +747,7 @@ body {
   0% {
     background-position: 0 0;
   }
+
   100% {
     background-position: 0 48px;
   }
@@ -319,12 +765,11 @@ body {
   animation: exhaustSmokeTrail 0.35s ease-out infinite;
 }
 
-/* =========================================================================
-   Role-Themed Custom Scrollbars & Native Mobile App Bottom-Sheet Popups
-   - Hides ugly grey Windows/OS scrollbars inside modals & drawers
-   - Renders a sleek 6px pill scrollbar tinted to each profile's theme color
-   - On mobile (<640px), gives modals a native iOS/Android bottom-sheet feel
-   ========================================================================= */
+.animate-road-speed {
+  animation: roadSpeedLines 0.28s linear infinite;
+}
+
+/* Role-Themed Custom Scrollbars */
 .rido-scroll,
 .rido-scroll-emerald,
 .rido-scroll-teal,
@@ -339,39 +784,40 @@ body {
   scrollbar-color: var(--rido-scroll-thumb) var(--rido-scroll-track);
 }
 
-.rido-scroll-emerald {
-  --rido-scroll-thumb: rgba(11, 107, 79, 0.45);
-  --rido-scroll-thumb-hover: #0B6B4F;
-  --rido-scroll-track: rgba(11, 107, 79, 0.06);
+:root.dark .rido-scroll,
+:root.dark .rido-scroll-emerald {
+  --rido-scroll-thumb: rgba(99, 214, 172, 0.4);
+  --rido-scroll-thumb-hover: #63D6AC;
+  --rido-scroll-track: rgba(255, 255, 255, 0.04);
 }
 
 .rido-scroll-teal {
-  --rido-scroll-thumb: rgba(13, 148, 136, 0.48);
-  --rido-scroll-thumb-hover: #0D9488;
-  --rido-scroll-track: rgba(13, 148, 136, 0.07);
+  --rido-scroll-thumb: rgba(11, 122, 113, 0.48);
+  --rido-scroll-thumb-hover: #0B7A71;
+  --rido-scroll-track: rgba(11, 122, 113, 0.07);
 }
 
 .rido-scroll-sky {
-  --rido-scroll-thumb: rgba(2, 132, 199, 0.48);
-  --rido-scroll-thumb-hover: #0284C7;
-  --rido-scroll-track: rgba(2, 132, 199, 0.07);
+  --rido-scroll-thumb: rgba(2, 113, 169, 0.48);
+  --rido-scroll-thumb-hover: #0271A9;
+  --rido-scroll-track: rgba(2, 113, 169, 0.07);
 }
 
 .rido-scroll-violet {
-  --rido-scroll-thumb: rgba(124, 58, 237, 0.48);
-  --rido-scroll-thumb-hover: #7C3AED;
-  --rido-scroll-track: rgba(124, 58, 237, 0.07);
+  --rido-scroll-thumb: rgba(109, 50, 217, 0.48);
+  --rido-scroll-thumb-hover: #6D32D9;
+  --rido-scroll-track: rgba(109, 50, 217, 0.07);
 }
 
 .rido-scroll-orange {
-  --rido-scroll-thumb: rgba(194, 65, 12, 0.48);
-  --rido-scroll-thumb-hover: #C2410C;
-  --rido-scroll-track: rgba(194, 65, 12, 0.07);
+  --rido-scroll-thumb: rgba(181, 60, 11, 0.48);
+  --rido-scroll-thumb-hover: #B53C0B;
+  --rido-scroll-track: rgba(181, 60, 11, 0.07);
 }
 
 .rido-scroll-dark {
-  --rido-scroll-thumb: rgba(16, 185, 129, 0.45);
-  --rido-scroll-thumb-hover: #10B981;
+  --rido-scroll-thumb: rgba(143, 190, 219, 0.42);
+  --rido-scroll-thumb-hover: #8FBEDB;
   --rido-scroll-track: rgba(255, 255, 255, 0.05);
 }
 
@@ -407,48 +853,278 @@ body {
 .rido-scroll-dark::-webkit-scrollbar-thumb {
   background: var(--rido-scroll-thumb);
   border-radius: 9999px;
+}
+
+/* =========================================================================
+   RIDO v4 EXACT WORK SHELL, TABLES, ROWS, SWITCHES & ROAD TRACK
+   ========================================================================= */
+.v4-shell {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@media (max-width: 1023px) {
+  .v4-shell {
+    display: block;
+    min-height: 100dvh;
+  }
+}
+
+.v4-sbar {
+  background: radial-gradient(120% 60% at 20% 0%, var(--g), var(--gx));
+  color: #ffffff;
+  padding: 22px 14px;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.v4-sbar::-webkit-scrollbar {
+  display: none;
+}
+
+.v4-sbar-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: rgba(255, 255, 255, 0.88);
+  transition: background-color 0.16s ease, color 0.16s ease;
+  text-align: left;
+  cursor: pointer;
+}
+
+.v4-sbar-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.v4-sbar-btn[aria-current="page"],
+.v4-sbar-btn[data-active="true"] {
+  background: #ffffff !important;
+  color: #0b1512 !important;
+  font-weight: 700;
+}
+
+.v4-sbar-badge {
+  margin-left: auto;
+  font-style: normal;
+  background: #FFC93C;
+  color: #1a1a1a;
+  border-radius: 9px;
+  padding: 1px 7px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.v4-main {
+  padding: 28px 36px 72px;
+  max-width: 1280px;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 1023px) {
+  .v4-main {
+    padding: 0 0 calc(98px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.v4-tb-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+}
+
+.v4-tb {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.v4-tb th {
+  font-size: 13.5px;
+  color: var(--mut);
+  font-weight: 600;
+  text-align: left;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.v4-tb td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  font-size: 14.5px;
+}
+
+.v4-tb tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.v4-tb tbody tr:hover {
+  background: var(--bg);
+}
+
+.v4-grp {
+  background: var(--card);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.v4-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  background: var(--card);
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.v4-row + .v4-row,
+.v4-kv + .v4-row,
+.v4-row + .v4-kv,
+.v4-kv + .v4-kv {
+  border-top: 1px solid var(--line);
+}
+
+button.v4-row:hover,
+a.v4-row:hover {
+  background: var(--bg);
+}
+
+.v4-kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  font-size: 14.5px;
+}
+
+.v4-sw {
+  width: 54px;
+  height: 32px;
+  border-radius: 20px;
+  background: #9aa8a3;
+  position: relative;
+  flex: none;
   transition: background-color 0.2s ease;
+  cursor: pointer;
 }
 
-.rido-scroll::-webkit-scrollbar-thumb:hover,
-.rido-scroll-emerald::-webkit-scrollbar-thumb:hover,
-.rido-scroll-teal::-webkit-scrollbar-thumb:hover,
-.rido-scroll-sky::-webkit-scrollbar-thumb:hover,
-.rido-scroll-violet::-webkit-scrollbar-thumb:hover,
-.rido-scroll-orange::-webkit-scrollbar-thumb:hover,
-.rido-scroll-dark::-webkit-scrollbar-thumb:hover {
-  background: var(--rido-scroll-thumb-hover);
+:root.dark .v4-sw {
+  background: #334640;
 }
 
-@media (max-width: 639px) {
-  /* On mobile, hide scrollbar chrome inside modals for a pure native app feel */
-  .rido-scroll::-webkit-scrollbar,
-  .rido-scroll-emerald::-webkit-scrollbar,
-  .rido-scroll-teal::-webkit-scrollbar,
-  .rido-scroll-sky::-webkit-scrollbar,
-  .rido-scroll-violet::-webkit-scrollbar,
-  .rido-scroll-orange::-webkit-scrollbar,
-  .rido-scroll-dark::-webkit-scrollbar {
-    width: 3px;
+.v4-sw::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.22s var(--ease);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.v4-sw[aria-checked="true"] {
+  background: var(--g);
+}
+
+.v4-sw[aria-checked="true"]::after {
+  transform: translateX(22px);
+}
+
+.v4-dec {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 20px;
+  box-shadow: 0 14px 30px -18px rgba(4, 32, 23, 0.35);
+}
+
+@media (min-width: 1024px) {
+  .v4-dec {
+    padding: 26px;
+    border-radius: 32px;
   }
 }
 
-@keyframes ridoSheetSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.v4-slip {
+  border-radius: 18px;
+  background: var(--bg);
+  border: 1px dashed var(--hint);
+  padding: 12px 14px;
+  margin-top: 12px;
 }
 
-.rido-app-sheet {
-  animation: ridoSheetSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.v4-trk4 {
+  position: relative;
+  height: 98px;
+  margin: 8px 4px 28px;
 }
 
-.animate-road-speed {
-  animation: roadSpeedLines 0.28s linear infinite;
+.v4-trk4::before {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 22px;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--seg);
 }
 
+.v4-trk4-fill {
+  position: absolute;
+  left: 6%;
+  bottom: 22px;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--a);
+  transition: width 0.8s var(--ease);
+}
+
+.v4-trk4-car {
+  position: absolute;
+  width: 108px;
+  bottom: 22px;
+  transform: translateX(-42%);
+  transition: left 0.8s var(--ease);
+  pointer-events: none;
+}
+
+.v4-wk-hero {
+  background: radial-gradient(120% 90% at 20% 0%, var(--g), var(--gx));
+  color: #ffffff;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 18px 54px;
+}
+
+/* Force light-on-dark inside work sidebar & mobile work hero even in dark mode */
+.v4-sbar .keep-white-pill {
+  background-color: #ffffff !important;
+  color: #0b1512 !important;
+}

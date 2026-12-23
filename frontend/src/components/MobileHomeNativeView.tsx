@@ -2230,7 +2230,7 @@ export function MobileHomeNativeView({
             {/* Live Search & Model Keyword Input Box (Proper Spacious Height & Centered Icon) */}
             <div className="relative flex items-center">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0B6B4F] stroke-[2.2] pointer-events-none" />
-              <input
+              <input suppressHydrationWarning
                 ref={searchInputRef}
                 type="text"
                 value={searchQuery}
@@ -2355,7 +2355,7 @@ export function MobileHomeNativeView({
                     <span className="text-[11px] font-bold text-[#0B6B4F] bg-[#E9F3EE] px-2 py-0.5 rounded-md shrink-0">
                       Select Date
                     </span>
-                    <input
+                    <input suppressHydrationWarning
                       type="date"
                       min={todayDateStr}
                       value={pickupDate || todayDateStr}
@@ -2464,7 +2464,7 @@ export function MobileHomeNativeView({
                     <span className="text-[11px] font-bold text-[#0B6B4F] bg-[#E9F3EE] px-2 py-0.5 rounded-md shrink-0">
                       Select Date
                     </span>
-                    <input
+                    <input suppressHydrationWarning
                       type="date"
                       min={todayDateStr}
                       value={moverDate || todayDateStr}
@@ -2501,7 +2501,7 @@ export function MobileHomeNativeView({
                   <span className="text-[11px] font-bold text-[#0B6B4F] bg-[#E9F3EE] px-2 py-0.5 rounded-md shrink-0">
                     Select Date
                   </span>
-                  <input
+                  <input suppressHydrationWarning
                     type="date"
                     min={todayDateStr}
                     value={pickupDate || todayDateStr}
@@ -2536,7 +2536,7 @@ export function MobileHomeNativeView({
                         {formatShortDate(pickupDate || todayDateStr)}
                       </span>
                     </div>
-                    <input
+                    <input suppressHydrationWarning
                       type="date"
                       min={todayDateStr}
                       value={pickupDate || todayDateStr}
@@ -2568,7 +2568,7 @@ export function MobileHomeNativeView({
                         {returnDate ? formatShortDate(returnDate) : 'Select return'}
                       </span>
                     </div>
-                    <input
+                    <input suppressHydrationWarning
                       type="date"
                       min={pickupDate || todayDateStr}
                       value={returnDate}
@@ -2784,7 +2784,7 @@ export function MobileHomeNativeView({
 
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <input suppressHydrationWarning
                 type="text"
                 value={citySearchQuery}
                 onChange={(e) => setCitySearchQuery(e.target.value)}
@@ -2950,7 +2950,7 @@ export function MobileHomeNativeView({
 
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <input suppressHydrationWarning
                 type="text"
                 value={c2cSearchQuery}
                 onChange={(e) => setC2cSearchQuery(e.target.value)}
@@ -3057,7 +3057,7 @@ export function MobileHomeNativeView({
 
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <input suppressHydrationWarning
                 type="text"
                 value={shuttleAreaSearchQuery}
                 onChange={(e) => setShuttleAreaSearchQuery(e.target.value)}
@@ -3144,7 +3144,7 @@ export function MobileHomeNativeView({
 
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <input suppressHydrationWarning
                 type="text"
                 value={moverAreaSearchQuery}
                 onChange={(e) => setMoverAreaSearchQuery(e.target.value)}

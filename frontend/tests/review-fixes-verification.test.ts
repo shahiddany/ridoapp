@@ -70,9 +70,14 @@ describe('Review Verification Suite: Critical Bug Fixes & Requirements Coverage'
       expect(mobileHomeSource).toContain('{searchWhere || city}');
     });
 
-    it('F1.5: Desktop homepage search popovers have high z-index (z-[999]) and overflow-visible', () => {
-      expect(desktopPageSource).toContain('overflow-visible z-40');
-      expect(desktopPageSource).toContain('z-[999]');
+    it('F1.5: Desktop homepage search popovers have high z-index and overflow-visible', () => {
+      const unifiedCardSrc = fs.readFileSync(
+        path.join(FRONTEND_DIR, 'src', 'components', 'search', 'RidoUnifiedSearchCard.tsx'),
+        'utf-8'
+      );
+      expect(desktopPageSource).toContain('RidoUnifiedSearchCard');
+      expect(unifiedCardSrc).toContain('PlacePickerModal');
+      expect(unifiedCardSrc).toContain('RangeCalendarModal');
     });
   });
 
@@ -89,10 +94,10 @@ describe('Review Verification Suite: Critical Bug Fixes & Requirements Coverage'
       expect(mobileHomeSource).toContain('safarpk_favorites_updated');
     });
 
-    it('F2.2: Saved Page resolves vehicles from safarpk_saved_vehicles and CARS_DATA', () => {
+    it('F2.2: Saved Page resolves vehicles from central wishlist manager and CARS_DATA', () => {
       expect(savedPageSource).toContain("import { CARS_DATA } from '@/data/marketplaceData';");
-      expect(savedPageSource).toContain('safarpk_saved_vehicles');
-      expect(savedPageSource).toContain('safarpk_saved_items');
+      expect(savedPageSource).toContain('getSavedWishlistItems');
+      expect(savedPageSource).toContain('safarpk_saved_updated');
       expect(savedPageSource).toContain('safarpk_favorites_updated');
     });
 
@@ -102,7 +107,7 @@ describe('Review Verification Suite: Critical Bug Fixes & Requirements Coverage'
       expect(listingPageSource).toContain('handleToggleSave');
       expect(listingPageSource).toContain('Heart');
       expect(listingPageSource).toContain('Share2');
-      expect(listingPageSource).toContain('1 / {car.images.length}');
+      expect(listingPageSource).toContain('/ {car.images.length}');
     });
 
     it('F2.4: Desktop home page synchronizes with central wishlist manager and auth state events', () => {

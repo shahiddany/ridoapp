@@ -137,7 +137,7 @@ export function AdminTopTrustedPinningPanel({
           {onOpenConcierge && (
             <div className="relative min-w-[270px] sm:min-w-[320px]">
               <Search className="w-4 h-4 text-[#0B6B4F] absolute left-3 top-2.5 pointer-events-none" />
-              <input
+              <input suppressHydrationWarning
                 type="search"
                 value={partnerQuery}
                 onFocus={() => setShowSearchResults(true)}

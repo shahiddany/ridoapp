@@ -225,11 +225,11 @@ export function ListerAccountSettings({ themeTone = 'emerald' }: { themeTone?: R
         )}
 
         {profile && editingProfile && (
-          <form onSubmit={handleSaveProfile} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <form suppressHydrationWarning onSubmit={handleSaveProfile} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">Owner / Operator Name *</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   required
                   value={fullName}
@@ -239,7 +239,7 @@ export function ListerAccountSettings({ themeTone = 'emerald' }: { themeTone?: R
               </div>
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">Business / Showroom Name</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
@@ -249,7 +249,7 @@ export function ListerAccountSettings({ themeTone = 'emerald' }: { themeTone?: R
               </div>
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">Base Operating City</label>
-                <select
+                <select suppressHydrationWarning
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   className={`${inputCls} font-semibold`}
@@ -263,7 +263,7 @@ export function ListerAccountSettings({ themeTone = 'emerald' }: { themeTone?: R
               </div>
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">Office / Pickup Address</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={showroomAddress}
                   onChange={(e) => setShowroomAddress(e.target.value)}
@@ -274,7 +274,7 @@ export function ListerAccountSettings({ themeTone = 'emerald' }: { themeTone?: R
             </div>
             <div>
               <label className="text-[11px] font-bold text-slate-600 block mb-1">Short Business Bio (Shown on Public Showroom)</label>
-              <textarea
+              <textarea suppressHydrationWarning
                 rows={2}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
@@ -313,8 +313,8 @@ export function ListerAccountSettings({ themeTone = 'emerald' }: { themeTone?: R
         </div>
 
         {showPwForm && (
-          <form onSubmit={changePassword} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-            <input
+          <form suppressHydrationWarning onSubmit={changePassword} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            <input suppressHydrationWarning
               type="password"
               autoComplete="current-password"
               placeholder="Current password"
@@ -323,7 +323,7 @@ export function ListerAccountSettings({ themeTone = 'emerald' }: { themeTone?: R
               className={inputCls}
               required
             />
-            <input
+            <input suppressHydrationWarning
               type="password"
               autoComplete="new-password"
               placeholder="New password (8+ chars)"
@@ -334,7 +334,7 @@ export function ListerAccountSettings({ themeTone = 'emerald' }: { themeTone?: R
               required
             />
             <div className="flex gap-2">
-              <input
+              <input suppressHydrationWarning
                 type="password"
                 autoComplete="new-password"
                 placeholder="Confirm new"

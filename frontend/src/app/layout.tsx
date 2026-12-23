@@ -5,19 +5,19 @@ import { Providers } from "./providers";
 
 const fontInter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-inter",
   display: "swap",
 });
 const fontHeading = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["600", "700"],
+  weight: ["600", "700", "800"],
   variable: "--font-heading",
   display: "swap",
 });
 const fontMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "700"],
   variable: "--font-mono",
   display: "swap",
 });
@@ -25,20 +25,19 @@ const fontMono = JetBrains_Mono({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  themeColor: "#0B6B4F",
-  colorScheme: "light",
+  maximumScale: 5,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0B6B4F" },
+    { media: "(prefers-color-scheme: dark)", color: "#08110F" },
+  ],
+  colorScheme: "light dark",
 };
 
 export const metadata: Metadata = {
-  title: "Rido — Worldwide Vehicle Rental & Mobility Marketplace",
-  description: "Enterprise multi-vendor vehicle rental, commuter pick & drop, city-to-city rides, and cargo moving worldwide.",
+  title: "Rido — Cars, Drivers & Rides Across Pakistan",
+  description:
+    "Direct connections with car owners, private drivers, city-to-city rides, school & office vans, and home movers across Pakistan.",
   manifest: "/manifest.json",
-  other: {
-    "color-scheme": "light only",
-    "supported-color-schemes": "light",
-  },
   icons: {
     icon: "/icon.svg",
     apple: "/icon.svg",

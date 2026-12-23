@@ -410,7 +410,7 @@ export default function ShuttleDetailPage() {
   const storeSlug = getStoreSlugForOwner(shuttle.op);
 
   return (
-    <div className="min-h-screen bg-white font-sans text-[#101828] flex flex-col justify-between">
+    <div className="min-h-screen bg-[var(--bg)] font-sans text-[var(--ink)] flex flex-col justify-between">
       <AppHeader />
 
       <main className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-8 py-4 sm:py-6 md:py-10 flex flex-col gap-4 sm:gap-6 pb-24 lg:pb-16">
@@ -448,7 +448,7 @@ export default function ShuttleDetailPage() {
                 <span>Admin Support</span>
               </a>
               <Link
-                href="/pick-and-drop"
+                href="/shuttles"
                 className="h-10 px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-2xs"
               >
                 Browse All Routes
@@ -556,6 +556,7 @@ export default function ShuttleDetailPage() {
         <UnifiedPhotoGalleryViewer
           images={(shuttle as any).images}
           title={`${shuttle.van} — ${shuttle.from} to ${shuttle.to}`}
+          fallbackHint={shuttle.van || 'hiace'}
         />
 
         {/* Route Hero Card */}
@@ -931,7 +932,7 @@ export default function ShuttleDetailPage() {
 
                 <div className="space-y-2 pt-1">
                   <Link
-                    href="/pick-and-drop"
+                    href="/shuttles"
                     className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer"
                   >
                     Browse Other Pick & Drop Routes
@@ -1022,7 +1023,7 @@ export default function ShuttleDetailPage() {
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleInquirySubmit} className="space-y-3 pt-2 border-t border-slate-100">
+              <form suppressHydrationWarning onSubmit={handleInquirySubmit} className="space-y-3 pt-2 border-t border-slate-100">
                 <span className="text-xs font-bold text-slate-700 block">
                   Reserve Seat or Inquire
                 </span>
@@ -1033,7 +1034,7 @@ export default function ShuttleDetailPage() {
                     <label className="text-[11px] font-semibold text-slate-500 block truncate">
                       Passenger Category
                     </label>
-                    <select
+                    <select suppressHydrationWarning
                       value={passengerCategory}
                       onChange={(e) => setPassengerCategory(e.target.value)}
                       className="w-full h-9 px-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-900 outline-none focus:border-teal-500 bg-white cursor-pointer"
@@ -1049,7 +1050,7 @@ export default function ShuttleDetailPage() {
                     <label className="text-[11px] font-semibold text-slate-500 block truncate">
                       Select Gender
                     </label>
-                    <select
+                    <select suppressHydrationWarning
                       value={passengerGender}
                       onChange={(e) => setPassengerGender(e.target.value as 'Male' | 'Female')}
                       className="w-full h-9 px-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-900 outline-none focus:border-teal-500 bg-white cursor-pointer"
@@ -1075,7 +1076,7 @@ export default function ShuttleDetailPage() {
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-semibold text-slate-500">Desired Pickup Stop</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     placeholder="e.g. Phase 5 Sector C Chowk"
                     value={pickupStop}
@@ -1111,7 +1112,7 @@ export default function ShuttleDetailPage() {
             <span className="text-[10px] text-amber-700 block truncate">Operator renewal due</span>
           </div>
           <Link
-            href="/pick-and-drop"
+            href="/shuttles"
             className="h-10 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs flex items-center gap-1 shadow-md"
           >
             Browse Routes

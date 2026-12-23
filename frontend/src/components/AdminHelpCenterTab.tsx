@@ -243,7 +243,7 @@ export function AdminHelpCenterTab() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="flex flex-col gap-1">
             <span className="text-[11px] font-bold text-slate-400">Page Title</span>
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={config.pageTitle}
               onChange={(e) => setConfig({ ...config, pageTitle: e.target.value })}
@@ -252,7 +252,7 @@ export function AdminHelpCenterTab() {
           </label>
           <label className="flex flex-col gap-1 sm:col-span-2">
             <span className="text-[11px] font-bold text-slate-400">Page Subtitle</span>
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={config.pageSubtitle}
               onChange={(e) => setConfig({ ...config, pageSubtitle: e.target.value })}
@@ -265,14 +265,14 @@ export function AdminHelpCenterTab() {
           {/* Card 1: Report Problem */}
           <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
             <span className="text-[11px] font-extrabold text-emerald-400 block">Support Ticket Card</span>
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={config.reportCardTitle}
               onChange={(e) => setConfig({ ...config, reportCardTitle: e.target.value })}
               placeholder="Report a problem"
               className="w-full h-9 px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold"
             />
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={config.reportCardSubtitle}
               onChange={(e) => setConfig({ ...config, reportCardSubtitle: e.target.value })}
@@ -286,14 +286,14 @@ export function AdminHelpCenterTab() {
             <span className="text-[11px] font-extrabold text-emerald-400 flex items-center gap-1">
               <MessageSquare className="w-3.5 h-3.5" /> WhatsApp Helpline Card
             </span>
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={config.whatsappNumber}
               onChange={(e) => setConfig({ ...config, whatsappNumber: e.target.value })}
               placeholder="+92 300 0723 275"
               className="w-full h-9 px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-300 font-mono font-bold"
             />
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={config.whatsappSubtitle}
               onChange={(e) => setConfig({ ...config, whatsappSubtitle: e.target.value })}
@@ -307,14 +307,14 @@ export function AdminHelpCenterTab() {
             <span className="text-[11px] font-extrabold text-emerald-400 flex items-center gap-1">
               <Phone className="w-3.5 h-3.5" /> Direct Phone Helpline Card
             </span>
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={config.phoneCardTitle}
               onChange={(e) => setConfig({ ...config, phoneCardTitle: e.target.value })}
               placeholder="Direct Phone Call"
               className="w-full h-9 px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold"
             />
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={config.phoneNumber}
               onChange={(e) => setConfig({ ...config, phoneNumber: e.target.value })}
@@ -327,7 +327,7 @@ export function AdminHelpCenterTab() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
           <label className="flex flex-col gap-1">
             <span className="text-[11px] font-bold text-slate-400">Footer About Rido Description</span>
-            <textarea
+            <textarea suppressHydrationWarning
               rows={2}
               value={config.footerDescription}
               onChange={(e) => setConfig({ ...config, footerDescription: e.target.value })}
@@ -336,7 +336,7 @@ export function AdminHelpCenterTab() {
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-[11px] font-bold text-slate-400">Footer Direct Connector Box Copy</span>
-            <textarea
+            <textarea suppressHydrationWarning
               rows={2}
               value={config.footerModelText}
               onChange={(e) => setConfig({ ...config, footerModelText: e.target.value })}
@@ -355,14 +355,14 @@ export function AdminHelpCenterTab() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={newTopicLabel}
               onChange={(e) => setNewTopicLabel(e.target.value)}
               placeholder="New category name (e.g. City to City Rides)"
               className="h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold w-56"
             />
-            <select
+            <select suppressHydrationWarning
               value={newTopicIcon}
               onChange={(e) => setNewTopicIcon(e.target.value as HelpCenterTopic['iconKey'])}
               className="h-9 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"
@@ -392,7 +392,7 @@ export function AdminHelpCenterTab() {
               key={topic.id}
               className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2"
             >
-              <input
+              <input suppressHydrationWarning
                 type="text"
                 value={topic.label}
                 onChange={(e) =>
@@ -448,14 +448,14 @@ export function AdminHelpCenterTab() {
         </div>
 
         {/* Add New FAQ Box */}
-        <form onSubmit={handleAddFaq} className="p-4 rounded-2xl bg-slate-950 border border-emerald-800/60 space-y-3">
+        <form suppressHydrationWarning onSubmit={handleAddFaq} className="p-4 rounded-2xl bg-slate-950 border border-emerald-800/60 space-y-3">
           <span className="text-[11px] font-extrabold text-emerald-400 uppercase tracking-wider block">
             + Publish New FAQ Question
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="flex flex-col gap-1">
               <span className="text-[11px] font-bold text-slate-400">Category</span>
-              <select
+              <select suppressHydrationWarning
                 value={newFaqTopic}
                 onChange={(e) => setNewFaqTopic(e.target.value)}
                 className="h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold"
@@ -469,7 +469,7 @@ export function AdminHelpCenterTab() {
             </label>
             <label className="flex flex-col gap-1 sm:col-span-2">
               <span className="text-[11px] font-bold text-slate-400">Question *</span>
-              <input
+              <input suppressHydrationWarning
                 type="text"
                 required
                 value={newFaqQuestion}
@@ -481,7 +481,7 @@ export function AdminHelpCenterTab() {
           </div>
           <label className="flex flex-col gap-1">
             <span className="text-[11px] font-bold text-slate-400">Detailed Answer *</span>
-            <textarea
+            <textarea suppressHydrationWarning
               rows={2}
               required
               value={newFaqAnswer}
@@ -543,7 +543,7 @@ export function AdminHelpCenterTab() {
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2 flex-1">
-                  <select
+                  <select suppressHydrationWarning
                     value={faq.topic}
                     onChange={(e) => handleUpdateFaqField(faq.id, 'topic', e.target.value)}
                     className="h-9 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold shrink-0"
@@ -554,7 +554,7 @@ export function AdminHelpCenterTab() {
                       </option>
                     ))}
                   </select>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={faq.q}
                     onChange={(e) => handleUpdateFaqField(faq.id, 'q', e.target.value)}
@@ -588,7 +588,7 @@ export function AdminHelpCenterTab() {
                   </button>
                 </div>
               </div>
-              <textarea
+              <textarea suppressHydrationWarning
                 rows={2}
                 value={faq.a}
                 onChange={(e) => handleUpdateFaqField(faq.id, 'a', e.target.value)}

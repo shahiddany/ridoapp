@@ -430,7 +430,7 @@ export function AdminSystemControlTab() {
                 )}
               </div>
             </div>
-            <input
+            <input suppressHydrationWarning
               type="password"
               value={groqKeyDraft}
               onChange={(e) => setGroqKeyDraft(e.target.value)}
@@ -472,7 +472,7 @@ export function AdminSystemControlTab() {
                 )}
               </div>
             </div>
-            <input
+            <input suppressHydrationWarning
               type="password"
               value={geminiKeyDraft}
               onChange={(e) => setGeminiKeyDraft(e.target.value)}
@@ -514,7 +514,7 @@ export function AdminSystemControlTab() {
                 )}
               </div>
             </div>
-            <input
+            <input suppressHydrationWarning
               type="password"
               value={ocrSpaceKeyDraft}
               onChange={(e) => setOcrSpaceKeyDraft(e.target.value)}
@@ -589,7 +589,7 @@ export function AdminSystemControlTab() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5">
             <span className="text-[11px] font-bold text-slate-400 uppercase">Active Country</span>
-            <select
+            <select suppressHydrationWarning
               value={cityPolicy.activeCountry}
               onChange={(e) => {
                 const code = e.target.value;
@@ -671,7 +671,7 @@ export function AdminSystemControlTab() {
                 Select Allowed Partner Cities ({cityPolicy.allowedPartnerCities.length} selected)
               </span>
               <div className="flex items-center gap-2">
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={customCityInput}
                   onChange={(e) => setCustomCityInput(e.target.value)}
@@ -787,7 +787,7 @@ export function AdminSystemControlTab() {
               <span className="text-xs font-bold text-white block">Auto-Approval Delay</span>
               <span className="text-[11px] text-slate-400">Minutes after ad submission</span>
             </div>
-            <select
+            <select suppressHydrationWarning
               value={modPolicy.autoApproveDelayMinutes}
               onChange={(e) =>
                 setModPolicy((p) => ({ ...p, autoApproveDelayMinutes: Number(e.target.value) }))

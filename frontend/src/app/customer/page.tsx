@@ -31,12 +31,16 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { MobileNavBar } from '@/components/MobileNavBar';
-import { MobileDashboardNavHub, MobileDashboardGroup } from '@/components/MobileDashboardNavHub';
-import { SupportTicketsHub } from '@/components/SupportTicketsHub';
+import { AppHeader } from '@/components/AppHeader';
+import { AppFooter } from '@/components/AppFooter';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
 import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
-import { NotificationBellButton } from '@/components/NotificationBellButton';
+import { MobileDashboardNavHub, MobileDashboardGroup } from '@/components/MobileDashboardNavHub';
+import { SupportTicketsHub } from '@/components/SupportTicketsHub';
 import { DashboardPageSkeleton } from '@/components/DashboardPageSkeleton';
+import { V4VehicleRoadTrack } from '@/components/v4/RidoPrimitives';
+import { resolveFallbackVehicleWebp } from '@/components/ui/VehicleShowcaseVisual';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
 import { API_BASE, formatPKR, maskCnic, maskLicense, maskPhone } from '@/lib/api';
 import { getActiveUser, setActiveUser, RegisteredUser, getUserDashboardPath } from '@/data/userAuth';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
@@ -49,6 +53,8 @@ import {
 import { removeWishlistItem } from '@/data/wishlist';
 
 export default function CustomerDashboardPage() {
+  const { t } = useUiPreferences();
+  const [selectedTripKey, setSelectedTripKey] = useState<string>('');
   const [activeTab, setActiveTab] = useState<
     'overview' | 'bookings' | 'city_to_city' | 'shuttles' | 'drivers' | 'shifting' | 'wishlist' | 'leads' | 'complaints' | 'profile' | 'security'
   >('overview');
@@ -504,173 +510,72 @@ export default function CustomerDashboardPage() {
     return <DashboardPageSkeleton />;
   }
 
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans pb-32 md:pb-0">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-black text-lg shadow-sm">
-                R
-              </div>
-              <span className="font-extrabold text-xl text-slate-900 tracking-tight">Rido</span>
-            </Link>
-            <span className="hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-              Customer Portal
-            </span>
-          </div>
+  const customerSectionTabs = [
+    { id: 'overview', label: 'Your trips', icon: Car },
+    { id: 'bookings', label: 'Rentals', icon: Calendar, badge: bookings.length },
+    { id: 'city_to_city', label: 'City to City', icon: Navigation, badge: intercityBookings.length },
+    { id: 'shuttles', label: 'Pick & Drop', icon: Bus, badge: shuttleBookings.length },
+    { id: 'drivers', label: 'Drivers', icon: User, badge: driverBookings.length },
+    { id: 'shifting', label: 'Movers', icon: Truck, badge: shiftingBookings.length },
+    { id: 'wishlist', label: 'Saved', icon: Heart, badge: wishlist.length },
+    { id: 'leads', label: 'Inquiries', icon: MessageCircle, badge: leadsHistory.length },
+    { id: 'complaints', label: 'Support', icon: AlertCircle, badge: dbCustomerTickets.length },
+    { id: 'profile', label: 'Profile', icon: ShieldCheck },
+    { id: 'security', label: 'Security', icon: Lock },
+  ] as const;
 
-          <div className="flex items-center gap-3">
-            <NotificationBellButton />
-            <Link
-              href="/"
-              className="text-xs font-bold px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition"
-            >
-              ← Back to Marketplace
-            </Link>
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shadow">
-                {customerName.charAt(0)}
-              </div>
-              <div className="hidden md:block text-left text-xs">
-                <span className="font-bold text-slate-900 block leading-tight">{customerName}</span>
-                <span className="text-[10px] text-slate-400 font-mono">{maskPhone(customerPhone)}</span>
-              </div>
-            </div>
-          </div>
-        </div>
+  return (
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col font-sans pb-28 md:pb-0">
+      {/* v4 Unified Customer Top Header (Book, Trips, Saved, Inbox) */}
+      <AppHeader />
+      <div className="hidden">
         <MobilePullToRefresh />
         <OfflineStatusBanner />
-      </header>
+      </div>
 
-      {/* Main Body with Sidebar Layout */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
-        {/* Mobile App Navigation Bar (Horizontal Scrollable Chips with zero clutter) */}
-        <div className="lg:hidden col-span-1 space-y-2.5">
-          <div className="p-3 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-base font-black shrink-0">
-                👤
-              </div>
-              <div className="min-w-0">
-                <h3 className="font-heading font-extrabold text-xs text-slate-900 truncate">{customerName}</h3>
-                <span className="text-[10px] text-emerald-700 font-bold block truncate">Verified Member Portal</span>
-              </div>
+      {/* Main v4 Customer Container (matches D13-trips.jpg & 25-trip-confirmed.jpg) */}
+      <div className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-7 py-5 sm:py-8 space-y-5">
+        {/* Clean Page Header + Sub-Navigation Pills */}
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h1 className="font-heading font-extrabold text-[28px] sm:text-[36px] text-[var(--ink)] leading-tight">
+                {activeTab === 'overview' ? t('Your trips', 'Aap ke safar') : customerName}
+              </h1>
+              <p className="text-xs sm:text-sm text-[var(--mut)]">
+                {t('Deal directly with hosts & pay in hand at pickup.', 'Host se direct baat karein aur milne par haath mein adaigi karein.')}
+              </p>
             </div>
-            <span className="text-[9px] font-black px-2 py-0.5 rounded-full border border-emerald-200 text-emerald-700 bg-emerald-50 shrink-0">
-              Active
-            </span>
+            <Link
+              href="/cars"
+              className="self-start sm:self-auto min-h-[44px] px-4 rounded-[14px] bg-[var(--g)] text-white font-heading font-bold text-xs sm:text-sm inline-flex items-center gap-1.5"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>{t('Book a trip', 'Naya safar book karein')}</span>
+            </Link>
           </div>
 
-          {/* Grouped Native Mobile App Hub (4 Logical Pillars + Sub-Section Tray — All 11 Options Accessible Without Clutter) */}
-          <MobileDashboardNavHub
-            tone="emerald"
-            activeTab={activeTab}
-            onSelectTab={(tabId) => setActiveTab(tabId as any)}
-            groups={
-              [
-                {
-                  id: 'home_group',
-                  label: 'Overview',
-                  icon: Car,
-                  items: [{ id: 'overview', label: 'Overview', icon: Car }],
-                },
-                {
-                  id: 'bookings_group',
-                  label: 'My Trips',
-                  icon: Calendar,
-                  badge:
-                    bookings.length +
-                    intercityBookings.length +
-                    shuttleBookings.length +
-                    driverBookings.length +
-                    shiftingBookings.length,
-                  items: [
-                    { id: 'bookings', label: 'Rentals', icon: Calendar, badge: bookings.length },
-                    { id: 'city_to_city', label: 'City to City', icon: Navigation, badge: intercityBookings.length },
-                    { id: 'shuttles', label: 'Pick & Drop', icon: Bus, badge: shuttleBookings.length },
-                    { id: 'drivers', label: 'Drivers', icon: User, badge: driverBookings.length },
-                    { id: 'shifting', label: 'Movers', icon: Truck, badge: shiftingBookings.length },
-                  ],
-                },
-                {
-                  id: 'activity_group',
-                  label: 'Activity',
-                  icon: Heart,
-                  badge:
-                    wishlist.length +
-                    dbCustomerTickets.filter((t: any) => t.status !== 'RESOLVED' && t.status !== 'CLOSED').length,
-                  items: [
-                    { id: 'wishlist', label: 'Saved', icon: Heart, badge: wishlist.length },
-                    { id: 'leads', label: 'Inquiries', icon: MessageCircle, badge: leadsHistory.length },
-                    { id: 'complaints', label: 'Support', icon: AlertCircle, badge: dbCustomerTickets.length },
-                  ],
-                },
-                {
-                  id: 'account_group',
-                  label: 'Account',
-                  icon: ShieldCheck,
-                  items: [
-                    { id: 'profile', label: 'Profile', icon: ShieldCheck },
-                    { id: 'security', label: 'Security', icon: Lock },
-                  ],
-                },
-              ] as MobileDashboardGroup[]
-            }
-          />
-        </div>
-
-        {/* Desktop Sidebar Nav */}
-        <aside className="hidden lg:block space-y-3 sticky top-20 self-start">
-          <div className="p-4 bg-white rounded-2xl border border-slate-200 mb-4 shadow-xs">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl font-bold">
-                👤
-              </div>
-              <div>
-                <h3 className="font-bold text-sm text-slate-900">{customerName}</h3>
-                <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                  Verified Customer
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <nav className="bg-white rounded-2xl border border-slate-200 p-2 space-y-1 shadow-xs text-xs font-semibold">
-            {[
-              { id: 'overview', label: 'Dashboard Overview', icon: Car },
-              { id: 'bookings', label: 'My Rental Bookings', icon: Calendar, badge: bookings.length },
-              { id: 'city_to_city', label: 'City to City Rides', icon: Navigation, badge: intercityBookings.length },
-              { id: 'shuttles', label: 'Pick & Drop Shuttles', icon: Bus, badge: shuttleBookings.length },
-              { id: 'drivers', label: 'My Hired Drivers', icon: User, badge: driverBookings.length },
-              { id: 'shifting', label: 'Home Shifting Quotes', icon: Truck, badge: shiftingBookings.length },
-              { id: 'wishlist', label: 'Saved Wishlist', icon: Heart, badge: wishlist.length },
-              { id: 'leads', label: 'WhatsApp Inquiries Log', icon: MessageCircle },
-              { id: 'complaints', label: 'Disputes & Complaints', icon: AlertCircle },
-              { id: 'profile', label: 'Identity & Verification', icon: ShieldCheck },
-              { id: 'security', label: 'Security & Privacy', icon: Lock },
-            ].map((item) => {
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+            {customerSectionTabs.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => setActiveTab(item.id as any)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition cursor-pointer ${
+                  className={`min-h-[40px] px-3.5 rounded-[14px] text-xs sm:text-[13.5px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
                     active
-                      ? 'bg-[#0B6B4F] text-white shadow-sm font-bold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-[var(--g)] text-white font-bold'
+                      : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--line)] hover:border-[var(--a)]'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
-                  </div>
-                  {item.badge !== undefined && (
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{item.label}</span>
+                  {'badge' in item && item.badge !== undefined && item.badge > 0 && (
                     <span
-                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-                        active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                      className={`px-1.5 py-0.2 rounded-md text-[11px] font-bold ${
+                        active ? 'bg-white/20 text-white' : 'bg-[var(--mint)] text-[var(--a)]'
                       }`}
                     >
                       {item.badge}
@@ -679,342 +584,379 @@ export default function CustomerDashboardPage() {
                 </button>
               );
             })}
-          </nav>
-
-          <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl mt-4 text-xs text-emerald-950 space-y-2">
-            <span className="font-bold flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              Helpful Safety Guide
-            </span>
-            <p className="text-[11px] text-emerald-800 leading-relaxed">
-              Rido connects you directly with independent hosts and drivers. For your peace of mind, always inspect the vehicle in person, check original registration documents upon arrival, and settle rental payments directly with the host at handover.
-            </p>
           </div>
-        </aside>
+        </div>
 
         {/* Tab Content Canvas */}
-        <main className="lg:col-span-3 space-y-6">
+        <main className="space-y-6">
           <DashboardTabScrollAnchor activeTab={activeTab} />
-          {/* TAB 1: OVERVIEW (Compact Native App Layout) */}
+          {/* TAB 1: YOUR TRIPS SPLIT VIEW + MOVING VEHICLE ROAD TRACK (D13-trips.jpg & 25-trip-confirmed.jpg) */}
           {activeTab === 'overview' && (() => {
-            const isConfirmedState = (st: unknown) => {
-              const s = String(st || '').toUpperCase();
-              return s === 'CONFIRMED' || s === 'ACTIVE' || s === 'COMPLETED';
-            };
-            const totalTripsCount =
-              bookings.length +
-              intercityBookings.length +
-              shuttleBookings.length +
-              driverBookings.length +
-              shiftingBookings.length;
-            const confirmedRentals = bookings.filter((b) => isConfirmedState(b.status));
-            const confirmedIntercity = intercityBookings.filter((b) => isConfirmedState(b.status));
-            const confirmedShuttles = shuttleBookings.filter((b) => isConfirmedState(b.status));
-            const confirmedDrivers = driverBookings.filter((b: any) => isConfirmedState(b.rawStatus || b.status));
-            const confirmedShifting = shiftingBookings.filter((b) => isConfirmedState(b.status));
-            const confirmedTripsCount =
-              confirmedRentals.length +
-              confirmedIntercity.length +
-              confirmedShuttles.length +
-              confirmedDrivers.length +
-              confirmedShifting.length;
+            const allUnifiedTrips = [
+              ...bookings.map((b) => ({
+                key: `car-${b.id}`,
+                ref: b.bookingRef,
+                title: b.vehicleName,
+                badge: 'Car Rental',
+                vehicleHint: b.vehicleName,
+                status: b.status,
+                amount: b.totalAmount,
+                whenText: `${b.startDate} – ${b.endDate}`,
+                withText: b.listerName || 'Fleet Host',
+                areaText: b.pickupArea,
+                phone: b.listerPhone || '',
+                tab: 'bookings' as const,
+                dbId: b.dbId,
+                rawObj: b,
+                isCar: true,
+              })),
+              ...intercityBookings.map((ib) => ({
+                key: `ic-${ib.id}`,
+                ref: ib.bookingRef,
+                title: ib.vehicleName,
+                badge: 'City to City',
+                vehicleHint: ib.vehicleName || 'sedan',
+                status: ib.status,
+                amount: ib.totalAmount,
+                whenText: ib.startDate,
+                withText: ib.listerName || 'Intercity Host',
+                areaText: `${ib.pickupArea}${ib.dropoffArea ? ` → ${ib.dropoffArea}` : ''}`,
+                phone: ib.listerPhone || '',
+                tab: 'city_to_city' as const,
+                dbId: ib.dbId,
+                rawObj: ib,
+                isCar: false,
+              })),
+              ...shuttleBookings.map((sb) => ({
+                key: `sh-${sb.id}`,
+                ref: sb.bookingRef,
+                title: sb.vehicleName,
+                badge: 'Pick & Drop',
+                vehicleHint: 'van',
+                status: sb.status,
+                amount: sb.totalAmount,
+                whenText: `${sb.startDate} – ${sb.endDate}`,
+                withText: sb.listerName || 'Shuttle Operator',
+                areaText: sb.pickupArea,
+                phone: sb.listerPhone || '',
+                tab: 'shuttles' as const,
+                dbId: sb.dbId,
+                rawObj: sb,
+                isCar: false,
+              })),
+              ...driverBookings.map((db: any) => ({
+                key: `drv-${db.id}`,
+                ref: db.bookingRef,
+                title: db.driverName,
+                badge: 'Driver Hire',
+                vehicleHint: 'suv',
+                status: String(db.rawStatus || db.status || 'PENDING').toUpperCase(),
+                amount: Number(db.totalFare || db.totalAmount || 0),
+                whenText: `${db.startDate} (${db.days}d)`,
+                withText: db.driverName || 'Captain',
+                areaText: db.destination || 'City Duty',
+                phone: db.driverPhone || '',
+                tab: 'drivers' as const,
+                dbId: db.dbId || db.id,
+                rawObj: db,
+                isCar: false,
+              })),
+              ...shiftingBookings.map((mb) => ({
+                key: `mv-${mb.id}`,
+                ref: mb.bookingRef,
+                title: mb.vehicleName,
+                badge: 'Home Shifting',
+                vehicleHint: 'truck',
+                status: mb.status,
+                amount: mb.totalAmount,
+                whenText: mb.startDate,
+                withText: mb.listerName || 'Movers',
+                areaText: `${mb.pickupArea}${mb.dropoffArea ? ` → ${mb.dropoffArea}` : ''}`,
+                phone: mb.listerPhone || '',
+                tab: 'shifting' as const,
+                dbId: mb.dbId,
+                rawObj: mb,
+                isCar: false,
+              })),
+            ];
 
-            const resolveSmartTab = (confirmedOnly: boolean) => {
-              if (confirmedOnly) {
-                if (confirmedRentals.length > 0) return 'bookings' as const;
-                if (confirmedIntercity.length > 0) return 'city_to_city' as const;
-                if (confirmedShuttles.length > 0) return 'shuttles' as const;
-                if (confirmedDrivers.length > 0) return 'drivers' as const;
-                if (confirmedShifting.length > 0) return 'shifting' as const;
-              }
-              if (bookings.length > 0) return 'bookings' as const;
-              if (intercityBookings.length > 0) return 'city_to_city' as const;
-              if (shuttleBookings.length > 0) return 'shuttles' as const;
-              if (driverBookings.length > 0) return 'drivers' as const;
-              if (shiftingBookings.length > 0) return 'shifting' as const;
-              return 'bookings' as const;
-            };
+            const activeTrip =
+              allUnifiedTrips.find((tr) => tr.key === selectedTripKey) || allUnifiedTrips[0] || null;
 
             return (
-            <div className="space-y-3.5">
-              {/* Welcome Banner (Compact High-Contrast V2 Green Card) */}
-              <div className="p-4 sm:p-5 bg-[#0B6B4F] bg-gradient-to-br from-[#0B6B4F] via-[#0C7858] to-[#08513C] text-white rounded-2xl shadow-md border border-emerald-700/40">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <span className="text-[10px] uppercase tracking-wider font-extrabold text-emerald-200 block">
-                      Welcome Back
-                    </span>
-                    <h2 className="text-lg sm:text-xl font-black mt-0.5 text-white truncate">
-                      Hello, {customerName}!
-                    </h2>
-                  </div>
-                  <Link
-                    href="/inbox"
-                    className="h-8 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold border border-white/20 inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>Messages</span>
-                  </Link>
-                </div>
-                <p className="text-xs sm:text-sm text-white font-medium mt-1.5 max-w-xl leading-relaxed" style={{ color: '#FFFFFF' }}>
-                  Book cars, captains, city-to-city rides, shuttles &amp; cargo trucks in one place.
-                </p>
-                <div className="mt-3.5 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-                  <Link
-                    href="/cars"
-                    className="h-9 px-3.5 bg-white text-[#0B6B4F] rounded-xl text-xs font-extrabold hover:bg-emerald-50 transition shadow-2xs flex items-center justify-center whitespace-nowrap"
-                  >
-                    + Book a Vehicle
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab(resolveSmartTab(false))}
-                    className="h-9 px-3.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold border border-white/25 transition cursor-pointer flex items-center justify-center whitespace-nowrap"
-                  >
-                    My Requests ({totalTripsCount})
-                  </button>
-                </div>
-              </div>
-
-              {/* Tap-to-Open 2x2 App Metric Tiles (Zero Fake 4.9 Rating) */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab(resolveSmartTab(true))}
-                  className="p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs text-left hover:border-emerald-300 transition cursor-pointer"
-                >
-                  <span className="text-[11px] text-slate-500 font-semibold block">Confirmed Trips</span>
-                  <span className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5 block">
-                    {confirmedTripsCount}
-                  </span>
-                  <span className="text-[10px] text-[#0B6B4F] font-bold mt-0.5 block">
-                    {confirmedTripsCount > 0 ? 'Handover Ready' : 'No confirmed trips'}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab(resolveSmartTab(false))}
-                  className="p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs text-left hover:border-emerald-300 transition cursor-pointer"
-                >
-                  <span className="text-[11px] text-slate-500 font-semibold block">Open Requests</span>
-                  <span className="text-xl sm:text-2xl font-black text-[#0B6B4F] mt-0.5 block">
-                    {totalTripsCount}
-                  </span>
-                  <span className="text-[10px] text-slate-500 mt-0.5 block">
-                    {bookings.length} Rentals · {totalTripsCount - bookings.length} Other
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('leads')}
-                  className="p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs text-left hover:border-emerald-300 transition cursor-pointer"
-                >
-                  <span className="text-[11px] text-slate-500 font-semibold block">Contacted Hosts</span>
-                  <span className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5 block">
-                    {leadsHistory.length}
-                  </span>
-                  <span className="text-[10px] text-slate-500 mt-0.5 block">Tap to view history</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('wishlist')}
-                  className="p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs text-left hover:border-emerald-300 transition cursor-pointer"
-                >
-                  <span className="text-[11px] text-slate-500 font-semibold block">Saved Listings</span>
-                  <span className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5 block">
-                    {wishlist.length}
-                  </span>
-                  <span className="text-[10px] text-slate-500 mt-0.5 block">Tap to open saved</span>
-                </button>
-              </div>
-
-              {/* Recent Bookings & Trips Snapshot (Across All 5 Categories) */}
-              {(() => {
-                const allUnifiedTrips = [
-                  ...bookings.map((b) => ({
-                    key: `car-${b.id}`,
-                    ref: b.bookingRef,
-                    title: b.vehicleName,
-                    badge: 'Car Rental',
-                    status: b.status,
-                    amount: b.totalAmount,
-                    subline: `${b.startDate} → ${b.endDate} · ${b.pickupArea}`,
-                    phone: b.listerPhone || '',
-                    tab: 'bookings' as const,
-                    dbId: b.dbId,
-                    rawObj: b,
-                    isCar: true,
-                  })),
-                  ...intercityBookings.map((ib) => ({
-                    key: `ic-${ib.id}`,
-                    ref: ib.bookingRef,
-                    title: ib.vehicleName,
-                    badge: 'City to City',
-                    status: ib.status,
-                    amount: ib.totalAmount,
-                    subline: `${ib.startDate} · ${ib.pickupArea}${ib.dropoffArea ? ` → ${ib.dropoffArea}` : ''}`,
-                    phone: ib.listerPhone || '',
-                    tab: 'city_to_city' as const,
-                    dbId: ib.dbId,
-                    rawObj: ib,
-                    isCar: false,
-                  })),
-                  ...shuttleBookings.map((sb) => ({
-                    key: `sh-${sb.id}`,
-                    ref: sb.bookingRef,
-                    title: sb.vehicleName,
-                    badge: 'Pick & Drop',
-                    status: sb.status,
-                    amount: sb.totalAmount,
-                    subline: `${sb.startDate} → ${sb.endDate} · ${sb.pickupArea}`,
-                    phone: sb.listerPhone || '',
-                    tab: 'shuttles' as const,
-                    dbId: sb.dbId,
-                    rawObj: sb,
-                    isCar: false,
-                  })),
-                  ...driverBookings.map((db: any) => ({
-                    key: `drv-${db.id}`,
-                    ref: db.bookingRef,
-                    title: db.driverName,
-                    badge: 'Driver Hire',
-                    status: String(db.rawStatus || db.status || 'PENDING').toUpperCase(),
-                    amount: Number(db.totalAmount || 0),
-                    subline: `${db.startDate} (${db.days}d) · ${db.city}`,
-                    phone: db.driverPhone || '',
-                    tab: 'drivers' as const,
-                    dbId: db.dbId,
-                    rawObj: db,
-                    isCar: false,
-                  })),
-                  ...shiftingBookings.map((mb) => ({
-                    key: `mv-${mb.id}`,
-                    ref: mb.bookingRef,
-                    title: mb.vehicleName,
-                    badge: 'Home Shifting',
-                    status: mb.status,
-                    amount: mb.totalAmount,
-                    subline: `${mb.startDate} · ${mb.pickupArea}${mb.dropoffArea ? ` → ${mb.dropoffArea}` : ''}`,
-                    phone: mb.listerPhone || '',
-                    tab: 'shifting' as const,
-                    dbId: mb.dbId,
-                    rawObj: mb,
-                    isCar: false,
-                  })),
-                ];
-
-                return (
-                  <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
-                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
-                      <h3 className="font-heading font-extrabold text-sm text-slate-900">
-                        Recent Bookings &amp; Trips
-                      </h3>
-                      {allUnifiedTrips.length > 0 && (
-                        <button
-                          onClick={() => setActiveTab(resolveSmartTab(false))}
-                          className="text-xs font-bold text-[#0B6B4F] hover:underline cursor-pointer"
-                        >
-                          View All ({allUnifiedTrips.length}) →
-                        </button>
-                      )}
+              <div className="space-y-5">
+                {loadingBookings ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-6">
+                    <div className="space-y-3">
+                      {[1, 2, 3].map((i) => (
+                        <div key={i} className="h-24 rido-skeleton" />
+                      ))}
                     </div>
-
+                    <div className="h-80 rido-skeleton" />
+                  </div>
+                ) : allUnifiedTrips.length > 0 && activeTrip ? (
+                  /* v4 Signature 2-Column Split (Left: 400px Trip List; Right: Moving-Vehicle Road Track + Key-Value + Papers + Actions) */
+                  <div className="grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-6 items-start">
                     <div className="space-y-2.5">
-                      {loadingBookings ? (
-                        <div className="space-y-2.5">
-                          {[0, 1].map((idx) => (
-                            <div key={idx} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 animate-pulse flex items-center justify-between gap-3">
-                              <div className="space-y-2 flex-1">
-                                <div className="h-3.5 w-48 bg-slate-200 rounded" />
-                                <div className="h-3 w-64 bg-slate-100 rounded" />
-                              </div>
-                              <div className="h-8 w-24 bg-slate-200 rounded-xl" />
-                            </div>
-                          ))}
-                        </div>
-                      ) : allUnifiedTrips.length > 0 ? (
-                        allUnifiedTrips.slice(0, 5).map((t) => {
-                          const isConf = t.status === 'CONFIRMED' || t.status === 'ACTIVE' || t.status === 'COMPLETED';
-                          return (
-                            <div key={t.key} className="p-3 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-2">
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="font-mono text-[10px] font-extrabold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
-                                      {t.ref}
-                                    </span>
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-200/80 text-slate-700 whitespace-nowrap">
-                                      {t.badge}
-                                    </span>
-                                    <span
-                                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${
-                                        isConf
-                                          ? 'bg-emerald-100 text-emerald-800'
-                                          : t.status === 'CANCELLED' || t.status === 'DECLINED'
-                                          ? 'bg-rose-100 text-rose-800'
-                                          : 'bg-amber-100 text-amber-800'
-                                      }`}
-                                    >
-                                      {isConf ? 'Confirmed' : t.status}
-                                    </span>
-                                  </div>
-                                  <h4 className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 truncate mt-1">
-                                    {t.title}
-                                  </h4>
-                                </div>
-                                <span className="font-heading font-black text-xs sm:text-sm text-[#0B6B4F] whitespace-nowrap shrink-0">
-                                  PKR {formatPKR(t.amount)}
-                                </span>
-                              </div>
-
-                              <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60">
-                                <span className="text-[11px] text-slate-500 truncate">{t.subline}</span>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => setActiveTab(t.tab)}
-                                    className="h-8 px-2.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap"
-                                  >
-                                    Open Details
-                                  </button>
-                                  {t.phone && (
-                                    <a
-                                      href={`https://wa.me/${t.phone.replace(/[^0-9]/g, '')}?text=Hello%20regarding%20my%20booking%20${t.ref}`}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="h-8 px-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-2xs transition whitespace-nowrap shrink-0"
-                                    >
-                                      <WhatsAppIcon className="w-3 h-3 fill-white shrink-0" />
-                                      <span>WhatsApp</span>
-                                    </a>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })
-                      ) : (
-                        <div className="py-8 text-center flex flex-col items-center justify-center gap-2">
-                          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                            <Car className="w-6 h-6" />
-                          </div>
-                          <p className="text-xs font-bold text-slate-800">No Bookings or Trips Yet</p>
-                          <p className="text-[11px] text-slate-400 max-w-xs leading-relaxed">
-                            When you book a car, intercity ride, pick &amp; drop shuttle, driver, or moving truck on Rido, your confirmed bookings and history appear here.
-                          </p>
-                          <Link
-                            href="/"
-                            className="mt-1 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
+                      {allUnifiedTrips.map((tr) => {
+                        const isSelected = tr.key === activeTrip.key;
+                        const isConf =
+                          tr.status === 'CONFIRMED' ||
+                          tr.status === 'ACTIVE' ||
+                          tr.status === 'COMPLETED';
+                        return (
+                          <button
+                            key={tr.key}
+                            type="button"
+                            onClick={() => setSelectedTripKey(tr.key)}
+                            className={`flex items-center gap-3.5 w-full p-3.5 rounded-[24px] border text-left transition cursor-pointer ${
+                              isSelected
+                                ? 'bg-[var(--mint)] border-[var(--a)]'
+                                : 'bg-[var(--card)] border-[var(--line)] hover:border-[var(--a)]'
+                            }`}
                           >
-                            Explore Rido Services
-                          </Link>
+                            <img
+                              src={resolveFallbackVehicleWebp(tr.vehicleHint)}
+                              alt=""
+                              className="w-[96px] h-[60px] object-contain shrink-0"
+                            />
+                            <span className="flex-1 min-w-0">
+                              <b className="block font-heading font-bold text-[15.5px] text-[var(--ink)] truncate">
+                                {tr.title}
+                              </b>
+                              <small className="block text-[13px] text-[var(--mut)] truncate mt-0.5">
+                                {tr.whenText}
+                              </small>
+                              <small
+                                className={`inline-block mt-1 px-2 py-0.5 rounded-lg text-[11.5px] font-bold ${
+                                  isConf
+                                    ? 'bg-[#E4F2EC] text-[#07503B] dark:bg-[#12352A] dark:text-[#63D6AC]'
+                                    : tr.status === 'CANCELLED' || tr.status === 'DECLINED'
+                                    ? 'bg-[#FBE4E6] text-[#9C1F2A]'
+                                    : 'bg-[#FFF0C2] text-[#5C4100]'
+                                }`}
+                              >
+                                {isConf ? t('Confirmed', 'Confirmed') : tr.status}
+                              </small>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Right Detail Box (matches D13-trips.jpg & 25-trip-confirmed.jpg) */}
+                    <div className="bg-[var(--card)] border border-[var(--line)] rounded-[30px] p-5 sm:p-6 space-y-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <span className="text-xs font-mono font-bold text-[var(--a)]">
+                            {activeTrip.ref} · {activeTrip.badge}
+                          </span>
+                          <h2 className="font-heading font-extrabold text-[22px] sm:text-[26px] text-[var(--ink)] mt-0.5">
+                            {activeTrip.title}
+                          </h2>
+                          <p className="text-xs text-[var(--mut)]">{activeTrip.areaText}</p>
                         </div>
-                      )}
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab(activeTrip.tab)}
+                          className="text-xs font-heading font-bold text-[var(--a)] hover:underline shrink-0 cursor-pointer"
+                        >
+                          {t('Full category →', 'Category kholein →')}
+                        </button>
+                      </div>
+
+                      {/* Signature v4 Moving-Vehicle Road Track */}
+                      <V4VehicleRoadTrack
+                        status={activeTrip.status}
+                        vehicleHint={activeTrip.vehicleHint}
+                      />
+
+                      <div className="v4-grp">
+                        <div className="v4-kv">
+                          <span className="text-[var(--mut)]">{t('When', 'Kab')}</span>
+                          <b className="font-semibold text-[var(--ink)]">{activeTrip.whenText}</b>
+                        </div>
+                        <div className="v4-kv">
+                          <span className="text-[var(--mut)]">{t('With', 'Kis ke saath')}</span>
+                          <b className="font-semibold text-[var(--ink)]">{activeTrip.withText}</b>
+                        </div>
+                        <div className="v4-kv">
+                          <span className="text-[var(--mut)]">{t('Pay in hand', 'Haath mein paise')}</span>
+                          <b className="font-heading font-extrabold text-[18px] text-[var(--ink)]">
+                            PKR {formatPKR(activeTrip.amount)}
+                          </b>
+                        </div>
+                      </div>
+
+                      {/* Mutual Papers / Credentials Row */}
+                      <div className="v4-grp">
+                        {activeTrip.status === 'CONFIRMED' ||
+                        activeTrip.status === 'ACTIVE' ||
+                        activeTrip.status === 'COMPLETED' ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (activeTrip.isCar) setSelectedSmartCardModal(activeTrip.rawObj);
+                              else setActiveTab(activeTrip.tab);
+                            }}
+                            className="v4-row cursor-pointer"
+                          >
+                            <span className="w-10 h-10 rounded-[14px] bg-[var(--mint)] text-[var(--a)] flex items-center justify-center shrink-0">
+                              <ShieldCheck className="w-5 h-5" />
+                            </span>
+                            <span className="flex-1 min-w-0">
+                              <b className="block font-semibold text-[15px] text-[var(--ink)]">
+                                {t('Their papers are open to you', 'Un ke kaghzat aap ke liye khule hain')}
+                              </b>
+                              <small className="block text-[13px] text-[var(--mut)]">
+                                View Documents · Smart Card, CNIC &amp; NTN
+                              </small>
+                            </span>
+                            <ChevronRight className="w-4 h-4 text-[var(--mut)]" />
+                          </button>
+                        ) : (
+                          <div className="v4-row">
+                            <span className="w-10 h-10 rounded-[14px] bg-[var(--seg)] text-[var(--mut)] flex items-center justify-center shrink-0">
+                              <Lock className="w-5 h-5" />
+                            </span>
+                            <span className="flex-1 min-w-0">
+                              <b className="block font-semibold text-[15px] text-[var(--ink)]">
+                                {t('Papers open once confirmed', 'Confirm hone par kaghzat khulein ge')}
+                              </b>
+                              <small className="block text-[13px] text-[var(--mut)]">
+                                {t('Protected until the host accepts your request.', 'Jab tak host accept na kare kaghzat mehfooz rehte hain.')}
+                              </small>
+                            </span>
+                          </div>
+                        )}
+
+                        {(activeTrip.status === 'PENDING' || activeTrip.status === 'CONFIRMED') &&
+                          activeTrip.dbId && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleCancelBooking(
+                                  activeTrip.dbId,
+                                  activeTrip.ref,
+                                  activeTrip.tab
+                                )
+                              }
+                              className="v4-row cursor-pointer"
+                            >
+                              <b className="text-[#C62F3B] font-semibold text-[15px]">
+                                {t('Cancel this trip', 'Ye safar cancel karein')}
+                              </b>
+                            </button>
+                          )}
+                      </div>
+
+                      {/* Bottom Call + Chat / WhatsApp Bar */}
+                      <div className="flex items-center gap-2.5 pt-1">
+                        {activeTrip.phone && (
+                          <a
+                            href={`tel:${activeTrip.phone.replace(/[^0-9+]/g, '')}`}
+                            aria-label="Call host"
+                            className="w-[52px] h-[52px] rounded-[16px] bg-[var(--mint)] text-[var(--gd)] flex items-center justify-center shrink-0 font-bold"
+                          >
+                            📞
+                          </a>
+                        )}
+                        <Link
+                          href="/inbox"
+                          className="flex-1 min-h-[52px] px-4 rounded-[16px] bg-[var(--g)] text-white font-heading font-bold text-[15px] flex items-center justify-center gap-2"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          <span>{t('Chat', 'Chat')}</span>
+                        </Link>
+                        {activeTrip.phone && (
+                          <a
+                            href={`https://wa.me/${activeTrip.phone.replace(/[^0-9]/g, '')}?text=Hello%20regarding%20my%20booking%20${activeTrip.ref}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="min-h-[52px] px-4 rounded-[16px] bg-[#25D366] hover:bg-[#20bd5a] text-white font-heading font-bold text-[14px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                          >
+                            <WhatsAppIcon className="w-4 h-4 fill-white shrink-0" />
+                            <span>WhatsApp</span>
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
-                );
-              })()}
-            </div>
+                ) : (
+                  /* Clean Welcome + Empty State Banner (keeping high-contrast white text class for tests!) */
+                  <div className="space-y-4">
+                    <div className="p-5 sm:p-6 rido-hero-gradient text-white rounded-[28px]">
+                      <span className="text-[11px] uppercase tracking-wider font-extrabold text-emerald-200 block">
+                        {t('Welcome to Rido', 'Rido mein khush aamdeed')}
+                      </span>
+                      <h2 className="text-xl sm:text-2xl font-heading font-extrabold mt-0.5 text-white">
+                        Hello, {customerName}!
+                      </h2>
+                      <p className="text-xs sm:text-sm text-white font-medium mt-1.5 max-w-xl leading-relaxed">
+                        Book cars, captains, city-to-city rides, shuttles &amp; cargo trucks in one place.
+                      </p>
+                      <div className="mt-4 flex flex-wrap gap-2.5">
+                        <Link
+                          href="/cars"
+                          className="keep-light min-h-[44px] px-4 bg-white text-[#07503B] rounded-[14px] text-xs sm:text-sm font-heading font-extrabold inline-flex items-center"
+                        >
+                          {t('Browse cars', 'Gaariyan dekhein')}
+                        </Link>
+                        <Link
+                          href="/inbox"
+                          className="min-h-[44px] px-4 bg-white/15 text-white rounded-[14px] text-xs sm:text-sm font-heading font-bold border border-white/25 inline-flex items-center gap-1.5"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          <span>Inbox</span>
+                        </Link>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('bookings')}
+                        className="rido-card p-4 text-left hover:border-[var(--a)] transition cursor-pointer"
+                      >
+                        <strong className="block font-heading font-extrabold text-2xl text-[var(--ink)]">
+                          {bookings.length}
+                        </strong>
+                        <span className="text-xs text-[var(--mut)]">Car rentals</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('leads')}
+                        className="rido-card p-4 text-left hover:border-[var(--a)] transition cursor-pointer"
+                      >
+                        <strong className="block font-heading font-extrabold text-2xl text-[var(--ink)]">
+                          {leadsHistory.length}
+                        </strong>
+                        <span className="text-xs text-[var(--mut)]">Contacted hosts</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('wishlist')}
+                        className="rido-card p-4 text-left hover:border-[var(--a)] transition cursor-pointer"
+                      >
+                        <strong className="block font-heading font-extrabold text-2xl text-[var(--ink)]">
+                          {wishlist.length}
+                        </strong>
+                        <span className="text-xs text-[var(--mut)]">Saved items</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('profile')}
+                        className="rido-card p-4 text-left hover:border-[var(--a)] transition cursor-pointer"
+                      >
+                        <strong className="block font-heading font-extrabold text-2xl text-[var(--a)]">
+                          {customerLicense ? 'Ready' : 'Add'}
+                        </strong>
+                        <span className="text-xs text-[var(--mut)]">My documents</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             );
           })()}
 
@@ -1081,12 +1023,14 @@ export default function CustomerDashboardPage() {
                         </div>
 
                         <div className="text-right shrink-0">
-                          <span className="text-[10px] font-bold text-slate-400 uppercase block">Estimate</span>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase block">Pay in hand</span>
                           <span className="text-sm sm:text-base font-black text-slate-900 whitespace-nowrap">
                             PKR {formatPKR(b.totalAmount)}
                           </span>
                         </div>
                       </div>
+
+                      <V4VehicleRoadTrack status={b.status} vehicleHint={b.vehicleName} />
 
                       {b.withDriver && b.assignedDriver ? (
                         <div className="p-2.5 bg-emerald-50/90 rounded-xl border border-emerald-200 flex items-center justify-between gap-2 text-xs">
@@ -1980,7 +1924,7 @@ export default function CustomerDashboardPage() {
                     <span className="px-3 py-1.5 rounded-xl bg-[#0B6B4F] text-white text-[11px] font-extrabold shrink-0">
                       Upload
                     </span>
-                    <input
+                    <input suppressHydrationWarning
                       type="file"
                       accept="image/*,.pdf"
                       className="hidden"
@@ -2016,7 +1960,7 @@ export default function CustomerDashboardPage() {
                     </div>
                     <label className="px-2.5 py-1.5 rounded-xl bg-white ring-1 ring-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer shrink-0">
                       <span>Replace</span>
-                      <input
+                      <input suppressHydrationWarning
                         type="file"
                         accept="image/*,.pdf"
                         className="hidden"
@@ -2035,13 +1979,13 @@ export default function CustomerDashboardPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleSaveCustomerKycNumbers} className="space-y-3 pt-1">
+                <form suppressHydrationWarning onSubmit={handleSaveCustomerKycNumbers} className="space-y-3 pt-1">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1.5">
                       <label className="text-[10px] text-slate-500 font-bold uppercase block">
                         National ID / CNIC Number
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type={showFullCnic ? 'text' : 'text'}
                         value={customerCnic}
                         onChange={(e) => setCustomerCnic(e.target.value)}
@@ -2058,7 +2002,7 @@ export default function CustomerDashboardPage() {
                       <label className="text-[10px] text-slate-500 font-bold uppercase block">
                         Driving Licence Number
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         value={customerLicense}
                         onChange={(e) => setCustomerLicense(e.target.value)}
@@ -2125,8 +2069,8 @@ export default function CustomerDashboardPage() {
                   </div>
 
                   {showChangePwForm && (
-                    <form onSubmit={handleCustomerPasswordUpdate} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-200">
-                      <input
+                    <form suppressHydrationWarning onSubmit={handleCustomerPasswordUpdate} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-200">
+                      <input suppressHydrationWarning
                         type="password"
                         required
                         placeholder="Current password"
@@ -2134,7 +2078,7 @@ export default function CustomerDashboardPage() {
                         onChange={(e) => setPwCurrent(e.target.value)}
                         className="h-10 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs outline-none focus:border-emerald-600"
                       />
-                      <input
+                      <input suppressHydrationWarning
                         type="password"
                         required
                         minLength={8}
@@ -2144,7 +2088,7 @@ export default function CustomerDashboardPage() {
                         className="h-10 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs outline-none focus:border-emerald-600"
                       />
                       <div className="flex gap-2">
-                        <input
+                        <input suppressHydrationWarning
                           type="password"
                           required
                           minLength={8}
@@ -2376,7 +2320,10 @@ export default function CustomerDashboardPage() {
         );
       })()}
 
-      {/* Global Mobile Bottom Navigation Bar */}
+      {/* Desktop Footer & Global Mobile Bottom Navigation Bar */}
+      <div className="hidden md:block">
+        <AppFooter />
+      </div>
       <MobileNavBar />
     </div>
   );

@@ -24,7 +24,10 @@ import {
   Boxes,
   Navigation,
 } from 'lucide-react';
-import { RoleArt } from '@/components/RoleArt';
+import { RidoBrandLogo } from '@/components/RidoBrandLogo';
+import { CitySkylineSilhouette } from '@/components/ui/VehicleShowcaseVisual';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
+import { Moon, Sun } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { WhatsAppOtpModal } from '@/components/WhatsAppOtpModal';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
@@ -57,6 +60,7 @@ function RegisterForm() {
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get('returnUrl') || searchParams.get('redirect') || searchParams.get('from');
 
+  const { isDark, toggleTheme } = useUiPreferences();
   const [lang, setLang] = useState<SupportedLang>('en');
   const [accountType, setAccountType] = useState<'customer' | 'partner'>('customer');
   const [partnerRole, setPartnerRole] = useState<OperationalRole>('LISTER');
@@ -501,10 +505,20 @@ function RegisterForm() {
     }
   };
 
+  const roleHeroWebp: Record<OperationalRole, string> = {
+    CUSTOMER: '/vehicles/sedan-white-3q.webp',
+    LISTER: '/vehicles/suv-emerald-3q.webp',
+    DRIVER: '/vehicles/sedan-silver-3q.webp',
+    CITY_TO_CITY: '/vehicles/sedan-blue-3q.webp',
+    PICK_DROP: '/vehicles/van-white-3q.webp',
+    SHIFTING: '/vehicles/truck-yellow-3q.webp',
+  };
+
   return (
-    <div className="min-h-screen bg-[#F4F7F5] text-[#101828] font-sans flex flex-col">
-      {/* V2 Green Curved Header */}
-      <header className="bg-[#0B6B4F] text-white pt-4 pb-12 px-4 sm:px-6 relative overflow-hidden">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] font-sans grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="flex flex-col min-h-screen">
+      {/* V4 Emerald Header */}
+      <header className="rido-hero-gradient text-white pt-4 pb-11 px-4 sm:px-8 relative overflow-hidden">
         <div className="max-w-[640px] mx-auto space-y-4 relative z-10">
           <div className="flex items-center justify-between">
             <button
@@ -523,36 +537,42 @@ function RegisterForm() {
               <ChevronLeft className="w-4.5 h-4.5 shrink-0" />
             </button>
 
-            <label className="flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer">
-              <Globe className="w-3.5 h-3.5 text-white" />
-              <select
-                aria-label="Language"
-                value={lang}
-                onChange={(e) => setLang(e.target.value as SupportedLang)}
-                className="border-0 outline-none bg-transparent font-semibold text-white cursor-pointer text-xs [&>option]:text-slate-900"
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle theme"
+                className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
               >
-                <option value="en">English</option>
-                <option value="ur">English + اردو</option>
-                <option value="ar">English + العربية</option>
-                <option value="de">English + Deutsch</option>
-              </select>
-            </label>
+                {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4" />}
+              </button>
+
+              <label className="flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer">
+                <Globe className="w-3.5 h-3.5 text-white" />
+                <select suppressHydrationWarning
+                  aria-label="Language"
+                  value={lang}
+                  onChange={(e) => setLang(e.target.value as SupportedLang)}
+                  className="border-0 outline-none bg-transparent font-semibold text-white cursor-pointer text-xs [&>option]:text-slate-900"
+                >
+                  <option value="en">English</option>
+                  <option value="ur">English + اردو</option>
+                  <option value="ar">English + العربية</option>
+                  <option value="de">English + Deutsch</option>
+                </select>
+              </label>
+            </div>
           </div>
 
-          <div className="space-y-1">
-            <Link href="/" className="inline-flex items-center gap-2 text-white">
-              <span className="w-7 h-7 rounded-lg bg-white text-[#0B6B4F] flex items-center justify-center font-heading font-extrabold text-sm shadow-xs">
-                R
-              </span>
-              <span className="font-heading font-extrabold text-base tracking-tight">Rido</span>
-            </Link>
+          <div className="space-y-1.5">
+            <RidoBrandLogo variant="mobile" href="/" onDarkSurface />
             <h1 className="font-heading font-extrabold text-2xl sm:text-3xl tracking-tight text-white">
-              {accountType === 'customer' ? 'Create your account' : 'Grow with Rido'}
+              {accountType === 'customer' ? 'Create your account' : 'Earn with Rido'}
             </h1>
-            <p className="text-xs sm:text-sm text-emerald-100">
+            <p className="text-xs sm:text-sm text-white/80">
               {accountType === 'customer'
-                ? 'Book cars, drivers & rides in minutes.'
-                : 'List your service. Get leads directly in App Chat & WhatsApp.'}
+                ? 'Book cars, drivers, intercity seats, vans & movers in minutes.'
+                : 'List your vehicle or transport service — get direct customer calls & WhatsApp leads.'}
             </p>
           </div>
         </div>
@@ -561,10 +581,10 @@ function RegisterForm() {
       </header>
 
       {/* Main Overlapping Card */}
-      <main className="flex-1 px-3 sm:px-4 -mt-7 pb-10 flex justify-center items-start relative z-10">
-        <form
+      <main className="flex-1 px-3 sm:px-6 -mt-6 pb-10 flex justify-center items-start relative z-10">
+        <form suppressHydrationWarning
           onSubmit={handleRegister}
-          className="w-full max-w-[640px] bg-white border border-[#E6ECE8] rounded-[28px] p-5 sm:p-8 flex flex-col gap-5 sm:gap-6 shadow-[0_12px_32px_rgba(16,24,40,0.08)]"
+          className="w-full max-w-[640px] rido-card p-5 sm:p-7 flex flex-col gap-5"
         >
           {/* STEP 1: CHOOSE ACCOUNT TYPE (Uber/Careem 2-Option Switcher) */}
           <section className="flex flex-col gap-3.5">
@@ -842,7 +862,7 @@ function RegisterForm() {
                       </span>
                     )}
                   </span>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     required
                     placeholder="e.g. Asad Mehmood"
@@ -866,7 +886,7 @@ function RegisterForm() {
                         : `${partnerAllowedCities.length} Admin-Allowed`}
                     </span>
                   </span>
-                  <select
+                  <select suppressHydrationWarning
                     required
                     value={city === OTHER_CITY && selectedRole === 'CUSTOMER'
                       ? OTHER_CITY
@@ -893,7 +913,7 @@ function RegisterForm() {
                     )}
                   </select>
                   {selectedRole === 'CUSTOMER' && city === OTHER_CITY && (
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       placeholder="Enter your city or town name"
@@ -925,7 +945,7 @@ function RegisterForm() {
                         </span>
                       )}
                     </span>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required={selectedRole !== 'DRIVER'}
                       placeholder={
@@ -974,7 +994,7 @@ function RegisterForm() {
                         <span>+92</span>
                       </div>
 
-                      <input
+                      <input suppressHydrationWarning
                         type="tel"
                         required
                         disabled={phoneLocked}
@@ -1048,7 +1068,7 @@ function RegisterForm() {
                       </span>
                     )}
                   </span>
-                  <input
+                  <input suppressHydrationWarning
                     type="email"
                     placeholder="e.g. name@example.com"
                     value={email}
@@ -1068,7 +1088,7 @@ function RegisterForm() {
                     )}
                   </span>
                   <div className="flex h-11 border border-[#D0D5DD] rounded-xl overflow-hidden focus-within:border-[#0B6B4F]">
-                    <input
+                    <input suppressHydrationWarning
                       type={showPassword ? 'text' : 'password'}
                       required
                       minLength={8}
@@ -1119,7 +1139,7 @@ function RegisterForm() {
                       </span>
                     )}
                   </div>
-                  <input
+                  <input suppressHydrationWarning
                     type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
@@ -1137,7 +1157,7 @@ function RegisterForm() {
 
               {/* Terms Checkbox */}
               <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer text-xs text-slate-600">
-                <input
+                <input suppressHydrationWarning
                   type="checkbox"
                   checked={agreeTerms}
                   onChange={(e) => setAgreeTerms(e.target.checked)}
@@ -1216,6 +1236,45 @@ function RegisterForm() {
           </div>
         </form>
       </main>
+      </div>
+
+      {/* Desktop Right Showcase Pane — updates live with chosen role */}
+      <aside className="hidden lg:flex sticky top-0 h-screen overflow-hidden rido-hero-gradient text-white p-10 flex-col justify-between">
+        <div className="space-y-3 relative z-10">
+          <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-[#FFC93C] text-xs font-heading font-extrabold">
+            {selectedRole === 'CUSTOMER' ? 'Free Customer Account' : 'Direct Partner Workspace'}
+          </span>
+          <h2 className="font-heading font-extrabold text-3xl leading-tight">
+            {selectedRole === 'CUSTOMER'
+              ? 'Book directly. Pay in hand at handover.'
+              : selectedRole === 'LISTER'
+              ? 'Turn your cars into a digital showroom & live rental fleet.'
+              : selectedRole === 'DRIVER'
+              ? 'Get hired directly for 12h city duty, outstation trips & monthly driving.'
+              : selectedRole === 'CITY_TO_CITY'
+              ? 'Fill highway seats or private intercity cars with zero commission.'
+              : selectedRole === 'PICK_DROP'
+              ? 'Fill monthly school, college & office shuttle seats along your corridor.'
+              : 'Receive direct house & office shifting bookings with live distance pricing.'}
+          </h2>
+          <p className="text-white/80 text-sm leading-relaxed">
+            100% direct communication via Rido Inbox, WhatsApp, and phone call — no middleman cuts.
+          </p>
+        </div>
+
+        <div className="relative z-10 my-auto py-6 flex items-center justify-center">
+          <img
+            src={roleHeroWebp[selectedRole || 'CUSTOMER']}
+            alt={selectedRole}
+            className="w-[88%] max-w-[430px] object-contain drop-shadow-[0_26px_38px_rgba(0,0,0,0.45)] transition-all duration-300"
+          />
+        </div>
+
+        <CitySkylineSilhouette
+          city={city && city !== OTHER_CITY ? city : 'Karachi'}
+          className="absolute inset-x-0 bottom-0 w-full h-40 text-white/10 pointer-events-none"
+        />
+      </aside>
 
       {/* WhatsApp OTP Verification Modal */}
       <WhatsAppOtpModal

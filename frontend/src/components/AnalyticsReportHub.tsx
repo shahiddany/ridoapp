@@ -571,7 +571,7 @@ export function AnalyticsReportHub({
           <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
             <div>
               <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">From</label>
-              <input
+              <input suppressHydrationWarning
                 type="date"
                 value={customStartDate}
                 onChange={(e) => setCustomStartDate(e.target.value)}
@@ -580,7 +580,7 @@ export function AnalyticsReportHub({
             </div>
             <div>
               <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">To</label>
-              <input
+              <input suppressHydrationWarning
                 type="date"
                 value={customEndDate}
                 onChange={(e) => setCustomEndDate(e.target.value)}
@@ -744,7 +744,7 @@ export function AnalyticsReportHub({
           {listingMetrics.length > 0 && (
             <div className="relative sm:w-64">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <input suppressHydrationWarning
                 type="search"
                 placeholder={`Search ${copy.itemPlural} or city...`}
                 value={searchQuery}

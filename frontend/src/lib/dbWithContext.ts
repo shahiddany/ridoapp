@@ -7,6 +7,12 @@
  */
 
 import { Pool, neon, neonConfig, type PoolClient, type NeonQueryFunction } from '@neondatabase/serverless';
+import { Pool as PgPool } from 'pg';
+import {
+  isNeonCloudConnectionString,
+  createStandardPgSqlClient,
+  getStandardPgPool,
+} from './db';
 
 neonConfig.disableWarningInBrowsers = true;
 
@@ -20,7 +26,7 @@ export type DbRole =
   | 'INTERNAL_SYSTEM'
   | 'ANONYMOUS';
 
-let globalPool: Pool | null = null;
+let globalPool: Pool | PgPool | null = null;
 let cachedPoolUrl: string | null = null;
 let cachedDbClient: NeonQueryFunction<false, false> | null = null;
 let cachedDbUrl: string | null = null;
@@ -31,8 +37,12 @@ export function getDbPool(): Pool {
     throw new Error('DATABASE_URL is not configured');
   }
 
+  if (!isNeonCloudConnectionString(dbUrl)) {
+    return getStandardPgPool(dbUrl) as unknown as Pool;
+  }
+
   if (globalPool && cachedPoolUrl === dbUrl) {
-    return globalPool;
+    return globalPool as Pool;
   }
 
   if (globalPool) {
@@ -51,11 +61,11 @@ export function getDbPool(): Pool {
     connectionTimeoutMillis: 5000,
   });
   cachedPoolUrl = dbUrl;
-  globalPool.on('error', (err: unknown) => {
+  (globalPool as Pool).on('error', (err: unknown) => {
     console.error('Neon Pool idle client error:', err);
   });
 
-  return globalPool;
+  return globalPool as Pool;
 }
 
 export function getDb(): NeonQueryFunction<false, false> {
@@ -66,7 +76,9 @@ export function getDb(): NeonQueryFunction<false, false> {
   if (cachedDbClient && cachedDbUrl === dbUrl) {
     return cachedDbClient;
   }
-  cachedDbClient = neon(dbUrl);
+  cachedDbClient = isNeonCloudConnectionString(dbUrl)
+    ? neon(dbUrl)
+    : createStandardPgSqlClient(dbUrl);
   cachedDbUrl = dbUrl;
   return cachedDbClient;
 }

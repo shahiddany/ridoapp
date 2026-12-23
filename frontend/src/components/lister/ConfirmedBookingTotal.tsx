@@ -73,7 +73,7 @@ export function ConfirmedBookingTotal() {
           <span className="flex items-center gap-1">
             <CalendarRange className="w-3 h-3" /> From
           </span>
-          <input
+          <input suppressHydrationWarning
             type="date"
             value={from}
             max={to}
@@ -83,7 +83,7 @@ export function ConfirmedBookingTotal() {
         </label>
         <label className="flex flex-col gap-1 text-[10px] font-semibold text-slate-500">
           <span>To</span>
-          <input
+          <input suppressHydrationWarning
             type="date"
             value={to}
             min={from}

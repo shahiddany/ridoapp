@@ -91,16 +91,16 @@ export default function HelpPage() {
   const cleanTelHref = (config.phoneNumber || '').replace(/[^0-9+]/g, '') || '+9242111723275';
 
   return (
-    <div className="min-h-screen bg-white font-sans text-[#101828] flex flex-col">
+    <div className="min-h-screen bg-[var(--bg)] font-sans text-[var(--ink)] flex flex-col">
       <AppHeader />
 
       <main className="flex-1 max-w-[1100px] w-full mx-auto px-4 sm:px-8 py-6 sm:py-10 md:py-14 flex flex-col gap-7 pb-28 md:pb-14">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="flex flex-col gap-1 sm:gap-1.5">
-            <h1 className="font-heading font-extrabold text-lg sm:text-2xl md:text-3xl lg:text-4xl text-[#101828] tracking-tight leading-tight">
+            <h1 className="font-heading font-extrabold text-xl sm:text-3xl lg:text-4xl text-[var(--ink)] tracking-tight leading-tight">
               {config.pageTitle}
             </h1>
-            <p className="text-[#475467] text-xs sm:text-sm md:text-base leading-relaxed">
+            <p className="text-[var(--mut)] text-xs sm:text-sm md:text-base leading-relaxed">
               {config.pageSubtitle}
             </p>
           </div>
@@ -108,7 +108,7 @@ export default function HelpPage() {
           {isSuperAdmin && (
             <Link
               href="/admin?tab=help_cms"
-              className="self-start inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold shadow-xs transition shrink-0"
+              className="self-start inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--a)] hover:bg-[var(--a2)] text-white text-xs font-extrabold shadow-xs transition shrink-0"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Help &amp; FAQs in Super Admin</span>
@@ -117,14 +117,14 @@ export default function HelpPage() {
         </div>
 
         {/* Search Bar */}
-        <div className="flex items-center gap-3 px-4 h-12 sm:h-14 rounded-2xl border border-[#E4E7EC] bg-white shadow-2xs focus-within:border-[#0B6B4F] transition">
-          <Search className="w-5 h-5 text-[#667085] shrink-0" />
-          <input
+        <div className="flex items-center gap-3 px-4 h-12 sm:h-14 rounded-[20px] border border-[var(--line)] bg-[var(--card)] shadow-2xs focus-within:border-[var(--a)] transition">
+          <Search className="w-5 h-5 text-[var(--a)] shrink-0" />
+          <input suppressHydrationWarning
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={config.searchPlaceholder}
-            className="w-full text-xs sm:text-sm font-medium text-[#101828] outline-none bg-transparent"
+            className="w-full text-xs sm:text-sm font-medium text-[var(--ink)] placeholder:text-[var(--mut)] outline-none bg-transparent"
           />
         </div>
 
@@ -147,17 +147,17 @@ export default function HelpPage() {
                       const firstFaq = config.faqs.find((f) => f.topic === t.id);
                       setOpenFaqId(firstFaq?.id || null);
                     }}
-                    className={`flex items-center justify-between gap-2.5 h-10 sm:h-11 px-3.5 rounded-xl text-xs sm:text-sm font-bold text-left transition cursor-pointer shrink-0 ${active
-                      ? 'bg-[#E9F3EE] text-[#08513C] ring-1 ring-[#0B6B4F]/20'
-                      : 'bg-slate-50 md:bg-transparent text-[#475467] hover:bg-slate-50 hover:text-[#101828]'
+                    className={`flex items-center justify-between gap-2.5 h-11 px-3.5 rounded-[15px] text-xs sm:text-sm font-heading font-bold text-left transition cursor-pointer shrink-0 ${active
+                      ? 'bg-[var(--mint)] text-[var(--a)] ring-1 ring-[var(--a)]/25'
+                      : 'bg-[var(--card)] md:bg-transparent text-[var(--ink-2)] hover:bg-[var(--card)] hover:text-[var(--ink)]'
                       }`}
                   >
                     <span className="flex items-center gap-2.5">
-                      <Icon className="w-4 h-4 text-[#0B6B4F] shrink-0" />
+                      <Icon className="w-4 h-4 text-[var(--a)] shrink-0" />
                       <span className="whitespace-nowrap md:whitespace-normal">{t.label}</span>
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${active ? 'bg-[#0B6B4F] text-white' : 'bg-slate-200/70 text-slate-600'
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${active ? 'bg-[var(--a)] text-white' : 'bg-[var(--bg-2)] text-[var(--mut)]'
                         }`}
                     >
                       {topicCount}
@@ -170,7 +170,7 @@ export default function HelpPage() {
             {config.legalLinkText && (
               <Link
                 href={config.legalLinkHref || '/legal'}
-                className="mt-1 md:mt-3 text-xs font-bold text-[#0B6B4F] hover:underline px-1 md:px-3.5"
+                className="mt-1 md:mt-3 text-xs font-bold text-[var(--a)] hover:underline px-1 md:px-3.5"
               >
                 {config.legalLinkText}
               </Link>
@@ -183,10 +183,10 @@ export default function HelpPage() {
               Array.from({ length: 3 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="border border-[#EEF0F2] rounded-2xl p-5 bg-white animate-pulse space-y-2.5"
+                  className="border border-[var(--line)] rounded-[22px] p-5 bg-[var(--card)] animate-pulse space-y-2.5"
                 >
-                  <div className="h-4 w-2/3 bg-slate-200 rounded" />
-                  <div className="h-3 w-full bg-slate-100 rounded" />
+                  <div className="h-4 w-2/3 bg-[var(--bg-2)] rounded" />
+                  <div className="h-3 w-full bg-[var(--bg-2)] rounded" />
                 </div>
               ))
             ) : (
@@ -195,22 +195,22 @@ export default function HelpPage() {
                 return (
                   <div
                     key={faq.id}
-                    className="border border-[#EEF0F2] rounded-2xl overflow-hidden bg-white shadow-2xs transition"
+                    className="border border-[var(--line)] rounded-[22px] overflow-hidden bg-[var(--card)] shadow-2xs transition"
                   >
                     <button
                       type="button"
                       onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
-                      className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 font-heading font-bold text-sm sm:text-base text-[#101828] hover:bg-slate-50 transition cursor-pointer"
+                      className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 font-heading font-bold text-sm sm:text-base text-[var(--ink)] hover:bg-[var(--bg-2)]/60 transition cursor-pointer"
                     >
                       <span>{faq.q}</span>
                       {isOpen ? (
-                        <ChevronUp className="w-5 h-5 text-[#0B6B4F] shrink-0" />
+                        <ChevronUp className="w-5 h-5 text-[var(--a)] shrink-0" />
                       ) : (
-                        <ChevronDown className="w-5 h-5 text-[#667085] shrink-0" />
+                        <ChevronDown className="w-5 h-5 text-[var(--mut)] shrink-0" />
                       )}
                     </button>
                     {isOpen && (
-                      <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-[#344054] leading-relaxed border-t border-[#F0F2F4] whitespace-pre-line">
+                      <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-[var(--ink-2)] leading-relaxed border-t border-[var(--line)] whitespace-pre-line">
                         {faq.a}
                       </div>
                     )}
@@ -220,7 +220,7 @@ export default function HelpPage() {
             )}
 
             {!loading && filteredFaqs.length === 0 && (
-              <div className="p-8 text-center text-sm text-[#667085] border border-dashed border-[#D0D5DD] rounded-2xl">
+              <div className="p-8 text-center text-sm text-[var(--mut)] border border-dashed border-[var(--line)] rounded-[22px]">
                 No matching answers found{searchQuery ? ` for "${searchQuery}"` : ''}. Try different keywords or contact support below.
               </div>
             )}
@@ -228,17 +228,17 @@ export default function HelpPage() {
         </div>
 
         {/* Still Need Help Cards */}
-        <div className="pt-6 border-t border-[#EEF0F2] flex flex-col gap-4">
-          <h2 className="font-heading font-bold text-lg sm:text-xl text-[#101828]">
+        <div className="pt-6 border-t border-[var(--line)] flex flex-col gap-4">
+          <h2 className="font-heading font-bold text-lg sm:text-xl text-[var(--ink)]">
             {config.stillNeedHelpTitle}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
             <Link
               href={config.reportCardHref || '/report'}
-              className="p-5 rounded-2xl bg-[#101828] text-white flex flex-col gap-1 hover:bg-slate-800 transition"
+              className="p-5 rounded-[22px] bg-[var(--a)] text-white flex flex-col gap-1 hover:bg-[var(--a2)] transition"
             >
-              <h4 className="font-bold text-sm">{config.reportCardTitle}</h4>
-              <p className="text-xs text-slate-300">{config.reportCardSubtitle}</p>
+              <h4 className="font-heading font-bold text-sm">{config.reportCardTitle}</h4>
+              <p className="text-xs text-white/85">{config.reportCardSubtitle}</p>
             </Link>
 
             {config.whatsappNumber && (
@@ -246,10 +246,10 @@ export default function HelpPage() {
                 href={`https://wa.me/${cleanWaDigits}`}
                 target="_blank"
                 rel="noreferrer"
-                className="p-5 rounded-2xl bg-[#E9F3EE] text-[#08513C] flex flex-col gap-1 hover:bg-[#d8ece1] transition"
+                className="p-5 rounded-[22px] bg-[var(--mint)] text-[var(--a)] border border-[var(--a)]/20 flex flex-col gap-1 hover:opacity-95 transition"
               >
-                <h4 className="font-bold text-sm">{config.whatsappCardTitle}</h4>
-                <p className="text-xs text-[#067647]">
+                <h4 className="font-heading font-bold text-sm">{config.whatsappCardTitle}</h4>
+                <p className="text-xs opacity-90">
                   {config.whatsappNumber}
                   {config.whatsappSubtitle ? ` · ${config.whatsappSubtitle}` : ''}
                 </p>
@@ -259,10 +259,10 @@ export default function HelpPage() {
             {config.phoneNumber && (
               <a
                 href={`tel:${cleanTelHref}`}
-                className="p-5 rounded-2xl border border-[#EEF0F2] bg-white text-[#101828] flex flex-col gap-1 hover:bg-slate-50 transition shadow-2xs"
+                className="p-5 rounded-[22px] border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] flex flex-col gap-1 hover:border-[var(--a)] transition shadow-2xs"
               >
-                <h4 className="font-bold text-sm">{config.phoneCardTitle}</h4>
-                <p className="text-xs text-[#667085]">{config.phoneNumber}</p>
+                <h4 className="font-heading font-bold text-sm">{config.phoneCardTitle}</h4>
+                <p className="text-xs text-[var(--mut)]">{config.phoneNumber}</p>
               </a>
             )}
           </div>

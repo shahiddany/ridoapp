@@ -1350,7 +1350,7 @@ export function PartnerRentalLedgerHub({
         {/* INLINE PAGE VIEW: ADD NEW SERVICE-SPECIFIC RECORD (NO FULL POPUP!)  */}
         {/* =================================================================== */}
         {viewMode === 'ADD_FORM' ? (
-          <form
+          <form suppressHydrationWarning
             onSubmit={handleCreateRecord}
             className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-6 space-y-5"
           >
@@ -1386,7 +1386,7 @@ export function PartnerRentalLedgerHub({
                     <label className="text-xs font-medium text-slate-600 block mb-1">
                       {cfg.inventorySelectLabel}
                     </label>
-                    <select
+                    <select suppressHydrationWarning
                       value={selectedListingId}
                       onChange={(e) => handleSelectListing(e.target.value)}
                       className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 outline-none focus:bg-white ${theme.ringFocus}"
@@ -1405,7 +1405,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     {resolvedItemLabel} *
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     required
                     value={customListingTitle}
@@ -1419,7 +1419,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     Booking / Service Type
                   </label>
-                  <select
+                  <select suppressHydrationWarning
                     value={tripType}
                     onChange={(e) => {
                       const nextMode = e.target.value;
@@ -1445,7 +1445,7 @@ export function PartnerRentalLedgerHub({
                     <label className="text-xs font-medium text-slate-700 block mb-1">
                       {cfg.seatsLabel}
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       min={1}
                       max={100}
@@ -1467,7 +1467,7 @@ export function PartnerRentalLedgerHub({
                     <label className="text-xs font-medium text-slate-700 block mb-1">
                       {cfg.plateLabel}
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={vehicleRegNumber}
                       onChange={(e) => setVehicleRegNumber(e.target.value.toUpperCase())}
@@ -1482,7 +1482,7 @@ export function PartnerRentalLedgerHub({
                     <label className="text-xs font-medium text-slate-700 block mb-1">
                       {cfg.plateLabel}
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={vehicleRegNumber}
                       onChange={(e) => setVehicleRegNumber(e.target.value.toUpperCase())}
@@ -1498,7 +1498,7 @@ export function PartnerRentalLedgerHub({
                       <label className="text-xs font-medium text-slate-700 block mb-1">
                         {cfg.originLabel}
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         value={originLocation}
                         onChange={(e) => setOriginLocation(e.target.value)}
@@ -1510,7 +1510,7 @@ export function PartnerRentalLedgerHub({
                       <label className="text-xs font-medium text-slate-700 block mb-1">
                         {cfg.destLabel}
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         value={destinationLocation}
                         onChange={(e) => setDestinationLocation(e.target.value)}
@@ -1525,7 +1525,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     {cfg.startTimeLabel} *
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="datetime-local"
                     required
                     value={handoverAt}
@@ -1538,7 +1538,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     {cfg.endTimeLabel} *
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="datetime-local"
                     required
                     value={returnAt}
@@ -1551,7 +1551,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     Booking Channel
                   </label>
-                  <select
+                  <select suppressHydrationWarning
                     value={bookingSource}
                     onChange={(e) => setBookingSource(e.target.value)}
                     className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-900 outline-none ${theme.ringFocus}"
@@ -1577,7 +1577,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     {cfg.customerNameLabel} *
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     required
                     value={customerName}
@@ -1591,7 +1591,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     Mobile / WhatsApp Number *
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="tel"
                     required
                     value={customerPhone}
@@ -1605,7 +1605,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     National ID / Passport # <span className="text-slate-400">(Optional)</span>
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={customerCnic}
                     onChange={(e) => setCustomerCnic(e.target.value)}
@@ -1619,7 +1619,7 @@ export function PartnerRentalLedgerHub({
                     <label className="text-xs font-medium text-slate-700 block mb-1">
                       Driving Licence # <span className="text-slate-400">(Optional)</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={customerLicense}
                       onChange={(e) => setCustomerLicense(e.target.value)}
@@ -1633,7 +1633,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     Address / Notes on Customer <span className="text-slate-400">(Optional)</span>
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={customerAddress}
                     onChange={(e) => setCustomerAddress(e.target.value)}
@@ -1673,7 +1673,7 @@ export function PartnerRentalLedgerHub({
                               : `✓ ${slot.label}`
                             : slot.label}
                         </span>
-                        <input
+                        <input suppressHydrationWarning
                           type="file"
                           accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,image/bmp,image/tiff,.heic,.heif,.avif,.bmp,.tif,.tiff,.pdf,application/pdf"
                           className="hidden"
@@ -1740,7 +1740,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     {cfg.amountLabel} (PKR) *
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     min={0}
                     required
@@ -1755,7 +1755,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     Payment Status
                   </label>
-                  <select
+                  <select suppressHydrationWarning
                     value={paymentStatus}
                     onChange={(e) => setPaymentStatus(e.target.value as any)}
                     className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-900 outline-none ${theme.ringFocus}"
@@ -1770,7 +1770,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     Payment Method
                   </label>
-                  <select
+                  <select suppressHydrationWarning
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value)}
                     className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-900 outline-none ${theme.ringFocus}"
@@ -1788,7 +1788,7 @@ export function PartnerRentalLedgerHub({
                     <label className="text-xs font-medium text-slate-700 block mb-1">
                       Advance Received (PKR)
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       min={0}
                       value={advancePaidPkr}
@@ -1804,7 +1804,7 @@ export function PartnerRentalLedgerHub({
                     <label className="text-xs font-medium text-slate-700 block mb-1">
                       Security Deposit <span className="text-slate-400">(Optional)</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       min={0}
                       value={securityDepositPkr}
@@ -1819,7 +1819,7 @@ export function PartnerRentalLedgerHub({
                   <label className="text-xs font-medium text-slate-700 block mb-1">
                     Remarks / Extra Notes <span className="text-slate-400">(Optional)</span>
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
@@ -1916,7 +1916,7 @@ export function PartnerRentalLedgerHub({
                     <label className="text-[11px] font-medium text-slate-300 block mb-1">
                       {cfg.finderTimeLabel}
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="datetime-local"
                       value={incidentAtInput}
                       onChange={(e) => setIncidentAtInput(e.target.value)}
@@ -1927,7 +1927,7 @@ export function PartnerRentalLedgerHub({
                     <label className="text-[11px] font-medium text-slate-300 block mb-1">
                       Vehicle / Route / Plate #
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={incidentRegInput}
                       onChange={(e) => setIncidentRegInput(e.target.value)}
@@ -1939,7 +1939,7 @@ export function PartnerRentalLedgerHub({
                     <label className="text-[11px] font-medium text-slate-300 block mb-1">
                       Customer Name / Phone / ID
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
@@ -1957,7 +1957,7 @@ export function PartnerRentalLedgerHub({
               >
                 <div className="sm:col-span-2 relative">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3.5" />
-                  <input
+                  <input suppressHydrationWarning
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -1967,7 +1967,7 @@ export function PartnerRentalLedgerHub({
                 </div>
 
                 {isStaffView && (
-                  <select
+                  <select suppressHydrationWarning
                     value={staffCategoryFilter}
                     onChange={(e) => setStaffCategoryFilter(e.target.value)}
                     className="h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 outline-none ${theme.ringFocus}"
@@ -1982,7 +1982,7 @@ export function PartnerRentalLedgerHub({
                 )}
 
                 <div className="flex items-center gap-1">
-                  <input
+                  <input suppressHydrationWarning
                     type="month"
                     value={monthFilter}
                     onChange={(e) => setMonthFilter(e.target.value)}
@@ -2011,7 +2011,7 @@ export function PartnerRentalLedgerHub({
                 </div>
 
                 <div className="flex gap-1.5">
-                  <select
+                  <select suppressHydrationWarning
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
                     className="flex-1 h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 outline-none"

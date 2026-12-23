@@ -12,6 +12,9 @@ import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import { FeaturedUpsellBanner } from '@/components/FeaturedUpsellBanner';
 import { NotificationBellButton } from '@/components/NotificationBellButton';
 import { DashboardPageSkeleton } from '@/components/DashboardPageSkeleton';
+import { RidoBrandLogo } from '@/components/RidoBrandLogo';
+import { PortalQuickControls } from '@/components/ui/PortalQuickControls';
+import { RidoWorkShell } from '@/components/v4/RidoWorkShell';
 import { ListingApprovalCountdown, ListingLiveStatusStrip } from '@/components/ListingApprovalCountdown';
 import { ListerAccountSettings } from '@/components/lister/ListerAccountSettings';
 import { resolveAllowedPartnerCities, persistPartnerCustomCity } from '@/data/countries';
@@ -2101,357 +2104,194 @@ export default function ServiceProviderDashboardPage() {
     return <DashboardPageSkeleton />;
   }
 
+  const providerValidMs = currentUser?.subscription?.validUntil
+    ? new Date(currentUser.subscription.validUntil).getTime()
+    : 0;
+  const providerDaysLeft =
+    currentUser?.subscription?.status === 'ACTIVE' && providerValidMs > Date.now()
+      ? Math.max(1, Math.ceil((providerValidMs - Date.now()) / 86_400_000))
+      : null;
+  const providerPlanBadge = providerDaysLeft
+    ? `Pass: ${providerDaysLeft}d left`
+    : currentUser?.subscription?.status === 'ACTIVE'
+    ? 'Pass: Active'
+    : currentUser?.subscription?.status === 'PENDING_APPROVAL'
+    ? 'Pass: In review'
+    : null;
+
+  const providerTabTitles: Record<string, { title: string; subtitle?: string }> = {
+    overview: {
+      title: 'Home',
+      subtitle: isShuttleMode
+        ? `${cityBase} · Monthly commuter seats, routes & views`
+        : `${cityBase} · Moving quotes, trucks & job log`,
+    },
+    routes: { title: 'Shuttle routes', subtitle: 'Stops, timings, live open seats & monthly passes' },
+    pricing: { title: 'Moving rates', subtitle: 'Per-km local/intercity, helper labor & floor surcharge' },
+    quotes: { title: 'Quotes', subtitle: 'Incoming home & commercial shifting requests' },
+    fleet: {
+      title: isShuttleMode ? 'Vans & buses' : 'Trucks',
+      subtitle: isShuttleMode ? 'Commuter vans, coasters & seating' : 'Shehzore, Mazda, covered trucks & base fares',
+    },
+    team: { title: 'Drivers team', subtitle: 'Company captains & Rido independent drivers' },
+    ledger: {
+      title: isShuttleMode ? 'Pass log' : 'Job log',
+      subtitle: 'Direct client bookings, IDs & Customer Finder',
+    },
+    analytics: { title: 'Views and clicks', subtitle: 'Real impressions, WhatsApp & call clicks' },
+    chats: { title: 'Customer chats', subtitle: 'In-app inquiries & WhatsApp follow-ups' },
+    subscription: { title: 'Plan and invoices', subtitle: 'Operator pass, featured quota & billing' },
+    settings: { title: 'Settings', subtitle: 'Account details, auto-reply & support tickets' },
+  };
+  const providerMeta = providerTabTitles[activeTab] || providerTabTitles.overview;
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans pb-28 md:pb-0">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2">
-              <div
-                className={`w-9 h-9 rounded-xl text-white flex items-center justify-center font-black text-lg shadow-sm ${
-                  isShuttleMode
-                    ? 'bg-gradient-to-tr from-violet-600 to-indigo-600'
-                    : 'bg-gradient-to-tr from-[#C2410C] to-amber-500'
-                }`}
-              >
-                R
-              </div>
-              <span className="font-extrabold text-xl text-slate-900 tracking-tight">Rido</span>
-            </Link>
-            <span
-              className={`hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full border ${
-                isShuttleMode
-                  ? 'bg-violet-50 text-violet-900 border-violet-200'
-                  : 'bg-orange-50 text-[#9A3412] border-orange-200'
-              }`}
-            >
-              {isShuttleMode
-                ? '🚌 Pick & Drop Commuter Transport'
-                : '📦 Home Shifting & Cargo Movers'}
-            </span>
-          </div>
-
-          {/* Quick Category Mode Switcher: ONLY show if provider is approved for BOTH services */}
-          {hasPickAndDrop && hasHomeShifting && (
-            <div className="hidden md:flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => {
-                  setProviderMode('PICK_AND_DROP');
-                  setActiveTab('routes');
-                }}
-                className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer ${
-                  isShuttleMode
-                    ? 'bg-violet-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Bus className="w-3.5 h-3.5" />
-                <span>Pick & Drop Commuter Routes</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setProviderMode('COMMERCIAL_CARGO');
-                  setActiveTab('pricing');
-                }}
-                className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer ${
-                  !isShuttleMode
-                    ? 'bg-[#C2410C] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Truck className="w-3.5 h-3.5" />
-                <span>Home Shifting & Cargo Movers</span>
-              </button>
-            </div>
-          )}
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <NotificationBellButton activeUser={currentUser} />
-            {/* Quick Customer Chats Button in Top Navbar */}
+    <>
+      <RidoWorkShell
+        dataRole={isShuttleMode ? 'pickdrop' : 'movers'}
+        activeUser={currentUser}
+        actorTitle={companyName || (isShuttleMode ? 'Shuttle Operator' : 'Movers Partner')}
+        actorRoleLabel={`${cityBase} · ${isShuttleMode ? 'Pick & drop' : 'Movers'}`}
+        isVerifiedPartner={isVerifiedPartner}
+        planDaysLeftBadge={providerPlanBadge}
+        pageTitle={providerMeta.title}
+        pageSubtitle={providerMeta.subtitle}
+        showMobileHero={activeTab === 'overview'}
+        mobileHeroHeadline={
+          isShuttleMode
+            ? `${routes.length} routes · ${commercialFleet.length} vans`
+            : `${quoteRequests.length} quotes · ${commercialFleet.length} trucks`
+        }
+        primaryAction={
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setActiveTab('chats')}
-              className={`h-9 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                activeTab === 'chats'
-                  ? isShuttleMode
-                    ? 'bg-violet-700 text-white border-violet-600 shadow-sm'
-                    : 'bg-[#9A3412] text-white border-[#C2410C] shadow-sm'
-                  : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'
-              }`}
-              title="Customer Inquiries & Live In-App Chats"
+              onClick={() => setActiveTab('ledger')}
+              className="h-[44px] px-3.5 rounded-[15px] bg-[var(--card)] border border-[var(--line)] hover:border-[var(--a)] text-[var(--ink)] font-heading font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer"
             >
-              <MessageSquare
-                className={`w-4 h-4 ${
-                  activeTab === 'chats'
-                    ? 'text-white'
-                    : isShuttleMode
-                    ? 'text-violet-600'
-                    : 'text-[#C2410C]'
-                }`}
-              />
-              <span className="hidden sm:inline">Customer Chats</span>
-              {unreadProviderChatsCount > 0 ? (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
-                  {unreadProviderChatsCount}
-                </span>
-              ) : (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 hidden sm:inline">
-                  {providerConversations.length}
-                </span>
-              )}
+              <BookOpen className="w-3.5 h-3.5 text-[var(--a)]" />
+              <span>{isShuttleMode ? '+ Log pass' : '+ Log job'}</span>
             </button>
-
-            <Link
-              href="/"
-              className="text-xs font-bold px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition"
+            <button
+              type="button"
+              onClick={() => {
+                if (isShuttleMode) {
+                  setShowAddRouteModal(true);
+                } else {
+                  setNewTruckType('CARGO_MOVING');
+                  setShowAddTruckModal(true);
+                }
+              }}
+              className="h-[44px] px-4 rounded-[15px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
-              <span className="hidden sm:inline">← Public Marketplace</span>
-              <span className="sm:hidden">← Market</span>
-            </Link>
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <div
-                className={`w-8 h-8 rounded-lg text-white font-bold text-xs flex items-center justify-center shadow-xs ${
-                  isShuttleMode ? 'bg-violet-600' : 'bg-[#9A3412]'
-                }`}
-              >
-                {isShuttleMode ? <Bus className="w-4 h-4" /> : <Building2 className="w-4 h-4" />}
-              </div>
-              <div className="hidden md:block text-left text-xs">
-                <span className="font-bold text-slate-900 block leading-tight">{companyName}</span>
-                <span
-                  className={`text-[10px] font-semibold ${
-                    isShuttleMode ? 'text-violet-700' : 'text-[#C2410C]'
-                  }`}
-                >
-                  {cityBase} {isShuttleMode ? 'Shuttle Hub' : 'Movers Hub'}
-                </span>
-              </div>
-            </div>
+              <PlusCircle className="w-4 h-4" />
+              <span>{isShuttleMode ? '+ Add route' : '+ Add truck'}</span>
+            </button>
           </div>
-        </div>
-        <MobilePullToRefresh />
-        <OfflineStatusBanner />
-      </header>
-
-      {/* Main Grid */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Grouped Native Mobile App Hub (4 Logical Provider Pillars tailored to Shuttle vs Movers permissions) */}
-        <div className="lg:hidden col-span-1 w-full">
-          <MobileDashboardNavHub
-            tone={isShuttleMode ? 'violet' : 'orange'}
-            activeTab={activeTab}
-            onSelectTab={(tabId) => setActiveTab(tabId as any)}
-            groups={
-              [
-                {
-                  id: 'overview_group',
-                  label: 'Overview',
-                  icon: Building2,
-                  items: [{ id: 'overview', label: 'Overview', icon: Building2 }],
-                },
-                {
-                  id: 'operations_group',
-                  label: hasPickAndDrop && !hasHomeShifting ? 'Shuttles' : hasHomeShifting && !hasPickAndDrop ? 'Movers' : 'Services',
-                  icon: hasPickAndDrop && !hasHomeShifting ? Bus : Truck,
-                  badge: (hasPickAndDrop ? routes.length : 0) + commercialFleet.length,
-                  items: [
-                    ...(hasPickAndDrop
-                      ? [{ id: 'routes', label: 'Routes', icon: Navigation, badge: routes.length }]
-                      : []),
-                    ...(hasHomeShifting
-                      ? [{ id: 'pricing', label: 'Rates', icon: DollarSign }]
-                      : []),
-                    {
-                      id: 'fleet',
-                      label: hasPickAndDrop && !hasHomeShifting ? 'Shuttles' : 'Vehicles',
-                      icon: Truck,
-                      badge: commercialFleet.length,
-                    },
-                    { id: 'team', label: 'Drivers', icon: Users, badge: driverTeam.length },
-                  ],
-                },
-                {
-                  id: 'leads_group',
-                  label: 'Leads',
-                  icon: MessageSquare,
-                  badge:
-                    (unreadProviderChatsCount > 0 ? unreadProviderChatsCount : 0) +
-                    (hasHomeShifting ? quoteRequests.length : 0),
-                  isHighlight: unreadProviderChatsCount > 0,
-                  items: [
-                    {
-                      id: 'chats',
-                      label: 'Chats',
-                      icon: MessageSquare,
-                      badge: unreadProviderChatsCount > 0 ? unreadProviderChatsCount : providerConversations.length,
-                      isHighlight: unreadProviderChatsCount > 0,
-                    },
-                    ...(hasHomeShifting
-                      ? [{ id: 'quotes', label: 'Quotes', icon: FileText, badge: quoteRequests.length }]
-                      : []),
-                    {
-                      id: 'ledger',
-                      label: hasPickAndDrop && !hasHomeShifting ? 'Pass Log' : 'Job Log',
-                      icon: BookOpen,
-                    },
-                    { id: 'analytics', label: 'Analytics', icon: BarChart2 },
-                  ],
-                },
-                {
-                  id: 'account_group',
-                  label: 'Account',
-                  icon: Settings,
-                  items: [
-                    {
-                      id: 'subscription',
-                      label: 'Billing',
-                      icon: Receipt,
-                      badge: currentUser?.subscription?.status === 'ACTIVE' ? 'Active' : undefined,
-                    },
-                    { id: 'settings', label: 'Settings', icon: Settings },
-                  ],
-                },
-              ] as MobileDashboardGroup[]
-            }
-          />
-        </div>
-
-        {/* Sidebar Nav */}
-        <aside className="hidden lg:block space-y-3 sticky top-20 self-start">
-          <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
-            <div className="flex items-center gap-3">
-              <div
-                className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${
-                  isShuttleMode
-                    ? 'bg-violet-50 text-violet-700 border-violet-200'
-                    : 'bg-orange-50 text-[#C2410C] border-orange-200'
-                }`}
-              >
-                {isShuttleMode ? <Bus className="w-5 h-5" /> : <Building2 className="w-5 h-5" />}
-              </div>
-              <div>
-                <h3 className="font-bold text-sm text-slate-900">{companyName}</h3>
-                <span className="text-[11px] text-slate-500 block">Manager: {managerName}</span>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded border inline-block mt-0.5 ${
-                    currentUser?.subscription?.status === 'ACTIVE'
-                      ? isShuttleMode
-                        ? 'text-violet-800 bg-violet-50 border-violet-200'
-                        : 'text-[#C2410C] bg-orange-50 border-orange-200'
-                      : currentUser?.subscription?.status === 'PENDING_APPROVAL'
-                      ? 'text-amber-800 bg-amber-50 border-amber-300'
-                      : 'text-rose-700 bg-rose-50 border-rose-200'
-                  }`}
-                >
-                  {currentUser?.subscription?.planName ||
-                    (currentUser?.subscription?.status === 'ACTIVE'
-                      ? isShuttleMode
-                        ? 'Shuttle Partner'
-                        : 'Movers Partner'
-                      : currentUser?.subscription?.status === 'PENDING_APPROVAL'
-                      ? 'Pending Approval'
-                      : 'Unsubscribed')}
-                </span>
-
-                {/* Approved Service Badges */}
-                <div className="flex flex-wrap gap-1 mt-1.5">
-                  {hasPickAndDrop && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-50 text-violet-800 border border-violet-200">
-                      🚌 Pick & Drop
-                    </span>
-                  )}
-                  {hasHomeShifting && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-50 text-orange-900 border border-orange-200">
-                      📦 Home Shifting
-                    </span>
-                  )}
-                </div>
-              </div>
+        }
+        topBanner={
+          <>
+            <div className="hidden">
+              <MobilePullToRefresh />
+              <OfflineStatusBanner />
             </div>
-          </div>
-
-          {/* Dual-Service Focus Switcher if Provider is approved for both */}
-          {hasPickAndDrop && hasHomeShifting && (
-            <div className="p-2 bg-slate-50 border border-slate-200 rounded-2xl mb-3 flex items-center gap-1.5 text-xs">
-              <span className="text-[10px] font-black text-slate-400 uppercase px-1">Focus:</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setProviderMode('PICK_AND_DROP');
-                  setActiveTab('routes');
-                }}
-                className={`flex-1 py-1 px-2 rounded-xl text-[11px] font-bold transition cursor-pointer ${
-                  isShuttleMode
-                    ? 'bg-violet-600 text-white shadow-xs'
-                    : 'bg-white text-violet-800 hover:bg-violet-50 border border-violet-200'
-                }`}
-              >
-                🚌 Pick & Drop
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setProviderMode('COMMERCIAL_CARGO');
-                  setActiveTab('quotes');
-                }}
-                className={`flex-1 py-1 px-2 rounded-xl text-[11px] font-bold transition cursor-pointer ${
-                  !isShuttleMode
-                    ? 'bg-[#C2410C] text-white shadow-xs'
-                    : 'bg-white text-orange-900 hover:bg-orange-50 border border-orange-200'
-                }`}
-              >
-                📦 Home Shifting
-              </button>
-            </div>
-          )}
-
-          <nav className="bg-white rounded-2xl border border-slate-200 p-2 space-y-1 shadow-xs text-xs font-semibold">
-            {providerNavItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              const isViolet = isShuttleMode || item.id === 'routes';
-              return (
+            {hasPickAndDrop && hasHomeShifting && (
+              <div className="mb-4 p-1.5 rounded-[18px] bg-[var(--card)] border border-[var(--line)] inline-flex items-center gap-1.5 text-xs font-heading font-bold shadow-2xs">
+                <span className="text-[11px] font-extrabold text-[var(--mut)] px-2">Workspace:</span>
                 <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id as any)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition cursor-pointer ${
-                    active
-                      ? isViolet
-                        ? 'bg-violet-600 text-white shadow-sm font-bold'
-                        : 'bg-[#C2410C] text-white shadow-sm font-bold'
-                      : item.id === 'routes'
-                      ? 'text-violet-900 bg-violet-50/60 hover:bg-violet-100 font-bold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  type="button"
+                  onClick={() => {
+                    setProviderMode('PICK_AND_DROP');
+                    setActiveTab('routes');
+                  }}
+                  className={`px-3.5 py-2 rounded-[13px] transition flex items-center gap-1.5 cursor-pointer ${
+                    isShuttleMode
+                      ? 'bg-[#6536C6] text-white shadow-xs'
+                      : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
-                  </div>
-                  {item.badge !== undefined && (
-                    <span
-                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-                        item.isHighlight
-                          ? 'bg-rose-500 text-white font-black animate-pulse'
-                          : active
-                          ? 'bg-white/20 text-white'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
+                  <Bus className="w-3.5 h-3.5" />
+                  <span>Pick &amp; Drop Routes</span>
                 </button>
-              );
-            })}
-          </nav>
-        </aside>
-
-        {/* Canvas */}
-        <main className="lg:col-span-3 space-y-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProviderMode('COMMERCIAL_CARGO');
+                    setActiveTab('quotes');
+                  }}
+                  className={`px-3.5 py-2 rounded-[13px] transition flex items-center gap-1.5 cursor-pointer ${
+                    !isShuttleMode
+                      ? 'bg-[#C4510F] text-white shadow-xs'
+                      : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  <Truck className="w-3.5 h-3.5" />
+                  <span>Movers &amp; Cargo</span>
+                </button>
+              </div>
+            )}
+          </>
+        }
+        sections={[
+          {
+            items: [
+              { id: 'overview', label: 'Home', icon: Building2 },
+              ...(hasPickAndDrop
+                ? [{ id: 'routes', label: 'Routes', icon: Navigation, badgeCount: routes.length }]
+                : []),
+              ...(hasHomeShifting
+                ? [{ id: 'quotes', label: 'Quotes', icon: FileText, badgeCount: quoteRequests.length }]
+                : []),
+              {
+                id: 'fleet',
+                label: isShuttleMode ? 'Vans' : 'Trucks',
+                icon: isShuttleMode ? Bus : Truck,
+                badgeCount: commercialFleet.length,
+              },
+              {
+                id: 'ledger',
+                label: 'Log',
+                icon: BookOpen,
+              },
+              {
+                id: 'chats',
+                label: 'Chats',
+                icon: MessageSquare,
+                badgeCount: unreadProviderChatsCount > 0 ? unreadProviderChatsCount : providerConversations.length,
+              },
+            ],
+          },
+          {
+            title: 'Your business',
+            items: [
+              ...(hasHomeShifting
+                ? [{ id: 'pricing', label: 'Moving rates', icon: DollarSign }]
+                : []),
+              { id: 'team', label: 'Drivers team', icon: Users, badgeCount: driverTeam.length },
+              { id: 'analytics', label: 'Views and clicks', icon: BarChart2 },
+              { id: 'subscription', label: 'Plan and invoices', icon: Receipt },
+              { id: 'settings', label: 'Settings', icon: Settings },
+            ],
+          },
+        ]}
+        activeTab={activeTab}
+        onSelectTab={(id) => setActiveTab(id as any)}
+        mobileTabs={[
+          { id: 'overview', label: 'Home', icon: Building2 },
+          isShuttleMode
+            ? { id: 'routes', label: 'Routes', icon: Navigation, badgeCount: routes.length || undefined }
+            : { id: 'fleet', label: 'Trucks', icon: Truck, badgeCount: commercialFleet.length || undefined },
+          { id: 'ledger', label: 'Log', icon: BookOpen },
+          {
+            id: 'chats',
+            label: 'Inbox',
+            icon: MessageSquare,
+            badgeCount: unreadProviderChatsCount > 0 ? unreadProviderChatsCount : undefined,
+          },
+          { id: 'more_hub', label: 'Account', icon: Settings, isMoreHub: true },
+        ]}
+      >
+        <div className="space-y-6">
           <DashboardTabScrollAnchor activeTab={activeTab} />
           <SubscriptionExtensionCelebration />
           {saveNotice && (
@@ -2953,7 +2793,7 @@ export default function ServiceProviderDashboardPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Select Listed Vehicle</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={selectedCalcVehicleId}
                       onChange={(e) => setSelectedCalcVehicleId(e.target.value)}
                       className="w-full p-2.5 bg-white border border-orange-200 rounded-xl font-bold text-slate-900 cursor-pointer text-xs"
@@ -2969,7 +2809,7 @@ export default function ServiceProviderDashboardPage() {
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Estimated Distance</label>
                     <div className="flex items-center gap-1 bg-white border border-orange-200 rounded-xl px-2.5 py-1.5">
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={calcDistanceKm}
                         onChange={(e) => setCalcDistanceKm(Number(e.target.value))}
@@ -2981,7 +2821,7 @@ export default function ServiceProviderDashboardPage() {
 
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Mazdoor / Helpers</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={calcMazdoorCount}
                       onChange={(e) => setCalcMazdoorCount(Number(e.target.value))}
                       className="w-full p-2.5 bg-white border border-orange-200 rounded-xl font-medium"
@@ -2997,7 +2837,7 @@ export default function ServiceProviderDashboardPage() {
 
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Floor / Stairs</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={calcFloorCount}
                       onChange={(e) => setCalcFloorCount(Number(e.target.value))}
                       className="w-full p-2.5 bg-white border border-orange-200 rounded-xl font-medium"
@@ -3011,7 +2851,7 @@ export default function ServiceProviderDashboardPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <input
+                  <input suppressHydrationWarning
                     type="checkbox"
                     id="intercityCheck"
                     checked={calcIsIntercity}
@@ -3060,7 +2900,7 @@ export default function ServiceProviderDashboardPage() {
               </div>
 
               {/* Form to Edit Standard Rates */}
-              <form onSubmit={handleSaveRates} className="space-y-5">
+              <form suppressHydrationWarning onSubmit={handleSaveRates} className="space-y-5">
                 {/* 1. Listed Fleet Vehicles & Customized Rates */}
                 <div className="p-4 sm:p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200">
@@ -3118,7 +2958,7 @@ export default function ServiceProviderDashboardPage() {
                           <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                             <div>
                               <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Base Fare (PKR)</label>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={500}
                                 value={v.baseFare || 3500}
@@ -3128,7 +2968,7 @@ export default function ServiceProviderDashboardPage() {
                             </div>
                             <div>
                               <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Rate / KM (PKR)</label>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={10}
                                 value={v.kmRate || 120}
@@ -3138,7 +2978,7 @@ export default function ServiceProviderDashboardPage() {
                             </div>
                             <div>
                               <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Helper Rate (PKR)</label>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={100}
                                 value={v.helperRate || 1000}
@@ -3167,7 +3007,7 @@ export default function ServiceProviderDashboardPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Per KM Local (PKR / km)</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={rates.ratePerKmLocal}
                         onChange={(e) => setRates({ ...rates, ratePerKmLocal: Number(e.target.value) })}
@@ -3176,7 +3016,7 @@ export default function ServiceProviderDashboardPage() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Per KM Inter-City (PKR / km)</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={rates.ratePerKmIntercity}
                         onChange={(e) => setRates({ ...rates, ratePerKmIntercity: Number(e.target.value) })}
@@ -3185,7 +3025,7 @@ export default function ServiceProviderDashboardPage() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Per Mazdoor Rate (PKR / helper)</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={rates.ratePerMazdoor}
                         onChange={(e) => setRates({ ...rates, ratePerMazdoor: Number(e.target.value) })}
@@ -3194,7 +3034,7 @@ export default function ServiceProviderDashboardPage() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Floor Stairs Surcharge (PKR)</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={rates.floorSurchargePerFloor}
                         onChange={(e) => setRates({ ...rates, floorSurchargePerFloor: Number(e.target.value) })}
@@ -3269,7 +3109,7 @@ export default function ServiceProviderDashboardPage() {
                       </button>
                     ) : (
                       <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border-2 border-orange-500 shadow-sm">
-                        <input
+                        <input suppressHydrationWarning
                           type="text"
                           autoFocus
                           value={customCityInput}
@@ -3391,7 +3231,7 @@ export default function ServiceProviderDashboardPage() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <select
+                      <select suppressHydrationWarning
                         value={drv.assignedTruck}
                         onChange={async (e) => {
                           const nextTruck = e.target.value;
@@ -3607,7 +3447,7 @@ export default function ServiceProviderDashboardPage() {
                     {/* Allot Driver Dropdown */}
                     <div className="p-2.5 bg-white rounded-xl border border-slate-200 space-y-1">
                       <label className="text-[10px] font-bold text-slate-500 block">Allotted Driver</label>
-                      <select
+                      <select suppressHydrationWarning
                         value={c.driverName}
                         onChange={(e) => handleAllotDriverToVehicle(c.id, e.target.value)}
                         className="w-full p-1.5 bg-slate-50 border border-slate-200 rounded-lg font-bold text-xs text-slate-900"
@@ -3835,7 +3675,7 @@ export default function ServiceProviderDashboardPage() {
                       </div>
                       <div className="min-w-0">
                         <span className="text-slate-400 text-[10px] font-semibold block mb-0.5">Allotted Driver</span>
-                        <select
+                        <select suppressHydrationWarning
                           value={q.assignedDriver}
                           onChange={(e) => {
                             const newDriver = e.target.value;
@@ -4798,7 +4638,7 @@ export default function ServiceProviderDashboardPage() {
 
                       {/* Reply Input Bar */}
                       <div className="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
-                        <input
+                        <input suppressHydrationWarning
                           type="text"
                           value={providerChatInput}
                           onChange={(e) => setProviderChatInput(e.target.value)}
@@ -4900,8 +4740,8 @@ export default function ServiceProviderDashboardPage() {
             role={isShuttleMode ? 'PICK_AND_DROP' : 'SHIFTING'}
             themeTone={isShuttleMode ? 'violet' : 'orange'}
           />
-        </main>
-      </div>
+        </div>
+      </RidoWorkShell>
 
       {/* MODAL: ADD DRIVER TO COMPANY ROSTER */}
       {showAddDriverModal && (
@@ -4919,7 +4759,7 @@ export default function ServiceProviderDashboardPage() {
               </button>
             </div>
 
-            <form
+            <form suppressHydrationWarning
               onSubmit={handleAddDriverSubmit}
               className={`p-5 overflow-y-auto flex-1 space-y-3 ${
                 isShuttleMode ? 'rido-scroll-violet' : 'rido-scroll-orange'
@@ -4927,7 +4767,7 @@ export default function ServiceProviderDashboardPage() {
             >
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Driver Full Name *</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={newDriverName}
                   onChange={(e) => setNewDriverName(e.target.value)}
@@ -4939,7 +4779,7 @@ export default function ServiceProviderDashboardPage() {
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Direct Contact / Phone *</label>
-                <input
+                <input suppressHydrationWarning
                   type="tel"
                   value={newDriverPhone}
                   onChange={(e) => setNewDriverPhone(e.target.value)}
@@ -4951,7 +4791,7 @@ export default function ServiceProviderDashboardPage() {
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">National ID (CNIC / Passport)</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={newDriverCnic}
                   onChange={(e) => setNewDriverCnic(e.target.value)}
@@ -4963,7 +4803,7 @@ export default function ServiceProviderDashboardPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">License Category</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={newDriverLicense}
                     onChange={(e: any) => setNewDriverLicense(e.target.value)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
@@ -4978,7 +4818,7 @@ export default function ServiceProviderDashboardPage() {
                   <label className="font-bold text-slate-700 block mb-1">
                     {isShuttleMode ? 'Assign Shuttle' : 'Assign Vehicle'}
                   </label>
-                  <select
+                  <select suppressHydrationWarning
                     value={newDriverAssignTruck}
                     onChange={(e) => setNewDriverAssignTruck(e.target.value)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
@@ -5044,10 +4884,10 @@ export default function ServiceProviderDashboardPage() {
               </button>
             </div>
 
-            <form onSubmit={handleAddRouteSubmit} className="p-5 overflow-y-auto flex-1 space-y-3 rido-scroll-violet">
+            <form suppressHydrationWarning onSubmit={handleAddRouteSubmit} className="p-5 overflow-y-auto flex-1 space-y-3 rido-scroll-violet">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Route Title / Main Path *</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   required
                   value={newRouteTitle}
@@ -5060,7 +4900,7 @@ export default function ServiceProviderDashboardPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Operating City</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={newRouteCity}
                     onChange={(e) => setNewRouteCity(e.target.value)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -5072,7 +4912,7 @@ export default function ServiceProviderDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Target Commute Audience</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={newRouteCategory}
                     onChange={(e) => setNewRouteCategory(e.target.value)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -5096,7 +4936,7 @@ export default function ServiceProviderDashboardPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 mb-2">
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={quickStopTagInput}
                     onChange={(e) => setQuickStopTagInput(e.target.value)}
@@ -5128,7 +4968,7 @@ export default function ServiceProviderDashboardPage() {
                     + Add Stop
                   </button>
                 </div>
-                <textarea
+                <textarea suppressHydrationWarning
                   rows={2}
                   value={newRouteStopsText}
                   onChange={(e) => setNewRouteStopsText(e.target.value)}
@@ -5167,7 +5007,7 @@ export default function ServiceProviderDashboardPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Morning Pickup Time</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={newRouteMorningTime}
                     onChange={(e) => setNewRouteMorningTime(e.target.value)}
@@ -5177,7 +5017,7 @@ export default function ServiceProviderDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Evening Return Time</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={newRouteEveningTime}
                     onChange={(e) => setNewRouteEveningTime(e.target.value)}
@@ -5191,7 +5031,7 @@ export default function ServiceProviderDashboardPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Assign Shuttle Vehicle</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={newRouteVehicle}
                     onChange={(e) => setNewRouteVehicle(e.target.value)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -5209,7 +5049,7 @@ export default function ServiceProviderDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Assign Captain</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={newRouteDriver}
                     onChange={(e) => setNewRouteDriver(e.target.value)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -5227,7 +5067,7 @@ export default function ServiceProviderDashboardPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Total Capacity</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     value={newRouteCapacity}
                     onChange={(e) => setNewRouteCapacity(Number(e.target.value))}
@@ -5236,7 +5076,7 @@ export default function ServiceProviderDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Available Seats</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     value={newRouteAvailableSeats}
                     onChange={(e) => setNewRouteAvailableSeats(Number(e.target.value))}
@@ -5245,7 +5085,7 @@ export default function ServiceProviderDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Monthly Fare (PKR)</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     value={newRouteMonthlyRate}
                     onChange={(e) => setNewRouteMonthlyRate(Number(e.target.value))}
@@ -5254,7 +5094,7 @@ export default function ServiceProviderDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Daily Rate (PKR)</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     value={newRouteDailyRate}
                     onChange={(e) => setNewRouteDailyRate(Number(e.target.value))}
@@ -5276,7 +5116,7 @@ export default function ServiceProviderDashboardPage() {
 
               {featuredQuotaLimit > 0 && (
                 <label className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
-                  <input
+                  <input suppressHydrationWarning
                     type="checkbox"
                     checked={newRouteWantFeatured}
                     onChange={(e) => setNewRouteWantFeatured(e.target.checked)}
@@ -5330,11 +5170,11 @@ export default function ServiceProviderDashboardPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveRouteEdit} className="p-5 overflow-y-auto flex-1 space-y-3.5 rido-scroll-violet">
+            <form suppressHydrationWarning onSubmit={handleSaveRouteEdit} className="p-5 overflow-y-auto flex-1 space-y-3.5 rido-scroll-violet">
               {/* Route Title */}
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Route Title / Path *</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   required
                   value={editingRoute.title}
@@ -5348,7 +5188,7 @@ export default function ServiceProviderDashboardPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Base Operating City</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={editingRoute.city}
                     onChange={(e) => setEditingRoute({ ...editingRoute, city: e.target.value })}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -5360,7 +5200,7 @@ export default function ServiceProviderDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Target Commuter Group</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={editingRoute.category}
                     onChange={(e) => setEditingRoute({ ...editingRoute, category: e.target.value })}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -5377,7 +5217,7 @@ export default function ServiceProviderDashboardPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Designated Shuttle Vehicle</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={editingRoute.vehicle}
                     onChange={(e) => setEditingRoute({ ...editingRoute, vehicle: e.target.value })}
@@ -5387,14 +5227,14 @@ export default function ServiceProviderDashboardPage() {
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Designated Captain & Phone</label>
                   <div className="grid grid-cols-2 gap-1">
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={editingRoute.assignedDriver}
                       onChange={(e) => setEditingRoute({ ...editingRoute, assignedDriver: e.target.value })}
                       placeholder="Driver Name"
                       className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
                     />
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={editingRoute.driverPhone}
                       onChange={(e) => setEditingRoute({ ...editingRoute, driverPhone: e.target.value })}
@@ -5408,7 +5248,7 @@ export default function ServiceProviderDashboardPage() {
               {/* Timings */}
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Scheduled Duty Timings</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={editingRoute.timings}
                   onChange={(e) => setEditingRoute({ ...editingRoute, timings: e.target.value })}
@@ -5421,7 +5261,7 @@ export default function ServiceProviderDashboardPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Total Capacity</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     value={editingRoute.capacity}
                     onChange={(e) => setEditingRoute({ ...editingRoute, capacity: Number(e.target.value) })}
@@ -5430,7 +5270,7 @@ export default function ServiceProviderDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Available Seats</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     value={editingRoute.availableSeats}
                     onChange={(e) => setEditingRoute({ ...editingRoute, availableSeats: Number(e.target.value) })}
@@ -5439,7 +5279,7 @@ export default function ServiceProviderDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Monthly Fare (PKR)</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     value={editingRoute.monthlySeatRate}
                     onChange={(e) => setEditingRoute({ ...editingRoute, monthlySeatRate: Number(e.target.value) })}
@@ -5448,7 +5288,7 @@ export default function ServiceProviderDashboardPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Daily Pass (PKR)</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     value={editingRoute.dailySeatRate}
                     onChange={(e) => setEditingRoute({ ...editingRoute, dailySeatRate: Number(e.target.value) })}
@@ -5474,7 +5314,7 @@ export default function ServiceProviderDashboardPage() {
                       <span className="w-5 h-5 rounded-full bg-violet-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         value={st.stop}
                         onChange={(e) => {
@@ -5484,7 +5324,7 @@ export default function ServiceProviderDashboardPage() {
                         }}
                         className="flex-1 p-1 text-xs font-bold text-slate-900 border-b border-slate-200 outline-none"
                       />
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         value={st.time}
                         onChange={(e) => {
@@ -5508,14 +5348,14 @@ export default function ServiceProviderDashboardPage() {
 
                 {/* Add New Stop Inline Input */}
                 <div className="flex items-center gap-2 pt-1">
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={newStopInput}
                     onChange={(e) => setNewStopInput(e.target.value)}
                     placeholder="New stop name (e.g. Canal View, F-8 Markaz...)"
                     className="flex-1 p-2 bg-white border border-violet-200 rounded-xl text-xs font-bold text-slate-900 outline-none"
                   />
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={newStopTimeInput}
                     onChange={(e) => setNewStopTimeInput(e.target.value)}
@@ -5554,7 +5394,7 @@ export default function ServiceProviderDashboardPage() {
               {/* Bottom Actions */}
               {featuredQuotaLimit > 0 && (
                 <label className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
-                  <input
+                  <input suppressHydrationWarning
                     type="checkbox"
                     checked={Boolean(editingRoute.isFeatured)}
                     onChange={(e) => setEditingRoute({ ...editingRoute, isFeatured: e.target.checked })}
@@ -5622,7 +5462,7 @@ export default function ServiceProviderDashboardPage() {
               </button>
             </div>
 
-            <form
+            <form suppressHydrationWarning
               onSubmit={handleSaveTruckEdit}
               className={`p-4 sm:p-5 overflow-y-auto space-y-3.5 flex-1 text-xs ${
                 editingTruck.type === 'PASSENGER_SHUTTLE' || isShuttleMode
@@ -5632,7 +5472,7 @@ export default function ServiceProviderDashboardPage() {
             >
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Vehicle Model & Specification *</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   required
                   value={editingTruck.model}
@@ -5649,7 +5489,7 @@ export default function ServiceProviderDashboardPage() {
                 {hasPickAndDrop && hasHomeShifting ? (
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Category / Type *</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={editingTruck.type || 'CARGO_MOVING'}
                       onChange={(e) => setEditingTruck({ ...editingTruck, type: e.target.value })}
                       className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -5669,7 +5509,7 @@ export default function ServiceProviderDashboardPage() {
                 )}
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Registration # *</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     required
                     value={editingTruck.reg}
@@ -5682,7 +5522,7 @@ export default function ServiceProviderDashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Base Operating City</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={editingTruck.baseCity}
                     onChange={(e) => setEditingTruck({ ...editingTruck, baseCity: e.target.value })}
                     className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -5695,7 +5535,7 @@ export default function ServiceProviderDashboardPage() {
                 {editingTruck.type === 'PASSENGER_SHUTTLE' ? (
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Passenger Capacity</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={editingTruck.capacityCubicFt || '14 Passengers'}
                       onChange={(e) => setEditingTruck({ ...editingTruck, capacityCubicFt: e.target.value })}
@@ -5706,7 +5546,7 @@ export default function ServiceProviderDashboardPage() {
                 ) : (
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Capacity in Tons</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       step="0.1"
                       value={editingTruck.capacityTons || 2.5}
@@ -5720,7 +5560,7 @@ export default function ServiceProviderDashboardPage() {
               {editingTruck.type !== 'PASSENGER_SHUTTLE' && (
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Volume / Cargo Space Description</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={editingTruck.capacityCubicFt}
                     onChange={(e) => setEditingTruck({ ...editingTruck, capacityCubicFt: e.target.value })}
@@ -5758,7 +5598,7 @@ export default function ServiceProviderDashboardPage() {
                 >
                   <div>
                     <label className="text-[10px] font-bold text-slate-700 block mb-0.5">Base Fare (PKR)</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       required
                       value={editingTruck.baseFare || (editingTruck.type === 'PASSENGER_SHUTTLE' ? 3500 : 4500)}
@@ -5770,7 +5610,7 @@ export default function ServiceProviderDashboardPage() {
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-slate-700 block mb-0.5">Per KM (PKR/km)</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       required
                       value={editingTruck.kmRate || 120}
@@ -5783,7 +5623,7 @@ export default function ServiceProviderDashboardPage() {
                   {editingTruck.type !== 'PASSENGER_SHUTTLE' && !isShuttleMode && (
                     <div>
                       <label className="text-[10px] font-bold text-slate-700 block mb-0.5">Per Helper (PKR)</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         required
                         value={editingTruck.helperRate || 1000}
@@ -5799,7 +5639,7 @@ export default function ServiceProviderDashboardPage() {
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Allotted Captain / Driver</label>
-                <select
+                <select suppressHydrationWarning
                   value={editingTruck.driverName}
                   onChange={(e) => setEditingTruck({ ...editingTruck, driverName: e.target.value })}
                   className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900"
@@ -5907,7 +5747,7 @@ export default function ServiceProviderDashboardPage() {
             </div>
 
             {/* SCROLLABLE BODY */}
-            <form
+            <form suppressHydrationWarning
               onSubmit={handleCreateNewTruck}
               className={`p-4 sm:p-5 overflow-y-auto space-y-3.5 flex-1 text-xs ${
                 newTruckType === 'PASSENGER_SHUTTLE' ? 'rido-scroll-violet' : 'rido-scroll-orange'
@@ -5977,7 +5817,7 @@ export default function ServiceProviderDashboardPage() {
                 <label className="font-bold text-slate-700 block mb-1">
                   Vehicle Model & Name *
                 </label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   required
                   placeholder={
@@ -5997,7 +5837,7 @@ export default function ServiceProviderDashboardPage() {
                   <label className="font-bold text-slate-700 block mb-1">
                     Registration Number *
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     required
                     placeholder="e.g. LEA-24-9988"
@@ -6010,7 +5850,7 @@ export default function ServiceProviderDashboardPage() {
                   <label className="font-bold text-slate-700 block mb-1">
                     Operating City Base
                   </label>
-                  <select
+                  <select suppressHydrationWarning
                     value={newTruckCity}
                     onChange={(e) => setNewTruckCity(e.target.value)}
                     className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 outline-none focus:border-[#C2410C] focus:bg-white transition"
@@ -6031,7 +5871,7 @@ export default function ServiceProviderDashboardPage() {
                     <label className="font-bold text-slate-700 block mb-1">
                       Passenger Seats *
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       min={4}
                       max={60}
@@ -6061,7 +5901,7 @@ export default function ServiceProviderDashboardPage() {
                       <label className="font-bold text-slate-700 block mb-1">
                         Shifting / Goods Service Scope *
                       </label>
-                      <select
+                      <select suppressHydrationWarning
                         value={newTruckServiceScope}
                         onChange={(e) => setNewTruckServiceScope(e.target.value)}
                         className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900"
@@ -6076,7 +5916,7 @@ export default function ServiceProviderDashboardPage() {
                       <label className="font-bold text-slate-700 block mb-1">
                         Max Labour / Helpers Available
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         min={0}
                         max={30}
@@ -6092,7 +5932,7 @@ export default function ServiceProviderDashboardPage() {
                       <label className="font-bold text-slate-700 block mb-1">
                         Payload Capacity (Tons) *
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         step="0.1"
                         min={0.3}
@@ -6105,7 +5945,7 @@ export default function ServiceProviderDashboardPage() {
                       <label className="font-bold text-slate-700 block mb-1">
                         Cargo Box Space (cu. ft)
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         value={newTruckCapacityCubicFt}
                         onChange={(e) => setNewTruckCapacityCubicFt(e.target.value)}
@@ -6152,7 +5992,7 @@ export default function ServiceProviderDashboardPage() {
                       <label className="text-[10px] font-bold text-slate-700 block mb-0.5">
                         Base Route / Trip Fare (PKR)
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         required
                         min={500}
@@ -6167,7 +6007,7 @@ export default function ServiceProviderDashboardPage() {
                       <label className="text-[10px] font-bold text-slate-700 block mb-0.5">
                         Per KM Rate (PKR/km)
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         required
                         min={10}
@@ -6185,7 +6025,7 @@ export default function ServiceProviderDashboardPage() {
                       <label className="text-[10px] font-bold text-slate-700 block mb-0.5">
                         Base Fare (PKR) *
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         required
                         min={500}
@@ -6200,7 +6040,7 @@ export default function ServiceProviderDashboardPage() {
                       <label className="text-[10px] font-bold text-slate-700 block mb-0.5">
                         Per KM (PKR/km) *
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         required
                         min={10}
@@ -6215,7 +6055,7 @@ export default function ServiceProviderDashboardPage() {
                       <label className="text-[10px] font-bold text-slate-700 block mb-0.5">
                         Per Helper (PKR) *
                       </label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         required
                         min={100}
@@ -6235,7 +6075,7 @@ export default function ServiceProviderDashboardPage() {
                 <label className="font-bold text-slate-700 block mb-1">
                   Allotted Driver / Captain
                 </label>
-                <select
+                <select suppressHydrationWarning
                   value={newTruckDriver}
                   onChange={(e) => setNewTruckDriver(e.target.value)}
                   className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900"
@@ -6266,7 +6106,7 @@ export default function ServiceProviderDashboardPage() {
 
               {featuredQuotaLimit > 0 && newTruckType !== 'PASSENGER_SHUTTLE' && (
                 <label className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
-                  <input
+                  <input suppressHydrationWarning
                     type="checkbox"
                     checked={newTruckWantFeatured}
                     onChange={(e) => setNewTruckWantFeatured(e.target.checked)}
@@ -6310,9 +6150,6 @@ export default function ServiceProviderDashboardPage() {
           </div>
         </div>
       )}
-
-      {/* Persistent Mobile Bottom Navigation Bar */}
-      <MobileNavBar />
-    </div>
+    </>
   );
 }

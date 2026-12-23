@@ -5,6 +5,11 @@ import Link from 'next/link';
 import { InAppUserGuide, DashboardTabScrollAnchor } from '@/components/InAppUserGuide';
 import { NotificationBellButton } from '@/components/NotificationBellButton';
 import { DashboardPageSkeleton } from '@/components/DashboardPageSkeleton';
+import { RidoBrandLogo } from '@/components/RidoBrandLogo';
+import { PortalQuickControls } from '@/components/ui/PortalQuickControls';
+import { RidoWorkShell, WorkNavSection, MobileTabSpec } from '@/components/v4/RidoWorkShell';
+import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
+import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
 import { MobileDashboardNavHub, MobileDashboardGroup } from '@/components/MobileDashboardNavHub';
 import {
   ShieldCheck,
@@ -1426,7 +1431,7 @@ export default function AgentDashboardPage() {
         <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
           <div className="bg-slate-950 border border-slate-800 py-8 px-6 sm:px-8 rounded-3xl shadow-2xl space-y-6">
             {/* Authenticated Staff Credentials Form */}
-            <form
+            <form suppressHydrationWarning
               onSubmit={(e) => {
                 e.preventDefault();
                 handleAgentLogin();
@@ -1437,7 +1442,7 @@ export default function AgentDashboardPage() {
                 <label className="block text-xs font-bold text-slate-300 mb-1">
                   Agent Email, Username or Phone
                 </label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   required
                   value={authEmail}
@@ -1451,7 +1456,7 @@ export default function AgentDashboardPage() {
                 <label className="block text-xs font-bold text-slate-300 mb-1">
                   Access Key / Password
                 </label>
-                <input
+                <input suppressHydrationWarning
                   type="password"
                   required
                   value={authPassword}
@@ -1486,211 +1491,194 @@ export default function AgentDashboardPage() {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-slate-100 flex flex-col font-sans">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-sm">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 min-h-14 sm:h-16 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#0B6B4F] text-white flex items-center justify-center font-black text-base sm:text-lg shadow-sm shrink-0">
-                R
-              </div>
-              <span className="font-extrabold text-base sm:text-xl text-white tracking-tight">Rido Staff Desk</span>
-            </Link>
-            <span className="hidden sm:inline-block text-[11px] sm:text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800 truncate max-w-[200px]">
-              ID: {agentStaffId} · {currentAgent.desk || 'Operations Desk'}
-            </span>
-          </div>
+  const myAssignedUsersCount = registeredUsers.filter((u) => u.assignedAgentId === currentAgent.id).length;
+  const myAssignedLeadsCount = marketplaceLeads.filter((l) => l.assignedAgentId === currentAgent.id).length;
+  const unsubscribedPartnersCount = registeredUsers.filter(
+    (u) =>
+      u.role !== 'CUSTOMER' &&
+      u.role !== 'AGENT' &&
+      u.role !== 'SUPER_ADMIN' &&
+      (u.subscription?.status === 'UNSUBSCRIBED' || !u.subscription?.status)
+  ).length;
+  const pendingDriverDocsCount = registeredUsers.filter(
+    (u) => u.role === 'DRIVER' && u.kycStatus !== 'VERIFIED'
+  ).length;
+  const openStaffTicketsCount = dbCustomerTickets.filter(
+    (t: any) => t.status !== 'RESOLVED' && t.status !== 'CLOSED' && t.customer_status !== 'RESOLVED'
+  ).length;
 
-          <div className="flex items-center gap-2">
-            <NotificationBellButton activeUser={currentUser} darkTrigger />
-            <span className="text-xs text-slate-300 hidden md:inline">
-              Officer: <strong className="text-white">{currentAgent.name}</strong>
-            </span>
+  const staffSections: WorkNavSection[] = [
+    {
+      items: [
+        {
+          id: 'assigned_leads',
+          label: 'Leads',
+          icon: Target,
+          badgeCount: myAssignedLeadsCount + myAssignedUsersCount || undefined,
+        },
+        ...(hasPerm('customer.view') || hasPerm('booking.view')
+          ? [{ id: 'lookup', label: 'Lookup', icon: Search }]
+          : []),
+        ...(hasPerm('complaint.view')
+          ? [
+              {
+                id: 'complaints',
+                label: 'Complaints',
+                icon: AlertCircle,
+                badgeCount: openStaffTicketsCount > 0 ? openStaffTicketsCount : undefined,
+              },
+            ]
+          : []),
+        { id: 'inbox_link', label: 'Inbox', icon: MessageCircle, href: '/inbox' },
+      ],
+    },
+    {
+      title: 'Checking',
+      items: [
+        ...(hasPerm('listing.view') || hasPerm('listing.approve')
+          ? [
+              {
+                id: 'listings',
+                label: 'Approve ads',
+                icon: Car,
+                badgeCount: dbPendingListings.length || undefined,
+              },
+            ]
+          : []),
+        ...(hasPerm('payment.view') || hasPerm('payment.approve')
+          ? [
+              {
+                id: 'payments',
+                label: 'Check payments',
+                icon: CreditCard,
+                badgeCount: pendingPayments.length || undefined,
+              },
+            ]
+          : []),
+        ...(hasPerm('driver.view') || hasPerm('driver.verify_docs')
+          ? [
+              {
+                id: 'drivers',
+                label: 'Driver licences',
+                icon: User,
+                badgeCount: pendingDriverDocsCount > 0 ? pendingDriverDocsCount : undefined,
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      title: 'Partners',
+      items: [
+        ...(hasPerm('listing.create')
+          ? [{ id: 'manual_lister', label: 'Register a partner', icon: PlusCircle }]
+          : []),
+        ...(subscriptionFollowupEnabled
+          ? [
+              {
+                id: 'subscription_leads',
+                label: 'Renewal follow-ups',
+                icon: PhoneCall,
+                badgeCount: unsubscribedPartnersCount || undefined,
+              },
+            ]
+          : []),
+        ...(hasPerm('platform.featured') || hasPerm('listing.create') || hasPerm('listing.edit')
+          ? [{ id: 'featured_ads', label: 'Featured ads', icon: Sparkles }]
+          : []),
+        ...(hasPerm('partner.intelligence') || hasPerm('reports.view_dashboard')
+          ? [{ id: 'partner_intel', label: 'Partner sales logs', icon: BookOpen }]
+          : []),
+        ...(hasPerm('reports.view_dashboard')
+          ? [{ id: 'analytics', label: 'Views and clicks', icon: BarChart2 }]
+          : []),
+      ],
+    },
+    {
+      items: [{ id: 'profile', label: 'Settings', icon: ShieldCheck }],
+    },
+  ].filter((sec) => sec.items.length > 0);
+
+  const staffMobileTabs: MobileTabSpec[] = [
+    {
+      id: 'assigned_leads',
+      label: 'Leads',
+      icon: Target,
+      badgeCount: myAssignedLeadsCount + myAssignedUsersCount || undefined,
+    },
+    hasPerm('customer.view') || hasPerm('booking.view')
+      ? { id: 'lookup', label: 'Lookup', icon: Search }
+      : { id: 'listings', label: 'Approve', icon: Car, badgeCount: dbPendingListings.length || undefined },
+    hasPerm('complaint.view')
+      ? {
+          id: 'complaints',
+          label: 'Complaints',
+          icon: AlertCircle,
+          badgeCount: openStaffTicketsCount > 0 ? openStaffTicketsCount : undefined,
+        }
+      : { id: 'payments', label: 'Payments', icon: CreditCard, badgeCount: pendingPayments.length || undefined },
+    { id: 'inbox_link', label: 'Inbox', icon: MessageCircle, href: '/inbox' },
+    { id: 'more_hub', label: 'More', icon: ShieldCheck, isMoreHub: true },
+  ];
+
+  const agentTabTitles: Record<string, { title: string; subtitle?: string }> = {
+    assigned_leads: { title: 'Leads', subtitle: `${currentAgent.desk || 'Operations Desk'} · Assigned leads & partner onboarding` },
+    lookup: { title: 'Lookup', subtitle: 'Search any user, phone, CNIC, booking ref or vehicle plate' },
+    complaints: { title: 'Complaints', subtitle: 'Support tickets, fraud reports & direct call details' },
+    listings: { title: 'Approve ads', subtitle: 'Inspect photos, documents & partner subscription before live approval' },
+    payments: { title: 'Check payments', subtitle: 'Verify bank/wallet slips & check duplicate Transaction IDs' },
+    drivers: { title: 'Driver licences', subtitle: 'Audit commercial driving licences & CNIC papers' },
+    manual_lister: { title: 'Register a partner', subtitle: 'Walk-in partner onboarding & package assignment' },
+    subscription_leads: { title: 'Renewal follow-ups', subtitle: 'Expiring passes & unsubscribed partner outreach' },
+    featured_ads: { title: 'Featured ads', subtitle: 'Concierge partner listings & featured slots' },
+    partner_intel: { title: 'Partner sales logs', subtitle: 'Partner coaching & direct rental logs' },
+    analytics: { title: 'Views and clicks', subtitle: 'Platform impressions & conversion metrics' },
+    profile: { title: 'Settings', subtitle: `Officer ${currentAgent.name} · ID ${agentStaffId}` },
+  };
+  const agentMeta = agentTabTitles[activeTab] || agentTabTitles.assigned_leads;
+
+  return (
+    <>
+      <RidoWorkShell
+        dataRole="staff"
+        activeUser={currentUser}
+        actorTitle={currentAgent.name || 'Staff Officer'}
+        actorRoleLabel={`${currentAgent.desk || 'Staff Desk'} · ${agentStaffId}`}
+        pageTitle={agentMeta.title}
+        pageSubtitle={agentMeta.subtitle}
+        showMobileHero={activeTab === 'assigned_leads'}
+        mobileHeroHeadline={
+          dbPendingSubs.length + dbPendingListings.length > 0
+            ? `${dbPendingSubs.length + dbPendingListings.length} items waiting`
+            : `${myAssignedLeadsCount + myAssignedUsersCount} assigned leads`
+        }
+        primaryAction={
+          hasPerm('listing.create') ? (
             <button
               type="button"
-              onClick={handleAgentLogout}
-              className="text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-xl text-rose-300 hover:text-white bg-rose-950/60 hover:bg-rose-900 border border-rose-800 transition cursor-pointer"
+              onClick={() => setActiveTab('manual_lister')}
+              className="h-[44px] px-4 rounded-[15px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
-              Sign Out
+              <PlusCircle className="w-4 h-4" />
+              <span>+ Register partner</span>
             </button>
-            <Link
-              href="/"
-              className="text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-xl text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 transition"
-            >
-              Exit
-            </Link>
+          ) : undefined
+        }
+        topBanner={
+          <div className="hidden">
+            <MobilePullToRefresh />
+            <OfflineStatusBanner />
           </div>
-        </div>
-      </header>
-
-      {/* Main Layout */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
-        {(() => {
-          const myUsers = registeredUsers.filter((u) => u.assignedAgentId === currentAgent.id);
-          const myLeads = marketplaceLeads.filter((l) => l.assignedAgentId === currentAgent.id);
-
-          const navMenuItems: { id: any; label: string; icon: any; badge?: any }[] = [
-            { id: 'assigned_leads', label: '🎯 Assigned Leads & Tasks', icon: Target, badge: myLeads.length + myUsers.length },
-          ];
-
-          // Subscription Follow-Up Leads (hydrated from /api/settings; Super Admin can hide/show)
-          if (subscriptionFollowupEnabled) {
-            const unsubscribedCount = registeredUsers.filter(
-              (u) =>
-                u.role !== 'CUSTOMER' &&
-                u.role !== 'AGENT' &&
-                u.role !== 'SUPER_ADMIN' &&
-                (u.subscription?.status === 'UNSUBSCRIBED' || !u.subscription?.status)
-            ).length;
-            navMenuItems.push({
-              id: 'subscription_leads',
-              label: '📞 Subscription Follow-Up Leads',
-              icon: PhoneCall,
-              badge: unsubscribedCount,
-            });
-          }
-
-          if (hasPerm('listing.view') || hasPerm('listing.approve')) {
-            navMenuItems.push({ id: 'listings', label: 'Listing Approvals Queue', icon: Car, badge: dbPendingListings.length });
-          }
-          if (hasPerm('driver.view') || hasPerm('driver.verify_docs')) {
-            const pendingDriverCount = registeredUsers.filter(
-              (u) => u.role === 'DRIVER' && u.kycStatus !== 'VERIFIED'
-            ).length;
-            navMenuItems.push({
-              id: 'drivers',
-              label: 'Driver License Audits',
-              icon: User,
-              badge: pendingDriverCount > 0 ? pendingDriverCount : undefined,
-            });
-          }
-          if (hasPerm('payment.view') || hasPerm('payment.approve')) {
-            navMenuItems.push({ id: 'payments', label: 'Payment Verifications', icon: CreditCard, badge: pendingPayments.length });
-          }
-          if (hasPerm('customer.view') || hasPerm('booking.view')) {
-            navMenuItems.push({ id: 'lookup', label: '🔍 Caller & Dispute Search Desk', icon: Search });
-          }
-          if (hasPerm('listing.create')) {
-            navMenuItems.push({ id: 'manual_lister', label: '➕ Register Walk-in Lister', icon: PlusCircle });
-          }
-          if (hasPerm('complaint.view')) {
-            const openTicketsCount = dbCustomerTickets.filter(
-              (t: any) => t.status !== 'RESOLVED' && t.status !== 'CLOSED' && t.customer_status !== 'RESOLVED'
-            ).length;
-            navMenuItems.push({
-              id: 'complaints',
-              label: 'Support & Complaints',
-              icon: AlertCircle,
-              badge: openTicketsCount > 0 ? openTicketsCount : dbCustomerTickets.length || undefined,
-            });
-          }
-          if (hasPerm('platform.featured') || hasPerm('listing.create') || hasPerm('listing.edit')) {
-            navMenuItems.push({ id: 'featured_ads', label: '⭐ Featured & Partner Listings', icon: Sparkles });
-          }
-          if (hasPerm('partner.intelligence') || hasPerm('reports.view_dashboard')) {
-            navMenuItems.push({ id: 'partner_intel', label: '📒 Partner Coaching & Sales Logs', icon: BookOpen });
-          }
-          if (hasPerm('reports.view_dashboard')) {
-            navMenuItems.push({ id: 'analytics', label: '📊 Analytics Hub', icon: BarChart2, badge: 'Active' });
-          }
-          navMenuItems.push({ id: 'profile', label: '👤 My Account', icon: User });
-
-          const byIds = (ids: string[]) =>
-            navMenuItems
-              .filter((item) => ids.includes(item.id))
-              .map((item) => ({
-                ...item,
-                label: String(item.label)
-                  .replace(/^[^A-Za-z0-9+]+/, '')
-                  .replace(' Queue', '')
-                  .replace(' Desk', '')
-                  .trim(),
-              }));
-
-          const agentMobileGroups: MobileDashboardGroup[] = [
-            {
-              id: 'tasks_group',
-              label: 'Leads',
-              icon: Target,
-              items: byIds(['assigned_leads', 'subscription_leads', 'manual_lister']),
-            },
-            {
-              id: 'approvals_group',
-              label: 'Approvals',
-              icon: ShieldCheck,
-              items: byIds(['listings', 'drivers', 'payments']),
-            },
-            {
-              id: 'support_group',
-              label: 'Support',
-              icon: Search,
-              items: byIds(['lookup', 'complaints']),
-            },
-            {
-              id: 'desk_group',
-              label: 'Desk',
-              icon: User,
-              items: byIds(['partner_intel', 'featured_ads', 'analytics', 'profile']),
-            },
-          ].filter((g) => g.items.length > 0);
-
-          return (
-            <>
-              {/* Mobile Grouped Native App Hub (< lg screens — RBAC-aware, zero clutter) */}
-              <div className="lg:hidden col-span-1 w-full py-1">
-                <MobileDashboardNavHub
-                  tone="emerald"
-                  activeTab={activeTab}
-                  onSelectTab={(tabId) => setActiveTab(tabId as any)}
-                  groups={agentMobileGroups}
-                />
-              </div>
-
-              {/* Desktop Sidebar Nav (Hidden on Mobile) */}
-              <aside className="hidden lg:block space-y-1">
-                <nav className="bg-white rounded-2xl border border-slate-200 p-2 space-y-1 shadow-xs text-xs font-semibold sticky top-20">
-                  {navMenuItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => setActiveTab(item.id as any)}
-                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition cursor-pointer ${
-                          active
-                            ? 'bg-[#0B6B4F] text-white shadow-sm font-bold'
-                            : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <Icon className="w-4 h-4" />
-                          <span>{item.label}</span>
-                        </div>
-                        {item.badge !== undefined && (
-                          <span
-                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-                              active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </nav>
-              </aside>
-            </>
-          );
-        })()}
-
-        {/* Canvas */}
-        <main className="lg:col-span-3 space-y-6">
+        }
+        sections={staffSections}
+        activeTab={activeTab}
+        onSelectTab={(id) => setActiveTab(id as any)}
+        mobileTabs={staffMobileTabs}
+      >
+        <div className="space-y-6">
           <DashboardTabScrollAnchor activeTab={activeTab} />
           {(dbPendingSubs.length > 0 || dbPendingListings.length > 0) && (
-            <section className="rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <section className="rounded-[24px] border-2 border-amber-300 bg-amber-50/95 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#D92D20] text-white animate-pulse">
                   PRIORITY
@@ -1704,27 +1692,27 @@ export default function AgentDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('payments')}
-                    className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-bold cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-[12px] bg-[var(--a)] hover:bg-[var(--a2)] text-white text-xs font-bold cursor-pointer"
                   >
-                    Review Payments ({dbPendingSubs.length})
+                    Check payments ({dbPendingSubs.length})
                   </button>
                 )}
                 {dbPendingListings.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setActiveTab('listings')}
-                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-[12px] bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
                   >
-                    Review Listings ({dbPendingListings.length})
+                    Approve ads ({dbPendingListings.length})
                   </button>
                 )}
               </div>
             </section>
           )}
           {actionNotice && (
-            <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-emerald-900 text-xs font-bold flex items-center justify-between">
+            <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-[20px] text-emerald-900 text-xs font-bold flex items-center justify-between">
               <span>{actionNotice}</span>
-              <button onClick={() => setActionNotice(null)} className="text-emerald-700 hover:text-emerald-900">✕</button>
+              <button onClick={() => setActionNotice(null)} className="text-emerald-700 hover:text-emerald-900 cursor-pointer">✕</button>
             </div>
           )}
 
@@ -1921,7 +1909,7 @@ export default function AgentDashboardPage() {
 
                                 <div className="flex items-center gap-2">
                                   <label className="text-[11px] font-bold text-slate-500">Update Status:</label>
-                                  <select
+                                  <select suppressHydrationWarning
                                     value={lead.status}
                                     onChange={(e) => handleUpdateLeadStatus(lead.id, e.target.value as any)}
                                     className="bg-white border border-slate-300 text-slate-800 text-xs font-bold px-2 py-1 rounded-xl shadow-xs focus:outline-none focus:border-blue-500 cursor-pointer"
@@ -1991,7 +1979,7 @@ export default function AgentDashboardPage() {
 
                               {/* Add Note Bar */}
                               <div className="flex items-center gap-2 pt-1">
-                                <input
+                                <input suppressHydrationWarning
                                   type="text"
                                   placeholder="Add follow-up note (e.g. called client, agreed on dates)..."
                                   value={leadNoteInputs[lead.id] || ''}
@@ -2107,7 +2095,7 @@ export default function AgentDashboardPage() {
 
                             {/* Add User Activity Note */}
                             <div className="flex items-center gap-1.5 pt-1">
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 placeholder="Log desk interaction (e.g. called for renewal)..."
                                 value={userNoteInputs[u.id] || ''}
@@ -2449,7 +2437,7 @@ export default function AgentDashboardPage() {
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                   <div className="relative flex-1">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={moderationSearch}
                       onChange={(e) => setModerationSearch(e.target.value)}
@@ -2624,7 +2612,7 @@ export default function AgentDashboardPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={agentTidInputs[p.id] ?? (!pendingTid ? p.paymentRef : '')}
                             onChange={(e) => setAgentTidInputs((prev) => ({ ...prev, [p.id]: e.target.value }))}
@@ -2764,7 +2752,7 @@ export default function AgentDashboardPage() {
                                   </span>
                                   {!p.slipUrl && (
                                     <div className="flex items-center gap-1">
-                                      <input
+                                      <input suppressHydrationWarning
                                         type="text"
                                         value={agentTidInputs[p.id] || ''}
                                         onChange={(e) =>
@@ -2899,7 +2887,7 @@ export default function AgentDashboardPage() {
               <div className="space-y-3">
                 <div className="relative">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={callerSearchQuery}
                     onChange={(e) => setCallerSearchQuery(e.target.value)}
@@ -3305,11 +3293,11 @@ export default function AgentDashboardPage() {
                 </p>
               </div>
 
-              <form onSubmit={handleManualListerSubmit} className="space-y-4 text-xs">
+              <form suppressHydrationWarning onSubmit={handleManualListerSubmit} className="space-y-4 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Business / Agency Name *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       placeholder="e.g. Royal Punjab Car Rentals"
@@ -3320,7 +3308,7 @@ export default function AgentDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Owner Full Name *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       placeholder="e.g. Mian Tariq"
@@ -3334,7 +3322,7 @@ export default function AgentDashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Owner NADRA CNIC *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       placeholder="35202-*******-*"
@@ -3345,7 +3333,7 @@ export default function AgentDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Contact Phone (+92) *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       value={manualListerForm.phone}
@@ -3355,7 +3343,7 @@ export default function AgentDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Operating City</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       value={manualListerForm.city}
@@ -3370,7 +3358,7 @@ export default function AgentDashboardPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Partner Service Category *</label>
-                      <select
+                      <select suppressHydrationWarning
                         value={manualListerForm.category}
                         onChange={(e) =>
                           setManualListerForm((prev) => ({
@@ -3390,7 +3378,7 @@ export default function AgentDashboardPage() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Neon DB Subscription Package *</label>
-                      <select
+                      <select suppressHydrationWarning
                         required
                         value={manualListerForm.selectedPlanId}
                         onChange={(e) => handlePlanChange(e.target.value)}
@@ -3434,7 +3422,7 @@ export default function AgentDashboardPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Official Tariff</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         disabled
                         value={`PKR ${formatPKR(manualListerForm.officialTariff)}`}
@@ -3443,7 +3431,7 @@ export default function AgentDashboardPage() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Fee Collected by Agent (PKR) *</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         required
                         value={manualListerForm.collectedFee}
@@ -3467,7 +3455,7 @@ export default function AgentDashboardPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Payment Method</label>
-                      <select
+                      <select suppressHydrationWarning
                         value={manualListerForm.paymentMethod}
                         onChange={(e) => setManualListerForm({ ...manualListerForm, paymentMethod: e.target.value })}
                         className="w-full p-2.5 border border-slate-300 rounded-xl font-semibold bg-white"
@@ -3480,7 +3468,7 @@ export default function AgentDashboardPage() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Transaction Ref / Slip # *</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         required
                         placeholder="e.g. JC-8921849102-PK"
@@ -3511,7 +3499,7 @@ export default function AgentDashboardPage() {
                     <label className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shrink-0">
                       <Upload className="w-3.5 h-3.5" />
                       <span>{manualListerForm.paymentSlipUrl ? 'Replace Receipt' : 'Upload Receipt'}</span>
-                      <input
+                      <input suppressHydrationWarning
                         type="file"
                         accept="image/*,application/pdf"
                         disabled={uploadingWalkinSlip}
@@ -3701,7 +3689,7 @@ export default function AgentDashboardPage() {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-2 pt-2 border-t border-slate-200/70">
                           <div>
                             <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Customer Issue Status</label>
-                            <select
+                            <select suppressHydrationWarning
                               value={currentCustStatus}
                               onChange={(e) => setTicketStatusInputs((prev) => ({ ...prev, [t.id]: e.target.value }))}
                               className="w-full h-9 px-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-bold text-xs"
@@ -3723,7 +3711,7 @@ export default function AgentDashboardPage() {
                                 : 'Agent Remarks / Resolution Note (Shown in User Notification)'}
                             </label>
                             <div className="flex flex-col sm:flex-row gap-2">
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 value={currentRemarks}
                                 onChange={(e) => setTicketRemarkInputs((prev) => ({ ...prev, [t.id]: e.target.value }))}
@@ -3843,7 +3831,7 @@ export default function AgentDashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
                     <label className="text-[11px] font-bold text-slate-700 block">Current Password *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="password"
                       placeholder="Enter current password"
                       value={staffCurrentPassword}
@@ -3853,7 +3841,7 @@ export default function AgentDashboardPage() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-[11px] font-bold text-slate-700 block">New Password *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="password"
                       placeholder="••••••••••••"
                       value={staffNewPassword}
@@ -3863,7 +3851,7 @@ export default function AgentDashboardPage() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-[11px] font-bold text-slate-700 block">Confirm Password *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="password"
                       placeholder="••••••••••••"
                       value={staffConfirmPassword}
@@ -3946,8 +3934,8 @@ export default function AgentDashboardPage() {
             )}
 
           <InAppUserGuide role="AGENT" />
-        </main>
-      </div>
+        </div>
+      </RidoWorkShell>
 
       {/* Agent Full Listing Inspection & Approval Popup Modal */}
       {inspectingAgentListing && (
@@ -4053,7 +4041,7 @@ export default function AgentDashboardPage() {
 
             <div>
               <label className="text-xs font-bold text-slate-700 block mb-1">Rejection Reason</label>
-              <textarea
+              <textarea suppressHydrationWarning
                 rows={3}
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
@@ -4301,6 +4289,6 @@ export default function AgentDashboardPage() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

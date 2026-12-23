@@ -359,7 +359,7 @@ export function AdminWorkflowConsole() {
 
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-[10px] text-slate-400 font-bold">Ad Approval:</span>
-                  <select
+                  <select suppressHydrationWarning
                     value={p.listing_approval_mode || 'GLOBAL'}
                     onChange={(e) => handlePartnerApprovalMode(p.id, e.target.value as any)}
                     className="h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold cursor-pointer"

@@ -2,7 +2,10 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { RangeCalendarModal } from '@/components/search/RangeCalendarModal';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
+import { formatShortHumanDate } from '@/data/uiCopy';
 import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
@@ -51,6 +54,8 @@ import {
 export default function PublicDriverProfilePage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { t, lang } = useUiPreferences();
   const slug = (params?.slug as string) || (params?.id as string) || '';
   const { country, formatPrice } = useCountry();
   const isPakistan = !country || country.code === 'PK';
@@ -203,7 +208,13 @@ export default function PublicDriverProfilePage() {
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [selectedDuty, setSelectedDuty] = useState<'city' | 'outstation' | 'monthly'>('city');
-  const [startDate, setStartDate] = useState('2026-11-20');
+  const [startDate, setStartDate] = useState('');
+  const [calendarOpen, setCalendarOpen] = useState(false);
+
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    setStartDate(searchParams?.get('from') || today);
+  }, [searchParams]);
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [licenceOpen, setLicenceOpen] = useState(false);
@@ -564,7 +575,7 @@ export default function PublicDriverProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-[#101828] flex flex-col justify-between">
+    <div className="min-h-screen bg-[var(--bg)] font-sans text-[var(--ink)] flex flex-col justify-between">
       <AppHeader />
 
       <main className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-8 py-4 sm:py-6 md:py-10 flex flex-col gap-4 sm:gap-6 pb-24 lg:pb-16">
@@ -1201,28 +1212,28 @@ export default function PublicDriverProfilePage() {
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleBookingSubmit} className="space-y-3 pt-2 border-t border-slate-100">
+              <form suppressHydrationWarning onSubmit={handleBookingSubmit} className="space-y-3 pt-2 border-t border-slate-100">
                 <span className="text-xs font-bold text-slate-700 block">
                   Or Send Hire Request
                 </span>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-500">Duty Start Date</label>
-                  <input
-                    type="date"
-                    min={new Date().toISOString().split('T')[0]}
-                    value={startDate}
-                    onChange={(e) => {
-                      const today = new Date().toISOString().split('T')[0];
-                      if (e.target.value && e.target.value < today) {
-                        setStartDate(today);
-                      } else {
-                        setStartDate(e.target.value);
-                      }
-                    }}
-                    className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-900 outline-none focus:border-emerald-500"
-                    required
-                  />
+                  <span className="text-[11px] font-semibold text-[var(--mut)] block">
+                    {t('Duty start date', 'Duty shuru hone ki tareekh')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCalendarOpen(true)}
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--a)] flex items-center justify-between text-xs font-heading font-bold text-[var(--ink)] cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Calendar className="w-3.5 h-3.5 text-[var(--a)]" />
+                      <span>
+                        {startDate ? formatShortHumanDate(startDate, lang) : t('Pick date', 'Tareekh')}
+                      </span>
+                    </span>
+                    <span className="text-[var(--a)]">{t('Change', 'Badlein')}</span>
+                  </button>
                 </div>
 
                 <button
@@ -1270,6 +1281,16 @@ export default function PublicDriverProfilePage() {
           phoneTitle={phoneRevealed ? (driver?.phone || 'Available') : 'Show Number'}
         />
       )}
+
+      <RangeCalendarModal
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+        mode="single"
+        startDate={startDate}
+        endDate=""
+        title={t('Pick duty start date', 'Duty ki tareekh chunein')}
+        onApply={(d) => setStartDate(d)}
+      />
 
       <div className="hidden md:block">
         <AppFooter />

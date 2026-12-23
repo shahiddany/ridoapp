@@ -686,7 +686,7 @@ export function ListingInspectionApprovalModal({
               <label className="font-extrabold text-rose-950 block">
                 Enter Rejection / Changes Needed Reason (Sent to Partner Notification):
               </label>
-              <textarea
+              <textarea suppressHydrationWarning
                 rows={2}
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}

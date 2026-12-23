@@ -7,11 +7,11 @@ import {
   Trash2,
   RefreshCw,
   Save,
-  CheckCircle2,
   Image as ImageIcon,
   Monitor,
   Smartphone,
-  Layers,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import {
   getSiteBranding,
@@ -21,11 +21,19 @@ import {
   SiteBranding,
 } from '@/data/branding';
 
+type LogoFieldKey =
+  | 'desktopLogoUrl'
+  | 'desktopDarkLogoUrl'
+  | 'mobileLogoUrl'
+  | 'mobileDarkLogoUrl'
+  | 'splashLogoUrl'
+  | 'splashDarkLogoUrl'
+  | 'faviconUrl';
+
 export function AdminBrandingTab() {
   const [brandingState, setBrandingState] = useState<SiteBranding>(DEFAULT_BRANDING);
   const [brandingSaveMsg, setBrandingSaveMsg] = useState<string | null>(null);
   const [savingDb, setSavingDb] = useState(false);
-
   const [uploadingField, setUploadingField] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,13 +47,10 @@ export function AdminBrandingTab() {
           setBrandingState(merged);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
-  const uploadBrandingLogoFile = async (
-    file: File,
-    fieldKey: 'desktopLogoUrl' | 'mobileLogoUrl' | 'splashLogoUrl' | 'faviconUrl'
-  ) => {
+  const uploadBrandingLogoFile = async (file: File, fieldKey: LogoFieldKey) => {
     const isTinySvg =
       (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) &&
       file.size <= 100 * 1024;
@@ -56,7 +61,7 @@ export function AdminBrandingTab() {
         const dataUri = String(event.target?.result || '');
         if (dataUri) {
           setBrandingState((prev) => ({ ...prev, [fieldKey]: dataUri }));
-          setBrandingSaveMsg('✓ Tiny SVG icon loaded (< 100KB). Click Save to persist in Neon DB.');
+          setBrandingSaveMsg('✓ SVG loaded (< 100KB). Click Save to persist in Neon DB.');
           setTimeout(() => setBrandingSaveMsg(null), 4000);
         }
       };
@@ -65,7 +70,7 @@ export function AdminBrandingTab() {
     }
 
     if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
-      setBrandingSaveMsg('⚠️ SVG logos must be under 100KB, or upload a PNG/WebP/JPG image via cloud storage.');
+      setBrandingSaveMsg('⚠️ SVG logos must be under 100KB, or upload a PNG/WebP/JPG image.');
       setTimeout(() => setBrandingSaveMsg(null), 4500);
       return;
     }
@@ -85,7 +90,7 @@ export function AdminBrandingTab() {
       const uploadedUrl = data?.secureUrl || data?.url;
       if (res.ok && data?.success && uploadedUrl) {
         setBrandingState((prev) => ({ ...prev, [fieldKey]: String(uploadedUrl) }));
-        setBrandingSaveMsg('✓ Logo uploaded to cloud storage! Click "Save & Apply Logos Live" to publish.');
+        setBrandingSaveMsg('✓ Logo uploaded! Click "Save & Apply Logos Live" to publish.');
       } else {
         setBrandingSaveMsg(`⚠️ Upload failed: ${data?.error || `HTTP ${res.status}`}`);
       }
@@ -97,27 +102,9 @@ export function AdminBrandingTab() {
     }
   };
 
-  const handleDesktopFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const makeFileHandler = (fieldKey: LogoFieldKey) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) void uploadBrandingLogoFile(file, 'desktopLogoUrl');
-    e.target.value = '';
-  };
-
-  const handleMobileFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) void uploadBrandingLogoFile(file, 'mobileLogoUrl');
-    e.target.value = '';
-  };
-
-  const handleSplashFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) void uploadBrandingLogoFile(file, 'splashLogoUrl');
-    e.target.value = '';
-  };
-
-  const handleFaviconFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) void uploadBrandingLogoFile(file, 'faviconUrl');
+    if (file) void uploadBrandingLogoFile(file, fieldKey);
     e.target.value = '';
   };
 
@@ -133,7 +120,7 @@ export function AdminBrandingTab() {
       });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.success) {
-        setBrandingSaveMsg('✓ Logos, Favicon & Brand Name saved to Neon DB and applied live!');
+        setBrandingSaveMsg('✓ Light & Dark Logos, Favicon & Brand Name saved to Neon DB and applied live!');
       } else {
         setBrandingSaveMsg(`⚠️ Saved locally, DB error: ${data?.error || res.status}`);
       }
@@ -146,7 +133,7 @@ export function AdminBrandingTab() {
   };
 
   const handleReset = async () => {
-    if (confirm('Are you sure you want to restore the default Rido logo and branding?')) {
+    if (confirm('Restore the default Rido light & dark logos and branding?')) {
       const def = resetSiteBranding();
       setBrandingState(def);
       try {
@@ -156,438 +143,224 @@ export function AdminBrandingTab() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ siteBranding: DEFAULT_BRANDING }),
         });
-      } catch {}
+      } catch { }
       setBrandingSaveMsg('✓ Branding reset to Rido defaults in DB!');
       setTimeout(() => setBrandingSaveMsg(null), 4000);
     }
   };
 
+  const logoSlots: Array<{
+    key: LogoFieldKey;
+    title: string;
+    subtitle: string;
+    dims: string;
+    darkPreview: boolean;
+    icon: React.ReactNode;
+    badgeClass: string;
+  }> = [
+      {
+        key: 'desktopLogoUrl',
+        title: 'DESKTOP LOGO (LIGHT)',
+        subtitle: 'Light Header',
+        dims: '240 × 60 px · Transparent PNG / SVG',
+        darkPreview: false,
+        icon: <Sun className="w-4 h-4 text-amber-500" />,
+        badgeClass: 'bg-[#E4F2EC] text-[#07503B]',
+      },
+      {
+        key: 'desktopDarkLogoUrl',
+        title: 'DESKTOP LOGO (DARK)',
+        subtitle: 'Dark Mode & Hero',
+        dims: '240 × 60 px · White/Light Wordmark PNG / SVG',
+        darkPreview: true,
+        icon: <Moon className="w-4 h-4 text-emerald-400" />,
+        badgeClass: 'bg-[#12352A] text-[#63D6AC]',
+      },
+      {
+        key: 'mobileLogoUrl',
+        title: 'MOBILE LOGO (LIGHT)',
+        subtitle: 'Light Mobile Bar',
+        dims: '160 × 48 px · Transparent PNG / SVG',
+        darkPreview: false,
+        icon: <Smartphone className="w-4 h-4 text-[#0B6B4F]" />,
+        badgeClass: 'bg-[#E4F2EC] text-[#07503B]',
+      },
+      {
+        key: 'mobileDarkLogoUrl',
+        title: 'MOBILE LOGO (DARK)',
+        subtitle: 'Dark Mode & Hero',
+        dims: '160 × 48 px · White/Light PNG / SVG',
+        darkPreview: true,
+        icon: <Moon className="w-4 h-4 text-sky-400" />,
+        badgeClass: 'bg-[#16293A] text-[#8FBEDB]',
+      },
+      {
+        key: 'splashLogoUrl',
+        title: 'SPLASH SCREEN LOGO',
+        subtitle: 'App Launch',
+        dims: '200 × 200 px or 280 × 80 px · PNG / SVG',
+        darkPreview: false,
+        icon: <Sparkles className="w-4 h-4 text-amber-500" />,
+        badgeClass: 'bg-[#FFF0C2] text-[#6A4B00]',
+      },
+      {
+        key: 'faviconUrl',
+        title: 'FAVICON / APP ICON',
+        subtitle: 'Browser & PWA',
+        dims: '64 × 64 / 192 × 192 px · Square PNG / SVG',
+        darkPreview: false,
+        icon: <ImageIcon className="w-4 h-4 text-sky-600" />,
+        badgeClass: 'bg-[#DFF1FC] text-[#014C73]',
+      },
+    ];
+
   return (
-    <div className="bg-slate-900/80 rounded-3xl border border-slate-800 p-6 space-y-6 shadow-xl text-xs">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+    <div className="rido-card p-6 space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--line)]">
         <div>
-          <h3 className="font-extrabold text-base text-white flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-amber-400" />
-            <span>Portal Branding & Custom Logos</span>
+          <h3 className="font-heading font-extrabold text-xl text-[var(--ink)] flex items-center gap-2">
+            <Monitor className="w-5 h-5 text-[var(--a)]" />
+            <span>Logos, Dark Theme Branding &amp; Name</span>
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Configure custom marketplace logos for Desktop Header, Mobile Top Bar, and Mobile Splash Screen. Recommended dimensions are specified for each viewport.
+          <p className="text-sm text-[var(--mut)] mt-1">
+            Upload separate Light and Dark mode logos for Desktop, Mobile, Splash screen, and Favicon — stored directly in Neon DB.
           </p>
         </div>
         {brandingSaveMsg && (
-          <span className="text-xs font-bold text-emerald-400 bg-emerald-950/80 border border-emerald-700 px-3.5 py-1.5 rounded-full animate-in fade-in shrink-0">
+          <span className="text-xs font-bold text-[#07503B] bg-[#E4F2EC] border border-emerald-300 px-3.5 py-2 rounded-xl shrink-0">
             {brandingSaveMsg}
           </span>
         )}
       </div>
 
-      {/* Grid: 4 Logo Cards (Desktop, Mobile, Splash Screen, Favicon) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-        {/* 1. Desktop Logo Card */}
-        <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-              <div className="flex items-center gap-2">
-                <Monitor className="w-4 h-4 text-blue-400" />
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-blue-500/20 text-blue-300 border border-blue-500/40">
-                  DESKTOP LOGO
-                </span>
-              </div>
-              <span className="text-[10px] text-slate-400">Header Bar</span>
-            </div>
-
-            {/* Size Specification */}
-            <div className="p-3 rounded-xl bg-blue-950/30 border border-blue-900/40 space-y-1">
-              <p className="text-[11px] font-bold text-blue-300">
-                📐 Recommended Dimensions:
-              </p>
-              <p className="text-[11px] text-slate-300 leading-relaxed font-mono">
-                <strong className="text-white">240 × 60 px</strong> (Height 40-48px).<br />
-                Format: <strong className="text-white">PNG (Transparent)</strong> or <strong className="text-white">SVG</strong>.
-              </p>
-            </div>
-
-            {/* Live Preview Box */}
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                <span>Live Preview:</span>
-                <span className="text-[9px] font-mono text-slate-500">
-                  {brandingState.desktopLogoUrl ? 'Custom' : 'Default'}
-                </span>
-              </label>
-              <div className="p-3 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-between shadow-inner">
-                {brandingState.desktopLogoUrl ? (
-                  <img
-                    src={brandingState.desktopLogoUrl}
-                    alt="Desktop Logo Preview"
-                    className="h-8 w-auto max-w-[150px] object-contain"
-                  />
-                ) : (
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      style={{ backgroundColor: brandingState.primaryColorHex || '#0B6B4F' }}
-                      className="w-7 h-7 rounded-lg text-white flex items-center justify-center font-extrabold text-xs"
-                    >
-                      {(brandingState.portalName || 'Rido').charAt(0).toUpperCase()}
-                    </span>
-                    <span className="font-heading font-black text-base text-[#101828]">
-                      {brandingState.portalName || 'Rido'}
+      {/* 6 Logo Cards (Light + Dark Desktop, Light + Dark Mobile, Splash, Favicon) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {logoSlots.map((slot) => {
+          const val = String(brandingState[slot.key] || '');
+          return (
+            <div
+              key={slot.key}
+              className="p-4 rounded-[20px] bg-[var(--bg)] border border-[var(--line)] flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    {slot.icon}
+                    <span className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${slot.badgeClass}`}>
+                      {slot.title}
                     </span>
                   </div>
-                )}
-                <span className="text-[9px] text-slate-400">🌐 PK ▾</span>
-              </div>
-            </div>
-          </div>
+                  <span className="text-xs text-[var(--mut)] font-medium">{slot.subtitle}</span>
+                </div>
 
-          {/* Upload Controls */}
-          <div className="space-y-2 pt-2 border-t border-slate-800/60">
-            <label className="flex py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs items-center justify-center gap-2 cursor-pointer transition border border-slate-700">
-              <Upload className="w-3.5 h-3.5 text-slate-300" />
-              <span>{uploadingField === 'desktopLogoUrl' ? 'Uploading Logo...' : 'Choose Desktop Logo'}</span>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleDesktopFileChange}
-              />
-            </label>
+                <p className="text-xs text-[var(--mut)]">{slot.dims}</p>
 
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                placeholder="Or direct image URL..."
-                value={brandingState.desktopLogoUrl}
-                onChange={(e) =>
-                  setBrandingState((prev) => ({
-                    ...prev,
-                    desktopLogoUrl: e.target.value,
-                  }))
-                }
-                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white text-[11px] font-mono focus:border-blue-500 focus:outline-none"
-              />
-              {brandingState.desktopLogoUrl && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBrandingState((prev) => ({ ...prev, desktopLogoUrl: '' }))
-                  }
-                  className="p-1.5 rounded-xl bg-slate-900 text-rose-400 hover:bg-rose-950/60 border border-rose-900/40 cursor-pointer"
-                  title="Remove"
+                {/* Live Preview Surface */}
+                <div
+                  className={`h-16 rounded-2xl border px-4 flex items-center justify-between ${slot.darkPreview
+                    ? 'bg-[#08110F] border-[#22332E] text-white'
+                    : 'keep-light bg-white border-[#E1E6EA] text-[#0F1B2D]'
+                    }`}
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* 2. Mobile Logo Card */}
-        <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-              <div className="flex items-center gap-2">
-                <Smartphone className="w-4 h-4 text-emerald-400" />
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                  MOBILE LOGO
-                </span>
-              </div>
-              <span className="text-[10px] text-slate-400">Top Bar & Drawer</span>
-            </div>
-
-            {/* Size Specification */}
-            <div className="p-3 rounded-xl bg-emerald-950/30 border border-emerald-900/40 space-y-1">
-              <p className="text-[11px] font-bold text-emerald-300">
-                📐 Recommended Dimensions:
-              </p>
-              <p className="text-[11px] text-slate-300 leading-relaxed font-mono">
-                <strong className="text-white">160 × 48 px</strong> (or 40 × 40 px badge).<br />
-                Format: <strong className="text-white">PNG (Transparent)</strong> or <strong className="text-white">SVG</strong>.
-              </p>
-            </div>
-
-            {/* Live Preview Box */}
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                <span>Live Preview:</span>
-                <span className="text-[9px] font-mono text-slate-500">
-                  {brandingState.mobileLogoUrl ? 'Custom' : 'Fallback'}
-                </span>
-              </label>
-              <div className="p-2.5 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-between shadow-inner">
-                <span className="w-6 h-6 rounded-md bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 text-xs font-bold">
-                  ☰
-                </span>
-                <div className="flex items-center justify-center">
-                  {brandingState.mobileLogoUrl ? (
+                  {val ? (
                     <img
-                      src={brandingState.mobileLogoUrl}
-                      alt="Mobile Logo Preview"
-                      className="h-6 w-auto max-w-[120px] object-contain"
-                    />
-                  ) : brandingState.desktopLogoUrl ? (
-                    <img
-                      src={brandingState.desktopLogoUrl}
-                      alt="Mobile Logo Preview"
-                      className="h-6 w-auto max-w-[120px] object-contain"
+                      src={val}
+                      alt={slot.title}
+                      className="h-8 w-auto max-w-[160px] object-contain"
                     />
                   ) : (
-                    <div className="flex items-center gap-1">
-                      <span className="w-5 h-5 rounded-md bg-[#0B6B4F] text-white flex items-center justify-center font-extrabold text-[10px]">
-                        R
+                    <div className="flex items-center gap-2">
+                      <span
+                        style={{
+                          backgroundColor: slot.darkPreview
+                            ? '#FFFFFF'
+                            : brandingState.primaryColorHex || '#0B6B4F',
+                          color: slot.darkPreview
+                            ? brandingState.primaryColorHex || '#0B6B4F'
+                            : '#FFFFFF',
+                        }}
+                        className="keep-light w-8 h-8 rounded-[10px] flex items-center justify-center font-heading font-extrabold text-sm"
+                      >
+                        {(brandingState.portalName || 'Rido').charAt(0).toUpperCase()}
                       </span>
-                      <span className="font-heading font-black text-sm text-[#101828]">
+                      <span
+                        className={`font-heading font-extrabold text-lg ${slot.darkPreview ? 'text-white' : 'text-[#0F1B2D]'
+                          }`}
+                      >
                         {brandingState.portalName || 'Rido'}
                       </span>
                     </div>
                   )}
-                </div>
-                <span className="w-6 h-6 rounded-full bg-[#101828] text-white flex items-center justify-center text-[9px]">
-                  👤
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Upload Controls */}
-          <div className="space-y-2 pt-2 border-t border-slate-800/60">
-            <label className="flex py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs items-center justify-center gap-2 cursor-pointer transition border border-slate-700">
-              <Upload className="w-3.5 h-3.5 text-slate-300" />
-              <span>{uploadingField === 'mobileLogoUrl' ? 'Uploading Logo...' : 'Choose Mobile Logo'}</span>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleMobileFileChange}
-              />
-            </label>
-
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                placeholder="Or direct image URL..."
-                value={brandingState.mobileLogoUrl}
-                onChange={(e) =>
-                  setBrandingState((prev) => ({
-                    ...prev,
-                    mobileLogoUrl: e.target.value,
-                  }))
-                }
-                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white text-[11px] font-mono focus:border-emerald-500 focus:outline-none"
-              />
-              {brandingState.mobileLogoUrl && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBrandingState((prev) => ({ ...prev, mobileLogoUrl: '' }))
-                  }
-                  className="p-1.5 rounded-xl bg-slate-900 text-rose-400 hover:bg-rose-950/60 border border-rose-900/40 cursor-pointer"
-                  title="Remove"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* 3. Splash Screen Logo Card */}
-        <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-400" />
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                  SPLASH LOGO
-                </span>
-              </div>
-              <span className="text-[10px] text-slate-400">App Launch Screen</span>
-            </div>
-
-            {/* Size Specification */}
-            <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-900/40 space-y-1">
-              <p className="text-[11px] font-bold text-amber-300">
-                📐 Recommended Dimensions:
-              </p>
-              <p className="text-[11px] text-slate-300 leading-relaxed font-mono">
-                <strong className="text-white">200 × 200 px</strong> (Square Emblem, 1:1) or <strong className="text-white">280 × 80 px</strong>.<br />
-                Format: <strong className="text-white">PNG (Transparent)</strong> or <strong className="text-white">SVG</strong>.
-              </p>
-            </div>
-
-            {/* Live Preview Box */}
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                <span>Splash Screen Live Preview:</span>
-                <span className="text-[9px] font-mono text-slate-500">
-                  {brandingState.splashLogoUrl ? 'Custom' : 'Auto Fallback'}
-                </span>
-              </label>
-              <div className="p-3 h-16 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center shadow-inner relative">
-                {brandingState.splashLogoUrl ? (
-                  <img
-                    src={brandingState.splashLogoUrl}
-                    alt="Splash Logo Preview"
-                    className="h-8 w-auto max-w-[140px] object-contain drop-shadow-xs"
-                  />
-                ) : brandingState.mobileLogoUrl ? (
-                  <img
-                    src={brandingState.mobileLogoUrl}
-                    alt="Splash Logo Preview"
-                    className="h-7 w-auto max-w-[130px] object-contain"
-                  />
-                ) : (
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-6 h-6 rounded-lg bg-[#0B6B4F] text-white flex items-center justify-center font-extrabold text-xs">
-                      {(brandingState.portalName || 'Rido').charAt(0).toUpperCase()}
-                    </span>
-                    <span className="font-heading font-black text-sm text-[#101828]">
-                      {brandingState.portalName || 'Rido'}
-                    </span>
-                  </div>
-                )}
-                <div className="w-16 h-0.5 bg-emerald-600 rounded-full mt-1.5 animate-pulse" />
-              </div>
-            </div>
-          </div>
-
-          {/* Upload Controls */}
-          <div className="space-y-2 pt-2 border-t border-slate-800/60">
-            <label className="flex py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs items-center justify-center gap-2 cursor-pointer transition border border-slate-700">
-              <Upload className="w-3.5 h-3.5 text-slate-300" />
-              <span>{uploadingField === 'splashLogoUrl' ? 'Uploading Logo...' : 'Choose Splash Logo'}</span>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleSplashFileChange}
-              />
-            </label>
-
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                placeholder="Or direct image URL..."
-                value={brandingState.splashLogoUrl}
-                onChange={(e) =>
-                  setBrandingState((prev) => ({
-                    ...prev,
-                    splashLogoUrl: e.target.value,
-                  }))
-                }
-                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white text-[11px] font-mono focus:border-amber-500 focus:outline-none"
-              />
-              {brandingState.splashLogoUrl && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBrandingState((prev) => ({ ...prev, splashLogoUrl: '' }))
-                  }
-                  className="p-1.5 rounded-xl bg-slate-900 text-rose-400 hover:bg-rose-950/60 border border-rose-900/40 cursor-pointer"
-                  title="Remove"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* 4. Browser Favicon / App Icon Card */}
-        <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-              <div className="flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-sky-400" />
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-sky-500/20 text-sky-300 border border-sky-500/40">
-                  FAVICON / ICON
-                </span>
-              </div>
-              <span className="text-[10px] font-mono text-slate-400">64×64 / 192×192</span>
-            </div>
-
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              Shown in browser tabs, bookmarks, and mobile home screen shortcut icon. Square PNG or SVG works best.
-            </p>
-
-            {/* Preview Box */}
-            <div className="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-center min-h-[70px]">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">
-                {brandingState.faviconUrl ? (
-                  <img
-                    src={brandingState.faviconUrl}
-                    alt="Favicon Preview"
-                    className="w-5 h-5 rounded object-contain"
-                  />
-                ) : (
-                  <span className="w-5 h-5 rounded bg-[#0B6B4F] text-white flex items-center justify-center font-black text-[10px]">
-                    {(brandingState.portalName || 'Rido').charAt(0).toUpperCase()}
+                  <span className="text-[11px] opacity-60 font-medium">
+                    {val ? 'Custom' : slot.darkPreview ? 'Dark Default' : 'Light Default'}
                   </span>
-                )}
-                <span className="text-[11px] font-bold text-slate-700 truncate max-w-[110px]">
-                  {brandingState.portalName || 'Rido'}
-                </span>
+                </div>
+              </div>
+
+              {/* Upload & URL input */}
+              <div className="space-y-2">
+                <label className="min-h-[44px] px-3 rounded-xl bg-[var(--card)] hover:border-[var(--a)] text-[var(--ink)] font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer transition border border-[var(--line)]">
+                  <Upload className="w-4 h-4 text-[var(--a)]" />
+                  <span>
+                    {uploadingField === slot.key ? 'Uploading...' : 'Upload Image'}
+                  </span>
+                  <input suppressHydrationWarning
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={makeFileHandler(slot.key)}
+                  />
+                </label>
+
+                <div className="flex items-center gap-1.5">
+                  <input suppressHydrationWarning
+                    type="text"
+                    placeholder="Or paste image URL..."
+                    value={val}
+                    onChange={(e) =>
+                      setBrandingState((prev) => ({
+                        ...prev,
+                        [slot.key]: e.target.value,
+                      }))
+                    }
+                    className="flex-1 min-h-[40px] bg-[var(--card)] border border-[var(--line)] rounded-xl px-3 text-[var(--ink)] text-xs focus:border-[var(--a)] focus:outline-none"
+                  />
+                  {val && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBrandingState((prev) => ({ ...prev, [slot.key]: '' }))
+                      }
+                      className="w-10 h-10 rounded-xl bg-[var(--card)] text-[#C62F3B] hover:bg-[#FBE4E6] border border-[var(--line)] flex items-center justify-center cursor-pointer"
+                      title="Remove logo"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-
-          <div className="space-y-2 pt-2 border-t border-slate-800/60">
-            <label className="flex py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs items-center justify-center gap-2 cursor-pointer transition border border-slate-700">
-              <Upload className="w-3.5 h-3.5 text-slate-300" />
-              <span>{uploadingField === 'faviconUrl' ? 'Uploading Icon...' : 'Choose Favicon / Icon'}</span>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleFaviconFileChange}
-              />
-            </label>
-
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                placeholder="Or direct icon URL..."
-                value={brandingState.faviconUrl || ''}
-                onChange={(e) =>
-                  setBrandingState((prev) => ({
-                    ...prev,
-                    faviconUrl: e.target.value,
-                  }))
-                }
-                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white text-[11px] font-mono focus:border-sky-500 focus:outline-none"
-              />
-              {brandingState.faviconUrl && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBrandingState((prev) => ({ ...prev, faviconUrl: '' }))
-                  }
-                  className="p-1.5 rounded-xl bg-slate-900 text-rose-400 hover:bg-rose-950/60 border border-rose-900/40 cursor-pointer"
-                  title="Remove"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+          );
+        })}
       </div>
 
-      {/* Portal Name & Primary Brand Theme Color */}
-      <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800/80 pb-2 flex-wrap gap-2">
-          <span className="font-extrabold text-sm text-white">Business Brand Name &amp; Global Brand Color</span>
-          <span className="text-[11px] text-slate-400">
-            Automatically updates headers, footers, checkout notices, support desk, and theme variables across the entire app
-          </span>
+      {/* Business Name & Primary Accent Color */}
+      <div className="p-5 rounded-[20px] bg-[var(--bg)] border border-[var(--line)] space-y-4">
+        <div>
+          <h4 className="font-heading font-bold text-base text-[var(--ink)]">
+            Business Brand Name &amp; Global Accent Color
+          </h4>
+          <p className="text-xs text-[var(--mut)]">
+            Updates headers, footers, support labels, and primary accent across Light &amp; Dark themes.
+          </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="text-[11px] font-bold text-slate-400 block mb-1">
-              Business / Portal Brand Name:
+            <label className="text-xs font-semibold text-[var(--ink)] block mb-1.5">
+              Business / App Name
             </label>
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={brandingState.portalName}
               onChange={(e) =>
@@ -596,17 +369,17 @@ export function AdminBrandingTab() {
                   portalName: e.target.value,
                 }))
               }
-              placeholder="e.g. Rido"
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-bold text-sm focus:border-amber-500 focus:outline-none"
+              placeholder="Rido"
+              className="w-full min-h-[48px] bg-[var(--card)] border border-[var(--line)] rounded-2xl px-3.5 text-[var(--ink)] font-bold text-sm focus:border-[var(--a)] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-400 block mb-1">
-              Primary Brand Accent Color (`--brand-primary`):
+            <label className="text-xs font-semibold text-[var(--ink)] block mb-1.5">
+              Primary Brand Color
             </label>
             <div className="flex items-center gap-2">
-              <input
+              <input suppressHydrationWarning
                 type="color"
                 value={brandingState.primaryColorHex || '#0B6B4F'}
                 onChange={(e) =>
@@ -615,9 +388,9 @@ export function AdminBrandingTab() {
                     primaryColorHex: e.target.value,
                   }))
                 }
-                className="w-11 h-10 rounded-xl bg-slate-900 border border-slate-700 p-1 cursor-pointer shrink-0"
+                className="w-12 h-12 rounded-2xl bg-[var(--card)] border border-[var(--line)] p-1 cursor-pointer shrink-0"
               />
-              <input
+              <input suppressHydrationWarning
                 type="text"
                 value={brandingState.primaryColorHex || '#0B6B4F'}
                 onChange={(e) =>
@@ -627,29 +400,29 @@ export function AdminBrandingTab() {
                   }))
                 }
                 placeholder="#0B6B4F"
-                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-mono font-bold text-sm focus:border-emerald-500 focus:outline-none uppercase"
+                className="flex-1 min-h-[48px] bg-[var(--card)] border border-[var(--line)] rounded-2xl px-3.5 text-[var(--ink)] font-mono font-bold text-sm focus:border-[var(--a)] focus:outline-none uppercase"
               />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800">
+      {/* Save / Reset Footer */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[var(--line)]">
         <button
           type="button"
           onClick={handleReset}
-          className="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+          className="min-h-[48px] px-4 rounded-2xl bg-[var(--mint)] text-[var(--gd)] font-bold text-sm transition cursor-pointer flex items-center gap-2"
         >
           <RefreshCw className="w-4 h-4" />
-          <span>Restore Default Brand & Logos</span>
+          <span>Restore Defaults</span>
         </button>
 
         <button
           type="button"
           onClick={handleSave}
           disabled={savingDb}
-          className="w-full sm:w-auto py-3 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-extrabold text-xs shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 cursor-pointer transition active:scale-98"
+          className="w-full sm:w-auto min-h-[48px] px-6 rounded-2xl bg-[var(--g)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
         >
           <Save className="w-4 h-4" />
           <span>{savingDb ? 'Saving to Database...' : 'Save & Apply Logos Live'}</span>

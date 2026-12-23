@@ -827,7 +827,7 @@ export function SubscriptionFollowUpDesk({
                     </td>
                     <td className="py-3 px-3">
                       <div className="inline-flex items-center gap-1">
-                        <input
+                        <input suppressHydrationWarning
                           type="number"
                           min={0}
                           max={100}
@@ -930,7 +930,7 @@ export function SubscriptionFollowUpDesk({
         <div className="p-4 rounded-2xl bg-white border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shadow-2xs">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -939,7 +939,7 @@ export function SubscriptionFollowUpDesk({
             />
           </div>
           {deskViewTab !== 'CONVERTED' && (
-            <select
+            <select suppressHydrationWarning
               value={listingFilter}
               onChange={(e) => setListingFilter(e.target.value as any)}
               className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"
@@ -949,7 +949,7 @@ export function SubscriptionFollowUpDesk({
               <option value="NO_LISTING">Registered Only (0 Listings)</option>
             </select>
           )}
-          <select
+          <select suppressHydrationWarning
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value as any)}
             className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"
@@ -960,7 +960,7 @@ export function SubscriptionFollowUpDesk({
             <option value="PROVIDER">Pick &amp; Drop / City / Movers</option>
           </select>
           {deskViewTab !== 'CONVERTED' && (
-            <select
+            <select suppressHydrationWarning
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
               className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"
@@ -1127,7 +1127,7 @@ export function SubscriptionFollowUpDesk({
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       {isSuperAdmin && (lead.upsell_status !== 'CONVERTED' || lead.lead_bucket === 'EXPIRING_SOON') && (
-                        <select
+                        <select suppressHydrationWarning
                           value={lead.assigned_agent_id || ''}
                           onChange={(e) => handleAssignAgent(lead.id, e.target.value)}
                           className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800"
@@ -1222,7 +1222,7 @@ export function SubscriptionFollowUpDesk({
 
             <div>
               <label className="text-xs font-bold text-slate-700 block mb-1.5">Call Outcome / Issue *</label>
-              <select
+              <select suppressHydrationWarning
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value as UpsellLeadStatus)}
                 className="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-900"
@@ -1246,7 +1246,7 @@ export function SubscriptionFollowUpDesk({
                 {plans.length > 0 && (
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">Subscription Package</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={selectedPlanId}
                       onChange={(e) => setSelectedPlanId(e.target.value)}
                       className="w-full p-2 rounded-xl border border-emerald-300 bg-white text-xs font-bold text-slate-900"
@@ -1261,7 +1261,7 @@ export function SubscriptionFollowUpDesk({
                 )}
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 block mb-1">Payment Mode *</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={selectedPaymentMode}
                     onChange={(e) => setSelectedPaymentMode(e.target.value)}
                     className="w-full p-2 rounded-xl border border-emerald-300 bg-white text-xs font-bold text-slate-900"
@@ -1277,7 +1277,7 @@ export function SubscriptionFollowUpDesk({
                   <label className="text-[11px] font-bold text-slate-700 block mb-1">
                     Transaction Ref / TID (Optional)
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={txRef}
                     onChange={(e) => setTxRef(e.target.value)}
@@ -1290,7 +1290,7 @@ export function SubscriptionFollowUpDesk({
 
             <div>
               <label className="text-xs font-bold text-slate-700 block mb-1.5">Next Follow-Up Date (Optional)</label>
-              <input
+              <input suppressHydrationWarning
                 type="date"
                 value={followUpDate}
                 onChange={(e) => setFollowUpDate(e.target.value)}
@@ -1300,7 +1300,7 @@ export function SubscriptionFollowUpDesk({
 
             <div>
               <label className="text-xs font-bold text-slate-700 block mb-1.5">Call Notes / Partner Feedback</label>
-              <textarea
+              <textarea suppressHydrationWarning
                 rows={3}
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}

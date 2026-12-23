@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
 
 export interface MobileDashboardSubTab {
   id: string;
@@ -107,8 +108,10 @@ export function MobileDashboardNavHub({
   onSelectTab: (tabId: string) => void;
   tone?: AccentTone;
 }) {
-  const styles = TONE_STYLES[tone];
-  const isDark = tone === 'dark';
+  const { isDark: globalDark } = useUiPreferences();
+  const effectiveTone: AccentTone = globalDark && tone !== 'dark' ? tone : tone;
+  const styles = TONE_STYLES[effectiveTone];
+  const isDark = tone === 'dark' || globalDark;
 
   const activeGroup =
     groups.find((g) => g.items.some((item) => item.id === activeTab)) || groups[0];
@@ -197,10 +200,12 @@ export function MobileDashboardNavHub({
         })}
       </div>
 
-      {/* Tier 2: Sub-Section Native App Pill Tray (Never Truncates or Crops Labels!) */}
+          {/* Tier 2: Sub-Section Native App Pill Tray (Never Truncates or Crops Labels!) */}
       {activeGroup.items.length > 1 && (
         <div
-          className={`p-1 rounded-xl border ${styles.subTrayBg} ${
+          className={`p-1 rounded-xl border ${
+            globalDark ? 'bg-slate-900/85 border-slate-700/80' : styles.subTrayBg
+          } ${
             activeGroup.items.length === 2
               ? 'grid grid-cols-2 gap-1'
               : 'flex items-center gap-1 overflow-x-auto no-scrollbar'

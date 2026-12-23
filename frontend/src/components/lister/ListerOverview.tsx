@@ -15,8 +15,11 @@ import {
   ArrowRight,
   BookOpen,
   Wallet,
+  ShieldCheck,
+  Receipt,
 } from 'lucide-react';
 import { ListerBookingRequests } from '@/components/lister/ListerBookingRequests';
+import { V4Group, V4Row, V4KpiTriple, V4WeeklyBars } from '@/components/v4/RidoPrimitives';
 
 interface DashboardData {
   profile: { name: string | null; businessName: string | null; city: string | null; phone: string | null };
@@ -61,54 +64,19 @@ interface ListerOverviewProps {
   businessName: string;
   operatingCity: string;
   statusMessage: string;
+  planName?: string | null;
+  planDaysLeftText?: string | null;
   onNavigate: (tab: string) => void;
 }
 
-function StatCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  tone,
-  onClick,
-}: {
-  label: string;
-  value: string;
-  hint: string;
-  icon: React.ElementType;
-  tone: string;
-  onClick?: () => void;
-}) {
-  const body = (
-    <>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-slate-500 truncate">{label}</span>
-        <span className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${tone}`}>
-          <Icon className="w-3.5 h-3.5" />
-        </span>
-      </div>
-      <span className="text-lg sm:text-2xl font-black text-slate-900 mt-1.5 block truncate">{value}</span>
-      <span className="text-[10px] sm:text-[11px] text-slate-500 block mt-0.5 truncate">{hint}</span>
-    </>
-  );
-  const cls = 'p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs text-left';
-  if (!onClick) return <div className={cls}>{body}</div>;
-  return (
-    <button type="button" onClick={onClick} className={`${cls} hover:border-emerald-300 transition cursor-pointer`}>
-      {body}
-    </button>
-  );
-}
-
-const QUICK_ACTIONS = [
-  { tab: 'ledger', label: 'Log direct rental & customer ID (Sales Log)', icon: BookOpen },
-  { tab: 'add_vehicle', label: 'Add new vehicle to showroom', icon: Plus },
-  { tab: 'requests', label: 'Review online booking requests', icon: CalendarCheck },
-  { tab: 'analytics', label: 'Full analytics & clicks report', icon: BarChart2 },
-  { tab: 'settings', label: 'Account, auto-reply & support', icon: Settings },
-];
-
-export function ListerOverview({ businessName, operatingCity, statusMessage, onNavigate }: ListerOverviewProps) {
+export function ListerOverview({
+  businessName,
+  operatingCity,
+  statusMessage,
+  planName,
+  planDaysLeftText,
+  onNavigate,
+}: ListerOverviewProps) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -136,183 +104,237 @@ export function ListerOverview({ businessName, operatingCity, statusMessage, onN
     Number(data?.bookings.revenueCollected || 0) + Number(data?.ledger?.monthSalesPkr || 0);
 
   return (
-    <div className="space-y-4">
-      {/* Sleek Mobile-First & Clean Desktop Fleet Command Banner */}
-      <div className="p-4 sm:p-5 bg-slate-900 bg-gradient-to-br from-slate-900 via-slate-900 to-[#0B3B2E] text-white rounded-2xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 border border-slate-800">
+    <div className="space-y-5">
+      {/* High-contrast v4 Showroom Command Card (visible cleanly on Desktop & as crisp top status card) */}
+      <div className="p-5 sm:p-6 rounded-[26px] bg-gradient-to-br from-[#064532] via-[#0B6B4F] to-[#08553E] text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-white/15">
         <div className="min-w-0">
-          <span className="text-[10px] uppercase tracking-wider font-extrabold text-emerald-400 block">
-            Fleet Showroom · {operatingCity}
+          <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#FFC93C] block">
+            Showroom · {operatingCity}
           </span>
-          <h2 className="text-lg sm:text-xl font-black mt-0.5 text-white truncate">{businessName}</h2>
+          <h2 className="font-heading text-xl sm:text-2xl font-extrabold mt-0.5 text-white truncate">
+            {businessName}
+          </h2>
           <p className="text-xs sm:text-sm text-white font-medium mt-1.5 leading-relaxed">{statusMessage}</p>
         </div>
-        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => onNavigate('ledger')}
-            className="h-9 px-3.5 bg-white text-slate-950 hover:bg-emerald-50 rounded-xl text-xs font-extrabold transition shadow-2xs whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer"
+            className="keep-white-pill h-11 px-4 bg-white text-[#0b1512] hover:bg-emerald-50 rounded-[15px] text-xs font-heading font-extrabold transition shadow-xs whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <BookOpen className="w-3.5 h-3.5 text-[#0B6B4F]" />
-            <span>+ Log Sale</span>
+            <BookOpen className="w-4 h-4 text-[#0B6B4F]" />
+            <span>+ Log a trip</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigate('add_vehicle')}
-            className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold transition shadow-2xs whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer"
+            className="h-11 px-4 bg-white/16 hover:bg-white/24 border border-white/25 text-white rounded-[15px] text-xs font-heading font-extrabold transition whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <span>+ Add Vehicle</span>
+            <Plus className="w-4 h-4" />
+            <span>Post a car</span>
           </button>
         </div>
       </div>
 
-      {error && <p className="text-xs text-red-600 font-semibold">{error}</p>}
+      {error && (
+        <div className="p-3.5 rounded-[18px] bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 font-semibold">
+          {error}
+        </div>
+      )}
 
       {!data && !error && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 animate-pulse">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="p-3.5 bg-white rounded-2xl border border-slate-200 h-24 space-y-2">
-              <div className="h-3 w-20 bg-slate-200 rounded" />
-              <div className="h-6 w-16 bg-slate-200 rounded" />
-              <div className="h-2.5 w-28 bg-slate-100 rounded" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-pulse">
+          <div className="p-6 rounded-[26px] bg-[var(--card)] border border-[var(--line)] h-56" />
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-2.5">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-24 rounded-[22px] bg-[var(--card)] border border-[var(--line)]" />
+              ))}
             </div>
-          ))}
+            <div className="h-28 rounded-[24px] bg-[var(--card)] border border-[var(--line)]" />
+          </div>
         </div>
       )}
 
       {data && (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-            <StatCard
-              label="Showroom Fleet"
-              value={`${data.listings.live} / ${data.listings.total}`}
-              hint={`${data.listings.pending} pending · ${data.listings.paused} paused`}
-              icon={Car}
-              tone="bg-emerald-100 text-emerald-700"
-              onClick={() => onNavigate('fleet')}
-            />
-            <StatCard
-              label="Online Requests"
-              value={String(data.bookings.pending)}
-              hint={data.bookings.pending > 0 ? 'Awaiting confirmation' : `${data.bookings.confirmed} confirmed`}
-              icon={Clock}
-              tone="bg-amber-100 text-amber-700"
-              onClick={() => onNavigate('requests')}
-            />
-            <StatCard
-              label="Vehicles Out"
-              value={String((data.ledger?.activeOut || 0) + data.bookings.active)}
-              hint={`${data.ledger?.totalEntries || 0} logged in Sales Log`}
-              icon={BookOpen}
-              tone="bg-sky-100 text-sky-700"
-              onClick={() => onNavigate('ledger')}
-            />
-            <StatCard
-              label="Monthly Business"
-              value={`PKR ${combinedMonthlyRevenue.toLocaleString()}`}
-              hint="Online + Direct Sales Log"
-              icon={Wallet}
-              tone="bg-emerald-100 text-[#0B6B4F]"
-              onClick={() => onNavigate('ledger')}
-            />
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-heading font-extrabold text-sm text-slate-900">30-Day Traffic &amp; Leads</h3>
-                <p className="text-[11px] text-slate-500">Real views &amp; customer contact clicks across your listings</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('analytics')}
-                className="text-xs font-bold text-[#0B6B4F] hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                Full Report <ArrowRight className="w-3 h-3" />
-              </button>
-            </div>
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-              {[
-                { label: 'Views', value: data.last30Days.views, icon: Eye },
-                { label: 'WhatsApp', value: data.last30Days.whatsappClicks, icon: MessageCircle },
-                { label: 'Calls', value: data.last30Days.callClicks, icon: Phone },
-                { label: 'Chats', value: data.last30Days.chatClicks, icon: MessagesSquare },
-                { label: 'Bookings', value: data.last30Days.bookingClicks, icon: CalendarCheck },
-              ].map((m) => (
-                <div key={m.label} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <m.icon className="w-3.5 h-3.5 text-slate-400" />
-                  <span className="text-base sm:text-xl font-black text-slate-900 block mt-1">{m.value}</span>
-                  <span className="text-[10px] sm:text-[11px] text-slate-500 block truncate">{m.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-            <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+          {/* v4 D30 / 50-owner-home 2-Column Decision + KPI/Weekly Bars Layout */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            {/* LEFT 7 COLS: Live Customer Requests Queue (Decision Cards) */}
+            <div className="xl:col-span-7 rounded-[28px] bg-[var(--card)] border border-[var(--line)] p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--line)]">
                 <div>
-                  <h3 className="font-heading font-extrabold text-sm text-slate-900">Recent Customer Requests</h3>
-                  <p className="text-[11px] text-slate-500">Confirm or message online bookings directly</p>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-heading font-extrabold text-[17px] text-[var(--ink)]">
+                      Customer requests
+                    </h3>
+                    {data.bookings.pending > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-lg bg-[#FFC93C] text-[#1A1A1A] text-xs font-extrabold">
+                        {data.bookings.pending} waiting
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[var(--mut)] mt-0.5">
+                    Accept or decline direct bookings — papers unlock on confirmation
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onNavigate('requests')}
-                  className="text-xs font-bold text-[#0B6B4F] hover:underline cursor-pointer"
+                  className="text-xs font-heading font-bold text-[var(--a)] hover:underline cursor-pointer shrink-0"
                 >
-                  View all →
+                  All requests →
                 </button>
               </div>
-              <ListerBookingRequests limit={5} showFilters={false} onChanged={load} />
+              <ListerBookingRequests limit={4} showFilters={false} onChanged={load} />
             </div>
 
-            <div className="space-y-4">
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-1.5">
-                <h3 className="font-heading font-extrabold text-sm text-slate-900 mb-1.5">Quick Actions</h3>
-                {QUICK_ACTIONS.map(({ tab, label, icon: Icon }) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => onNavigate(tab)}
-                    className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-100 hover:border-emerald-200 text-xs font-bold text-slate-800 transition cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2 truncate">
-                      <Icon className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
-                      <span className="truncate">{label}</span>
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  </button>
-                ))}
+            {/* RIGHT 5 COLS: v4 KPI Triple + Weekly Bars + Clean .v4-grp Status Rows */}
+            <div className="xl:col-span-5 space-y-4">
+              <V4KpiTriple
+                items={[
+                  { value: data.last30Days.views.toLocaleString(), label: 'views (30d)' },
+                  { value: data.last30Days.whatsappClicks.toLocaleString(), label: 'WhatsApp' },
+                  { value: data.last30Days.callClicks.toLocaleString(), label: 'calls' },
+                ]}
+              />
+
+              {/* Compact 4-tile Business Snapshot */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('fleet')}
+                  className="p-4 rounded-[22px] bg-[var(--card)] border border-[var(--line)] hover:border-[var(--a)] transition text-left cursor-pointer"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[var(--mut)]">Live cars</span>
+                    <Car className="w-4 h-4 text-[var(--a)]" />
+                  </div>
+                  <b className="block font-heading font-extrabold text-[22px] text-[var(--ink)] mt-1">
+                    {data.listings.live} / {data.listings.total}
+                  </b>
+                  <span className="text-[11px] text-[var(--mut)]">
+                    {data.listings.pending} in review · {data.listings.paused} paused
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate('ledger')}
+                  className="p-4 rounded-[22px] bg-[var(--card)] border border-[var(--line)] hover:border-[var(--a)] transition text-left cursor-pointer"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[var(--mut)]">This month</span>
+                    <Wallet className="w-4 h-4 text-[var(--a)]" />
+                  </div>
+                  <b className="block font-heading font-extrabold text-[20px] text-[var(--ink)] mt-1 truncate">
+                    Rs {combinedMonthlyRevenue.toLocaleString()}
+                  </b>
+                  <span className="text-[11px] text-[var(--mut)]">
+                    {(data.ledger?.activeOut || 0) + data.bookings.active} out now · {data.ledger?.totalEntries || 0} logged
+                  </span>
+                </button>
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-2.5">
-                <h3 className="font-heading font-extrabold text-sm text-slate-900">Top Vehicles (30 Days)</h3>
-                {data.topListings.length === 0 ? (
-                  <p className="text-xs text-slate-500">Add your first vehicle to start tracking views and showroom clicks.</p>
-                ) : (
-                  data.topListings.map((l) => (
-                    <div key={l.id} className="space-y-1">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-slate-800 truncate">{l.title}</span>
-                        <span
-                          className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                            l.isPaused ? 'bg-slate-200 text-slate-600' : l.approvalStatus === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
-                          }`}
-                        >
-                          {l.isPaused ? 'Paused' : l.approvalStatus === 'APPROVED' ? 'Live' : 'Pending'}
-                        </span>
-                      </div>
-                      <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                        <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${(l.views / maxViews) * 100}%` }} />
-                      </div>
-                      <span className="text-[10px] text-slate-500">
-                        {l.views} views · {l.contacts} contacts · {l.bookingClicks} booking clicks
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
+              <V4WeeklyBars
+                title="Views & clicks breakdown"
+                values={[
+                  Math.max(1, data.last30Days.views),
+                  Math.max(1, data.last30Days.whatsappClicks * 3),
+                  Math.max(1, data.last30Days.callClicks * 4),
+                  Math.max(1, data.last30Days.chatClicks * 4),
+                  Math.max(1, data.last30Days.bookingClicks * 5),
+                  Math.max(1, data.bookings.confirmed * 6),
+                  Math.max(1, (data.ledger?.totalEntries || 0) * 5),
+                ]}
+                labels={['Views', 'WA', 'Calls', 'Chat', 'Book', 'Conf', 'Log']}
+              />
+
+              {/* v4 Grouped Action Rows (matches 50-owner-home.jpg & D30-owner-home.jpg) */}
+              <V4Group>
+                <V4Row
+                  icon={<Receipt className="w-4 h-4" />}
+                  title="Plan & invoices"
+                  subtitle={planName || 'Subscription pass & quota'}
+                  rightText={planDaysLeftText || 'Manage'}
+                  showChevron
+                  onClick={() => onNavigate('subscription')}
+                />
+                <V4Row
+                  icon={<ShieldCheck className="w-4 h-4" />}
+                  title="Showroom & map"
+                  subtitle="Business location, CNIC & NTN papers"
+                  showChevron
+                  onClick={() => onNavigate('profile')}
+                />
+                <V4Row
+                  icon={<MessagesSquare className="w-4 h-4" />}
+                  title="Auto reply & support"
+                  subtitle="Instant chat greeting & help tickets"
+                  showChevron
+                  onClick={() => onNavigate('settings')}
+                />
+                <V4Row
+                  icon={<BarChart2 className="w-4 h-4" />}
+                  title="Views and clicks"
+                  subtitle={`${data.last30Days.contacts} total leads in 30 days`}
+                  showChevron
+                  onClick={() => onNavigate('analytics')}
+                />
+              </V4Group>
             </div>
           </div>
+
+          {/* Top Vehicles Performance Strip */}
+          {data.topListings.length > 0 && (
+            <div className="rounded-[26px] bg-[var(--card)] border border-[var(--line)] p-5 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-heading font-extrabold text-[15px] text-[var(--ink)]">
+                  Top vehicles (last 30 days)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('fleet')}
+                  className="text-xs font-heading font-bold text-[var(--a)] hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  Manage cars <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {data.topListings.slice(0, 6).map((l) => (
+                  <div
+                    key={l.id}
+                    className="p-3.5 rounded-[18px] bg-[var(--bg-2)] border border-[var(--line)] space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-heading font-bold text-[var(--ink)] truncate">{l.title}</span>
+                      <span
+                        className={`shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-bold ${
+                          l.isPaused
+                            ? 'bg-slate-500/15 text-[var(--mut)]'
+                            : l.approvalStatus === 'APPROVED'
+                            ? 'bg-[var(--mint)] text-[var(--a)]'
+                            : 'bg-amber-500/15 text-amber-700'
+                        }`}
+                      >
+                        {l.isPaused ? 'Paused' : l.approvalStatus === 'APPROVED' ? 'Live' : 'In review'}
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[var(--line)] overflow-hidden">
+                      <div
+                        className="h-full bg-[var(--a)] rounded-full"
+                        style={{ width: `${Math.max(8, (l.views / maxViews) * 100)}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-[var(--mut)]">
+                      <span>{l.views} views · {l.contacts} clicks</span>
+                      <span className="font-semibold text-[var(--ink-2)]">{l.bookingClicks} bookings</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>

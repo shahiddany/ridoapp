@@ -33,10 +33,10 @@ describe('Production DB, Wishlist Logout, Listing Navigation & Unified Admin', (
   });
 
   it('connects all 5 vertical directories to Neon DB APIs', () => {
-    expect(readSrc('src/app/cars/page.tsx')).toContain("fetch('/api/listings'");
-    expect(readSrc('src/app/drivers/page.tsx')).toContain("fetch('/api/drivers'");
-    expect(readSrc('src/app/shuttles/page.tsx')).toContain("fetch('/api/shuttles'");
-    expect(readSrc('src/app/movers/page.tsx')).toContain("fetch('/api/movers'");
+    expect(readSrc('src/app/cars/page.tsx')).toContain('/api/listings');
+    expect(readSrc('src/app/drivers/page.tsx')).toContain('/api/drivers');
+    expect(readSrc('src/app/shuttles/page.tsx')).toContain('/api/shuttles');
+    expect(readSrc('src/app/movers/page.tsx')).toContain('/api/movers');
     expect(readSrc('src/app/city-to-city/page.tsx')).toContain('/api/intercity');
   });
 

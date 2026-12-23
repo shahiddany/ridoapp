@@ -10,14 +10,14 @@ interface DashboardPageSkeletonProps {
 export function DashboardPageSkeleton({ darkHeader = false }: DashboardPageSkeletonProps) {
   return (
     <div
-      className="min-h-screen bg-[#F7F8FA] flex flex-col font-sans pb-24 md:pb-8"
+      className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col font-sans pb-24 md:pb-8"
       aria-busy="true"
       aria-label="Loading dashboard"
     >
       {/* Top Header Skeleton */}
       <header
         className={`h-16 border-b px-4 sm:px-6 flex items-center justify-between ${
-          darkHeader ? 'bg-[#101828] border-slate-800' : 'bg-white border-slate-200'
+          darkHeader ? 'bg-[#101828] border-slate-800' : 'bg-[var(--card)] border-[var(--line)]'
         }`}
       >
         <div className="flex items-center gap-3 animate-pulse">

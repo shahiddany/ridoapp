@@ -23,8 +23,9 @@ import {
   isPendingTransactionRef,
 } from '@/lib/paymentSlipOcr';
 import { readPaymentSlip } from '@/lib/slipOcrBrowser';
-import { getRoleTheme, RoleThemeTone } from '@/lib/roleTheme';
+import { getRoleTheme, RoleThemeTone, roleToneToDataRole } from '@/lib/roleTheme';
 import { useBrandName } from '@/hooks/useSiteBranding';
+import { PortalQuickControls } from '@/components/ui/PortalQuickControls';
 import {
   ShieldCheck,
   Check,
@@ -1176,12 +1177,15 @@ export default function SubscriptionPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] font-sans text-[#101828] flex flex-col pb-28 lg:pb-0">
+    <div
+      data-role={roleToneToDataRole(roleMeta.themeTone)}
+      className="min-h-screen bg-[var(--bg)] font-sans text-[var(--ink)] flex flex-col pb-28 lg:pb-0"
+    >
       <AppHeader />
 
       <main className="flex-1 max-w-[1180px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 flex flex-col gap-6">
         {/* Top Compact Navigation Bar */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <Link
             href={roleMeta.dashboardHref}
             className={`inline-flex items-center gap-1.5 text-xs font-extrabold ${theme.btnText} hover:underline`}
@@ -1190,15 +1194,18 @@ export default function SubscriptionPage() {
             <span>Back to Dashboard</span>
           </Link>
 
-          {activeUser && activeUser.role !== 'CUSTOMER' && (
-            <Link
-              href={roleMeta.billingHref}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs"
-            >
-              <Receipt className="w-3.5 h-3.5 text-slate-500" />
-              <span>Invoices &amp; Billing</span>
-            </Link>
-          )}
+          <div className="flex items-center gap-2">
+            <PortalQuickControls compact />
+            {activeUser && activeUser.role !== 'CUSTOMER' && (
+              <Link
+                href={roleMeta.billingHref}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--line)] text-xs font-bold text-[var(--ink-2)] hover:border-[var(--a)] shadow-2xs"
+              >
+                <Receipt className="w-3.5 h-3.5 text-[var(--muted)]" />
+                <span>Invoices &amp; Billing</span>
+              </Link>
+            )}
+          </div>
         </div>
 
         {/* Role-Themed Futuristic Hero Header */}
@@ -2198,7 +2205,7 @@ export default function SubscriptionPage() {
                         </span>
                       </div>
                       <div className="flex gap-2">
-                        <input
+                        <input suppressHydrationWarning
                           type="text"
                           value={promoCodeInput}
                           onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
@@ -2547,7 +2554,7 @@ export default function SubscriptionPage() {
                               <span className="text-[10px] font-normal text-slate-400">JPG, PNG, WebP · Max 5MB</span>
                             </div>
 
-                            <input
+                            <input suppressHydrationWarning
                               type="file"
                               id="sub-slip-upload"
                               accept="image/jpeg,image/png,image/webp"
@@ -2604,7 +2611,7 @@ export default function SubscriptionPage() {
                                     </div>
 
                                     <div className="flex items-center gap-1.5 shrink-0">
-                                      <input
+                                      <input suppressHydrationWarning
                                         type="file"
                                         id={`replace-slip-${slip.id}`}
                                         accept="image/jpeg,image/png,image/webp"
@@ -2731,7 +2738,7 @@ export default function SubscriptionPage() {
                                 </span>
                               )}
                             </div>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               value={transactionRef}
                               onChange={(e) => {
@@ -2776,7 +2783,7 @@ export default function SubscriptionPage() {
                 {/* Promo Code Box */}
                 <div className="space-y-2">
                   <div className="flex gap-2">
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={promoCodeInput}
                       onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}

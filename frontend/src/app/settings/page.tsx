@@ -6,8 +6,11 @@ import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
 import { SupportTicketsHub } from '@/components/SupportTicketsHub';
-import { getRoleTheme, resolveRoleThemeFromUser } from '@/lib/roleTheme';
-import { Loader2, Camera, CheckCircle2, AlertCircle, LogOut } from 'lucide-react';
+import { getRoleTheme, resolveRoleThemeFromUser, roleToneToDataRole } from '@/lib/roleTheme';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
+import { PortalQuickControls } from '@/components/ui/PortalQuickControls';
+import { V4Group, V4Row, V4Switch } from '@/components/v4/RidoPrimitives';
+import { Loader2, Camera, CheckCircle2, AlertCircle, LogOut, Moon, Sun, Languages, User, MapPin, FileText, CreditCard, ShieldCheck, HelpCircle, Globe, ArrowRight } from 'lucide-react';
 
 type Role = 'CUSTOMER' | 'LISTER' | 'PROVIDER' | 'DRIVER' | 'AGENT' | 'SUPER_ADMIN';
 type SectionId = 'profile' | 'location' | 'documents' | 'subscription' | 'preferences' | 'contact' | 'security' | 'support';
@@ -122,9 +125,9 @@ const SECTION_LABEL: Record<SectionId, string> = {
 };
 
 const inputCls =
-  'w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-[16px] sm:text-sm text-slate-900 outline-none focus:border-[#0B6B4F] focus:ring-2 focus:ring-[#0B6B4F]/15';
-const labelCls = 'block text-xs font-medium text-slate-600 mb-1.5';
-const cardCls = 'bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-5';
+  'w-full h-11 px-3.5 rounded-xl border border-[var(--line)] bg-[var(--card)] text-[16px] sm:text-sm text-[var(--ink)] outline-none focus:border-[var(--a)] focus:ring-2 focus:ring-[var(--a)]/15';
+const labelCls = 'block text-xs font-semibold text-[var(--muted)] mb-1.5';
+const cardCls = 'bg-[var(--card)] rounded-2xl border border-[var(--line)] p-4 sm:p-6 space-y-5 shadow-2xs';
 
 function Notice({ tone, text }: { tone: 'ok' | 'error'; text: string }) {
   return (
@@ -140,6 +143,7 @@ function Notice({ tone, text }: { tone: 'ok' | 'error'; text: string }) {
 }
 
 export default function SettingsPage() {
+  const { isDark, setTheme, toggleTheme, lang, setLang, toggleLang, t } = useUiPreferences();
   const [me, setMe] = useState<Me | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [docRules, setDocRules] = useState<DocRule[]>([]);
@@ -168,7 +172,8 @@ export default function SettingsPage() {
   const isPartner = me?.role === 'LISTER' || me?.role === 'PROVIDER' || me?.role === 'DRIVER';
   const userTone = useMemo(() => resolveRoleThemeFromUser(me), [me]);
   const theme = useMemo(() => getRoleTheme(userTone), [userTone]);
-  const roleInputCls = `w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-[16px] sm:text-sm text-slate-900 outline-none ${theme.ringFocus}`;
+  const dataRoleAttr = useMemo(() => roleToneToDataRole(userTone), [userTone]);
+  const roleInputCls = `w-full h-11 px-3.5 rounded-xl border border-[var(--line)] bg-[var(--card)] text-[16px] sm:text-sm text-[var(--ink)] outline-none ${theme.ringFocus}`;
 
   const loadAll = useCallback(async () => {
     try {
@@ -347,7 +352,7 @@ export default function SettingsPage() {
               <label className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 cursor-pointer hover:bg-slate-50">
                 <Camera className="w-4 h-4" />
                 Change photo
-                <input
+                <input suppressHydrationWarning
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="hidden"
@@ -363,17 +368,17 @@ export default function SettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelCls}>Full name</label>
-                <input className={roleInputCls} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
+                <input suppressHydrationWarning className={roleInputCls} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
               </div>
               {isPartner && (
                 <div>
                   <label className={labelCls}>Business name</label>
-                  <input className={roleInputCls} value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} />
+                  <input suppressHydrationWarning className={roleInputCls} value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} />
                 </div>
               )}
               <div>
                 <label className={labelCls}>City</label>
-                <input className={roleInputCls} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+                <input suppressHydrationWarning className={roleInputCls} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
               </div>
               <div>
                 <label className={labelCls}>Login phone</label>
@@ -383,7 +388,7 @@ export default function SettingsPage() {
               </div>
               <div>
                 <label className={labelCls}>National ID / CNIC Number</label>
-                <input
+                <input suppressHydrationWarning
                   className={roleInputCls}
                   placeholder="35202-1234567-1"
                   disabled={Boolean(profile.cnic_locked)}
@@ -393,7 +398,7 @@ export default function SettingsPage() {
               </div>
               <div>
                 <label className={labelCls}>Driving Licence Number</label>
-                <input
+                <input suppressHydrationWarning
                   className={roleInputCls}
                   placeholder="e.g. LHR-2024-88219"
                   disabled={Boolean(profile.license_locked)}
@@ -403,7 +408,7 @@ export default function SettingsPage() {
               </div>
               <div className="sm:col-span-2">
                 <label className={labelCls}>About you</label>
-                <textarea
+                <textarea suppressHydrationWarning
                   rows={3}
                   className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-[16px] sm:text-sm text-slate-900 outline-none ${theme.ringFocus}`}
                   value={form.bio}
@@ -441,11 +446,11 @@ export default function SettingsPage() {
           <section className={cardCls}>
             <div>
               <label className={labelCls}>Showroom or pickup address</label>
-              <input className={roleInputCls} value={form.showroomAddress} onChange={(e) => setForm({ ...form, showroomAddress: e.target.value })} />
+              <input suppressHydrationWarning className={roleInputCls} value={form.showroomAddress} onChange={(e) => setForm({ ...form, showroomAddress: e.target.value })} />
             </div>
             <div>
               <label className={labelCls}>Map link or GPS coordinates</label>
-              <input className={roleInputCls} placeholder="https://maps.google.com/..." value={form.gpsLocation} onChange={(e) => setForm({ ...form, gpsLocation: e.target.value })} />
+              <input suppressHydrationWarning className={roleInputCls} placeholder="https://maps.google.com/..." value={form.gpsLocation} onChange={(e) => setForm({ ...form, gpsLocation: e.target.value })} />
             </div>
             <div className="flex justify-end">
               <button
@@ -468,7 +473,7 @@ export default function SettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2 pb-4 border-b border-slate-100">
               <div>
                 <label className={labelCls}>National ID / CNIC Number</label>
-                <input
+                <input suppressHydrationWarning
                   className={roleInputCls}
                   placeholder="35202-1234567-1"
                   disabled={Boolean(profile.cnic_locked)}
@@ -478,7 +483,7 @@ export default function SettingsPage() {
               </div>
               <div>
                 <label className={labelCls}>Driving Licence Number</label>
-                <input
+                <input suppressHydrationWarning
                   className={roleInputCls}
                   placeholder="e.g. LHR-2024-88219"
                   disabled={Boolean(profile.license_locked)}
@@ -525,7 +530,7 @@ export default function SettingsPage() {
                         {st.tone !== 'ok' && (
                           <label className="h-9 px-3 rounded-lg border border-slate-300 text-xs font-medium text-slate-800 inline-flex items-center cursor-pointer hover:bg-slate-50">
                             {st.tone === 'pending' ? 'Replace' : 'Upload'}
-                            <input
+                            <input suppressHydrationWarning
                               type="file"
                               accept="image/jpeg,image/png,image/webp,application/pdf"
                               className="hidden"
@@ -577,17 +582,91 @@ export default function SettingsPage() {
         return (
           <section className={cardCls}>
             <div className="grid gap-4 sm:grid-cols-2">
+              <div className="p-3.5 rounded-2xl border border-[var(--line)] bg-[var(--card-2)] flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-extrabold text-[var(--ink)] flex items-center gap-1.5">
+                    {isDark ? <Moon className="w-4 h-4 text-amber-400" /> : <Sun className="w-4 h-4 text-[var(--a)]" />}
+                    Appearance Theme
+                  </span>
+                  <span className="text-[11px] text-[var(--muted)] block mt-0.5">
+                    Switch instantly between Light and Dark mode (auto-updates Rido brand logo).
+                  </span>
+                </div>
+                <div className="rido-seg shrink-0">
+                  <button
+                    type="button"
+                    data-active={!isDark}
+                    onClick={() => setTheme('light')}
+                    className="cursor-pointer"
+                  >
+                    Light
+                  </button>
+                  <button
+                    type="button"
+                    data-active={isDark}
+                    onClick={() => setTheme('dark')}
+                    className="cursor-pointer"
+                  >
+                    Dark
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl border border-[var(--line)] bg-[var(--card-2)] flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-extrabold text-[var(--ink)] flex items-center gap-1.5">
+                    <Languages className="w-4 h-4 text-[var(--a)]" />
+                    Interface Language
+                  </span>
+                  <span className="text-[11px] text-[var(--muted)] block mt-0.5">
+                    Instant English &amp; Roman Urdu navigation labels.
+                  </span>
+                </div>
+                <div className="rido-seg shrink-0">
+                  <button
+                    type="button"
+                    data-active={lang === 'en'}
+                    onClick={() => {
+                      setLang('en');
+                      setForm((prev) => ({ ...prev, language: 'en' }));
+                    }}
+                    className="cursor-pointer"
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    data-active={lang === 'ur'}
+                    onClick={() => {
+                      setLang('ur');
+                      setForm((prev) => ({ ...prev, language: 'ur' }));
+                    }}
+                    className="cursor-pointer"
+                  >
+                    Roman Urdu
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className={labelCls}>Currency</label>
-                <select className={roleInputCls} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
+                <select suppressHydrationWarning className={roleInputCls} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
                   {CURRENCIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Language</label>
-                <select className={roleInputCls} value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
+                <label className={labelCls}>Default Saved Language</label>
+                <select suppressHydrationWarning
+                  className={roleInputCls}
+                  value={form.language}
+                  onChange={(e) => {
+                    const v = e.target.value === 'ur' ? 'ur' : 'en';
+                    setForm({ ...form, language: v });
+                    setLang(v);
+                  }}
+                >
                   {LANGUAGES.map((l) => (
                     <option key={l.value} value={l.value}>{l.label}</option>
                   ))}
@@ -599,7 +678,7 @@ export default function SettingsPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => saveProfile({ currency: form.currency, language: form.language }, 'Preferences saved.')}
-                className={`h-11 px-5 rounded-xl ${theme.btnBg} text-white text-sm font-semibold disabled:opacity-50`}
+                className={`h-11 px-5 rounded-xl ${theme.btnBg} text-white text-sm font-semibold disabled:opacity-50 cursor-pointer`}
               >
                 Save preferences
               </button>
@@ -637,15 +716,15 @@ export default function SettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className={labelCls}>Current password</label>
-                <input type="password" autoComplete="current-password" className={roleInputCls} value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+                <input suppressHydrationWarning type="password" autoComplete="current-password" className={roleInputCls} value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
               </div>
               <div>
                 <label className={labelCls}>New password</label>
-                <input type="password" autoComplete="new-password" className={roleInputCls} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+                <input suppressHydrationWarning type="password" autoComplete="new-password" className={roleInputCls} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
               </div>
               <div>
                 <label className={labelCls}>Confirm new password</label>
-                <input type="password" autoComplete="new-password" className={roleInputCls} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
+                <input suppressHydrationWarning type="password" autoComplete="new-password" className={roleInputCls} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
               </div>
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -667,14 +746,14 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div data-role={dataRoleAttr} className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col">
       <AppHeader />
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-28 md:pb-10">
         {loadError && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
-            <p className="text-sm text-slate-700">{loadError}</p>
-            <Link href="/login?returnUrl=/settings" className="inline-flex h-11 items-center px-5 rounded-xl bg-[#0B6B4F] text-white text-sm font-semibold">
+          <div className="bg-[var(--card)] rounded-2xl border border-[var(--line)] p-8 text-center space-y-3">
+            <p className="text-sm text-[var(--ink-2)]">{loadError}</p>
+            <Link href="/login?returnUrl=/settings" className="inline-flex h-11 items-center px-5 rounded-xl bg-[var(--a)] text-white text-sm font-semibold">
               Sign in
             </Link>
           </div>
@@ -708,41 +787,146 @@ export default function SettingsPage() {
 
         {me && profile && (
           <>
-            <div className="flex items-center justify-between gap-3 mb-5">
+            {/* Mobile v4 Role-Colored .me Profile Banner (matches 31-profile.jpg & 61-owner-account.jpg) */}
+            <div className="md:hidden -mx-4 -mt-5 mb-5 v4-wk-hero pb-6! px-5!">
+              <div className="flex items-center gap-3.5">
+                <div className="keep-white-pill w-[60px] h-[60px] rounded-[20px] bg-white text-[#0b1512] font-heading font-extrabold text-xl flex items-center justify-center overflow-hidden shrink-0">
+                  {profile.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+                  ) : (
+                    (profile.full_name || me.name || 'R').slice(0, 2).toUpperCase()
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h1 className="font-heading font-extrabold text-[22px] text-white truncate">
+                    {profile.full_name || me.name}
+                  </h1>
+                  <p className="text-xs text-white/85 truncate">
+                    {ROLE_LABEL[me.role]}
+                    {profile.city ? `, ${profile.city}` : ''}
+                  </p>
+                </div>
+                <Link
+                  href={resolveDashboardForMe(me)}
+                  className="px-3 py-1.5 rounded-xl bg-white/16 text-white text-xs font-bold shrink-0"
+                >
+                  {me.role === 'CUSTOMER' ? t('Trips', 'Safar') : t('Portal', 'Portal')}
+                </Link>
+              </div>
+            </div>
+
+            {/* Desktop v4 Heading */}
+            <div className="hidden md:flex items-center justify-between gap-3 mb-6">
               <div className="min-w-0">
-                <h1 className="font-heading font-bold text-xl sm:text-2xl text-slate-900 truncate">{profile.full_name || me.name}</h1>
-                <p className="text-xs sm:text-sm text-slate-500 truncate">
+                <h1 className="font-heading font-extrabold text-[34px] text-[var(--ink)] truncate leading-tight">
+                  {profile.full_name || me.name}
+                </h1>
+                <p className="text-sm text-[var(--mut)] truncate">
                   {ROLE_LABEL[me.role]}
-                  {profile.city ? ` · ${profile.city}` : ''}
+                  {profile.city ? `, ${profile.city}` : ''}
                 </p>
               </div>
-              <Link href={resolveDashboardForMe(me)} className="shrink-0 h-9 px-3.5 inline-flex items-center rounded-xl border border-slate-300 text-xs font-medium text-slate-800 hover:bg-white">
-                Dashboard
-              </Link>
-            </div>
-
-            <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 mb-5 no-scrollbar">
-              {sections.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setActive(id)}
-                  className={`shrink-0 h-9 px-4 rounded-full text-xs sm:text-sm font-medium border ${
-                    active === id ? `${theme.btnBg} text-white border-transparent` : 'bg-white text-slate-700 border-slate-200'
-                  }`}
+              <div className="flex items-center gap-2 shrink-0">
+                <PortalQuickControls compact />
+                <Link
+                  href={resolveDashboardForMe(me)}
+                  className="shrink-0 h-10 px-4 inline-flex items-center gap-1.5 rounded-[14px] bg-[var(--mint)] text-[var(--a)] text-xs font-heading font-bold transition"
                 >
-                  {SECTION_LABEL[id]}
-                </button>
-              ))}
+                  <span>{me.role === 'CUSTOMER' ? t('Your trips', 'Aap ke safar') : t('Open workspace', 'Workspace kholein')}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
             </div>
 
-            {notice && (
-              <div className="mb-4">
-                <Notice tone={notice.tone} text={notice.text} />
-              </div>
-            )}
+            {/* v4 2-Column Grouped Rows + Active Form Layout (matches D16-profile.jpg & 31-profile.jpg) */}
+            <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-6 items-start">
+              <div className="space-y-4">
+                <V4Group>
+                  {sections.map((id) => {
+                    const secIcon =
+                      id === 'profile' ? (
+                        <User className="w-4.5 h-4.5" />
+                      ) : id === 'location' ? (
+                        <MapPin className="w-4.5 h-4.5" />
+                      ) : id === 'documents' ? (
+                        <FileText className="w-4.5 h-4.5" />
+                      ) : id === 'subscription' ? (
+                        <CreditCard className="w-4.5 h-4.5" />
+                      ) : id === 'support' ? (
+                        <HelpCircle className="w-4.5 h-4.5" />
+                      ) : id === 'security' ? (
+                        <ShieldCheck className="w-4.5 h-4.5" />
+                      ) : (
+                        <Globe className="w-4.5 h-4.5" />
+                      );
+                    return (
+                      <V4Row
+                        key={id}
+                        icon={secIcon}
+                        title={SECTION_LABEL[id]}
+                        active={active === id}
+                        showChevron
+                        onClick={() => setActive(id)}
+                      />
+                    );
+                  })}
+                </V4Group>
 
-            {renderSection()}
+                {/* Quick App Rows (Language, Dark Mode, Earn with Rido, Help, Sign Out) */}
+                <V4Group>
+                  <V4Row
+                    icon={<Globe className="w-4.5 h-4.5" />}
+                    title={t('Language', 'Zubaan')}
+                    rightText={lang === 'en' ? 'English' : 'Roman Urdu'}
+                    onClick={toggleLang}
+                    showChevron
+                  />
+                  <V4Row
+                    icon={isDark ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
+                    title={t('Dark mode', 'Dark mode')}
+                    subtitle={t('Easier at night', 'Raat ko aasan')}
+                  >
+                    <V4Switch checked={isDark} onChange={() => toggleTheme()} label="Toggle dark mode" />
+                  </V4Row>
+                  {me.role === 'CUSTOMER' && (
+                    <V4Row
+                      icon={<CreditCard className="w-4.5 h-4.5" />}
+                      title={t('Earn with Rido', 'Rido se kamayein')}
+                      subtitle={t('List a car, drive, or run routes', 'Gaari ya service lagayein')}
+                      showChevron
+                      onClick={() => {
+                        window.location.href = '/register';
+                      }}
+                    />
+                  )}
+                  <V4Row
+                    icon={<HelpCircle className="w-4.5 h-4.5" />}
+                    title={t('Help centre', 'Madad')}
+                    showChevron
+                    onClick={() => {
+                      window.location.href = '/help';
+                    }}
+                  />
+                  <V4Row
+                    icon={<LogOut className="w-4.5 h-4.5" />}
+                    title={t('Sign out', 'Sign out')}
+                    danger
+                    onClick={logout}
+                  />
+                </V4Group>
+              </div>
+
+              <div className="min-w-0">
+                {notice && (
+                  <div className="mb-4">
+                    <Notice tone={notice.tone} text={notice.text} />
+                  </div>
+                )}
+
+                {renderSection()}
+              </div>
+            </div>
           </>
         )}
       </main>

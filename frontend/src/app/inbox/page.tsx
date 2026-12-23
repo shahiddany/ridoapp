@@ -639,7 +639,7 @@ function InboxContent() {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] bg-slate-100 font-sans text-[#101828] flex flex-col antialiased overflow-hidden">
+    <div className="fixed inset-0 z-[60] bg-[var(--bg)] font-sans text-[var(--ink)] flex flex-col antialiased overflow-hidden">
       {/* Purged Notification Toast if retention cleaned old messages */}
       {purgedNotification !== null && purgedNotification > 0 && (
         <div className="bg-emerald-700 text-white text-xs font-semibold py-2 px-4 text-center flex items-center justify-center gap-2">
@@ -656,12 +656,12 @@ function InboxContent() {
         {/* 1. THREADS SIDEBAR (List of conversations)                             */}
         {/* ===================================================================== */}
         <aside
-          className={`w-full md:w-[360px] lg:w-[400px] md:flex-none border-r border-slate-200 flex flex-col bg-white shrink-0 min-h-0 ${
+          className={`w-full md:w-[360px] lg:w-[400px] md:flex-none border-r border-[var(--line)] flex flex-col bg-[var(--card)] shrink-0 min-h-0 ${
             mobileView === 'CHAT' ? 'hidden md:flex' : 'flex flex-1'
           }`}
         >
           {/* Dedicated Back + Messages Header */}
-          <div className="px-3.5 sm:px-4 pt-3 pb-2.5 bg-[#F0F2F5] border-b border-slate-200 flex flex-col gap-2.5">
+          <div className="px-3.5 sm:px-4 pt-3 pb-2.5 bg-[var(--bg)] border-b border-[var(--line)] flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <button
@@ -669,41 +669,41 @@ function InboxContent() {
                   onClick={handleExitInbox}
                   aria-label="Back"
                   title="Go back"
-                  className="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-200/70 active:scale-95 transition cursor-pointer shrink-0"
+                  className="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-[var(--ink)] hover:bg-[var(--mint)] active:scale-95 transition cursor-pointer shrink-0"
                 >
                   <ArrowLeft className="w-5 h-5 stroke-[2.4]" />
                 </button>
-                <h1 className="font-heading font-extrabold text-lg sm:text-xl text-slate-900 truncate">
+                <h1 className="font-heading font-extrabold text-lg sm:text-xl text-[var(--ink)] truncate">
                   Messages
                 </h1>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E9F3EE] text-[#0B6B4F] shrink-0">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--mint)] text-[var(--gd)] shrink-0">
                 {conversations.length} Active
               </span>
             </div>
 
 
             {/* Search */}
-            <div className="flex items-center gap-2 px-3 h-10 rounded-xl bg-slate-100 border border-slate-200/80">
-              <Search className="w-4 h-4 text-slate-400" />
-              <input
+            <div className="flex items-center gap-2 px-3 h-10 rounded-xl bg-[var(--card)] border border-[var(--line)]">
+              <Search className="w-4 h-4 text-[var(--mut)]" />
+              <input suppressHydrationWarning
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name, vehicle or ref..."
-                className="bg-transparent text-xs sm:text-sm text-slate-900 outline-none w-full placeholder:text-slate-400"
+                className="bg-transparent text-xs sm:text-sm text-[var(--ink)] outline-none w-full placeholder:text-[var(--mut)]"
               />
             </div>
           </div>
 
-          <div className="flex px-2 bg-white border-b border-slate-200">
+          <div className="flex px-2 bg-[var(--card)] border-b border-[var(--line)]">
             {(['CHATS', 'BOOKINGS'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setListTab(t)}
                 className={`flex-1 py-2.5 text-xs font-bold border-b-2 cursor-pointer transition ${
-                  listTab === t ? 'border-[#0B6B4F] text-[#0B6B4F]' : 'border-transparent text-slate-500 hover:text-slate-800'
+                  listTab === t ? 'border-[var(--a)] text-[var(--a)]' : 'border-transparent text-[var(--mut)] hover:text-[var(--ink)]'
                 }`}
               >
                 {t === 'CHATS' ? 'Chats' : 'Bookings & history'}
@@ -754,15 +754,14 @@ function InboxContent() {
                         window.history.pushState({ safarpkInboxChat: true, convId: c.id }, '');
                       }
                     }}
-                    className={`w-full p-4 text-left flex items-start gap-3 transition cursor-pointer ${
+                    className={`w-full px-4 py-3.5 text-left flex items-center gap-3.5 transition cursor-pointer ${
                       selected
-                        ? 'bg-emerald-50/70 border-l-4 border-l-[#0B6B4F]'
-                        : 'hover:bg-slate-50'
+                        ? 'bg-[var(--mint)]'
+                        : 'hover:bg-[var(--bg)]'
                     }`}
                   >
-                    <div className="relative w-12 h-12 rounded-full bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center font-heading font-extrabold text-sm shrink-0">
+                    <div className="relative w-11 h-11 rounded-[15px] bg-[var(--mint)] text-[var(--a)] flex items-center justify-center font-heading font-extrabold text-sm shrink-0">
                       {initials}
-                      <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" />
                     </div>
 
                     <div className="flex-1 min-w-0">
@@ -824,9 +823,9 @@ function InboxContent() {
               {/* =============================================================== */}
               {/* 2A. NATIVE CHAT TOP APP BAR                                     */}
               {/* =============================================================== */}
-              <div className="sticky top-0 z-30 bg-[#F0F2F5] border-b border-slate-200 px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+              <div className="sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--line)] px-3 sm:px-5 h-[62px] flex items-center justify-between gap-2">
                 {/* Left: Back Arrow (mobile) + Partner Avatar & Info */}
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -839,13 +838,13 @@ function InboxContent() {
                         }
                       }
                     }}
-                    className="md:hidden p-2 -ml-1.5 rounded-full text-slate-700 hover:bg-slate-200/70 active:scale-95 transition cursor-pointer"
+                    className="md:hidden p-2 -ml-1.5 rounded-full text-[var(--ink)] hover:bg-[var(--mint)] active:scale-95 transition cursor-pointer"
                     aria-label="Back to messages"
                   >
                     <ArrowLeft className="w-5 h-5 stroke-[2.4]" />
                   </button>
 
-                  <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#0B6B4F] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-2xs">
+                  <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-[15px] bg-[var(--mint)] text-[var(--a)] font-heading font-bold text-sm flex items-center justify-center shrink-0">
                     {partnerName.slice(0, 2).toUpperCase()}
                   </div>
 
@@ -1106,7 +1105,7 @@ function InboxContent() {
               {/* =============================================================== */}
               {/* 2D. CHAT MESSAGE STREAM (V2 Lightweight WhatsApp-Style UI)      */}
               {/* =============================================================== */}
-              <div className="flex-1 overflow-y-auto p-3 sm:p-5 flex flex-col gap-3 bg-[#EFEAE2]">
+              <div className="flex-1 overflow-y-auto p-3 sm:p-5 flex flex-col gap-3 bg-[var(--bg)]">
                 {/* Date Header Pill */}
                 <div className="flex justify-center my-0.5">
                   <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-white/95 text-slate-600 shadow-2xs border border-slate-200/50">
@@ -1114,9 +1113,9 @@ function InboxContent() {
                   </span>
                 </div>
 
-                {/* Direct Handover Safety Banner */}
-                <div className="mx-auto max-w-md px-3.5 py-2 rounded-2xl bg-[#FFF8DB] border border-[#F3E2A9] text-[11px] font-semibold text-[#6E5314] text-center shadow-2xs">
-                  🔒 Direct chat with the host. No online payment — pay at handover.
+                {/* Direct Handover Safety Banner (v4 Copy) */}
+                <div className="mx-auto text-xs text-[var(--mut)] text-center py-1">
+                  Pay in hand, never in advance.
                 </div>
 
                 {messages.map((m) => {
@@ -1139,14 +1138,14 @@ function InboxContent() {
                       className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                     >
                       <div
-                        className={`max-w-[85%] sm:max-w-[70%] p-3 sm:p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-2xs ${
+                        className={`max-w-[82%] sm:max-w-[68%] px-4 py-2.5 rounded-[20px] text-xs sm:text-[14.5px] leading-relaxed ${
                           isMe
-                            ? 'bg-[#D9FDD3] border border-emerald-200/80 text-[#101828] rounded-br-xs'
-                            : 'bg-white border border-slate-200/80 text-slate-900 rounded-bl-xs'
+                            ? 'bg-[var(--g)] text-white rounded-br-xs'
+                            : 'bg-[var(--card)] border border-[var(--line)] text-[var(--ink)] rounded-bl-xs'
                         }`}
                       >
                         {m.id.startsWith('msg-reply-') && (
-                          <span className="mb-1 block text-[10px] font-semibold text-slate-500">Automatic reply</span>
+                          <span className="mb-1 block text-[10px] font-semibold opacity-75">Automatic reply</span>
                         )}
                         <p className="whitespace-pre-wrap">{m.text}</p>
                         {isViewerCustomer && !isMe && m.id.startsWith('msg-reply-') && autoReplyPhone && (
@@ -1161,12 +1160,12 @@ function InboxContent() {
                               WhatsApp {autoReplyPhone}
                             </a>
                           )}
-                        <div className="flex items-center justify-end gap-1 text-[10px] text-slate-500 mt-1">
+                        <div className={`flex items-center justify-end gap-1 text-[10px] mt-1 ${isMe ? 'text-white/75' : 'text-[var(--mut)]'}`}>
                           <span>{m.timeStr}</span>
                           {isMe && (
                             <CheckCheck
                               className={`w-3.5 h-3.5 ${
-                                m.read ? 'text-sky-600' : 'text-slate-400'
+                                m.read ? 'text-[#FFC93C]' : 'text-white/60'
                               }`}
                             />
                           )}
@@ -1178,28 +1177,27 @@ function InboxContent() {
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Quick-Reply Suggestion Chips (Role-Aware: Customer vs Lister/Provider) */}
-              <div className="bg-[#F6F4F0] border-t border-slate-200/80 px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+              {/* Quick-Reply Suggestion Chips (v4 Bilingual Customer + Partner Chips) */}
+              <div className="bg-[var(--card)] border-t border-[var(--line)] px-3 py-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
                 {(isViewerCustomer
                   ? [
-                      'Pick-up time?',
-                      'Send location',
-                      'Delivery possible?',
-                      'Final price?',
+                      'Available hai?',
+                      'Location bhejein',
+                      'Final kitna hoga?',
+                      'Main aa raha hoon',
                     ]
                   : [
-                      'Do you have National ID card?',
-                      'Do you have valid Driving Licence?',
-                      'Yes, available for your dates!',
-                      'Please share pickup location & time.',
-                      'Self-drive or with captain?',
+                      'Ji available hai!',
+                      'CNIC aur Driving Licence hai?',
+                      'Location share kar dein',
+                      'Self-drive ya driver ke saath?',
                     ]
                 ).map((chip) => (
                   <button
                     key={chip}
                     type="button"
                     onClick={() => setInputText(chip)}
-                    className="px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-[#101828] hover:border-[#0B6B4F] hover:text-[#0B6B4F] transition whitespace-nowrap cursor-pointer shrink-0 shadow-2xs"
+                    className="min-h-[36px] px-3.5 rounded-[12px] bg-[var(--bg)] border border-[var(--line)] text-xs font-semibold text-[var(--ink)] hover:border-[var(--a)] hover:text-[var(--a)] transition whitespace-nowrap cursor-pointer shrink-0"
                   >
                     {chip}
                   </button>
@@ -1217,8 +1215,8 @@ function InboxContent() {
                   Messaging is suspended until {new Date(chatPolicy.suspendedUntil).toLocaleString()} because of a policy violation.
                 </div>
               ) : (
-              <div className="p-2.5 sm:p-3 bg-white border-t border-slate-200 flex items-center gap-2 pb-safe shrink-0 shadow-lg">
-                <input
+              <div className="p-2.5 sm:p-3 bg-[var(--card)] border-t border-[var(--line)] flex items-center gap-2 pb-safe shrink-0 shadow-lg">
+                <input suppressHydrationWarning
                   type="text"
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}

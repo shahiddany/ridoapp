@@ -490,8 +490,11 @@ export async function POST(req: NextRequest) {
         portalName: sanitizePlainText(b.portalName || 'Rido', 60) || 'Rido',
         primaryColorHex: /^#[0-9A-Fa-f]{6}$/.test(rawHex) ? rawHex : '#0B6B4F',
         desktopLogoUrl: cleanLogoUrl(b.desktopLogoUrl),
+        desktopDarkLogoUrl: cleanLogoUrl(b.desktopDarkLogoUrl),
         mobileLogoUrl: cleanLogoUrl(b.mobileLogoUrl),
+        mobileDarkLogoUrl: cleanLogoUrl(b.mobileDarkLogoUrl),
         splashLogoUrl: cleanLogoUrl(b.splashLogoUrl),
+        splashDarkLogoUrl: cleanLogoUrl(b.splashDarkLogoUrl),
         faviconUrl: cleanLogoUrl(b.faviconUrl),
         updatedAt: nowIso,
       };

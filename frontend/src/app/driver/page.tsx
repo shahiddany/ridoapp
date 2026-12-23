@@ -7,6 +7,9 @@ import { SupportTicketsHub } from '@/components/SupportTicketsHub';
 import { PartnerRentalLedgerHub } from '@/components/PartnerRentalLedgerHub';
 import { PartnerAccountHub } from '@/components/PartnerAccountHub';
 import { FeaturedUpsellBanner } from '@/components/FeaturedUpsellBanner';
+import { RidoBrandLogo } from '@/components/RidoBrandLogo';
+import { PortalQuickControls } from '@/components/ui/PortalQuickControls';
+import { RidoWorkShell } from '@/components/v4/RidoWorkShell';
 import { resolveAllowedPartnerCities, persistPartnerCustomCity } from '@/data/countries';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -1225,233 +1228,168 @@ function DriverDashboardContent() {
     return <DashboardPageSkeleton />;
   }
 
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans pb-28 md:pb-0">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-500 text-white flex items-center justify-center font-black text-lg shadow-sm">
-                R
-              </div>
-              <span className="font-extrabold text-xl text-slate-900 tracking-tight">Rido</span>
-            </Link>
-            <span className="hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
-              Independent Driver Cockpit
-            </span>
-          </div>
+  const driverValidMs = currentUser?.subscription?.validUntil
+    ? new Date(currentUser.subscription.validUntil).getTime()
+    : 0;
+  const driverDaysLeft =
+    currentUser?.subscription?.status === 'ACTIVE' && driverValidMs > Date.now()
+      ? Math.max(1, Math.ceil((driverValidMs - Date.now()) / 86_400_000))
+      : null;
+  const driverPlanBadge = driverDaysLeft
+    ? `Pass: ${driverDaysLeft}d left`
+    : currentUser?.subscription?.status === 'ACTIVE'
+    ? 'Pass: Active'
+    : currentUser?.subscription?.status === 'PENDING_APPROVAL'
+    ? 'Pass: In review'
+    : null;
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <NotificationBellButton activeUser={currentUser} />
-            {/* Quick Passenger Chats Button in Top Navbar */}
+  const driverTabTitles: Record<string, { title: string; subtitle?: string }> = {
+    overview: { title: 'Home', subtitle: `${driverCity} · ${licenseCategory} · Live duty & requests` },
+    rates: { title: 'Your rates', subtitle: 'Hourly, 8h/12h daily, outstation & photos' },
+    requests: { title: 'Hiring requests', subtitle: 'Direct customer & partner hiring bookings' },
+    ledger: { title: 'Duty log', subtitle: 'Direct client duties, vehicle regs & earnings' },
+    chats: { title: 'Passenger chats', subtitle: 'In-app messages & WhatsApp handoff' },
+    availability: { title: 'Hours and days off', subtitle: 'Duty hours, working days & blocked dates' },
+    analytics: { title: 'Views and clicks', subtitle: 'Profile impressions, WhatsApp & call clicks' },
+    documents: { title: 'Licence and CNIC', subtitle: 'Commercial driving licence & ID verification' },
+    reviews: { title: 'Passenger ratings', subtitle: `★ ${avgRatingDisplay} across ${tripsCountDisplay} trips` },
+    subscription: { title: 'Plan and invoices', subtitle: 'Captain subscription pass & payment slips' },
+    settings: { title: 'Settings', subtitle: 'Account details, auto-reply & support tickets' },
+  };
+  const driverMeta = driverTabTitles[activeTab] || driverTabTitles.overview;
+
+  const mobileDutyBar = (
+    <div className="grid grid-cols-3 gap-1.5 p-1 rounded-[18px] bg-black/25 border border-white/15">
+      <button
+        type="button"
+        onClick={() => handleToggleStatus('AVAILABLE')}
+        className={`h-10 rounded-[14px] text-xs font-heading font-extrabold transition cursor-pointer ${
+          availability === 'AVAILABLE'
+            ? 'keep-white-pill bg-white text-[#0b1512] shadow-xs'
+            : 'text-white/80 hover:text-white'
+        }`}
+      >
+        Online
+      </button>
+      <button
+        type="button"
+        onClick={() => handleToggleStatus('BUSY')}
+        className={`h-10 rounded-[14px] text-xs font-heading font-extrabold transition cursor-pointer ${
+          availability === 'BUSY'
+            ? 'bg-[#FFC93C] text-[#1A1A1A] shadow-xs'
+            : 'text-white/80 hover:text-white'
+        }`}
+      >
+        On a trip
+      </button>
+      <button
+        type="button"
+        onClick={() => handleToggleStatus('OFFLINE')}
+        className={`h-10 rounded-[14px] text-xs font-heading font-extrabold transition cursor-pointer ${
+          availability === 'OFFLINE'
+            ? 'bg-rose-600 text-white shadow-xs'
+            : 'text-white/80 hover:text-white'
+        }`}
+      >
+        Offline
+      </button>
+    </div>
+  );
+
+  return (
+    <>
+      <RidoWorkShell
+        dataRole="driver"
+        activeUser={currentUser}
+        actorTitle={driverName || 'Captain'}
+        actorRoleLabel={`${licenseCategory} · ${driverCity}`}
+        isVerifiedPartner={isVerifiedPartner}
+        planDaysLeftBadge={driverPlanBadge}
+        pageTitle={driverMeta.title}
+        pageSubtitle={driverMeta.subtitle}
+        showMobileHero={activeTab === 'overview'}
+        mobileHeroHeadline={
+          availability === 'AVAILABLE'
+            ? 'Online & ready'
+            : availability === 'BUSY'
+            ? 'On a trip'
+            : 'Profile offline'
+        }
+        mobileHeroExtra={mobileDutyBar}
+        primaryAction={
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => handleTabChange('chats')}
-              className={`h-9 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                activeTab === 'chats'
-                  ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
-                  : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'
-              }`}
-              title="Passenger Inquiries & Live In-App Chats"
+              onClick={() => {
+                setEditDriverName(driverName);
+                setEditDriverPhone(driverPhone);
+                setEditDriverBio(driverBio);
+                setShowEditDriverModal(true);
+              }}
+              className="h-[44px] px-3.5 rounded-[15px] bg-[var(--card)] border border-[var(--line)] hover:border-[var(--a)] text-[var(--ink)] font-heading font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer"
             >
-              <MessageSquare className="w-4 h-4 text-sky-600" />
-              <span className="hidden sm:inline">Passenger Chats</span>
-              {unreadDriverChatsCount > 0 ? (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
-                  {unreadDriverChatsCount}
-                </span>
-              ) : (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 hidden sm:inline">
-                  {driverConversations.length}
-                </span>
-              )}
+              <Edit3 className="w-3.5 h-3.5 text-[var(--a)]" />
+              <span>Edit profile</span>
             </button>
-
-            <Link
-              href="/"
-              className="text-xs font-bold px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition"
+            <button
+              type="button"
+              onClick={() => handleTabChange('rates')}
+              className="h-[44px] px-4 rounded-[15px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
-              <span className="hidden sm:inline">← Public Marketplace</span>
-              <span className="sm:hidden">← Market</span>
-            </Link>
-
-            {/* Quick Status Pill */}
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-xs font-bold">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  availability === 'AVAILABLE'
-                    ? 'bg-emerald-500 animate-pulse'
-                    : availability === 'BUSY'
-                    ? 'bg-amber-500'
-                    : 'bg-rose-500'
-                }`}
-              />
-              <span className="capitalize">{availability.toLowerCase()}</span>
-            </div>
+              <DollarSign className="w-4 h-4" />
+              <span>Your rates</span>
+            </button>
           </div>
-        </div>
-        <MobilePullToRefresh />
-        <OfflineStatusBanner />
-      </header>
-
-      {/* Main Grid */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Grouped Native Mobile App Hub (4 Logical Captain Pillars + Sub-Section Tray — All 10 Options Accessible Without Clutter) */}
-        <div className="lg:hidden col-span-1 w-full">
-          <MobileDashboardNavHub
-            tone="sky"
-            activeTab={activeTab}
-            onSelectTab={(tabId) => handleTabChange(tabId as any)}
-            groups={
-              [
-                {
-                  id: 'cockpit_group',
-                  label: 'Cockpit',
-                  icon: User,
-                  items: [{ id: 'overview', label: 'Cockpit', icon: User }],
-                },
-                {
-                  id: 'duty_group',
-                  label: 'Duty & Rates',
-                  icon: Clock,
-                  items: [
-                    { id: 'availability', label: 'Duty Switch', icon: Clock },
-                    { id: 'rates', label: 'Charges & Rates', icon: DollarSign },
-                  ],
-                },
-                {
-                  id: 'hires_group',
-                  label: 'Requests',
-                  icon: Calendar,
-                  badge: requests.length + (unreadDriverChatsCount > 0 ? unreadDriverChatsCount : 0),
-                  isHighlight: unreadDriverChatsCount > 0,
-                  items: [
-                    { id: 'requests', label: 'Hires', icon: Calendar, badge: requests.length },
-                    { id: 'ledger', label: 'Duty Log', icon: BookOpen },
-                    {
-                      id: 'chats',
-                      label: 'Chats',
-                      icon: MessageSquare,
-                      badge: unreadDriverChatsCount > 0 ? unreadDriverChatsCount : driverConversations.length,
-                      isHighlight: unreadDriverChatsCount > 0,
-                    },
-                    { id: 'analytics', label: 'Analytics', icon: BarChart2 },
-                  ],
-                },
-                {
-                  id: 'account_group',
-                  label: 'Account',
-                  icon: ShieldCheck,
-                  items: [
-                    { id: 'documents', label: 'Docs & ID', icon: ShieldCheck },
-                    { id: 'reviews', label: 'Ratings', icon: Star },
-                    {
-                      id: 'subscription',
-                      label: 'Pass',
-                      icon: Receipt,
-                      badge: currentUser?.subscription?.status === 'ACTIVE' ? 'Active' : undefined,
-                    },
-                    { id: 'settings', label: 'Settings', icon: Settings },
-                  ],
-                },
-              ] as MobileDashboardGroup[]
-            }
-          />
-        </div>
-
-        {/* Sidebar Nav */}
-        <aside className="hidden lg:block space-y-3 sticky top-20 self-start">
-          <div className="p-4 bg-white rounded-2xl border border-slate-200 mb-4 shadow-xs">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 flex items-center justify-center shrink-0">
-                <UserCheck className="w-6 h-6 text-sky-700" />
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h3 className="font-bold text-sm text-slate-900">{driverName}</h3>
-                  <BlueVerifiedBadge verified={isVerifiedPartner} showText size={13} />
-                </div>
-                <span className="text-[11px] text-slate-500 block">{licenseCategory} · {isPakistan ? 'Driver / Captain' : 'Captain'}</span>
-                <div className="flex flex-wrap items-center gap-1 mt-1">
-                  <span className="text-[10px] font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200 inline-block">
-                    ★ {avgRatingDisplay} ({tripsCountDisplay} Trips)
-                  </span>
-                  <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded border inline-block ${
-                      currentUser?.subscription?.status === 'ACTIVE'
-                        ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                        : currentUser?.subscription?.status === 'PENDING_APPROVAL'
-                        ? 'text-amber-800 bg-amber-50 border-amber-300'
-                        : 'text-rose-700 bg-rose-50 border-rose-200'
-                    }`}
-                  >
-                    {currentUser?.subscription?.planName ||
-                      (currentUser?.subscription?.status === 'ACTIVE'
-                        ? (isPakistan ? 'Driver & Captain Pass' : 'Captain Pass')
-                        : currentUser?.subscription?.status === 'PENDING_APPROVAL'
-                        ? 'Pending Approval'
-                        : 'Unsubscribed')}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="pt-2 border-t border-slate-100 mt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setEditDriverName(driverName);
-                  setEditDriverPhone(driverPhone);
-                  setEditDriverBio(driverBio);
-                  setShowEditDriverModal(true);
-                }}
-                className="w-full py-1.5 px-3 rounded-xl border border-sky-600 bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit Profile & Bio</span>
-              </button>
-            </div>
+        }
+        topBanner={
+          <div className="hidden">
+            <MobilePullToRefresh />
+            <OfflineStatusBanner />
           </div>
-
-          <nav className="bg-white rounded-2xl border border-slate-200 p-2 space-y-1 shadow-xs text-xs font-semibold">
-            {driverNavItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => handleTabChange(item.id as any)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition cursor-pointer ${
-                    active
-                      ? 'bg-sky-600 text-white shadow-sm font-bold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
-                  </div>
-                  {item.badge !== undefined && (
-                    <span
-                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-                        item.isHighlight
-                          ? 'bg-rose-500 text-white font-black animate-pulse'
-                          : active
-                          ? 'bg-white/20 text-white'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
-
-        {/* Canvas */}
-        <main className="lg:col-span-3 space-y-6">
+        }
+        sections={[
+          {
+            items: [
+              { id: 'overview', label: 'Home', icon: User },
+              { id: 'rates', label: 'Rates', icon: DollarSign },
+              { id: 'requests', label: 'Requests', icon: Calendar, badgeCount: requests.length },
+              { id: 'ledger', label: 'Log', icon: BookOpen },
+              {
+                id: 'chats',
+                label: 'Chats',
+                icon: MessageSquare,
+                badgeCount: unreadDriverChatsCount > 0 ? unreadDriverChatsCount : driverConversations.length,
+              },
+            ],
+          },
+          {
+            title: 'Your business',
+            items: [
+              { id: 'availability', label: 'Hours and days off', icon: Clock },
+              { id: 'analytics', label: 'Views and clicks', icon: BarChart2 },
+              { id: 'documents', label: 'Licence and CNIC', icon: ShieldCheck },
+              { id: 'reviews', label: 'Ratings', icon: Star },
+              { id: 'subscription', label: 'Plan and invoices', icon: Receipt },
+              { id: 'settings', label: 'Settings', icon: Settings },
+            ],
+          },
+        ]}
+        activeTab={activeTab}
+        onSelectTab={(id) => handleTabChange(id as any)}
+        mobileTabs={[
+          { id: 'overview', label: 'Home', icon: User },
+          { id: 'rates', label: 'Rates', icon: DollarSign },
+          { id: 'ledger', label: 'Log', icon: BookOpen },
+          {
+            id: 'chats',
+            label: 'Inbox',
+            icon: MessageSquare,
+            badgeCount: unreadDriverChatsCount > 0 ? unreadDriverChatsCount : undefined,
+          },
+          { id: 'more_hub', label: 'Account', icon: Settings, isMoreHub: true },
+        ]}
+      >
+        <div className="space-y-6">
           <DashboardTabScrollAnchor activeTab={activeTab} />
           <SubscriptionExtensionCelebration />
           {/* DRIVER SUBSCRIPTION PROMOTIONAL BANNER */}
@@ -2028,7 +1966,7 @@ function DriverDashboardContent() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-bold text-slate-600">Base City:</span>
-                    <select
+                    <select suppressHydrationWarning
                       value={driverCity}
                       onChange={(e) => setDriverCity(e.target.value)}
                       className="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-900 cursor-pointer"
@@ -2073,7 +2011,7 @@ function DriverDashboardContent() {
                     </button>
                   ) : (
                     <div className="flex items-center gap-1 bg-white border-2 border-purple-600 rounded-full pl-3 pr-1 py-0.5 shadow-sm">
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         autoFocus
                         value={customCityDriverInput}
@@ -2114,7 +2052,7 @@ function DriverDashboardContent() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Shift Start Time</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={shiftStartTime}
                       onChange={(e) => setShiftStartTime(e.target.value)}
@@ -2124,7 +2062,7 @@ function DriverDashboardContent() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Shift End Time</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={shiftEndTime}
                       onChange={(e) => setShiftEndTime(e.target.value)}
@@ -2164,6 +2102,7 @@ function DriverDashboardContent() {
                 <h4 className="font-bold text-sm text-slate-900">Block Specific Vacation / Busy Dates</h4>
                 <div className="flex gap-2">
                   <input
+                    suppressHydrationWarning
                     type="date"
                     min={new Date().toISOString().split('T')[0]}
                     value={newBlockDate}
@@ -2234,7 +2173,7 @@ function DriverDashboardContent() {
                 </div>
               )}
 
-              <form onSubmit={handleSaveRates} className="space-y-5">
+              <form suppressHydrationWarning onSubmit={handleSaveRates} className="space-y-5">
                 {/* Mandatory 1–5 Captain & Duty Vehicle Pictures */}
                 <VehiclePhotoGalleryUploader
                   images={driverImages}
@@ -2252,7 +2191,7 @@ function DriverDashboardContent() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Hourly Rate (PKR / hour) *</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={hourlyRate}
                         onChange={(e) => setHourlyRate(e.target.value)}
@@ -2263,7 +2202,7 @@ function DriverDashboardContent() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Minimum Booking Duration (Hours)</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={hourlyMinHours}
                         onChange={(e) => setHourlyMinHours(e.target.value)}
@@ -2281,7 +2220,7 @@ function DriverDashboardContent() {
                   <div className="grid grid-cols-3 gap-3">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">8-Hour Shift (PKR / day)</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={dailyRateLocal8Hr}
                         onChange={(e) => setDailyRateLocal8Hr(e.target.value)}
@@ -2292,7 +2231,7 @@ function DriverDashboardContent() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Full Day 12-Hour Shift (PKR / day)</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={dailyRateLocal12Hr}
                         onChange={(e) => setDailyRateLocal12Hr(e.target.value)}
@@ -2303,7 +2242,7 @@ function DriverDashboardContent() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Overtime (PKR / extra hour)</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={overtimePerHour}
                         onChange={(e) => setOvertimePerHour(e.target.value)}
@@ -2321,7 +2260,7 @@ function DriverDashboardContent() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Outstation Rate (PKR / day) *</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={outstationRatePerDay}
                         onChange={(e) => setOutstationRatePerDay(e.target.value)}
@@ -2332,7 +2271,7 @@ function DriverDashboardContent() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Night Stay / Food Allowance (PKR / night)</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={nightStayAllowance}
                         onChange={(e) => setNightStayAllowance(e.target.value)}
@@ -2463,7 +2402,7 @@ function DriverDashboardContent() {
                           <p className="text-[11px] text-amber-900 leading-snug">
                             This customer currently sees your masked credentials (CNIC: <span className="font-mono font-bold">{maskPakistaniCnic(driverCnic)}</span>, Licence: <span className="font-mono font-bold">{maskPakistaniLicense(licenseNumber)}</span>). Tap confirm below to accept the ride and release your full unmasked credentials to their portal.
                           </p>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={responseNoteByBooking[r.id] || ''}
                             onChange={(e) => setResponseNoteByBooking((prev) => ({ ...prev, [r.id]: e.target.value }))}
@@ -2768,7 +2707,7 @@ function DriverDashboardContent() {
 
                       {/* Reply Input Bar */}
                       <div className="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
-                        <input
+                        <input suppressHydrationWarning
                           type="text"
                           value={driverChatInput}
                           onChange={(e) => setDriverChatInput(e.target.value)}
@@ -2869,7 +2808,7 @@ function DriverDashboardContent() {
                           <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-sky-500 rounded-xl bg-white cursor-pointer transition text-center group">
                             <Upload className="w-6 h-6 text-sky-600 group-hover:scale-110 transition mb-1" />
                             <span className="font-bold text-xs text-slate-900">Upload Driving License (Front / Back Photo)</span>
-                            <input
+                            <input suppressHydrationWarning
                               type="file"
                               accept="image/*,.pdf"
                               className="hidden"
@@ -2897,7 +2836,7 @@ function DriverDashboardContent() {
                             </div>
                             <label className="text-[11px] font-bold text-sky-800 hover:underline px-2.5 py-1 bg-sky-50 rounded-lg cursor-pointer">
                               <span>Re-upload</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="file"
                                 accept="image/*,.pdf"
                                 className="hidden"
@@ -2941,7 +2880,7 @@ function DriverDashboardContent() {
                           <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-sky-500 rounded-xl bg-white cursor-pointer transition text-center group">
                             <Upload className="w-6 h-6 text-sky-600 group-hover:scale-110 transition mb-1" />
                             <span className="font-bold text-xs text-slate-900">Upload National ID Card</span>
-                            <input
+                            <input suppressHydrationWarning
                               type="file"
                               accept="image/*,.pdf"
                               className="hidden"
@@ -2969,7 +2908,7 @@ function DriverDashboardContent() {
                             </div>
                             <label className="text-[11px] font-bold text-sky-800 hover:underline px-2.5 py-1 bg-sky-50 rounded-lg cursor-pointer">
                               <span>Re-upload</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="file"
                                 accept="image/*,.pdf"
                                 className="hidden"
@@ -2998,7 +2937,7 @@ function DriverDashboardContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1">
                     <span className="font-bold text-slate-700">Official CNIC (13 Digits)</span>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={driverCnic}
                       onChange={(e) => setDriverCnic(e.target.value)}
@@ -3009,7 +2948,7 @@ function DriverDashboardContent() {
                   </label>
                   <label className="flex flex-col gap-1">
                     <span className="font-bold text-slate-700">Commercial Driving Licence Number</span>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={licenseNumber}
                       onChange={(e) => setLicenseNumber(e.target.value)}
@@ -3023,7 +2962,7 @@ function DriverDashboardContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1">
                     <span className="font-bold text-slate-700">Driving Licence Category</span>
-                    <select
+                    <select suppressHydrationWarning
                       value={licenseCategory}
                       onChange={(e) => setLicenseCategory(e.target.value as 'LTV' | 'HTV' | 'PSV')}
                       className="h-10 px-3 rounded-xl border border-slate-300 font-bold text-xs text-slate-900 outline-none focus:border-sky-600 bg-white cursor-pointer"
@@ -3035,7 +2974,7 @@ function DriverDashboardContent() {
                   </label>
                   <label className="flex flex-col gap-1">
                     <span className="font-bold text-slate-700">Driving Licence Expiry Date</span>
-                    <input
+                    <input suppressHydrationWarning
                       type="date"
                       value={licenseExpiry}
                       onChange={(e) => setLicenseExpiry(e.target.value)}
@@ -3171,8 +3110,8 @@ function DriverDashboardContent() {
           )}
 
           <InAppUserGuide role="DRIVER" themeTone="sky" />
-        </main>
-      </div>
+        </div>
+      </RidoWorkShell>
 
       {/* ========================================================================= */}
       {/* MODAL: EDIT DRIVER PROFILE & BIO (FULL CRUD)                              */}
@@ -3194,10 +3133,10 @@ function DriverDashboardContent() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveDriverProfile} className="space-y-3.5">
+            <form suppressHydrationWarning onSubmit={handleSaveDriverProfile} className="space-y-3.5">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Full Legal Name</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   required
                   value={editDriverName}
@@ -3209,7 +3148,7 @@ function DriverDashboardContent() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Direct Contact / Phone</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     required
                     value={editDriverPhone}
@@ -3219,7 +3158,7 @@ function DriverDashboardContent() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Base City</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={driverCity}
                     onChange={(e) => setDriverCity(e.target.value)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
@@ -3233,7 +3172,7 @@ function DriverDashboardContent() {
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Professional Bio & Experience</label>
-                <textarea
+                <textarea suppressHydrationWarning
                   rows={4}
                   required
                   value={editDriverBio}
@@ -3278,10 +3217,7 @@ function DriverDashboardContent() {
           </div>
         </div>
       )}
-
-      {/* Persistent Mobile Bottom Navigation Bar */}
-      <MobileNavBar />
-    </div>
+    </>
   );
 }
 

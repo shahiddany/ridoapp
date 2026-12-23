@@ -15,8 +15,13 @@ import {
   Navigation,
   User,
   Zap,
+  Moon,
+  Sun,
 } from 'lucide-react';
-import { authenticateUser, getUserDashboardPath, setActiveUser, RegisteredUser } from '@/data/userAuth';
+import { RidoBrandLogo } from '@/components/RidoBrandLogo';
+import { CitySkylineSilhouette } from '@/components/ui/VehicleShowcaseVisual';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
+import { getUserDashboardPath, setActiveUser, RegisteredUser } from '@/data/userAuth';
 import { executePendingWishlistIfAny, syncWishlistFromServer } from '@/data/wishlist';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
 import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
@@ -27,20 +32,21 @@ type SupportedLang = 'en' | 'ur' | 'ar' | 'de';
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const returnUrl = searchParams.get('returnUrl') || searchParams.get('redirect') || searchParams.get('from');
+  const returnUrl =
+    searchParams.get('returnUrl') || searchParams.get('redirect') || searchParams.get('from');
 
-  const [lang, setLang] = useState<SupportedLang>('en');
+  const { isDark, toggleTheme, lang: uiLang, toggleLang } = useUiPreferences();
+  const [lang, setLang] = useState<SupportedLang>(uiLang === 'ur' ? 'ur' : 'en');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const { isConnected, justRestored, checkingConnection, markNetworkFailure, recheckNow } = useAuthConnectivity();
+  const { isConnected, justRestored, checkingConnection, markNetworkFailure, recheckNow } =
+    useAuthConnectivity();
 
   useEffect(() => {
-    if (justRestored) {
-      setError(null);
-    }
+    if (justRestored) setError(null);
   }, [justRestored]);
 
   const T: Record<string, Record<SupportedLang, string>> = {
@@ -52,9 +58,12 @@ function LoginContent() {
       de: 'Telefonnummer oder E-Mail',
     },
     password: { en: 'Password', ur: 'پاس ورڈ', ar: 'كلمة المرور', de: 'Passwort' },
-    forgot: { en: 'Forgot password?', ur: 'پاس ورڈ بھول گئے؟', ar: 'نسيت كلمة المرور؟', de: 'Passwort vergessen?' },
-    noAcc: { en: 'Don’t have an account?', ur: 'اکاؤنٹ نہیں ہے؟', ar: 'ليس لديك حساب؟', de: 'Noch kein Konto?' },
-    create: { en: 'Create account', ur: 'اکاؤنٹ بنائیں', ar: 'إنشاء حساب', de: 'Konto erstellen' },
+    forgot: {
+      en: 'Forgot password?',
+      ur: 'پاس ورڈ بھول گئے؟',
+      ar: 'نسيت كلمة المرور؟',
+      de: 'Passwort vergessen?',
+    },
   };
 
   const handleSignIn = async (e: React.FormEvent) => {
@@ -73,12 +82,10 @@ function LoginContent() {
     }
 
     setLoading(true);
-
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 12000);
 
     try {
-      // 1. Attempt server-side login against Neon PostgreSQL 16
       const apiRes = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -90,55 +97,44 @@ function LoginContent() {
       const data = await apiRes.json().catch(() => null);
 
       if (data && data.success && data.user) {
-        // Hydrate the user into Browser local storage for client-side components & state
         const loggedUser: RegisteredUser = data.user;
         setActiveUser(loggedUser);
 
-        // Also ensure this user exists in safarpk_registered_users array in this browser
         try {
           const raw = localStorage.getItem('safarpk_registered_users');
-          let users: RegisteredUser[] = raw ? JSON.parse(raw) : [];
-          const idx = users.findIndex((u) => u.id === loggedUser.id || u.phone === loggedUser.phone);
-          if (idx >= 0) {
-            users[idx] = loggedUser;
-          } else {
-            users.push(loggedUser);
-          }
+          const users: RegisteredUser[] = raw ? JSON.parse(raw) : [];
+          const idx = users.findIndex(
+            (u) => u.id === loggedUser.id || u.phone === loggedUser.phone
+          );
+          if (idx >= 0) users[idx] = loggedUser;
+          else users.push(loggedUser);
           localStorage.setItem('safarpk_registered_users', JSON.stringify(users));
-        } catch (e) {}
+        } catch { }
 
-        // Dispatch auth state change & hydrate wishlist from Neon DB
         if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('safarpk_auth_state_changed', { detail: loggedUser }));
+          window.dispatchEvent(
+            new CustomEvent('safarpk_auth_state_changed', { detail: loggedUser })
+          );
         }
-        await syncWishlistFromServer().catch(() => {});
+        await syncWishlistFromServer().catch(() => { });
 
         setLoading(false);
 
-        // Execute pending guest wishlist or navigate
         const pending = executePendingWishlistIfAny();
-        let dest: string;
-        if (pending.executed) {
-          dest = pending.returnUrl || '/saved';
-        } else if (returnUrl) {
-          dest = returnUrl;
-        } else {
-          dest = getUserDashboardPath(loggedUser);
-        }
+        const dest = pending.executed
+          ? pending.returnUrl || '/saved'
+          : returnUrl || getUserDashboardPath(loggedUser);
         router.push(dest);
         return;
       }
 
-      // Strict Neon DB authentication: never silently create a cookie-less localStorage session
       setError(data?.error || 'Invalid phone/email or password. Please verify your credentials.');
       setLoading(false);
-      return;
     } catch (apiErr) {
       clearTimeout(timeoutId);
       console.warn('Neon DB login API call error:', apiErr);
       markNetworkFailure();
       setLoading(false);
-      return;
     }
   };
 
@@ -146,276 +142,314 @@ function LoginContent() {
     setError('');
     setLoading(true);
     try {
-      // 1. Try real Neon DB login first so server session cookie & DB APIs work seamlessly
-      try {
-        const apiRes = await fetch('/api/auth/login', {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identifier: demoId, password: 'password123' }),
-        });
-        const data = await apiRes.json().catch(() => null);
-        if (apiRes.ok && data?.success && data?.user) {
-          setActiveUser(data.user);
-          const pending = executePendingWishlistIfAny();
-          const dest = pending.executed
-            ? pending.returnUrl || '/saved'
-            : returnUrl || getUserDashboardPath(data.user);
-          window.location.assign(dest);
-          return;
-        }
-        setError(data?.error || `Could not sign in to ${demoId}.`);
+      const apiRes = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: demoId, password: 'password123' }),
+      });
+      const data = await apiRes.json().catch(() => null);
+      if (apiRes.ok && data?.success && data?.user) {
+        setActiveUser(data.user);
+        const pending = executePendingWishlistIfAny();
+        const dest = pending.executed
+          ? pending.returnUrl || '/saved'
+          : returnUrl || getUserDashboardPath(data.user);
+        window.location.assign(dest);
         return;
-      } catch {}
-
-      setError(`Network error connecting to authentication server.`);
+      }
+      setError(data?.error || `Could not sign in to ${demoId}.`);
+    } catch {
+      setError('Network error connecting to authentication server.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F7F5] text-[#101828] font-sans flex flex-col">
-      {/* Top Bar */}
-      <header className="w-full">
-        <div className="max-w-[460px] mx-auto px-4 pt-5 pb-2 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 text-[#101828]">
-            <span className="w-9 h-9 rounded-xl bg-[#0B6B4F] text-white flex items-center justify-center font-heading font-extrabold text-base shadow-xs">
-              R
-            </span>
-            <span className="font-heading font-extrabold text-xl tracking-tight">Rido</span>
-          </Link>
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] font-sans grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr]">
+      {/* Left Pane: Form */}
+      <div className="flex flex-col min-h-screen">
+        <header className="w-full px-5 sm:px-10 pt-5 pb-2 flex items-center justify-between gap-3">
+          <RidoBrandLogo variant="desktop" href="/" />
 
-          {/* Pill Language Selector */}
-          <label className="flex items-center gap-1.5 h-9 px-3.5 border border-[#E4E7EC] rounded-full bg-white text-xs font-semibold cursor-pointer shadow-2xs">
-            <Globe className="w-3.5 h-3.5 text-[#344054]" />
-            <select
-              aria-label="Language"
-              value={lang}
-              onChange={(e) => setLang(e.target.value as SupportedLang)}
-              className="border-0 outline-none bg-transparent font-semibold text-[#101828] cursor-pointer"
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="w-9 h-9 rounded-full border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] flex items-center justify-center cursor-pointer transition hover:border-[var(--a)]"
             >
-              <option value="en">English</option>
-              <option value="ur">English + اردو</option>
-              <option value="ar">English + العربية</option>
-              <option value="de">English + Deutsch</option>
-            </select>
-          </label>
-        </div>
+              {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <label className="flex items-center gap-1.5 h-9 px-3 border border-[var(--line)] rounded-full bg-[var(--card)] text-xs font-semibold cursor-pointer">
+              <Globe className="w-3.5 h-3.5 text-[var(--mut)]" />
+              <select suppressHydrationWarning
+                aria-label="Language"
+                value={lang}
+                onChange={(e) => {
+                  const next = e.target.value as SupportedLang;
+                  setLang(next);
+                  if ((next === 'ur' && uiLang !== 'ur') || (next === 'en' && uiLang !== 'en')) {
+                    toggleLang();
+                  }
+                }}
+                className="border-0 outline-none bg-transparent font-semibold text-[var(--ink)] cursor-pointer [&>option]:text-slate-900"
+              >
+                <option value="en">English</option>
+                <option value="ur">اردو / Roman</option>
+                <option value="ar">العربية</option>
+                <option value="de">Deutsch</option>
+              </select>
+            </label>
+          </div>
+        </header>
         <MobilePullToRefresh />
         <OfflineStatusBanner />
-      </header>
 
-      {/* Main Content Container */}
-      <main className="flex-1 px-4 pt-4 pb-10 flex flex-col items-center justify-start gap-5">
-        {/* Welcome Heading */}
-        <div className="w-full max-w-[440px] space-y-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <h1 className="font-heading font-extrabold text-2xl sm:text-3xl tracking-tight text-[#101828]">
-              Welcome back
-            </h1>
-            {lang !== 'en' && (
-              <span
-                dir={lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'}
-                className="text-base font-bold text-[#0B6B4F]"
-              >
-                {T.signIn[lang]}
+        <main className="flex-1 px-4 sm:px-10 py-6 flex flex-col items-center justify-center gap-5">
+          <div className="w-full max-w-[440px] space-y-1.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <h1 className="font-heading font-extrabold text-2xl sm:text-3xl tracking-tight text-[var(--ink)]">
+                Welcome back
+              </h1>
+              <span dir="rtl" className="text-lg font-bold text-[var(--a)]">
+                خوش آمدید
               </span>
-            )}
+            </div>
+            <p className="text-sm text-[var(--mut)]">
+              Sign in with your phone number or email to book, chat, and manage trips.
+            </p>
           </div>
-          <p className="text-sm text-[#475467]">
-            Sign in to book, chat and manage your trips.
+
+          <form suppressHydrationWarning
+            onSubmit={handleSignIn}
+            className="w-full max-w-[440px] rido-card p-5 sm:p-7 flex flex-col gap-4"
+          >
+            {/* Segmented Switcher */}
+            <div className="rido-seg grid grid-cols-2 text-sm font-heading font-bold">
+              <span className="py-2.5 rounded-xl rido-seg-active text-center">Sign in</span>
+              <Link
+                href={
+                  returnUrl
+                    ? `/register?returnUrl=${encodeURIComponent(returnUrl)}`
+                    : '/register'
+                }
+                className="py-2.5 rounded-xl text-[var(--mut)] hover:text-[var(--ink)] text-center transition"
+              >
+                Register
+              </Link>
+            </div>
+
+            {/* Identifier */}
+            <label className="flex flex-col gap-1.5">
+              <div className="flex justify-between items-baseline text-xs font-bold text-[var(--ink)]">
+                <span>{T.idField.en}</span>
+                {lang !== 'en' && (
+                  <span className="font-normal text-[var(--mut)]">{T.idField[lang]}</span>
+                )}
+              </div>
+              <input suppressHydrationWarning
+                type="text"
+                autoComplete="username"
+                required
+                placeholder="0300 1234567 or email@domain.com"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                className="h-12 border-[1.5px] border-[var(--line)] bg-[var(--bg)] rounded-2xl px-4 text-sm font-semibold text-[var(--ink)] outline-none focus:border-[var(--a)] transition"
+              />
+            </label>
+
+            {/* Password */}
+            <label className="flex flex-col gap-1.5">
+              <div className="flex justify-between items-baseline text-xs font-bold text-[var(--ink)]">
+                <span>{T.password.en}</span>
+                {lang !== 'en' && (
+                  <span className="font-normal text-[var(--mut)]">{T.password[lang]}</span>
+                )}
+              </div>
+              <div className="flex h-12 border-[1.5px] border-[var(--line)] bg-[var(--bg)] rounded-2xl overflow-hidden focus-within:border-[var(--a)] transition">
+                <input suppressHydrationWarning
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  placeholder="Enter password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="flex-1 min-w-0 border-0 bg-transparent px-4 text-sm font-semibold text-[var(--ink)] outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="border-l border-[var(--line)] bg-[var(--card)] px-3.5 text-xs font-bold text-[var(--mut)] hover:text-[var(--ink)] cursor-pointer flex items-center gap-1.5 shrink-0"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <span>{showPassword ? 'Hide' : 'Show'}</span>
+                </button>
+              </div>
+            </label>
+
+            <div className="flex justify-between items-center -mt-1">
+              <Link
+                href="/demo-accounts"
+                className="text-xs font-semibold text-[var(--mut)] hover:text-[var(--a)]"
+              >
+                Demo portals
+              </Link>
+              <Link
+                href="/report?issue=password_recovery"
+                className="text-xs font-bold text-[var(--a)] hover:underline"
+              >
+                {T.forgot.en}
+              </Link>
+            </div>
+
+            <AuthBottomFeedback
+              error={error}
+              isConnected={isConnected}
+              justRestored={justRestored}
+              checkingConnection={checkingConnection}
+              onRetryConnection={recheckNow}
+            >
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full h-12 px-6 rounded-2xl bg-[var(--a)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+              >
+                <span>{loading ? 'Signing in...' : T.signIn.en}</span>
+                {lang !== 'en' && !loading && (
+                  <span className="font-normal opacity-90">· {T.signIn[lang]}</span>
+                )}
+                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+            </AuthBottomFeedback>
+          </form>
+
+          {/* Local Dev Quick Switcher */}
+          {process.env.NODE_ENV !== 'production' && isConnected && (
+            <section className="w-full max-w-[440px] rounded-[24px] border border-dashed border-[var(--line)] bg-[var(--card)]/85 p-4 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[var(--mut)] uppercase">
+                <Zap className="w-3.5 h-3.5 text-[#FFC93C] fill-[#FFC93C] shrink-0" />
+                <span>Quick Testing Accounts · All Portals</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs font-bold text-[var(--ink)]">
+                <button
+                  type="button"
+                  onClick={() => quickSwitch('salman@salmanrentals.pk')}
+                  className="flex items-center gap-2 p-2.5 rounded-2xl border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--a)] text-left cursor-pointer transition min-w-0"
+                >
+                  <span className="w-7 h-7 rounded-lg bg-[var(--mint)] text-[var(--a)] flex items-center justify-center shrink-0">
+                    <Car className="w-3.5 h-3.5" />
+                  </span>
+                  <span className="truncate">Salman (Car Owner)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => quickSwitch('tariq.driver@safarpk.com')}
+                  className="flex items-center gap-2 p-2.5 rounded-2xl border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--a)] text-left cursor-pointer transition min-w-0"
+                >
+                  <span className="w-7 h-7 rounded-lg bg-[var(--mint)] text-[var(--a)] flex items-center justify-center shrink-0">
+                    <Users className="w-3.5 h-3.5" />
+                  </span>
+                  <span className="truncate">Tariq (Driver)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => quickSwitch('subhan.shuttles@safarpk.com')}
+                  className="flex items-center gap-2 p-2.5 rounded-2xl border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--a)] text-left cursor-pointer transition min-w-0"
+                >
+                  <span className="w-7 h-7 rounded-lg bg-[var(--mint)] text-[var(--a)] flex items-center justify-center shrink-0">
+                    <Bus className="w-3.5 h-3.5" />
+                  </span>
+                  <span className="truncate">Subhan (Pick & Drop)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => quickSwitch('almakkah.cargo@safarpk.com')}
+                  className="flex items-center gap-2 p-2.5 rounded-2xl border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--a)] text-left cursor-pointer transition min-w-0"
+                >
+                  <span className="w-7 h-7 rounded-lg bg-[var(--mint)] text-[var(--a)] flex items-center justify-center shrink-0">
+                    <Package className="w-3.5 h-3.5" />
+                  </span>
+                  <span className="truncate">Al-Makkah (Movers)</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => quickSwitch('farhan.intercity@safarpk.com')}
+                className="w-full flex items-center gap-2.5 p-2.5 rounded-2xl border border-[var(--line)] bg-[var(--mint)] text-[var(--gd)] text-xs font-bold text-left cursor-pointer transition"
+              >
+                <span className="w-7 h-7 rounded-lg bg-[var(--card)] text-[var(--a)] flex items-center justify-center shrink-0">
+                  <Navigation className="w-3.5 h-3.5" />
+                </span>
+                <span>Farhan (City to City)</span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2 text-xs font-bold pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => quickSwitch('admin@safarpk.com')}
+                  className="h-11 rounded-2xl bg-[#17324A] hover:opacity-95 text-white flex items-center justify-center gap-1.5 transition cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5 text-[#FFC93C] fill-[#FFC93C]" />
+                  <span>Command Console</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => quickSwitch('kashif.agent@safarpk.com')}
+                  className="h-11 rounded-2xl bg-[#1D3B50] hover:opacity-95 text-white flex items-center justify-center gap-1.5 transition cursor-pointer"
+                >
+                  <User className="w-3.5 h-3.5" />
+                  <span>Staff Desk</span>
+                </button>
+              </div>
+            </section>
+          )}
+        </main>
+      </div>
+
+      {/* Right Pane: Deep Emerald Skyline & Vehicle Stage (Desktop) */}
+      <aside className="hidden lg:flex relative overflow-hidden rido-hero-gradient text-white p-12 flex-col justify-between">
+        <div className="max-w-md space-y-3 relative z-10">
+          <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-[#FFC93C] text-xs font-heading font-extrabold">
+            Pakistan&apos;s Direct Mobility Marketplace
+          </span>
+          <h2 className="font-heading font-extrabold text-4xl leading-[1.12] tracking-tight">
+            One account for every way you move across Pakistan.
+          </h2>
+          <p className="text-white/80 text-sm leading-relaxed">
+            Rent cars, hire drivers, book city-to-city seats, daily pick &amp; drop vans, and home shifting trucks — deal directly with zero middleman markup.
           </p>
         </div>
 
-        {/* Sign-In Card */}
-        <form
-          onSubmit={handleSignIn}
-          className="w-full max-w-[440px] bg-white border border-[#E6ECE8] rounded-[28px] p-5 sm:p-7 flex flex-col gap-4 shadow-[0_12px_32px_rgba(16,24,40,0.06)]"
-        >
-          {/* Segmented Tab Switcher: Sign in | Register */}
-          <div className="grid grid-cols-2 p-1 rounded-2xl bg-[#F2F4F7] text-sm font-bold">
-            <span className="py-2.5 rounded-xl bg-white text-[#101828] text-center shadow-2xs">
-              Sign in
-            </span>
-            <Link
-              href={returnUrl ? `/register?returnUrl=${encodeURIComponent(returnUrl)}` : '/register'}
-              className="py-2.5 rounded-xl text-[#475467] hover:text-[#101828] text-center transition"
-            >
-              Register
-            </Link>
-          </div>
+        <div className="relative z-10 my-auto py-6 flex items-center justify-center">
+          <img
+            src="/vehicles/sedan-red-3q.webp"
+            alt="Rido Sedan"
+            className="w-[86%] max-w-[460px] object-contain drop-shadow-[0_28px_40px_rgba(0,0,0,0.45)]"
+          />
+        </div>
 
-          {/* Identifier Field */}
-          <label className="flex flex-col gap-1.5">
-            <div className="flex justify-between items-baseline text-xs font-bold text-[#344054]">
-              <span>{T.idField.en}</span>
-              {lang !== 'en' && <span className="font-normal text-slate-500">{T.idField[lang]}</span>}
-            </div>
-            <input
-              type="text"
-              autoComplete="username"
-              required
-              placeholder="0300 1234567 or email@domain.com"
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              className="h-12 border border-[#E4E7EC] rounded-2xl px-4 text-sm font-medium outline-none focus:border-[#0B6B4F] focus:ring-2 focus:ring-[#0B6B4F]/15 transition"
-            />
-          </label>
-
-          {/* Password Field */}
-          <label className="flex flex-col gap-1.5">
-            <div className="flex justify-between items-baseline text-xs font-bold text-[#344054]">
-              <span>{T.password.en}</span>
-              {lang !== 'en' && <span className="font-normal text-slate-500">{T.password[lang]}</span>}
-            </div>
-            <div className="flex h-12 border border-[#E4E7EC] rounded-2xl overflow-hidden focus-within:border-[#0B6B4F] focus-within:ring-2 focus-within:ring-[#0B6B4F]/15 transition">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                required
-                placeholder="Enter password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="flex-1 min-w-0 border-0 px-4 text-sm font-medium outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="border-l border-[#E4E7EC] bg-[#F9FAFB] px-4 text-xs font-bold text-[#344054] hover:bg-slate-100 cursor-pointer flex items-center gap-1.5 shrink-0"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                <span>{showPassword ? 'Hide' : 'Show'}</span>
-              </button>
-            </div>
-          </label>
-
-          {/* Forgot Password */}
-          <div className="flex justify-end -mt-1">
-            <Link
-              href="/report?issue=password_recovery"
-              className="text-xs font-bold text-[#0B6B4F] hover:underline"
-            >
-              {T.forgot.en}
-            </Link>
-          </div>
-
-          {/* Bottom Error / Internet Status & Submit Button (hides button when disconnected) */}
-          <AuthBottomFeedback
-            error={error}
-            isConnected={isConnected}
-            justRestored={justRestored}
-            checkingConnection={checkingConnection}
-            onRetryConnection={recheckNow}
-          >
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full h-12 sm:h-13 px-6 rounded-2xl bg-[#0B6B4F] hover:bg-[#08513C] disabled:opacity-70 text-white font-heading font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-[0.99]"
-            >
-              <span>{loading ? 'Signing in...' : T.signIn.en}</span>
-              {lang !== 'en' && !loading && <span className="font-normal opacity-90">· {T.signIn[lang]}</span>}
-              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-          </AuthBottomFeedback>
-        </form>
-
-        {/* Separate Quick Testing Accounts Card (only rendered in local development, never in live production) */}
-        {process.env.NODE_ENV !== 'production' && isConnected && (
-        <section className="w-full max-w-[440px] rounded-[24px] border border-dashed border-[#D0D5DD] bg-white/80 p-4 sm:p-5 space-y-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#667085] uppercase">
-            <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
-            <span>Quick Testing Accounts · 5 Portals</span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 text-xs font-bold text-[#101828]">
-            <button
-              type="button"
-              onClick={() => quickSwitch('salman@salmanrentals.pk')}
-              className="flex items-center gap-2 p-2.5 rounded-2xl border border-[#E4E7EC] bg-white hover:border-[#0B6B4F] hover:bg-[#F6FBF8] text-left cursor-pointer transition min-w-0"
-            >
-              <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
-                <Car className="w-3.5 h-3.5" />
-              </span>
-              <span className="truncate">Salman Fleet (Lister)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => quickSwitch('tariq.driver@safarpk.com')}
-              className="flex items-center gap-2 p-2.5 rounded-2xl border border-[#E4E7EC] bg-white hover:border-[#0B6B4F] hover:bg-[#F6FBF8] text-left cursor-pointer transition min-w-0"
-            >
-              <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
-                <Users className="w-3.5 h-3.5" />
-              </span>
-              <span className="truncate">Tariq (Captain)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => quickSwitch('subhan.shuttles@safarpk.com')}
-              className="flex items-center gap-2 p-2.5 rounded-2xl border border-[#E4E7EC] bg-white hover:border-[#0B6B4F] hover:bg-[#F6FBF8] text-left cursor-pointer transition min-w-0"
-            >
-              <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
-                <Bus className="w-3.5 h-3.5" />
-              </span>
-              <span className="truncate">Subhan (Shuttles)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => quickSwitch('almakkah.cargo@safarpk.com')}
-              className="flex items-center gap-2 p-2.5 rounded-2xl border border-[#E4E7EC] bg-white hover:border-[#0B6B4F] hover:bg-[#F6FBF8] text-left cursor-pointer transition min-w-0"
-            >
-              <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
-                <Package className="w-3.5 h-3.5" />
-              </span>
-              <span className="truncate">Al-Makkah (Movers)</span>
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => quickSwitch('farhan.intercity@safarpk.com')}
-            className="w-full flex items-center gap-2.5 p-2.5 rounded-2xl border border-[#CFE4D8] bg-[#E9F3EE] hover:bg-[#DCECE3] text-[#08513C] text-xs font-bold text-left cursor-pointer transition"
-          >
-            <span className="w-7 h-7 rounded-lg bg-white text-[#0B6B4F] flex items-center justify-center shrink-0 shadow-2xs">
-              <Navigation className="w-3.5 h-3.5" />
-            </span>
-            <span>Farhan (City to City)</span>
-          </button>
-
-          <div className="grid grid-cols-2 gap-2 text-xs font-bold pt-0.5">
-            <button
-              type="button"
-              onClick={() => quickSwitch('admin@safarpk.com')}
-              className="h-11 rounded-2xl bg-[#0F172A] hover:bg-slate-800 text-white flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs"
-            >
-              <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-              <span>Command Console</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => quickSwitch('kashif.agent@safarpk.com')}
-              className="h-11 rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-blue-100 text-[#1E3A8A] flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs"
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>Support Team Desk</span>
-            </button>
-          </div>
-        </section>
-        )}
-      </main>
+        <CitySkylineSilhouette
+          city="Karachi"
+          className="absolute inset-x-0 bottom-0 w-full h-44 text-white/10 pointer-events-none"
+        />
+      </aside>
     </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div className="min-h-screen bg-[var(--bg)]" />}>
       <LoginContent />
     </Suspense>
   );
 }
-

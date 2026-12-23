@@ -2,7 +2,10 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { RangeCalendarModal } from '@/components/search/RangeCalendarModal';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
+import { formatShortHumanDate } from '@/data/uiCopy';
 import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
@@ -46,6 +49,8 @@ import {
 export default function CityRideDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { t, lang } = useUiPreferences();
   const id = (params?.id as string) || '';
   const { country, formatPrice } = useCountry();
   const isPakistan = !country || country.code === 'PK';
@@ -145,13 +150,15 @@ export default function CityRideDetailPage() {
   const [seatsRequested, setSeatsRequested] = useState<number>(1);
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [returnDate, setReturnDate] = useState('');
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   useEffect(() => {
     const today = new Date().toISOString().split('T')[0];
-    setSelectedDate((prev) => prev || today);
+    const urlFrom = searchParams?.get('from') || '';
+    setSelectedDate((prev) => urlFrom || prev || today);
     const ret = new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0];
     setReturnDate((prev) => prev || ret);
-  }, []);
+  }, [searchParams]);
   const [passengerCount, setPassengerCount] = useState(2);
   const [pickupAddress, setPickupAddress] = useState('');
   const [dropoffAddress, setDropoffAddress] = useState('');
@@ -521,7 +528,7 @@ export default function CityRideDetailPage() {
   const storeSlug = getStoreSlugForOwner(ride.op);
 
   return (
-    <div className="min-h-screen bg-white font-sans text-[#101828] flex flex-col justify-between">
+    <div className="min-h-screen bg-[var(--bg)] font-sans text-[var(--ink)] flex flex-col justify-between">
       <AppHeader />
 
       <main className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-8 py-4 sm:py-6 md:py-10 flex flex-col gap-4 sm:gap-6 pb-24 lg:pb-16">
@@ -667,6 +674,7 @@ export default function CityRideDetailPage() {
         <UnifiedPhotoGalleryViewer
           images={(ride as any).images}
           title={`${ride.car} — ${ride.fromCity} to ${ride.toCity}`}
+          fallbackHint={ride.car}
         />
 
         {/* Route Hero Card */}
@@ -1153,33 +1161,35 @@ export default function CityRideDetailPage() {
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleBookingSubmit} className="space-y-3 pt-2 border-t border-slate-100">
+              <form suppressHydrationWarning onSubmit={handleBookingSubmit} className="space-y-3 pt-2 border-t border-slate-100">
                 <span className="text-xs font-bold text-slate-700 block">
                   Or Send Booking Request
                 </span>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-500">Travel Date</label>
-                  <input
-                    type="date"
-                    min={new Date().toISOString().split('T')[0]}
-                    value={selectedDate}
-                    onChange={(e) => {
-                      const today = new Date().toISOString().split('T')[0];
-                      if (e.target.value && e.target.value < today) {
-                        setSelectedDate(today);
-                      } else {
-                        setSelectedDate(e.target.value);
-                      }
-                    }}
-                    className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-900 outline-none focus:border-blue-500"
-                    required
-                  />
+                  <span className="text-[11px] font-semibold text-[var(--mut)] block">
+                    {t('Travel date', 'Safar ki tareekh')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCalendarOpen(true)}
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--a)] flex items-center justify-between text-xs font-heading font-bold text-[var(--ink)] cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Calendar className="w-3.5 h-3.5 text-[var(--a)]" />
+                      <span>
+                        {selectedDate
+                          ? formatShortHumanDate(selectedDate, lang)
+                          : t('Pick date', 'Tareekh')}
+                      </span>
+                    </span>
+                    <span className="text-[var(--a)]">{t('Change', 'Badlein')}</span>
+                  </button>
                 </div>
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-semibold text-slate-500">Pickup Area in {ride.fromCity}</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     placeholder="e.g. DHA Phase 5 or Gulberg"
                     value={pickupAddress}
@@ -1234,6 +1244,16 @@ export default function CityRideDetailPage() {
           phoneTitle={phoneRevealed ? ride.phone : 'Click to show phone number'}
         />
       )}
+
+      <RangeCalendarModal
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+        mode="single"
+        startDate={selectedDate}
+        endDate=""
+        title={t('Pick travel date', 'Safar ki tareekh chunein')}
+        onApply={(d) => setSelectedDate(d)}
+      />
 
       <div className="hidden md:block">
         <AppFooter />

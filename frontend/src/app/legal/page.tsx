@@ -109,13 +109,13 @@ export default function LegalPage() {
   const currentDoc = content[activeTab];
 
   return (
-    <div className="min-h-screen bg-white font-sans text-[#101828] flex flex-col">
+    <div className="min-h-screen bg-[var(--bg)] font-sans text-[var(--ink)] flex flex-col">
       <AppHeader />
 
-      <main className="flex-1 max-w-[860px] w-full mx-auto px-4 sm:px-8 py-8 md:py-14 flex flex-col gap-6">
+      <main className="flex-1 max-w-[860px] w-full mx-auto px-4 sm:px-8 py-8 md:py-14 flex flex-col gap-6 pb-28 md:pb-14">
         <Link
           href="/help"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B6B4F] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--a)] hover:underline"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Help centre</span>
@@ -136,10 +136,10 @@ export default function LegalPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(t.id as any)}
-                className={`h-10 px-4 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                className={`h-10 px-4 rounded-[14px] text-xs font-heading font-bold border transition cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#101828] text-white border-[#101828]'
-                    : 'bg-white text-[#344054] border-[#E4E7EC] hover:bg-slate-50'
+                    ? 'bg-[var(--a)] text-white border-[var(--a)]'
+                    : 'bg-[var(--card)] text-[var(--ink-2)] border-[var(--line)] hover:border-[var(--a)]/40'
                 }`}
               >
                 {t.label}
@@ -149,29 +149,29 @@ export default function LegalPage() {
         </div>
 
         {/* Title and version */}
-        <div className="flex flex-col gap-1 border-b border-[#EEF0F2] pb-4">
-          <h1 className="font-heading font-extrabold text-lg sm:text-2xl md:text-3xl lg:text-4xl text-[#101828] leading-tight">
+        <div className="flex flex-col gap-1 border-b border-[var(--line)] pb-4">
+          <h1 className="font-heading font-extrabold text-xl sm:text-3xl lg:text-4xl text-[var(--ink)] leading-tight">
             {currentDoc.title}
           </h1>
-          <span className="text-xs text-[#667085] font-medium">{currentDoc.version}</span>
+          <span className="text-xs text-[var(--mut)] font-medium">{currentDoc.version}</span>
         </div>
 
         {/* Document Sections */}
-        <div className="flex flex-col gap-6">
+        <div className="rounded-[26px] bg-[var(--card)] border border-[var(--line)] p-5 sm:p-7 flex flex-col gap-6 shadow-2xs">
           {currentDoc.sections.map((s, idx) => (
             <div key={s.h} className="flex items-start gap-4">
-              <span className="w-7 h-7 rounded-full bg-[#E9F3EE] text-[#08513C] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-7 h-7 rounded-full bg-[var(--mint)] text-[var(--a)] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                 {idx + 1}
               </span>
               <div className="flex flex-col gap-1.5">
-                <h3 className="font-heading font-bold text-base text-[#101828]">{s.h}</h3>
-                <p className="text-xs sm:text-sm text-[#344054] leading-relaxed">{s.p}</p>
+                <h3 className="font-heading font-bold text-base text-[var(--ink)]">{s.h}</h3>
+                <p className="text-xs sm:text-sm text-[var(--ink-2)] leading-relaxed">{s.p}</p>
               </div>
             </div>
           ))}
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#FFF4E0] border border-[#F5D9A8] text-xs text-[#8A4B00] leading-relaxed">
+        <div className="p-4 rounded-[20px] bg-amber-500/12 border border-amber-500/30 text-xs text-amber-800 leading-relaxed font-medium">
           {brandName} operates as a direct connector in strict adherence to national and international marketplace regulations and regional document compliance standards.
         </div>
       </main>

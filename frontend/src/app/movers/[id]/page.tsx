@@ -91,7 +91,7 @@ export default function MoverDetailPage() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [id]);
 
   const [copiedLink, setCopiedLink] = useState(false);
@@ -125,7 +125,7 @@ export default function MoverDetailPage() {
         category: 'HOME_SHIFTING',
         city: mover.city || 'Pakistan',
       }),
-    }).catch(() => {});
+    }).catch(() => { });
   }, [mover?.id]);
 
   useEffect(() => {
@@ -294,7 +294,7 @@ export default function MoverDetailPage() {
       navigator.clipboard.writeText(window.location.href);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
-    } catch {}
+    } catch { }
   };
 
   const handleQuoteSubmit = async (e: React.FormEvent) => {
@@ -326,7 +326,7 @@ export default function MoverDetailPage() {
           helpersCount,
           estimatedTotalPkr: estimatedCost,
         }),
-      }).catch(() => {});
+      }).catch(() => { });
 
       const res = await fetch('/api/bookings', {
         method: 'POST',
@@ -406,7 +406,7 @@ export default function MoverDetailPage() {
   const storeSlug = getStoreSlugForOwner(mover.name);
 
   return (
-    <div className="min-h-screen bg-white font-sans text-[#101828] flex flex-col justify-between">
+    <div className="min-h-screen bg-[var(--bg)] font-sans text-[var(--ink)] flex flex-col justify-between">
       <AppHeader />
 
       <main className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-8 py-4 sm:py-6 md:py-10 flex flex-col gap-4 sm:gap-6 pb-24 lg:pb-16">
@@ -485,11 +485,10 @@ export default function MoverDetailPage() {
             <button
               type="button"
               onClick={handleToggleSaveMover}
-              className={`w-10 h-10 rounded-2xl border flex items-center justify-center transition active:scale-95 shadow-2xs ${
-                isSaved
-                  ? 'border-rose-200 bg-rose-50 text-rose-700'
-                  : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
+              className={`w-10 h-10 rounded-2xl border flex items-center justify-center transition active:scale-95 shadow-2xs ${isSaved
+                ? 'border-rose-200 bg-rose-50 text-rose-700'
+                : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
               aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
             >
               <Heart className={`w-4 h-4 ${isSaved ? 'text-rose-600 fill-rose-600' : 'text-slate-700'}`} />
@@ -535,11 +534,10 @@ export default function MoverDetailPage() {
             <button
               type="button"
               onClick={handleToggleSaveMover}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer shadow-2xs ${
-                isSaved
-                  ? 'border-rose-200 bg-rose-50 text-rose-700'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer shadow-2xs ${isSaved
+                ? 'border-rose-200 bg-rose-50 text-rose-700'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
               aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
             >
               <Heart className={`w-3.5 h-3.5 ${isSaved ? 'text-rose-600 fill-rose-600' : 'text-slate-500'}`} />
@@ -552,6 +550,8 @@ export default function MoverDetailPage() {
         <UnifiedPhotoGalleryViewer
           images={(mover as any).images}
           title={`${mover.trucks} — ${mover.name}`}
+          fallbackHint={mover.trucks || 'shehzore'}
+          fallbackTint="yellow"
         />
 
         {/* Hero Card */}
@@ -838,197 +838,196 @@ export default function MoverDetailPage() {
               </div>
             ) : (
               <>
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Instant Shifting Calculator
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-900 text-[10px] font-bold">
-                {mover.category}
-              </span>
-            </div>
-
-            {/* Calculator Controls */}
-            <div className="space-y-3.5">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
-                  Trip Distance: <span className="font-extrabold text-[#C2410C]">{estimatedKm} km</span>
-                </label>
-                <input
-                  type="range"
-                  min="5"
-                  max="100"
-                  step="5"
-                  value={estimatedKm}
-                  onChange={(e) => setEstimatedKm(parseInt(e.target.value, 10))}
-                  className="w-full accent-[#C2410C] cursor-pointer h-2 bg-slate-200 rounded-lg"
-                />
-                <div className="flex justify-between text-[10px] text-slate-400">
-                  <span>5 km (Local)</span>
-                  <span>50 km</span>
-                  <span>100 km (Intercity)</span>
-                </div>
-              </div>
-
-              {/* Helpers Stepper with Unlimited + / - */}
-              <div className="space-y-1.5">
-                <div className="flex justify-between items-center text-xs font-semibold text-slate-700">
-                  <span>Loaders / Helpers</span>
-                  <span className="font-extrabold text-xs text-[#C2410C] bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">
-                    {helpersCount === 0 ? 'No helpers (Truck only)' : `${helpersCount} ${helpersCount === 1 ? 'helper' : 'helpers'}`}
+                {/* Header */}
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    Instant Shifting Calculator
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-900 text-[10px] font-bold">
+                    {mover.category}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-[auto_1fr] gap-2 items-center">
-                  <div className="flex items-center border border-slate-200 bg-slate-50 rounded-xl p-1 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setHelpersCount((prev) => Math.max(0, prev - 1))}
-                      disabled={helpersCount <= 0}
-                      className="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 font-black text-sm hover:bg-orange-50 hover:text-orange-700 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer shadow-2xs"
-                      title="Decrease helper"
-                    >
-                      –
-                    </button>
-                    <input
-                      type="number"
-                      min="0"
+                {/* Calculator Controls */}
+                <div className="space-y-3.5">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1">
+                      Trip Distance: <span className="font-extrabold text-[#C2410C]">{estimatedKm} km</span>
+                    </label>
+                    <input suppressHydrationWarning
+                      type="range"
+                      min="5"
                       max="100"
-                      value={helpersCount}
-                      onChange={(e) => {
-                        const val = parseInt(e.target.value, 10);
-                        setHelpersCount(isNaN(val) ? 0 : Math.max(0, Math.min(100, val)));
-                      }}
-                      className="w-10 h-7 text-center bg-white border border-slate-200 rounded-lg font-heading font-black text-xs text-slate-900 outline-none focus:border-[#C2410C]"
-                      title="Enter any number of helpers"
+                      step="5"
+                      value={estimatedKm}
+                      onChange={(e) => setEstimatedKm(parseInt(e.target.value, 10))}
+                      className="w-full accent-[#C2410C] cursor-pointer h-2 bg-slate-200 rounded-lg"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setHelpersCount((prev) => prev + 1)}
-                      className="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 font-black text-sm hover:bg-orange-50 hover:text-orange-700 transition cursor-pointer shadow-2xs"
-                      title="Increase helper (No limit)"
-                    >
-                      +
-                    </button>
+                    <div className="flex justify-between text-[10px] text-slate-400">
+                      <span>5 km (Local)</span>
+                      <span>50 km</span>
+                      <span>100 km (Intercity)</span>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-1">
-                    {[1, 2, 4, 6].map((num) => (
-                      <button
-                        key={num}
-                        type="button"
-                        onClick={() => setHelpersCount(num)}
-                        className={`h-9 rounded-xl text-xs font-bold transition cursor-pointer ${
-                          helpersCount === num
-                            ? 'bg-[#C2410C] text-white shadow-sm'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
-                      >
-                        {num}
-                      </button>
-                    ))}
+                  {/* Helpers Stepper with Unlimited + / - */}
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between items-center text-xs font-semibold text-slate-700">
+                      <span>Loaders / Helpers</span>
+                      <span className="font-extrabold text-xs text-[#C2410C] bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">
+                        {helpersCount === 0 ? 'No helpers (Truck only)' : `${helpersCount} ${helpersCount === 1 ? 'helper' : 'helpers'}`}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-[auto_1fr] gap-2 items-center">
+                      <div className="flex items-center border border-slate-200 bg-slate-50 rounded-xl p-1 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setHelpersCount((prev) => Math.max(0, prev - 1))}
+                          disabled={helpersCount <= 0}
+                          className="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 font-black text-sm hover:bg-orange-50 hover:text-orange-700 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer shadow-2xs"
+                          title="Decrease helper"
+                        >
+                          –
+                        </button>
+                        <input suppressHydrationWarning
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={helpersCount}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10);
+                            setHelpersCount(isNaN(val) ? 0 : Math.max(0, Math.min(100, val)));
+                          }}
+                          className="w-10 h-7 text-center bg-white border border-slate-200 rounded-lg font-heading font-black text-xs text-slate-900 outline-none focus:border-[#C2410C]"
+                          title="Enter any number of helpers"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setHelpersCount((prev) => prev + 1)}
+                          className="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 font-black text-sm hover:bg-orange-50 hover:text-orange-700 transition cursor-pointer shadow-2xs"
+                          title="Increase helper (No limit)"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1">
+                        {[1, 2, 4, 6].map((num) => (
+                          <button
+                            key={num}
+                            type="button"
+                            onClick={() => setHelpersCount(num)}
+                            className={`h-9 rounded-xl text-xs font-bold transition cursor-pointer ${helpersCount === num
+                              ? 'bg-[#C2410C] text-white shadow-sm'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                              }`}
+                          >
+                            {num}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Estimated Total Display */}
-            <div className="p-4 rounded-2xl bg-gradient-to-b from-orange-50/80 to-amber-50/40 border border-orange-200 text-center space-y-1 shadow-2xs">
-              <span className="text-[10px] font-bold tracking-wider text-orange-900 uppercase">
-                Estimated Shifting Total
-              </span>
-              <div className="font-heading font-black text-3xl text-[#9A3412]">
-                {formatPrice(estimatedCost)}
-              </div>
-              <p className="text-[11px] text-[#C2410C]">
-                Base {mover.base} + {estimatedKm}km ({mover.km}) + {helpersCount} helpers
-              </p>
-            </div>
+                {/* Estimated Total Display */}
+                <div className="p-4 rounded-2xl bg-gradient-to-b from-orange-50/80 to-amber-50/40 border border-orange-200 text-center space-y-1 shadow-2xs">
+                  <span className="text-[10px] font-bold tracking-wider text-orange-900 uppercase">
+                    Estimated Shifting Total
+                  </span>
+                  <div className="font-heading font-black text-3xl text-[#9A3412]">
+                    {formatPrice(estimatedCost)}
+                  </div>
+                  <p className="text-[11px] text-[#C2410C]">
+                    Base {mover.base} + {estimatedKm}km ({mover.km}) + {helpersCount} helpers
+                  </p>
+                </div>
 
-            {/* Step-wise Priority Booking & Contact Buttons:
+                {/* Step-wise Priority Booking & Contact Buttons:
                 1) Primary: Book & Chat with Mover
                 2) Secondary: WhatsApp & Call */}
-            <div className="space-y-2 pt-1">
-              <button
-                type="button"
-                onClick={handleDirectChat}
-                className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
-              >
-                <MessageSquare className="w-4 h-4 text-emerald-200 shrink-0" />
-                <span>Book &amp; Chat with Mover</span>
-              </button>
+                <div className="space-y-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleDirectChat}
+                    className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
+                  >
+                    <MessageSquare className="w-4 h-4 text-emerald-200 shrink-0" />
+                    <span>Book &amp; Chat with Mover</span>
+                  </button>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleWhatsApp}
-                  className="h-10 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/40 text-[#075E54] font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.99]"
-                >
-                  <WhatsAppIcon className="w-4 h-4 text-[#25D366] shrink-0" />
-                  <span>WhatsApp</span>
-                </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleWhatsApp}
+                      className="h-10 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/40 text-[#075E54] font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.99]"
+                    >
+                      <WhatsAppIcon className="w-4 h-4 text-[#25D366] shrink-0" />
+                      <span>WhatsApp</span>
+                    </button>
 
-                <button
-                  type="button"
-                  onClick={handleCall}
-                  className="h-10 rounded-xl border border-orange-200 bg-orange-50/70 hover:bg-orange-100 text-[#9A3412] font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.99]"
-                  title={phoneRevealed ? `Call host directly: ${mover.phone}` : 'Click to show phone number'}
-                >
-                  <Phone className="w-3.5 h-3.5 text-[#C2410C] shrink-0" />
-                  <span className="truncate">{phoneRevealed ? mover.phone : 'Call Mover'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Quote Inquiry Form */}
-            {quoteSuccess ? (
-              <div className="p-4 rounded-2xl bg-orange-50 border border-orange-200 text-center space-y-2">
-                <CheckCircle2 className="w-8 h-8 text-[#C2410C] mx-auto" />
-                <h4 className="font-heading font-bold text-sm text-[#9A3412]">
-                  Quote Request Dispatched!
-                </h4>
-                <p className="text-xs text-[#C2410C]">
-                  {mover.name} will review your route and contact you directly.
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleQuoteSubmit} className="space-y-3 pt-2 border-t border-slate-100">
-                <span className="text-xs font-bold text-slate-700 block">
-                  Request Official Inspection / Quote
-                </span>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    placeholder="Pickup Area"
-                    value={fromArea}
-                    onChange={(e) => setFromArea(e.target.value)}
-                    className="h-9 px-2 rounded-lg border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#C2410C]"
-                    required
-                  />
-                  <input
-                    type="text"
-                    placeholder="Dropoff Area"
-                    value={toArea}
-                    onChange={(e) => setToArea(e.target.value)}
-                    className="h-9 px-2 rounded-lg border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#C2410C]"
-                    required
-                  />
+                    <button
+                      type="button"
+                      onClick={handleCall}
+                      className="h-10 rounded-xl border border-orange-200 bg-orange-50/70 hover:bg-orange-100 text-[#9A3412] font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.99]"
+                      title={phoneRevealed ? `Call host directly: ${mover.phone}` : 'Click to show phone number'}
+                    >
+                      <Phone className="w-3.5 h-3.5 text-[#C2410C] shrink-0" />
+                      <span className="truncate">{phoneRevealed ? mover.phone : 'Call Mover'}</span>
+                    </button>
+                  </div>
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full h-11 rounded-2xl bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs sm:text-sm transition cursor-pointer shadow-md active:scale-[0.99] flex items-center justify-center gap-2"
-                >
-                  <Calculator className="w-4 h-4 text-orange-200" />
-                  <span>Send Shifting Details & Get Quote</span>
-                </button>
-                <p className="text-[11px] text-slate-500 text-center font-medium pt-1">
-                  Free shifting inspection & written quotation · Pay on shifting day
-                </p>
-              </form>
-            )}
-            </>
+                {/* Quote Inquiry Form */}
+                {quoteSuccess ? (
+                  <div className="p-4 rounded-2xl bg-orange-50 border border-orange-200 text-center space-y-2">
+                    <CheckCircle2 className="w-8 h-8 text-[#C2410C] mx-auto" />
+                    <h4 className="font-heading font-bold text-sm text-[#9A3412]">
+                      Quote Request Dispatched!
+                    </h4>
+                    <p className="text-xs text-[#C2410C]">
+                      {mover.name} will review your route and contact you directly.
+                    </p>
+                  </div>
+                ) : (
+                  <form suppressHydrationWarning onSubmit={handleQuoteSubmit} className="space-y-3 pt-2 border-t border-slate-100">
+                    <span className="text-xs font-bold text-slate-700 block">
+                      Request Official Inspection / Quote
+                    </span>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <input suppressHydrationWarning
+                        type="text"
+                        placeholder="Pickup Area"
+                        value={fromArea}
+                        onChange={(e) => setFromArea(e.target.value)}
+                        className="h-9 px-2 rounded-lg border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#C2410C]"
+                        required
+                      />
+                      <input suppressHydrationWarning
+                        type="text"
+                        placeholder="Dropoff Area"
+                        value={toArea}
+                        onChange={(e) => setToArea(e.target.value)}
+                        className="h-9 px-2 rounded-lg border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#C2410C]"
+                        required
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full h-11 rounded-2xl bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs sm:text-sm transition cursor-pointer shadow-md active:scale-[0.99] flex items-center justify-center gap-2"
+                    >
+                      <Calculator className="w-4 h-4 text-orange-200" />
+                      <span>Send Shifting Details & Get Quote</span>
+                    </button>
+                    <p className="text-[11px] text-slate-500 text-center font-medium pt-1">
+                      Free shifting inspection & written quotation · Pay on shifting day
+                    </p>
+                  </form>
+                )}
+              </>
             )}
           </aside>
         </div>

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, Globe, CheckCircle2 } from 'lucide-react';
 import { getRoleTheme, RoleThemeTone } from '@/lib/roleTheme';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
 
 /**
  * Invisible anchor placed at the top of a dashboard's <main> canvas.
@@ -250,8 +251,13 @@ export function InAppUserGuide({
   themeTone?: RoleThemeTone;
   dark?: boolean;
 }) {
+  const { lang: globalLang, setLang: setGlobalLang, isDark } = useUiPreferences();
   const [open, setOpen] = useState(false);
-  const [lang, setLang] = useState<GuideLang>('en');
+  const [lang, setLang] = useState<GuideLang>(globalLang);
+  useEffect(() => {
+    setLang(globalLang);
+  }, [globalLang]);
+  const effectiveDark = Boolean(dark || isDark);
   const content = GUIDE_CONTENT[role][lang];
   const resolvedTone: RoleThemeTone =
     themeTone ||
@@ -268,57 +274,53 @@ export function InAppUserGuide({
 
   return (
     <div
-      className={`mt-6 rounded-2xl border transition ${
-        dark
-          ? 'bg-slate-900/70 border-slate-800 text-slate-100'
-          : 'bg-slate-50/90 border-slate-200/90 text-slate-900'
+      className={`mt-6 rounded-[22px] border transition ${
+        effectiveDark
+          ? 'bg-[var(--card)] border-[var(--line)] text-[var(--ink)]'
+          : 'bg-[var(--card)] border-[var(--line)] text-[var(--ink)]'
       }`}
     >
-      <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex items-center gap-2 text-left cursor-pointer"
+          className="flex items-center gap-2.5 text-left cursor-pointer min-h-[44px]"
         >
-          <span
-            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-              dark ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : theme.iconBox
-            }`}
-          >
+          <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${theme.iconBox}`}>
             <BookOpen className="w-4 h-4" />
           </span>
           <div>
-            <span className="text-xs sm:text-sm font-extrabold block leading-tight">
+            <span className="text-xs sm:text-sm font-heading font-extrabold block leading-tight text-[var(--ink)]">
               {content.heading}
             </span>
-            <span className={`text-[11px] block ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <span className="text-xs block text-[var(--mut)]">
               {lang === 'en' ? 'Quick step-by-step guide' : 'Aasan rehnumai (Roman Urdu)'}
             </span>
           </div>
-          {open ? <ChevronUp className="w-4 h-4 ml-1 opacity-70" /> : <ChevronDown className="w-4 h-4 ml-1 opacity-70" />}
+          {open ? <ChevronUp className="w-4 h-4 ml-1 text-[var(--mut)]" /> : <ChevronDown className="w-4 h-4 ml-1 text-[var(--mut)]" />}
         </button>
 
         <div className="flex items-center gap-1.5">
-          <Globe className={`w-3.5 h-3.5 ${dark ? 'text-slate-400' : 'text-slate-500'}`} />
-          <div className={`inline-flex rounded-lg p-0.5 border text-[11px] font-bold ${dark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'}`}>
+          <Globe className="w-3.5 h-3.5 text-[var(--mut)]" />
+          <div className="inline-flex rounded-xl p-1 border text-xs font-bold bg-[var(--seg)] border-[var(--line)]">
             <button
               type="button"
-              onClick={() => { setLang('en'); setOpen(true); }}
-              className={`px-2 py-1 rounded-md transition cursor-pointer ${
+              onClick={() => { setLang('en'); setGlobalLang('en'); setOpen(true); }}
+              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
                 lang === 'en'
                   ? `${theme.btnBg} text-white`
-                  : dark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                  : 'text-[var(--mut)] hover:text-[var(--ink)]'
               }`}
             >
               English
             </button>
             <button
               type="button"
-              onClick={() => { setLang('ur'); setOpen(true); }}
-              className={`px-2 py-1 rounded-md transition cursor-pointer ${
+              onClick={() => { setLang('ur'); setGlobalLang('ur'); setOpen(true); }}
+              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
                 lang === 'ur'
                   ? `${theme.btnBg} text-white`
-                  : dark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                  : 'text-[var(--mut)] hover:text-[var(--ink)]'
               }`}
             >
               Roman Urdu
@@ -328,21 +330,19 @@ export function InAppUserGuide({
       </div>
 
       {open && (
-        <div className={`px-4 pb-4 pt-2 border-t space-y-3 ${dark ? 'border-slate-800' : 'border-slate-100'}`}>
-          <p className={`text-xs ${dark ? 'text-slate-300' : 'text-slate-600'}`}>{content.subtitle}</p>
+        <div className="px-4 pb-4 pt-2 border-t border-[var(--line)] space-y-3">
+          <p className="text-xs text-[var(--mut)]">{content.subtitle}</p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {content.steps.map((s) => (
               <div
                 key={s.title}
-                className={`p-3 rounded-xl border space-y-1 ${
-                  dark ? 'bg-slate-950/80 border-slate-800' : 'bg-slate-50 border-slate-200/80'
-                }`}
+                className="p-3.5 rounded-2xl border bg-[var(--bg)] border-[var(--line)] space-y-1"
               >
-                <div className="flex items-center gap-1.5 text-xs font-extrabold">
-                  <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${dark ? 'text-emerald-500' : theme.btnText}`} />
+                <div className="flex items-center gap-1.5 text-xs font-heading font-extrabold text-[var(--ink)]">
+                  <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${theme.btnText}`} />
                   <span>{s.title}</span>
                 </div>
-                <p className={`text-[11px] leading-relaxed ${dark ? 'text-slate-400' : 'text-slate-600'}`}>{s.desc}</p>
+                <p className="text-xs leading-relaxed text-[var(--mut)]">{s.desc}</p>
               </div>
             ))}
           </div>

@@ -436,7 +436,7 @@ export function SupportTicketsHub({
 
       {/* Clean Mobile-First Composer Form — auto-open when user has 0 tickets after initial load */}
       {(showComposer || (!initialLoading && !loadErr && tickets.length === 0)) && (
-        <form
+        <form suppressHydrationWarning
           onSubmit={handleCreateTicket}
           className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-3"
         >
@@ -464,7 +464,7 @@ export function SupportTicketsHub({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label className="text-[11px] font-bold text-slate-600 block mb-1">Topic / Category</label>
-              <select
+              <select suppressHydrationWarning
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className={`w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-900 outline-none ${theme.ringFocus}`}
@@ -482,7 +482,7 @@ export function SupportTicketsHub({
                 Reference ID <span className="text-slate-400 font-normal">(Optional)</span>
               </label>
               {bookingRefs.length > 0 ? (
-                <select
+                <select suppressHydrationWarning
                   value={bookingRef}
                   onChange={(e) => setBookingRef(e.target.value)}
                   className={`w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-900 outline-none ${theme.ringFocus}`}
@@ -495,7 +495,7 @@ export function SupportTicketsHub({
                   ))}
                 </select>
               ) : (
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={bookingRef}
                   onChange={(e) => setBookingRef(e.target.value)}
@@ -508,7 +508,7 @@ export function SupportTicketsHub({
 
           <div>
             <label className="text-[11px] font-bold text-slate-600 block mb-1">Short Subject *</label>
-            <input
+            <input suppressHydrationWarning
               type="text"
               required
               value={subject}
@@ -528,7 +528,7 @@ export function SupportTicketsHub({
 
           <div>
             <label className="text-[11px] font-bold text-slate-600 block mb-1">Issue Details *</label>
-            <textarea
+            <textarea suppressHydrationWarning
               rows={3}
               required
               value={description}
@@ -548,7 +548,7 @@ export function SupportTicketsHub({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
             <div>
               <label className="text-[11px] font-bold text-slate-600 block mb-1">Urgency</label>
-              <select
+              <select suppressHydrationWarning
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as any)}
                 className={`w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 outline-none ${theme.ringFocus}`}
@@ -561,7 +561,7 @@ export function SupportTicketsHub({
 
             <div>
               <label className="text-[11px] font-bold text-slate-600 block mb-1">Preferred Follow-Up</label>
-              <select
+              <select suppressHydrationWarning
                 value={contactPreference}
                 onChange={(e) => setContactPreference(e.target.value)}
                 className={`w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 outline-none ${theme.ringFocus}`}
@@ -598,7 +598,7 @@ export function SupportTicketsHub({
                 <label className={`h-9 px-3 rounded-xl bg-white border border-dashed border-slate-300 ${theme.hoverBorder} text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer transition`}>
                   <Upload className={`w-3.5 h-3.5 ${theme.btnText}`} />
                   <span>{uploadingAttachment ? 'Uploading...' : 'Attach Proof / Photo'}</span>
-                  <input
+                  <input suppressHydrationWarning
                     type="file"
                     accept="image/*,.pdf"
                     className="hidden"
@@ -820,7 +820,7 @@ export function SupportTicketsHub({
 
                       {!st.solved && (
                         <div className="flex items-center gap-2">
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={replyDraft}
                             onChange={(e) =>

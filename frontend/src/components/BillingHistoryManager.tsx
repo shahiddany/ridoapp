@@ -849,7 +849,7 @@ export function BillingHistoryManager({
           <div className="flex items-center gap-2 flex-wrap">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
+              <input suppressHydrationWarning
                 type="text"
                 placeholder="Search by invoice # or ref..."
                 value={searchQuery}
@@ -1548,7 +1548,7 @@ export function BillingHistoryManager({
             </div>
 
             {/* Submission Form */}
-            <form onSubmit={handleRenewSubmit} className="space-y-4">
+            <form suppressHydrationWarning onSubmit={handleRenewSubmit} className="space-y-4">
               {/* Mandatory Payment Slip Upload with Auto-Detect */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
@@ -1556,7 +1556,7 @@ export function BillingHistoryManager({
                   <span className="text-[10px] font-normal text-slate-400">All Images, iPhone HEIC &amp; PDF (Max 3MB)</span>
                 </label>
 
-                <input
+                <input suppressHydrationWarning
                   type="file"
                   ref={fileInputRef}
                   onChange={handleSlipFileSelect}
@@ -1629,7 +1629,7 @@ export function BillingHistoryManager({
                   </label>
                 </div>
 
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   placeholder="e.g. TID-982145 or RAAST-882910"
                   value={transactionRef}

@@ -293,14 +293,14 @@ export function AdminRevenuePulse({
       {period === 'CUSTOM' && (
         <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
           <span className="font-bold text-slate-600">Date Range:</span>
-          <input
+          <input suppressHydrationWarning
             type="date"
             value={customFrom}
             onChange={(e) => setCustomFrom(e.target.value)}
             className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-900 font-semibold"
           />
           <span className="text-slate-400">to</span>
-          <input
+          <input suppressHydrationWarning
             type="date"
             value={customTo}
             onChange={(e) => setCustomTo(e.target.value)}

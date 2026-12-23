@@ -158,6 +158,24 @@ export function DashboardStoreWidget({
       copyBtn: 'bg-[#C2410C] hover:bg-[#9A3412] text-white',
       openBtn: 'border-orange-200 bg-white hover:bg-orange-50 text-[#9A3412]',
     },
+    staff: {
+      cardBorder: 'border-slate-300/90',
+      headerStrip: 'bg-slate-100/70 border-b border-slate-200',
+      badgeActive: 'bg-[#2A5875] text-white border-[#2A5875]',
+      urlBox: 'bg-slate-900 border-slate-800',
+      urlAccent: 'text-sky-300',
+      copyBtn: 'bg-[#2A5875] hover:bg-[#1D3B50] text-white',
+      openBtn: 'border-slate-200 bg-white hover:bg-slate-50 text-[#1D3B50]',
+    },
+    admin: {
+      cardBorder: 'border-slate-300/90',
+      headerStrip: 'bg-slate-100/70 border-b border-slate-200',
+      badgeActive: 'bg-[#1F4A70] text-white border-[#1F4A70]',
+      urlBox: 'bg-slate-900 border-slate-800',
+      urlAccent: 'text-sky-300',
+      copyBtn: 'bg-[#1F4A70] hover:bg-[#17324A] text-white',
+      openBtn: 'border-slate-200 bg-white hover:bg-slate-50 text-[#17324A]',
+    },
   };
 
   const ts = toneStyles[theme.tone];

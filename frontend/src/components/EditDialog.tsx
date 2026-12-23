@@ -111,7 +111,7 @@ export const EditDialog: React.FC<EditDialogProps> = ({
         </div>
 
         {/* Scrollable Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto py-4 pr-1 space-y-3.5 text-xs rido-scroll-emerald">
+        <form suppressHydrationWarning onSubmit={handleSubmit} className="flex-1 overflow-y-auto py-4 pr-1 space-y-3.5 text-xs rido-scroll-emerald">
           {fields.map((field) => (
             <div key={field.name} className="space-y-1">
               <div className="flex items-center justify-between">
@@ -122,7 +122,7 @@ export const EditDialog: React.FC<EditDialogProps> = ({
               </div>
 
               {field.type === 'textarea' ? (
-                <textarea
+                <textarea suppressHydrationWarning
                   rows={3}
                   value={formData[field.name] ?? ''}
                   onChange={(e) => handleChange(field.name, e.target.value)}
@@ -132,7 +132,7 @@ export const EditDialog: React.FC<EditDialogProps> = ({
                   }`}
                 />
               ) : field.type === 'select' ? (
-                <select
+                <select suppressHydrationWarning
                   value={formData[field.name] ?? ''}
                   onChange={(e) => handleChange(field.name, e.target.value)}
                   className={`w-full p-2.5 rounded-xl border bg-slate-50/50 text-slate-900 text-xs font-semibold focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none transition cursor-pointer ${
@@ -148,7 +148,7 @@ export const EditDialog: React.FC<EditDialogProps> = ({
                 </select>
               ) : field.type === 'checkbox' ? (
                 <label className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-                  <input
+                  <input suppressHydrationWarning
                     type="checkbox"
                     checked={Boolean(formData[field.name])}
                     onChange={(e) => handleChange(field.name, e.target.checked)}
@@ -157,7 +157,7 @@ export const EditDialog: React.FC<EditDialogProps> = ({
                   <span className="font-semibold text-slate-800 text-xs">{field.placeholder || field.label}</span>
                 </label>
               ) : (
-                <input
+                <input suppressHydrationWarning
                   type={field.type}
                   value={formData[field.name] ?? ''}
                   onChange={(e) => handleChange(field.name, field.type === 'number' ? Number(e.target.value) : e.target.value)}

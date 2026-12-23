@@ -338,7 +338,7 @@ export function VehiclePhotoGalleryUploader({
       </div>
 
       {/* Hidden File Picker supporting multi-select, iPhone HEIC/HEIF, all raster images & PDF */}
-      <input
+      <input suppressHydrationWarning
         ref={fileInputRef}
         type="file"
         multiple

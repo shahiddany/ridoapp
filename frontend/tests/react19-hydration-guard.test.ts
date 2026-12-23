@@ -40,5 +40,11 @@ describe('React 19 + Next.js 16 Hydration & Runtime Zero-Error Guards', () => {
     expect(auditSrc).toContain('previous_hash');
     expect(auditSrc).toContain('current_hash');
   });
+
+  it('RidoUnifiedSearchCard and all interactive inputs carry suppressHydrationWarning against browser extensions (data-formsaver-handled, password managers)', () => {
+    const searchSrc = readFileSync(join(SRC_DIR, 'components', 'search', 'RidoUnifiedSearchCard.tsx'), 'utf-8');
+    const rawInputs = searchSrc.match(/<input(?![^>]*suppressHydrationWarning)/g) ?? [];
+    expect(rawInputs.length).toBe(0);
+  });
 });
 

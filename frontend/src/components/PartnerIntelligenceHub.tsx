@@ -490,7 +490,7 @@ export function PartnerIntelligenceHub({ darkTheme = false }: { darkTheme?: bool
             <div className="flex flex-col sm:flex-row gap-2.5">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -503,7 +503,7 @@ export function PartnerIntelligenceHub({ darkTheme = false }: { darkTheme?: bool
                 />
               </div>
 
-              <select
+              <select suppressHydrationWarning
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value as any)}
                 className={`h-9 px-3 rounded-xl border text-xs font-semibold outline-none cursor-pointer ${

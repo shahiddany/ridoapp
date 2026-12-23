@@ -170,7 +170,7 @@ export function PakistanCityPicker({
 
       {/* Hidden required input so native HTML form validation works seamlessly */}
       {required && (
-        <input
+        <input suppressHydrationWarning
           type="text"
           tabIndex={-1}
           required
@@ -185,7 +185,7 @@ export function PakistanCityPicker({
         <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
           <div className="p-2 border-b border-slate-100 bg-slate-50/70 flex items-center gap-2">
             <Search className="w-3.5 h-3.5 text-slate-400 ml-1.5 shrink-0" />
-            <input
+            <input suppressHydrationWarning
               ref={searchInputRef}
               type="text"
               value={query}

@@ -412,7 +412,7 @@ export function StaffTicketThreadDrawer({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <select
+            <select suppressHydrationWarning
               value={closeReasonPreset}
               onChange={(e) => setCloseReasonPreset(e.target.value)}
               className={`h-8 px-2.5 rounded-lg border text-xs font-semibold outline-none ${
@@ -433,7 +433,7 @@ export function StaffTicketThreadDrawer({
               <option value="No Response from User After Follow-up">No Response from User After Follow-up</option>
             </select>
 
-            <input
+            <input suppressHydrationWarning
               type="text"
               value={closeReasonNotes}
               onChange={(e) => setCloseReasonNotes(e.target.value)}
@@ -677,7 +677,7 @@ export function StaffTicketThreadDrawer({
 
           <div className="space-y-1.5 pt-1">
             <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer select-none">
-              <input
+              <input suppressHydrationWarning
                 type="checkbox"
                 checked={isInternalNote}
                 onChange={(e) => setIsInternalNote(e.target.checked)}
@@ -686,7 +686,7 @@ export function StaffTicketThreadDrawer({
             </label>
 
             <div className="flex items-center gap-2">
-              <input
+              <input suppressHydrationWarning
                 type="text"
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}

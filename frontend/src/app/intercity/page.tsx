@@ -40,6 +40,10 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
+import { PortalQuickControls } from '@/components/ui/PortalQuickControls';
+import { RidoWorkShell } from '@/components/v4/RidoWorkShell';
+import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
+import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
 import { MobileNavBar } from '@/components/MobileNavBar';
 import { MobileDashboardNavHub, MobileDashboardGroup } from '@/components/MobileDashboardNavHub';
 import { BillingHistoryManager } from '@/components/BillingHistoryManager';
@@ -630,211 +634,122 @@ function IntercityPortalContent() {
     return <DashboardPageSkeleton darkHeader />;
   }
 
+  const pendingInquiriesCount = inquiries.filter((i) => i.status === 'PENDING').length;
+  const subValidMs = subExpiresAtIso ? new Date(subExpiresAtIso).getTime() : 0;
+  const intercityDaysLeft =
+    subStatusText === 'Active Pass' && subValidMs > Date.now()
+      ? Math.max(1, Math.ceil((subValidMs - Date.now()) / 86_400_000))
+      : null;
+  const intercityPlanBadge = intercityDaysLeft
+    ? `Pass: ${intercityDaysLeft}d left`
+    : subStatusText === 'Active Pass'
+    ? 'Pass: Active'
+    : subStatusText === 'In Review'
+    ? 'Pass: In review'
+    : null;
+
+  const intercityTabTitles: Record<string, { title: string; subtitle?: string }> = {
+    routes: { title: 'Routes', subtitle: `${uniqueRoutes.length} active city-to-city routes · ${totalSeatsAvailable} open carpool seats` },
+    inquiries: { title: 'Passenger requests', subtitle: 'Direct seat sharing & full private car bookings' },
+    ledger: { title: 'Trip log', subtitle: 'Passenger manifests, highway trip sales & Customer Finder' },
+    fleet: { title: 'Vehicles', subtitle: 'Highway cars, SUVs & vans on your routes' },
+    analytics: { title: 'Views and clicks', subtitle: 'Route views, WhatsApp clicks & call leads' },
+    billing: { title: 'Plan and invoices', subtitle: 'Intercity operator pass & payment history' },
+    settings: { title: 'Settings', subtitle: 'Account profile, auto-reply & support tickets' },
+  };
+  const intercityMeta = intercityTabTitles[currentTab] || intercityTabTitles.routes;
+  const intercityActorTitle = activeUser?.businessName || activeUser?.name || 'Intercity Operator';
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans flex flex-col pb-24 md:pb-12">
-      <AppHeader />
-
-      {/* Compact Operator Top Bar — Clean White Desktop Header & Mobile Native App Strip */}
-      <div className="bg-white border-b border-slate-200/90 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 shrink-0">
-                <Navigation className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 truncate">
-                    {activeUser?.businessName || activeUser?.name || 'Intercity Highway Fleet'}
-                  </h1>
-                  <BlueVerifiedBadge verified={isVerifiedPartner} showText />
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1 border ${
-                      subStatusText === 'Active Pass'
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-300'
-                    }`}
-                  >
-                    {subStatusText === 'Active Pass' ? (
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                    ) : (
-                      <AlertCircle className="w-3 h-3 text-amber-600" />
-                    )}
-                    <span>{subStatusText}</span>
-                  </span>
-                </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                  <span>Operator: <strong className="text-slate-700">{activeUser?.name || 'Operator'}</strong></span>
-                  <span className="text-slate-300">·</span>
-                  <span className="text-teal-700 font-mono font-bold">{operatorPhone}</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => setCurrentTab('ledger')}
-                className="flex-1 sm:flex-none h-9 px-3.5 rounded-xl bg-teal-50 text-teal-900 hover:bg-teal-100 border border-teal-200 font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-              >
-                <BookOpen className="w-3.5 h-3.5 text-teal-700" />
-                <span>+ Log Trip</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsNewRouteModalOpen(true)}
-                className="flex-1 sm:flex-none h-9 px-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer"
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                <span>+ Post Route</span>
-              </button>
-              <Link
-                href="/city-to-city"
-                target="_blank"
-                className="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
-                title="View how passengers see city-to-city rides"
-              >
-                <Eye className="w-3.5 h-3.5 text-slate-500" />
-                <span className="hidden sm:inline">Public Search</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Notification Toast */}
-      {notification && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 w-full">
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold flex items-center justify-between shadow-sm animate-fadeIn">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{notification}</span>
-            </div>
-            <button onClick={() => setNotification(null)} className="text-emerald-700 hover:text-emerald-900 cursor-pointer">
-              <X className="w-4 h-4" />
+    <>
+      <RidoWorkShell
+        dataRole="intercity"
+        activeUser={activeUser}
+        actorTitle={intercityActorTitle}
+        actorRoleLabel={`${activeUser?.city || 'Highway'} · City to city`}
+        isVerifiedPartner={isVerifiedPartner}
+        planDaysLeftBadge={intercityPlanBadge}
+        pageTitle={intercityMeta.title}
+        pageSubtitle={intercityMeta.subtitle}
+        showMobileHero={currentTab === 'routes' || currentTab === 'inquiries'}
+        mobileHeroHeadline={
+          currentTab === 'inquiries'
+            ? `${pendingInquiriesCount} passenger requests`
+            : `${uniqueRoutes.length} routes · ${totalSeatsAvailable} seats`
+        }
+        primaryAction={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCurrentTab('ledger')}
+              className="h-[44px] px-3.5 rounded-[15px] bg-[var(--card)] border border-[var(--line)] hover:border-[var(--a)] text-[var(--ink)] font-heading font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[var(--a)]" />
+              <span>+ Log trip</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingRouteId(null);
+                setRouteImages([]);
+                setIsNewRouteModalOpen(true);
+              }}
+              className="h-[44px] px-4 rounded-[15px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>+ Post route</span>
             </button>
           </div>
-        </div>
-      )}
-
-      {/* Main Container: Mobile App Grouped Hub on < lg, Proper 2-Column Desktop Workspace on lg+ */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 w-full flex-1 grid grid-cols-1 lg:grid-cols-4 gap-5 lg:gap-6 items-start">
-        {/* Mobile Grouped Native App Hub (< lg screens) */}
-        <div className="lg:hidden col-span-1">
-          <MobileDashboardNavHub
-            tone="teal"
-            activeTab={currentTab}
-            onSelectTab={(tabId) => setCurrentTab(tabId as any)}
-            groups={
-              [
-                {
-                  id: 'routes_group',
-                  label: 'Routes',
-                  icon: Navigation,
-                  badge: uniqueRoutes.length,
-                  items: [
-                    { id: 'routes', label: 'Published Routes', icon: Navigation, badge: uniqueRoutes.length },
-                    { id: 'fleet', label: 'Highway Fleet', icon: Car, badge: uniqueRoutes.length },
-                  ],
-                },
-                {
-                  id: 'passengers_group',
-                  label: 'Requests',
-                  icon: Users,
-                  badge: inquiries.filter((i) => i.status === 'PENDING').length,
-                  items: [
-                    {
-                      id: 'inquiries',
-                      label: 'Requests',
-                      icon: Users,
-                      badge: inquiries.filter((i) => i.status === 'PENDING').length,
-                    },
-                    { id: 'ledger', label: 'Trip Log', icon: BookOpen },
-                    { id: 'analytics', label: 'Analytics', icon: BarChart2 },
-                  ],
-                },
-                {
-                  id: 'account_group',
-                  label: 'Account',
-                  icon: CreditCard,
-                  items: [
-                    { id: 'billing', label: 'Pass & Billing', icon: CreditCard },
-                    { id: 'settings', label: 'Settings', icon: Settings },
-                  ],
-                },
-              ] as MobileDashboardGroup[]
-            }
-          />
-        </div>
-
-        {/* Desktop Left Sidebar Navigation (lg+ screens — Matches Lister, Provider, Driver & Customer) */}
-        <aside className="hidden lg:block space-y-3 sticky top-20">
-          <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
-                <Navigation className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h3 className="font-bold text-sm text-slate-900 truncate">
-                    {activeUser?.businessName || activeUser?.name || 'Intercity Operator'}
-                  </h3>
-                  <BlueVerifiedBadge verified={isVerifiedPartner} size={13} />
-                </div>
-                <span className="text-[11px] text-slate-500 block truncate">
-                  {activeUser?.city || 'Nationwide Highway'} · City-to-City
-                </span>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded border inline-block mt-1 ${
-                    subStatusText === 'Active Pass'
-                      ? 'text-teal-800 bg-teal-50 border-teal-200'
-                      : subStatusText === 'In Review'
-                      ? 'text-amber-800 bg-amber-50 border-amber-300'
-                      : 'text-rose-700 bg-rose-50 border-rose-200'
-                  }`}
-                >
-                  {subStatusText}
-                </span>
-              </div>
+        }
+        topBanner={
+          <>
+            <div className="hidden">
+              <MobilePullToRefresh />
+              <OfflineStatusBanner />
             </div>
-          </div>
-
-          <nav className="bg-white rounded-2xl border border-slate-200 p-2 space-y-1 shadow-xs text-xs font-semibold">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = currentTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setCurrentTab(tab.id as any)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition cursor-pointer text-left ${
-                    isActive
-                      ? 'bg-teal-600 text-white shadow-sm font-bold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{tab.label}</span>
-                  </div>
-                  {tab.count !== undefined && (
-                    <span
-                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  )}
+            {notification && (
+              <div className="mb-4 p-3.5 rounded-[18px] bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold flex items-center justify-between shadow-2xs">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{notification}</span>
+                </div>
+                <button onClick={() => setNotification(null)} className="text-emerald-700 hover:text-emerald-900 cursor-pointer">
+                  <X className="w-4 h-4" />
                 </button>
-              );
-            })}
-          </nav>
-        </aside>
-
-        {/* Main Workspace Canvas (3/4 width on Desktop) */}
-        <main className="lg:col-span-3 space-y-5 min-w-0">
+              </div>
+            )}
+          </>
+        }
+        sections={[
+          {
+            items: [
+              { id: 'routes', label: 'Routes', icon: Navigation, badgeCount: uniqueRoutes.length },
+              { id: 'inquiries', label: 'Requests', icon: Users, badgeCount: pendingInquiriesCount || undefined },
+              { id: 'ledger', label: 'Trip log', icon: BookOpen },
+              { id: 'inbox_link', label: 'Inbox', icon: MessageCircle, href: '/inbox' },
+            ],
+          },
+          {
+            title: 'Your business',
+            items: [
+              { id: 'fleet', label: 'Vehicles', icon: Car, badgeCount: uniqueRoutes.length || undefined },
+              { id: 'analytics', label: 'Views and clicks', icon: BarChart2 },
+              { id: 'billing', label: 'Plan and invoices', icon: CreditCard },
+              { id: 'settings', label: 'Settings', icon: Settings },
+            ],
+          },
+        ]}
+        activeTab={currentTab}
+        onSelectTab={(id) => setCurrentTab(id as any)}
+        mobileTabs={[
+          { id: 'routes', label: 'Routes', icon: Navigation, badgeCount: uniqueRoutes.length || undefined },
+          { id: 'inquiries', label: 'Requests', icon: Users, badgeCount: pendingInquiriesCount || undefined },
+          { id: 'ledger', label: 'Log', icon: BookOpen },
+          { id: 'inbox_link', label: 'Inbox', icon: MessageCircle, href: '/inbox' },
+          { id: 'more_hub', label: 'Account', icon: Settings, isMoreHub: true },
+        ]}
+      >
+        <div className="space-y-5 min-w-0">
           <DashboardTabScrollAnchor activeTab={currentTab} />
           <SubscriptionExtensionCelebration />
 
@@ -1786,8 +1701,8 @@ function IntercityPortalContent() {
         )}
 
         <InAppUserGuide role="CITY_TO_CITY" themeTone="teal" />
-        </main>
-      </div>
+        </div>
+      </RidoWorkShell>
 
       {/* POST INTERCITY ROUTE MODAL */}
       {isNewRouteModalOpen && (
@@ -1827,7 +1742,7 @@ function IntercityPortalContent() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateRoute} className="flex flex-col flex-1 min-h-0">
+            <form suppressHydrationWarning onSubmit={handleCreateRoute} className="flex flex-col flex-1 min-h-0">
               {/* Scrollable Form Body with Teal Profile Custom Scrollbar */}
               <div className="p-5 overflow-y-auto flex-1 space-y-4 rido-scroll-teal">
                 {routeSubmitError && (
@@ -1881,7 +1796,7 @@ function IntercityPortalContent() {
                       <span className="text-xs font-bold text-slate-700">
                         Pickup Point in {fromCity || 'Origin'} *
                       </span>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         required
                         placeholder={`e.g. Main Bus Terminal / Toll Plaza (${fromCity || 'Origin'})`}
@@ -1894,7 +1809,7 @@ function IntercityPortalContent() {
                       <span className="text-xs font-bold text-slate-700">
                         Dropoff Point in {toCity || 'Destination'} *
                       </span>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         required
                         placeholder={`e.g. City Center / Interchange (${toCity || 'Destination'})`}
@@ -1951,7 +1866,7 @@ function IntercityPortalContent() {
                   {rideType !== 'FULL_CAR' && (
                     <label className="flex flex-col gap-1">
                       <span className="text-xs font-bold text-slate-700">Per Seat Price (PKR)</span>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         required
                         min={100}
@@ -1965,7 +1880,7 @@ function IntercityPortalContent() {
 
                   <label className="flex flex-col gap-1">
                     <span className="text-xs font-bold text-slate-700">Full Vehicle Fare (PKR)</span>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       required
                       min={500}
@@ -1979,7 +1894,7 @@ function IntercityPortalContent() {
                   {rideType !== 'FULL_CAR' && (
                     <label className="flex flex-col gap-1">
                       <span className="text-xs font-bold text-slate-700">Available Seats Now</span>
-                      <select
+                      <select suppressHydrationWarning
                         value={availableSeats}
                         onChange={(e) => setAvailableSeats(Number(e.target.value))}
                         className="h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 outline-none focus:border-teal-600 bg-white"
@@ -1999,7 +1914,7 @@ function IntercityPortalContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1">
                     <span className="text-xs font-bold text-slate-700">Vehicle Model &amp; AC</span>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       value={carModel}
@@ -2010,7 +1925,7 @@ function IntercityPortalContent() {
                   </label>
                   <label className="flex flex-col gap-1">
                     <span className="text-xs font-bold text-slate-700">Road Type / Via Preference</span>
-                    <select
+                    <select suppressHydrationWarning
                       value={highwayTag}
                       onChange={(e) => setHighwayTag(e.target.value)}
                       className="h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 outline-none focus:border-teal-600 bg-white"
@@ -2027,7 +1942,7 @@ function IntercityPortalContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1">
                     <span className="text-xs font-bold text-slate-700">Departure Timing</span>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       value={departureTime}
@@ -2038,7 +1953,7 @@ function IntercityPortalContent() {
                   </label>
                   <label className="flex flex-col gap-1">
                     <span className="text-xs font-bold text-slate-700">Departure Cadence</span>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       value={departureDate}
@@ -2065,7 +1980,7 @@ function IntercityPortalContent() {
                   if (usedFeat >= featuredQuotaLimit) return null;
                   return (
                     <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-300 cursor-pointer text-xs">
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={publishRouteFeatured}
                         onChange={(e) => setPublishRouteFeatured(e.target.checked)}
@@ -2113,9 +2028,7 @@ function IntercityPortalContent() {
           </div>
         </div>
       )}
-
-      <MobileNavBar />
-    </div>
+    </>
   );
 }
 

@@ -138,7 +138,7 @@ export function ListerAutoReplyPanel({
         <label className="font-bold text-slate-700 block">
           Custom Greeting Message <span className="text-slate-400 font-normal">(Optional)</span>
         </label>
-        <textarea
+        <textarea suppressHydrationWarning
           rows={3}
           value={message}
           onChange={(e) => setMessage(e.target.value)}

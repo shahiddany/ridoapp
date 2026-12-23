@@ -244,63 +244,63 @@ export default function ReportProblemPage() {
     : '/';
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] font-sans text-[#101828] flex flex-col">
+    <div className="min-h-screen bg-[var(--bg)] font-sans text-[var(--ink)] flex flex-col">
       <AppHeader />
 
       <main className="flex-1 max-w-[840px] w-full mx-auto px-4 sm:px-8 py-6 md:py-12 pb-28 md:pb-12 flex flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <h1 className="font-heading font-extrabold text-xl sm:text-3xl text-[#101828]">
+          <h1 className="font-heading font-extrabold text-xl sm:text-3xl text-[var(--ink)]">
             {brandName} Support, Guidance &amp; Feedback
           </h1>
-          <p className="text-xs sm:text-sm text-[#475467]">
+          <p className="text-xs sm:text-sm text-[var(--mut)]">
             Reach the {brandName} Support Team for platform technical/profile help, subscription payments, fraud reports, feature guidance, or suggestions.
           </p>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-white border border-[#E4E7EC] text-xs text-[#475467] leading-relaxed">
-          <strong className="text-[#101828]">Direct-Dealing Platform Policy:</strong> {brandName} connects customers and service partners directly and does not take responsibility for vehicle damage or cash/fare claims between parties. We assist with{' '}
-          <strong className="text-[#101828]">
+        <div className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--line)] text-xs text-[var(--ink-2)] leading-relaxed">
+          <strong className="text-[var(--ink)]">Direct-Dealing Platform Policy:</strong> {brandName} connects customers and service partners directly and does not take responsibility for vehicle damage or cash/fare claims between parties. We assist with{' '}
+          <strong className="text-[var(--ink)]">
             {brandName} technical &amp; profile issues, {brandName} subscription payments, fraud reports, clarifying missing information, feature guidance, and your valuable feedback
           </strong>
           .
         </div>
 
         {ticketRef ? (
-          <div className="bg-white border border-[#EEF0F2] rounded-3xl p-6 sm:p-8 flex flex-col gap-4 shadow-sm text-center items-center">
-            <div className="w-14 h-14 rounded-full bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center font-bold text-2xl">
+          <div className="bg-[var(--card)] border border-[var(--line)] rounded-[28px] p-6 sm:p-8 flex flex-col gap-4 shadow-sm text-center items-center">
+            <div className="w-14 h-14 rounded-full bg-[var(--mint)] text-[var(--a)] flex items-center justify-center font-bold text-2xl">
               ✓
             </div>
-            <h2 className="font-heading font-extrabold text-xl sm:text-2xl text-[#101828]">
+            <h2 className="font-heading font-extrabold text-xl sm:text-2xl text-[var(--ink)]">
               Support ticket received by {brandName}
             </h2>
-            <p className="text-xs sm:text-sm text-[#475467] max-w-md leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--mut)] max-w-md leading-relaxed">
               The {brandName} Support Team has been notified immediately. You will receive live status updates and resolution remarks in your dashboard &amp; Notification bell.
             </p>
-            <div className="p-3 bg-[#F7F8FA] rounded-xl border border-[#EEF0F2] font-mono text-sm font-bold text-[#101828]">
+            <div className="p-3 bg-[var(--bg-2)] rounded-xl border border-[var(--line)] font-mono text-sm font-bold text-[var(--ink)]">
               Ticket Reference: {ticketRef}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
               {activeUser && (
                 <Link
                   href={supportDeskLink}
-                  className="h-10 px-5 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs flex items-center justify-center hover:bg-[#08513C]"
+                  className="h-10 px-5 rounded-xl bg-[var(--a)] text-white font-bold text-xs flex items-center justify-center hover:bg-[var(--a2)]"
                 >
                   Track Ticket in Dashboard
                 </Link>
               )}
               <Link
                 href="/"
-                className="h-10 px-5 rounded-xl bg-white border border-[#D0D5DD] text-[#101828] font-bold text-xs flex items-center justify-center hover:bg-slate-50"
+                className="h-10 px-5 rounded-xl bg-[var(--card)] border border-[var(--line)] text-[var(--ink)] font-bold text-xs flex items-center justify-center hover:border-[var(--a)]"
               >
                 Return Home
               </Link>
             </div>
           </div>
         ) : (
-          <div className="bg-white border border-[#EEF0F2] rounded-3xl p-5 sm:p-7 flex flex-col gap-5 shadow-xs">
+          <div className="bg-[var(--card)] border border-[var(--line)] rounded-[28px] p-5 sm:p-7 flex flex-col gap-5 shadow-xs">
             {/* 1. Category selection */}
             <div className="flex flex-col gap-2.5">
-              <span className="font-bold text-xs sm:text-sm text-[#101828]">
+              <span className="font-heading font-bold text-xs sm:text-sm text-[var(--ink)]">
                 1. Choose a topic
               </span>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
@@ -312,64 +312,64 @@ export default function ReportProblemPage() {
                       key={c.id}
                       type="button"
                       onClick={() => setSelectedCat(c.id)}
-                      className={`p-3 rounded-2xl border text-left flex flex-col gap-1 transition cursor-pointer ${
+                      className={`p-3.5 rounded-[20px] border text-left flex flex-col gap-1 transition cursor-pointer ${
                         active
-                          ? 'border-2 border-[#0B6B4F] bg-[#E9F3EE] shadow-2xs'
-                          : 'border-[#EEF0F2] bg-white hover:border-slate-300'
+                          ? 'border-2 border-[var(--a)] bg-[var(--mint)] shadow-2xs'
+                          : 'border-[var(--line)] bg-[var(--bg-2)]/55 hover:border-[var(--a)]/40'
                       }`}
                     >
-                      <Icon className="w-4 h-4 text-[#0B6B4F]" />
-                      <span className="font-bold text-xs text-[#101828]">{c.label}</span>
-                      <span className="text-[11px] text-[#667085] leading-tight">{c.sub}</span>
+                      <Icon className="w-4 h-4 text-[var(--a)]" />
+                      <span className="font-heading font-bold text-xs text-[var(--ink)]">{c.label}</span>
+                      <span className="text-[11px] text-[var(--mut)] leading-tight">{c.sub}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Guest Contact Info (ONLY shown if visitor is NOT signed in — signed-in Customers & Partners have phone/email auto-fetched from DB) */}
+            {/* Guest Contact Info */}
             {!activeUser ? (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-[#344054] block mb-1">Your Name *</label>
-                  <input
+                  <label className="text-xs font-bold text-[var(--ink-2)] block mb-1">Your Name *</label>
+                  <input suppressHydrationWarning
                     type="text"
                     value={reporterName}
                     onChange={(e) => setReporterName(e.target.value)}
                     placeholder="Full name"
-                    className="w-full h-10 px-3 border border-[#D0D5DD] rounded-xl text-xs text-[#101828] outline-none focus:border-[#0B6B4F]"
+                    className="w-full h-11 px-3 border border-[var(--line)] bg-[var(--bg)] rounded-xl text-xs text-[var(--ink)] outline-none focus:border-[var(--a)]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-[#344054] block mb-1">Phone / WhatsApp *</label>
-                  <input
+                  <label className="text-xs font-bold text-[var(--ink-2)] block mb-1">Phone / WhatsApp *</label>
+                  <input suppressHydrationWarning
                     type="tel"
                     value={reporterPhone}
                     onChange={(e) => setReporterPhone(e.target.value)}
                     placeholder="0300 1234567"
-                    className="w-full h-10 px-3 border border-[#D0D5DD] rounded-xl text-xs font-mono text-[#101828] outline-none focus:border-[#0B6B4F]"
+                    className="w-full h-11 px-3 border border-[var(--line)] bg-[var(--bg)] rounded-xl text-xs font-mono text-[var(--ink)] outline-none focus:border-[var(--a)]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-[#344054] block mb-1">Booking Ref (Optional)</label>
-                  <input
+                  <label className="text-xs font-bold text-[var(--ink-2)] block mb-1">Booking Ref (Optional)</label>
+                  <input suppressHydrationWarning
                     type="text"
                     value={bookingRef}
                     onChange={(e) => setBookingRef(e.target.value)}
                     placeholder="e.g. BKG-959430"
-                    className="w-full h-10 px-3 border border-[#D0D5DD] rounded-xl text-xs font-mono text-[#101828] outline-none focus:border-[#0B6B4F]"
+                    className="w-full h-11 px-3 border border-[var(--line)] bg-[var(--bg)] rounded-xl text-xs font-mono text-[var(--ink)] outline-none focus:border-[var(--a)]"
                   />
                 </div>
               </div>
             ) : (
               <div>
-                <label className="text-xs font-bold text-[#344054] block mb-1">Booking Ref (Optional)</label>
-                <input
+                <label className="text-xs font-bold text-[var(--ink-2)] block mb-1">Booking Ref (Optional)</label>
+                <input suppressHydrationWarning
                   type="text"
                   value={bookingRef}
                   onChange={(e) => setBookingRef(e.target.value)}
                   placeholder="e.g. BKG-959430"
-                  className="w-full h-10 px-3 border border-[#D0D5DD] rounded-xl text-xs font-mono text-[#101828] outline-none focus:border-[#0B6B4F]"
+                  className="w-full h-11 px-3 border border-[var(--line)] bg-[var(--bg)] rounded-xl text-xs font-mono text-[var(--ink)] outline-none focus:border-[var(--a)]"
                 />
               </div>
             )}
@@ -377,42 +377,42 @@ export default function ReportProblemPage() {
             {/* 2. Subject & Details */}
             <div className="flex flex-col gap-3">
               <div>
-                <label className="font-bold text-xs sm:text-sm text-[#101828] block mb-1">
+                <label className="font-heading font-bold text-xs sm:text-sm text-[var(--ink)] block mb-1">
                   2. Short Summary &amp; Full Details
                 </label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Short summary (e.g. Subscription payment slip check / How to use feature / App suggestion)"
-                  className="w-full h-10 px-3.5 border border-[#D0D5DD] rounded-xl text-xs text-[#101828] outline-none focus:border-[#0B6B4F] mb-2.5"
+                  className="w-full h-11 px-3.5 border border-[var(--line)] bg-[var(--bg)] rounded-xl text-xs text-[var(--ink)] outline-none focus:border-[var(--a)] mb-2.5"
                 />
-                <textarea
+                <textarea suppressHydrationWarning
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Share clear details, missing info, or your honest feedback so our team can assist or improve Rido..."
-                  className="w-full p-3.5 border border-[#D0D5DD] rounded-xl text-xs sm:text-sm text-[#101828] outline-none focus:border-[#0B6B4F] font-sans resize-y"
+                  className="w-full p-3.5 border border-[var(--line)] bg-[var(--bg)] rounded-xl text-xs sm:text-sm text-[var(--ink)] outline-none focus:border-[var(--a)] font-sans resize-y"
                 />
               </div>
             </div>
 
             {/* 3. Real Attachment Upload */}
             {attachmentUrl ? (
-              <div className="p-3 rounded-xl border border-[#0B6B4F] bg-[#E9F3EE] text-[#08513C] flex items-center justify-between text-xs font-bold">
+              <div className="p-3 rounded-xl border border-[var(--a)] bg-[var(--mint)] text-[var(--a)] flex items-center justify-between text-xs font-bold">
                 <a href={attachmentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline">
                   <Paperclip className="w-4 h-4" />
                   <span>✓ Proof / Screenshot Attached (Click to preview)</span>
                 </a>
-                <button type="button" onClick={() => setAttachmentUrl('')} className="text-slate-600 hover:text-rose-600 cursor-pointer">
+                <button type="button" onClick={() => setAttachmentUrl('')} className="text-[var(--mut)] hover:text-rose-600 cursor-pointer">
                   <X className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              <label className="p-3 rounded-xl border border-dashed border-[#D0D5DD] hover:border-[#0B6B4F] bg-white text-[#344054] flex items-center justify-center gap-2 text-xs font-semibold transition cursor-pointer">
-                <Upload className="w-4 h-4 text-[#0B6B4F]" />
+              <label className="p-3.5 rounded-xl border border-dashed border-[var(--line)] hover:border-[var(--a)] bg-[var(--bg-2)]/50 text-[var(--ink-2)] flex items-center justify-center gap-2 text-xs font-semibold transition cursor-pointer">
+                <Upload className="w-4 h-4 text-[var(--a)]" />
                 <span>{uploadingFile ? 'Attaching evidence image...' : 'Attach evidence image or screenshot (optional)'}</span>
-                <input
+                <input suppressHydrationWarning
                   type="file"
                   accept="image/*,.pdf"
                   className="hidden"
@@ -428,8 +428,8 @@ export default function ReportProblemPage() {
 
             {/* 4. Contact Preference */}
             <div className="flex flex-col gap-2">
-              <span className="font-bold text-xs sm:text-sm text-[#101828]">
-                How should our agent contact you?
+              <span className="font-heading font-bold text-xs sm:text-sm text-[var(--ink)]">
+                How should our team contact you?
               </span>
               <div className="grid grid-cols-3 gap-2">
                 {[
@@ -443,8 +443,8 @@ export default function ReportProblemPage() {
                     onClick={() => setContactPref(opt.id)}
                     className={`p-2.5 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${
                       contactPref === opt.id
-                        ? 'border-[#0B6B4F] bg-[#E9F3EE] text-[#08513C]'
-                        : 'border-[#E4E7EC] bg-white text-[#475467]'
+                        ? 'border-[var(--a)] bg-[var(--mint)] text-[var(--a)]'
+                        : 'border-[var(--line)] bg-[var(--bg)] text-[var(--ink-2)]'
                     }`}
                   >
                     {opt.label}
@@ -454,7 +454,7 @@ export default function ReportProblemPage() {
             </div>
 
             {errorMsg && (
-              <div className="p-2.5 rounded-xl bg-red-50 text-red-700 text-xs font-semibold flex items-center gap-1.5">
+              <div className="p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-600 text-xs font-semibold flex items-center gap-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
@@ -464,7 +464,7 @@ export default function ReportProblemPage() {
               type="button"
               disabled={submitting || uploadingFile}
               onClick={() => void handleSubmitTicket()}
-              className="h-11 rounded-xl bg-[#0B6B4F] text-white font-bold text-sm hover:bg-[#08513C] disabled:opacity-50 transition cursor-pointer shadow-md flex items-center justify-center gap-2"
+              className="h-12 rounded-[16px] bg-[var(--a)] text-white font-heading font-extrabold text-sm hover:bg-[var(--a2)] disabled:opacity-50 transition cursor-pointer shadow-md flex items-center justify-center gap-2"
             >
               <span>{submitting ? 'Submitting Report...' : 'Submit Problem Report'}</span>
               <ArrowRight className="w-4 h-4" />

@@ -2,7 +2,11 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { RangeCalendarModal } from '@/components/search/RangeCalendarModal';
+import { resolveFallbackVehicleWebp } from '@/components/ui/VehicleShowcaseVisual';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
+import { formatShortHumanDate } from '@/data/uiCopy';
 import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
@@ -476,6 +480,8 @@ function resolveCatalogItem(id: string): VehicleDetail | null {
 export default function ListingDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { t, lang } = useUiPreferences();
   const listingId = (params?.id as string) || '';
 
   const [car, setCar] = useState<VehicleDetail | null>(() => resolveCatalogItem(listingId));
@@ -750,15 +756,23 @@ export default function ListingDetailPage() {
   const pickupInputRef = useRef<HTMLInputElement>(null);
   const returnInputRef = useRef<HTMLInputElement>(null);
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
-  const initialReturnStr = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 2);
-    return d.toISOString().split('T')[0];
-  }, []);
+  const [todayStr, setTodayStr] = useState<string>('');
+  const [pickupDate, setPickupDate] = useState<string>('');
+  const [returnDate, setReturnDate] = useState<string>('');
+  const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
 
-  const [pickupDate, setPickupDate] = useState<string>(todayStr);
-  const [returnDate, setReturnDate] = useState<string>(initialReturnStr);
+  useEffect(() => {
+    const now = new Date();
+    const tStr = now.toISOString().split('T')[0];
+    const d = new Date(now);
+    d.setDate(d.getDate() + 2);
+    const rStr = d.toISOString().split('T')[0];
+    setTodayStr(tStr);
+    const urlFrom = searchParams?.get('from') || '';
+    const urlTo = searchParams?.get('to') || '';
+    setPickupDate((prev) => urlFrom || prev || tStr);
+    setReturnDate((prev) => urlTo || prev || rStr);
+  }, [searchParams]);
 
   const daysCount = useMemo(() => {
     if (!pickupDate || !returnDate) return 1;
@@ -1392,250 +1406,40 @@ export default function ListingDetailPage() {
             </div>
           </div>
         )}
-        {/* Desktop Breadcrumb + Quick Actions */}
+        {/* v4 Clean Top Back + Share/Save Row */}
         <div className="hidden md:flex items-center justify-between gap-4">
-          <nav aria-label="Breadcrumb" className="flex text-sm text-[#667085] items-center gap-2 min-w-0">
-            <Link href="/" className="hover:text-[#101828] transition">
-              Home
-            </Link>
-            <span>/</span>
-            <Link href={`/cars?city=${encodeURIComponent(car.city)}`} className="hover:text-[#101828] transition">
-              {car.city}
-            </Link>
-            <span>/</span>
-            <span className="text-[#101828] font-semibold truncate max-w-md">{car.title}</span>
-          </nav>
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="min-h-[42px] inline-flex items-center gap-1.5 text-[15px] font-heading font-bold text-[var(--a)] hover:opacity-85 transition cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" />
+            <span>{t('Back to results', 'Wapas results par')}</span>
+          </button>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => router.back()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Back</span>
-            </button>
-            <button
-              type="button"
               onClick={handleShareListing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-[14px] border border-[var(--line)] bg-[var(--card)] hover:border-[var(--a)] text-xs font-bold text-[var(--ink)] transition cursor-pointer"
             >
-              <Share2 className="w-3.5 h-3.5 text-slate-500" />
-              <span>Share</span>
+              <Share2 className="w-3.5 h-3.5 text-[var(--a)]" />
+              <span>{t('Share', 'Share')}</span>
             </button>
             <button
               type="button"
               onClick={handleToggleSave}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer shadow-2xs ${
+              className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-[14px] border text-xs font-bold transition cursor-pointer ${
                 isSaved
-                  ? 'border-rose-200 bg-rose-50 text-rose-700'
-                  : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                  ? 'border-rose-300 bg-rose-50 text-rose-700'
+                  : 'border-[var(--line)] bg-[var(--card)] hover:border-[var(--a)] text-[var(--ink)]'
               }`}
             >
-              <Heart className={`w-3.5 h-3.5 ${isSaved ? 'text-rose-500 fill-rose-500 stroke-rose-500' : 'text-slate-500'}`} />
-              <span>{isSaved ? 'Saved' : 'Save'}</span>
+              <Heart className={`w-3.5 h-3.5 ${isSaved ? 'text-rose-500 fill-rose-500 stroke-rose-500' : 'text-[var(--a)]'}`} />
+              <span>{isSaved ? t('Saved', 'Saved') : t('Save', 'Save')}</span>
             </button>
           </div>
         </div>
-
-        {/* Premium Photo Showcase — Crisp uncropped hero on desktop & mobile with ambient studio backdrop */}
-        {(() => {
-          const safePhotoIdx = Math.min(activePhotoIndex, Math.max(0, car.images.length - 1));
-          const activePhotoUrl = car.images[safePhotoIdx] || car.images[0];
-          const hasMultiplePhotos = car.images.length > 1;
-          const cleanEmbedUrl = getYouTubeCleanLoopEmbedUrl((car as any).youtubeUrl);
-
-          return (
-            <div className="rounded-[28px] bg-white border border-[#E6ECE8] p-2 sm:p-3 shadow-[0_8px_28px_rgba(16,24,40,0.06)]">
-              <div
-                className={`grid gap-2.5 ${
-                  hasMultiplePhotos
-                    ? 'grid-cols-1 md:grid-cols-[1fr_220px] lg:grid-cols-[1fr_260px]'
-                    : 'grid-cols-1'
-                }`}
-              >
-                {/* Main Ambient Stage */}
-                <div className="relative h-64 sm:h-80 md:h-[430px] rounded-2xl overflow-hidden bg-slate-950 flex items-center justify-center group">
-                  {showVideo && cleanEmbedUrl ? (
-                    <iframe
-                      src={cleanEmbedUrl}
-                      title={`${car.title} video`}
-                      allow="autoplay; encrypted-media; picture-in-picture"
-                      allowFullScreen
-                      className="relative z-10 w-full h-full border-0"
-                    />
-                  ) : (
-                    <>
-                      {/* Blurred ambient color backdrop so full-width stage feels rich without stretching/cropping the photo */}
-                      <img
-                        src={activePhotoUrl}
-                        alt=""
-                        aria-hidden="true"
-                        className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45 select-none pointer-events-none"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/15 to-slate-950/35 pointer-events-none" />
-
-                      {/* Crisp, proportional vehicle photo */}
-                      <img
-                        src={activePhotoUrl}
-                        alt={`${car.title} — photo ${safePhotoIdx + 1}`}
-                        onClick={() => setShowAllPhotos(true)}
-                        className="relative z-10 max-h-full max-w-full w-auto h-full object-contain drop-shadow-[0_16px_36px_rgba(0,0,0,0.5)] cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.01]"
-                      />
-                    </>
-                  )}
-
-                  {/* Mobile floating top controls (Back, Share, Save) */}
-                  <button
-                    type="button"
-                    onClick={() => router.back()}
-                    aria-label="Back"
-                    className="md:hidden absolute top-3.5 left-3.5 z-20 w-10 h-10 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-md flex items-center justify-center text-slate-800 hover:bg-white active:scale-95 transition cursor-pointer"
-                  >
-                    <ChevronLeft className="w-5 h-5 stroke-[2.4]" />
-                  </button>
-
-                  <div className="md:hidden absolute top-3.5 right-3.5 z-20 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleShareListing}
-                      aria-label="Share"
-                      className="w-10 h-10 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-md flex items-center justify-center text-slate-800 hover:bg-white active:scale-95 transition cursor-pointer"
-                    >
-                      <Share2 className="w-4 h-4 stroke-[2.2]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleToggleSave}
-                      aria-label="Save"
-                      className="w-10 h-10 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-md flex items-center justify-center hover:bg-white active:scale-95 transition cursor-pointer"
-                    >
-                      <Heart
-                        className={`w-4.5 h-4.5 transition ${
-                          isSaved ? 'text-rose-500 fill-rose-500 stroke-rose-500' : 'text-slate-800'
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  {/* Desktop Prev/Next arrows when multiple photos exist */}
-                  {hasMultiplePhotos && !showVideo && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActivePhotoIndex((prev) => (prev - 1 + car.images.length) % car.images.length)
-                        }
-                        aria-label="Previous photo"
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/92 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition cursor-pointer"
-                      >
-                        <ChevronLeft className="w-5 h-5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActivePhotoIndex((prev) => (prev + 1) % car.images.length)}
-                        aria-label="Next photo"
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/92 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition cursor-pointer"
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </button>
-                    </>
-                  )}
-
-                  {/* Share / Save Feedback Toast */}
-                  {shareNotice && (
-                    <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 bg-slate-900/90 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg backdrop-blur-sm animate-in fade-in duration-150">
-                      {shareNotice}
-                    </div>
-                  )}
-
-                  {/* Bottom Left Controls: Photo label + Watch Video toggle */}
-                  <div className="absolute left-3.5 bottom-3.5 z-20 flex items-center gap-2">
-                    <span className="text-xs font-bold text-white bg-slate-950/75 backdrop-blur-md border border-white/15 px-3 py-1 rounded-full">
-                      Photo {safePhotoIdx + 1} of {car.images.length}
-                    </span>
-
-                    {cleanEmbedUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setShowVideo((v) => !v)}
-                        className="px-3 py-1 rounded-full bg-emerald-600/95 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-md flex items-center gap-1.5 cursor-pointer transition"
-                      >
-                        <span>{showVideo ? '📷 Show Photos' : '▶ Watch Video'}</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Bottom Right Controls: Fullscreen / View All */}
-                  <button
-                    type="button"
-                    onClick={() => setShowAllPhotos(true)}
-                    aria-label={
-                      hasMultiplePhotos
-                        ? `View all ${car.images.length} vehicle photos`
-                        : 'Open full size vehicle photo'
-                    }
-                    className="absolute right-3.5 bottom-3.5 z-20 px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-white text-slate-900 text-xs font-extrabold shadow-md cursor-pointer transition"
-                  >
-                    {hasMultiplePhotos ? `View all ${car.images.length} photos` : 'Full size photo'}
-                  </button>
-                </div>
-
-                {/* Thumbnail Rail (Right sidebar on desktop, horizontal strip on mobile) */}
-                {hasMultiplePhotos && (
-                  <div
-                    className={`grid gap-2 ${
-                      car.images.length >= 4
-                        ? 'grid-cols-4 md:grid-cols-2 md:grid-rows-2'
-                        : 'grid-cols-3 md:grid-cols-1 md:auto-rows-fr'
-                    } md:h-[430px]`}
-                  >
-                    {car.images.slice(0, 4).map((image, index) => {
-                      const isSelected = index === safePhotoIdx;
-                      const extraCount = index === 3 && car.images.length > 4 ? car.images.length - 4 : 0;
-                      return (
-                        <button
-                          key={`${image}-${index}`}
-                          type="button"
-                          onClick={() => {
-                            if (extraCount > 0) {
-                              setShowAllPhotos(true);
-                            } else {
-                              setShowVideo(false);
-                              setActivePhotoIndex(index);
-                            }
-                          }}
-                          aria-label={`Select vehicle photo ${index + 1}`}
-                          className={`relative aspect-[4/3] md:aspect-auto md:h-full overflow-hidden rounded-xl bg-slate-900 border-2 transition cursor-pointer ${
-                            isSelected
-                              ? 'border-[#0B6B4F] ring-2 ring-emerald-500/25 opacity-100'
-                              : 'border-slate-200/80 opacity-80 hover:opacity-100'
-                          }`}
-                        >
-                          <img
-                            src={image}
-                            alt={`${car.title} photo ${index + 1}`}
-                            loading="lazy"
-                            className="w-full h-full object-cover"
-                          />
-                          {extraCount > 0 ? (
-                            <span className="absolute inset-0 bg-slate-950/65 text-white font-heading font-black text-sm flex items-center justify-center">
-                              +{extraCount} more
-                            </span>
-                          ) : (
-                            <span className="hidden md:inline-block absolute left-2 bottom-2 bg-slate-950/70 text-white px-2 py-0.5 rounded-md text-[10px] font-bold backdrop-blur-xs">
-                              #{index + 1}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })()}
 
         {showAllPhotos && (
           <div
@@ -1693,982 +1497,783 @@ export default function ListingDetailPage() {
           </div>
         )}
 
-        {/* Main 2-Column Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-10 items-start pt-2">
-          {/* Left Column: Car Specs, Owner Profile, Features, Location */}
-          <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                {car.isTopTrusted && (
-                  <span className="px-3 py-1 rounded-full bg-slate-950 text-amber-300 border border-amber-400/70 text-xs font-black uppercase">
-                    👑 #1 Top Trusted
-                  </span>
-                )}
-                {car.isFeatured && (
-                  <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-black uppercase">
-                    ★ Featured
-                  </span>
-                )}
-                <BlueVerifiedBadge verified={Boolean(car.isVerified)} showText />
-                <span className="px-3 py-1 rounded-full bg-[#E9F3EE] text-[#0B6B4F] text-xs font-bold">
-                  Registered fleet partner
-                </span>
-                <span className="px-3 py-1 rounded-full bg-[#F2F4F7] text-[#344054] text-xs font-semibold">
-                  Self-drive or with driver
-                </span>
-                {car.bodyType && (
-                  <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
-                    {car.bodyType}
-                  </span>
-                )}
-              </div>
-              <h1 className="font-heading font-extrabold text-lg sm:text-2xl md:text-3xl lg:text-4xl text-[#101828] tracking-tight leading-tight">
-                {car.title}
-              </h1>
-              <p className="text-[#475467] text-xs sm:text-sm flex items-center gap-1.5 flex-wrap">
-                <MapPin className="w-4 h-4 text-[#0B6B4F] shrink-0" />
-                <span>
-                  {car.city} · {car.area} (pick-up at fleet office or delivery)
-                </span>
-              </p>
-            </div>
+        {/* v4 Main 2-Column Split (Left: Studio Stage + Title + Specs + Key-Value Group + Host; Right: Sticky 420px Direct Booking Box) */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-8 items-start">
+          {/* Left Column */}
+          <div className="flex flex-col gap-5 min-w-0">
+            {/* Rounded-32px Vehicle Studio / Photo Stage (matches D09-detail-and-book-first-time.jpg & 15-detail-car.jpg) */}
+            {(() => {
+              const realGallery = Array.isArray(car.images)
+                ? car.images.filter((u) => Boolean(u && !u.includes('images.unsplash.com')))
+                : [];
+              const displayGallery =
+                realGallery.length > 0
+                  ? realGallery
+                  : [resolveFallbackVehicleWebp(`${car.category} ${car.title}`, car.exteriorColor)];
+              const safePhotoIdx = Math.min(activePhotoIndex, Math.max(0, displayGallery.length - 1));
+              const activePhotoUrl = displayGallery[safePhotoIdx] || displayGallery[0];
+              const hasMultiplePhotos = realGallery.length > 1;
+              const isFallbackStudio = realGallery.length === 0;
+              const cleanEmbedUrl = getYouTubeCleanLoopEmbedUrl((car as any).youtubeUrl);
 
-            {/* 1. Rental Plans Card (V2 Unified Design) */}
-            <div className={`${DETAIL_CARD_CLASS} flex flex-col gap-3.5`}>
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h3 className="font-heading font-extrabold text-base text-[#101828]">
-                  Rental plans
-                </h3>
-                <span className="text-[11px] font-bold text-[#0B6B4F] bg-[#E9F3EE] px-2.5 py-1 rounded-full">
-                  Direct rates · No hidden fees
-                </span>
-              </div>
+              return (
+                <div className="space-y-2.5">
+                  <div
+                    className={`relative h-[272px] sm:h-[360px] lg:h-[430px] rounded-[28px] lg:rounded-[32px] overflow-hidden flex items-center justify-center group border border-[var(--line)] ${
+                      isFallbackStudio ? 'rido-hero-gradient' : 'bg-[#081F17]'
+                    }`}
+                  >
+                    {showVideo && cleanEmbedUrl ? (
+                      <iframe
+                        src={cleanEmbedUrl}
+                        title={`${car.title} video`}
+                        allow="autoplay; encrypted-media; picture-in-picture"
+                        allowFullScreen
+                        className="relative z-10 w-full h-full border-0"
+                      />
+                    ) : (
+                      <>
+                        {!isFallbackStudio && (
+                          <>
+                            <img
+                              src={activePhotoUrl}
+                              alt=""
+                              aria-hidden="true"
+                              className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45 select-none pointer-events-none"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-black/35 pointer-events-none" />
+                          </>
+                        )}
+                        {isFallbackStudio && (
+                          <span className="absolute top-4 left-0 right-0 text-center text-xs font-medium text-[#CFE9DF] pointer-events-none">
+                            {car.category} · {car.city}
+                          </span>
+                        )}
+                        <img
+                          src={activePhotoUrl}
+                          alt={`${car.title} — photo ${safePhotoIdx + 1}`}
+                          onClick={() => !isFallbackStudio && setShowAllPhotos(true)}
+                          className={`relative z-10 object-contain drop-shadow-[0_20px_38px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-[1.01] ${
+                            isFallbackStudio
+                              ? 'w-[82%] h-[82%]'
+                              : 'max-h-full max-w-full w-auto h-full cursor-zoom-in'
+                          }`}
+                        />
+                      </>
+                    )}
 
-              {/* Tier Cards Grid (Only show Weekly/Monthly if entered by lister) */}
-              <div
-                className={`grid gap-2 ${
-                  car.weeklyRate && car.weeklyRate > 0 && car.monthlyRate && car.monthlyRate > 0
-                    ? 'grid-cols-3'
-                    : (car.weeklyRate && car.weeklyRate > 0) || (car.monthlyRate && car.monthlyRate > 0)
-                    ? 'grid-cols-2'
-                    : 'grid-cols-1'
-                }`}
-              >
-                {/* Daily Plan */}
-                <div className="p-3 rounded-2xl border-2 border-[#0B6B4F] bg-[#F6FBF8] flex flex-col justify-between gap-1">
-                  <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0B6B4F] block">DAILY</span>
-                    <span className="font-heading font-black text-sm sm:text-lg text-[#101828] block mt-0.5">
-                      {formatPrice(withDriver ? car.dailyRateWithDriver : car.dailyRate)}
-                    </span>
+                    {/* Mobile floating top controls */}
+                    <button
+                      type="button"
+                      onClick={() => router.back()}
+                      aria-label="Back"
+                      className="md:hidden absolute top-3.5 left-3.5 z-20 w-10 h-10 rounded-[14px] bg-white/18 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition cursor-pointer"
+                    >
+                      <ChevronLeft className="w-5 h-5 stroke-[2.4]" />
+                    </button>
+
+                    <div className="md:hidden absolute top-3.5 right-3.5 z-20 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleShareListing}
+                        aria-label="Share"
+                        className="w-10 h-10 rounded-[14px] bg-white/18 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition cursor-pointer"
+                      >
+                        <Share2 className="w-4 h-4 stroke-[2.2]" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleToggleSave}
+                        aria-label="Save"
+                        className="w-10 h-10 rounded-[14px] bg-white/18 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition cursor-pointer"
+                      >
+                        <Heart
+                          className={`w-4.5 h-4.5 transition ${
+                            isSaved ? 'text-rose-400 fill-rose-400 stroke-rose-400' : 'text-white'
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {hasMultiplePhotos && !showVideo && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActivePhotoIndex((prev) => (prev - 1 + car.images.length) % car.images.length)
+                          }
+                          aria-label="Previous photo"
+                          className="absolute left-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/90 text-slate-900 shadow-md flex items-center justify-center transition cursor-pointer"
+                        >
+                          <ChevronLeft className="w-5 h-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActivePhotoIndex((prev) => (prev + 1) % car.images.length)}
+                          aria-label="Next photo"
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/90 text-slate-900 shadow-md flex items-center justify-center transition cursor-pointer"
+                        >
+                          <ChevronRight className="w-5 h-5" />
+                        </button>
+                      </>
+                    )}
+
+                    {shareNotice && (
+                      <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 bg-slate-900/90 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg backdrop-blur-sm">
+                        {shareNotice}
+                      </div>
+                    )}
+
+                    <div className="absolute left-3.5 bottom-3.5 z-20 flex items-center gap-2">
+                      {!isFallbackStudio && (
+                        <span className="text-xs font-bold text-white bg-black/65 backdrop-blur-md border border-white/15 px-3 py-1 rounded-full">
+                          {safePhotoIdx + 1} / {car.images.length}
+                        </span>
+                      )}
+                      {cleanEmbedUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setShowVideo((v) => !v)}
+                          className="px-3 py-1 rounded-full bg-[#0B6B4F] text-white text-xs font-extrabold shadow-md cursor-pointer"
+                        >
+                          {showVideo ? '📷 Photos' : '▶ Video'}
+                        </button>
+                      )}
+                    </div>
+
+                    {!isFallbackStudio && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllPhotos(true)}
+                        aria-label={
+                          hasMultiplePhotos
+                            ? `View all ${car.images.length} vehicle photos`
+                            : 'Open full size vehicle photo'
+                        }
+                        className="absolute right-3.5 bottom-3.5 z-20 px-3.5 py-1.5 rounded-full bg-white/95 text-slate-900 text-xs font-extrabold shadow-md cursor-pointer"
+                      >
+                        {hasMultiplePhotos ? `All ${car.images.length} photos` : 'Full photo'}
+                      </button>
+                    )}
                   </div>
-                  {(car.mileageDaily || car.fuelKmAllowance) && (
-                    <span className="text-[10px] font-semibold text-[#475467] truncate">
-                      {car.mileageDaily || car.fuelKmAllowance}
-                    </span>
+
+                  {hasMultiplePhotos && (
+                    <div className="grid grid-cols-4 gap-2">
+                      {car.images.slice(1, 5).map((image, idx) => {
+                        const index = idx + 1;
+                        const isSelected = index === safePhotoIdx;
+                        const extraCount = idx === 3 && car.images.length > 5 ? car.images.length - 5 : 0;
+                        return (
+                          <button
+                            key={`${image}-${index}`}
+                            type="button"
+                            onClick={() => {
+                              if (extraCount > 0) setShowAllPhotos(true);
+                              else {
+                                setShowVideo(false);
+                                setActivePhotoIndex(index);
+                              }
+                            }}
+                            aria-label={`Select vehicle photo ${index + 1}`}
+                            className={`relative aspect-[16/10] overflow-hidden rounded-[16px] bg-slate-900 border-2 transition cursor-pointer ${
+                              isSelected
+                                ? 'border-[var(--a)] opacity-100'
+                                : 'border-[var(--line)] opacity-80 hover:opacity-100'
+                            }`}
+                          >
+                            <img
+                              src={image}
+                              alt={`${car.title} photo ${index + 1}`}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                            {extraCount > 0 && (
+                              <span className="absolute inset-0 bg-black/65 text-white font-heading font-extrabold text-sm flex items-center justify-center">
+                                +{extraCount}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
+              );
+            })()}
 
-                {/* Weekly Plan (Only if provided) */}
-                {car.weeklyRate && car.weeklyRate > 0 ? (
-                  <div className="p-3 rounded-2xl border border-[#E4E7EC] bg-white flex flex-col justify-between gap-1">
-                    <div>
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#667085] block">WEEKLY</span>
-                      <span className="font-heading font-black text-sm sm:text-lg text-[#101828] block mt-0.5">
-                        {formatPrice(car.weeklyRate)}
-                      </span>
-                    </div>
-                    {car.mileageWeekly && (
-                      <span className="text-[10px] font-semibold text-[#667085] truncate">
-                        {car.mileageWeekly}
-                      </span>
-                    )}
-                  </div>
-                ) : null}
-
-                {/* Monthly Plan (Only if provided) */}
-                {car.monthlyRate && car.monthlyRate > 0 ? (
-                  <div className="p-3 rounded-2xl border border-[#E4E7EC] bg-white flex flex-col justify-between gap-1">
-                    <div>
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#667085] block">MONTHLY</span>
-                      <span className="font-heading font-black text-sm sm:text-lg text-[#101828] block mt-0.5">
-                        {formatPrice(car.monthlyRate)}
-                      </span>
-                    </div>
-                    {car.mileageMonthly && (
-                      <span className="text-[10px] font-semibold text-[#667085] truncate">
-                        {car.mileageMonthly}
-                      </span>
-                    )}
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Clean Checklist Summary */}
-              <div className="space-y-1.5 pt-2 border-t border-[#EEF2EF] text-xs text-[#475467]">
-                {(car.extraKmRateNum || car.extraKmRate) && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-[#667085]">Additional mileage:</span>
-                    <strong className="text-[#101828]">
-                      {car.extraKmRateNum ? `${formatPrice(car.extraKmRateNum)} / km` : car.extraKmRate}
-                    </strong>
-                  </div>
-                )}
-                {car.insuranceIncluded && (
-                  <div className="flex items-center gap-2 text-[#0B6B4F] font-semibold">
-                    <Check className="w-3.5 h-3.5 shrink-0" />
-                    <span>{car.insuranceType || 'Standard fleet insurance included'}</span>
-                  </div>
-                )}
-                {car.deposit !== undefined && car.deposit > 0 && (
-                  <div className="flex items-center gap-2">
-                    <Shield className="w-3.5 h-3.5 text-[#667085] shrink-0" />
-                    <span>
-                      Refundable deposit: <strong className="text-[#101828]">{formatPrice(car.deposit)}</strong>
+            {/* Title, Yellow Number Plate, Area & Badges */}
+            <div className="space-y-2.5 pt-1">
+              {(car.isTopTrusted || car.isFeatured || car.isVerified) && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  {car.isTopTrusted && (
+                    <span className="px-2.5 py-1 rounded-[10px] bg-slate-950 text-[#FFC93C] text-xs font-extrabold">
+                      👑 #1 Trusted
                     </span>
-                  </div>
-                )}
-                <div className="flex items-center gap-2">
-                  <Check className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
-                  <span>
-                    {car.serviceScope === 'WITH_DRIVER'
-                      ? isPakistan ? 'With driver / captain only' : 'With captain only'
-                      : car.serviceScope === 'WITHOUT_DRIVER'
-                      ? 'Self-drive (without driver) only'
-                      : `Self-drive & ${isPakistan ? 'with driver' : 'with captain'} both available`}
-                  </span>
-                </div>
-                {car.fuelIncluded && (
-                  <div className="flex items-center gap-2 text-amber-800 font-semibold">
-                    <Fuel className="w-3.5 h-3.5 shrink-0" />
-                    <span>Fuel Included Package {car.fuelKmAllowance ? `(${car.fuelKmAllowance})` : ''}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Quick Mobile Action Bar: Rent Car & In-App Chat */}
-            <div className="lg:hidden flex items-center gap-2 p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200 shadow-2xs">
-              <button
-                type="button"
-                onClick={scrollToBooking}
-                className="flex-1 h-11 px-4 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.99] cursor-pointer"
-              >
-                <CalendarCheck className="w-4 h-4 text-emerald-300 shrink-0" />
-                <span>Rent Car</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDirectChat}
-                className="h-11 px-4 bg-white hover:bg-slate-50 text-emerald-900 border border-emerald-300 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition active:scale-[0.99] cursor-pointer shrink-0"
-                title="Chat directly on Rido"
-              >
-                <MessageSquare className="w-4 h-4 text-[#0B6B4F] fill-emerald-100 shrink-0" />
-                <span>Chat</span>
-              </button>
-            </div>
-
-            {/* 2. Car Overview / Technical Specifications Table (Mobile Accordion) */}
-            <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden transition">
-              <button
-                type="button"
-                onClick={() => setSpecsOpen((prev) => !prev)}
-                className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 transition cursor-pointer"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="font-heading font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-2">
-                      <Car className="w-4 h-4 text-emerald-600" />
-                      <span>Specifications & Overview</span>
-                    </h2>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      Key Highlights
+                  )}
+                  {car.isFeatured && (
+                    <span className="px-2.5 py-1 rounded-[10px] bg-[#FFF0C2] text-[#5C4100] text-xs font-extrabold">
+                      ★ Featured
                     </span>
-                  </div>
-                  {/* Summary preview pills visible when closed */}
-                  <div className="flex items-center gap-1.5 flex-wrap pt-1.5 text-[11px] text-slate-600 font-medium">
-                    {car.transmission && (
-                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/60">
-                        {car.transmission}
-                      </span>
-                    )}
-                    {car.fuelType && (
-                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/60">
-                        {car.fuelType}
-                      </span>
-                    )}
-                    {car.seats && (
-                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/60">
-                        {car.seats} Seats
-                      </span>
-                    )}
-                    {car.engineCapacity && (
-                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/60">
-                        {car.engineCapacity}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0 text-slate-400">
-                  <span className="text-[11px] font-bold hidden sm:inline text-slate-500">
-                    {specsOpen ? 'Collapse' : 'View all'}
-                  </span>
-                  <div className={`p-1.5 rounded-lg bg-slate-100 text-slate-600 transition-transform duration-200 ${specsOpen ? 'rotate-180' : ''}`}>
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </div>
-              </button>
-
-              {specsOpen && (
-                <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-2.5 animate-in fade-in">
-                  {car.bodyType && (
-                    <div className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-2.5 bg-slate-50/50">
-                      <Car className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] text-slate-500 block truncate">Body Type</span>
-                        <span className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate block">
-                          {car.bodyType}
-                        </span>
-                      </div>
-                    </div>
                   )}
-
-                  {car.transmission && (
-                    <div className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-2.5 bg-slate-50/50">
-                      <Gauge className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] text-slate-500 block truncate">Transmission</span>
-                        <span className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate block">
-                          {car.transmission}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {car.engineCapacity && (
-                    <div className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-2.5 bg-slate-50/50">
-                      <Zap className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] text-slate-500 block truncate">Engine Capacity</span>
-                        <span className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate block">
-                          {car.engineCapacity}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {car.horsepower && (
-                    <div className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-2.5 bg-slate-50/50">
-                      <Sparkles className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] text-slate-500 block truncate">Horsepower</span>
-                        <span className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate block">
-                          {car.horsepower}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {car.seats !== undefined && car.seats > 0 && (
-                    <div className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-2.5 bg-slate-50/50">
-                      <Users className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] text-slate-500 block truncate">Seating Capacity</span>
-                        <span className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate block">
-                          {car.seats} Passengers
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {car.doors !== undefined && car.doors > 0 && (
-                    <div className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-2.5 bg-slate-50/50">
-                      <Layers className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] text-slate-500 block truncate">Doors</span>
-                        <span className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate block">
-                          {car.doors} Doors
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {car.bags && (
-                    <div className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-2.5 bg-slate-50/50">
-                      <Briefcase className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] text-slate-500 block truncate">Luggage Capacity</span>
-                        <span className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate block">
-                          {car.bags}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {car.minAge !== undefined && car.minAge > 0 && (
-                    <div className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-2.5 bg-slate-50/50">
-                      <Award className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] text-slate-500 block truncate">Minimum Age</span>
-                        <span className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate block">
-                          {car.minAge} Years
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {car.fuelType && (
-                    <div className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-2.5 bg-slate-50/50">
-                      <Fuel className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] text-slate-500 block truncate">Fuel Type</span>
-                        <span className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate block">
-                          {car.fuelType}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {car.exteriorColor && (
-                    <div className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-2.5 bg-slate-50/50">
-                      <Compass className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] text-slate-500 block truncate">Exterior Color</span>
-                        <span className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate block">
-                          {car.exteriorColor}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {car.interiorColor && (
-                    <div className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-2.5 bg-slate-50/50">
-                      <Layers className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] text-slate-500 block truncate">Interior Color</span>
-                        <span className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate block">
-                          {car.interiorColor}
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                  <BlueVerifiedBadge verified={Boolean(car.isVerified)} showText />
                 </div>
               )}
+
+              <h1 className="font-heading font-extrabold text-[28px] sm:text-[34px] lg:text-[36px] text-[var(--ink)] tracking-tight leading-[1.15]">
+                {car.title}
+              </h1>
+
+              <div className="flex items-center gap-2.5 flex-wrap text-sm text-[var(--mut)]">
+                {car.ref && <span className="rido-plate">{car.ref}</span>}
+                <span>
+                  {car.year}, {car.area}, {car.city}
+                </span>
+              </div>
             </div>
 
-            {/* 3. Features & Inclusions (Mobile Accordion) */}
-            {(car.interiorFeatures?.length ||
-              car.safetyFeatures?.length ||
-              car.exteriorFeatures?.length ||
-              car.comfortFeatures?.length ||
-              car.infotainmentFeatures?.length ||
-              car.features?.length) && (
-              <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden transition">
-                <button
-                  type="button"
-                  onClick={() => setFeaturesOpen((prev) => !prev)}
-                  className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 transition cursor-pointer"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="font-heading font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-emerald-600" />
-                        <span>Features & Equipment</span>
-                      </h2>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-800 border border-purple-200">
-                        Equipment List
-                      </span>
-                    </div>
-                    {/* Summary preview of features */}
-                    <div className="flex items-center gap-1.5 flex-wrap pt-1.5 text-[11px] text-slate-600">
-                      {(car.features || ['Climate Control', 'Insurance Included', 'Sunroof']).slice(0, 3).map((f, i) => (
-                        <span key={i} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/60 truncate max-w-[140px]">
-                          ✓ {f}
-                        </span>
-                      ))}
-                      <span className="text-[10px] font-bold text-emerald-700">
-                        + More
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1 shrink-0 text-slate-400">
-                    <span className="text-[11px] font-bold hidden sm:inline text-slate-500">
-                      {featuresOpen ? 'Collapse' : 'View all'}
-                    </span>
-                    <div className={`p-1.5 rounded-lg bg-slate-100 text-slate-600 transition-transform duration-200 ${featuresOpen ? 'rotate-180' : ''}`}>
-                      <ChevronDown className="w-4 h-4" />
-                    </div>
-                  </div>
-                </button>
-
-                {featuresOpen && (
-                  <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 flex flex-col gap-3.5 animate-in fade-in">
-                    {/* Interior Features */}
-                    {car.interiorFeatures && car.interiorFeatures.length > 0 && (
-                      <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-                        <h4 className="font-heading font-bold text-xs sm:text-sm text-emerald-800 mb-2.5">
-                          Interior Features
-                        </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-700">
-                          {car.interiorFeatures.map((f, i) => (
-                            <div key={i} className="flex items-center gap-2">
-                              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 font-bold" />
-                              <span>{f}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Safety & Driver Assistance */}
-                    {car.safetyFeatures && car.safetyFeatures.length > 0 && (
-                      <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-                        <h4 className="font-heading font-bold text-xs sm:text-sm text-emerald-800 mb-2.5">
-                          Safety & Driver Assistance
-                        </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-700">
-                          {car.safetyFeatures.map((f, i) => (
-                            <div key={i} className="flex items-center gap-2">
-                              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 font-bold" />
-                              <span>{f}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Exterior Features */}
-                    {car.exteriorFeatures && car.exteriorFeatures.length > 0 && (
-                      <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-                        <h4 className="font-heading font-bold text-xs sm:text-sm text-emerald-800 mb-2.5">
-                          Exterior Features
-                        </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-700">
-                          {car.exteriorFeatures.map((f, i) => (
-                            <div key={i} className="flex items-center gap-2">
-                              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 font-bold" />
-                              <span>{f}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Comfort & Convenience */}
-                    {car.comfortFeatures && car.comfortFeatures.length > 0 && (
-                      <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-                        <h4 className="font-heading font-bold text-xs sm:text-sm text-emerald-800 mb-2.5">
-                          Comfort & Convenience
-                        </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-700">
-                          {car.comfortFeatures.map((f, i) => (
-                            <div key={i} className="flex items-center gap-2">
-                              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 font-bold" />
-                              <span>{f}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Infotainment & Audio */}
-                    {car.infotainmentFeatures && car.infotainmentFeatures.length > 0 && (
-                      <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-                        <h4 className="font-heading font-bold text-xs sm:text-sm text-emerald-800 mb-2.5">
-                          Infotainment & Audio
-                        </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-700">
-                          {car.infotainmentFeatures.map((f, i) => (
-                            <div key={i} className="flex items-center gap-2">
-                              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 font-bold" />
-                              <span>{f}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Legacy Features Inclusions (if categorized arrays are absent) */}
-                    {(!car.interiorFeatures || car.interiorFeatures.length === 0) &&
-                      car.features &&
-                      car.features.length > 0 && (
-                        <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-                          <h4 className="font-heading font-bold text-xs sm:text-sm text-emerald-800 mb-2.5">
-                            Inclusions & Features
-                          </h4>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-700">
-                            {car.features.map((f, i) => (
-                              <div key={i} className="flex items-center gap-2">
-                                <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 font-bold" />
-                                <span>{f}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                  </div>
-                )}
+            {/* v4 4-Tile Quick Spec Strip (5 seats · Auto · Petrol · 4.8 / 5) */}
+            <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+              <div className="rido-card py-4 px-2 flex flex-col items-center justify-center text-center gap-1.5">
+                <Users className="w-5 h-5 text-[var(--a)]" />
+                <strong className="font-heading font-semibold text-xs sm:text-[15px] text-[var(--ink)]">
+                  {car.seats} {t('seats', 'seats')}
+                </strong>
               </div>
-            )}
+              <div className="rido-card py-4 px-2 flex flex-col items-center justify-center text-center gap-1.5">
+                <Gauge className="w-5 h-5 text-[var(--a)]" />
+                <strong className="font-heading font-semibold text-xs sm:text-[15px] text-[var(--ink)] truncate max-w-full">
+                  {/manual/i.test(car.transmission) ? t('Manual', 'Manual') : t('Auto', 'Auto')}
+                </strong>
+              </div>
+              <div className="rido-card py-4 px-2 flex flex-col items-center justify-center text-center gap-1.5">
+                <Fuel className="w-5 h-5 text-[var(--a)]" />
+                <strong className="font-heading font-semibold text-xs sm:text-[15px] text-[var(--ink)] truncate max-w-full">
+                  {car.fuelType.split(' ')[0]}
+                </strong>
+              </div>
+              <div className="rido-card py-4 px-2 flex flex-col items-center justify-center text-center gap-1.5">
+                <Award className="w-5 h-5 text-[var(--a)]" />
+                <strong className="font-heading font-semibold text-xs sm:text-[15px] text-[var(--ink)]">
+                  4.8 / 5
+                </strong>
+              </div>
+            </div>
 
-            {/* 4. Host Profile Card + Privacy Shield (Unified V2 Design) */}
+            {/* v4 Clean Key-Value Pricing & Terms Group (Price a day, Km included, Extra km, Deposit, Weekly/Monthly) */}
+            <div className="v4-grp">
+              <div className="v4-kv">
+                <span className="text-[var(--mut)]">{t('Price a day', 'Aik din ka kiraya')}</span>
+                <b className="font-semibold text-[var(--ink)]">
+                  {formatPrice(withDriver ? car.dailyRateWithDriver : car.dailyRate)}
+                </b>
+              </div>
+              {car.weeklyRate && car.weeklyRate > 0 ? (
+                <div className="v4-kv">
+                  <span className="text-[var(--mut)]">{t('Weekly rate', 'Haftawar kiraya')}</span>
+                  <b className="font-semibold text-[var(--ink)]">{formatPrice(car.weeklyRate)}</b>
+                </div>
+              ) : null}
+              {car.monthlyRate && car.monthlyRate > 0 ? (
+                <div className="v4-kv">
+                  <span className="text-[var(--mut)]">{t('Monthly rate', 'Mahana kiraya')}</span>
+                  <b className="font-semibold text-[var(--ink)]">{formatPrice(car.monthlyRate)}</b>
+                </div>
+              ) : null}
+              <div className="v4-kv">
+                <span className="text-[var(--mut)]">{t('Km included', 'Km shamil')}</span>
+                <b className="font-semibold text-[var(--ink)]">
+                  {car.mileageDaily || car.fuelKmAllowance || '250 km a day'}
+                </b>
+              </div>
+              {(car.extraKmRateNum || car.extraKmRate) && (
+                <div className="v4-kv">
+                  <span className="text-[var(--mut)]">{t('Extra km', 'Izafi km')}</span>
+                  <b className="font-semibold text-[var(--ink)]">
+                    {car.extraKmRateNum ? `${formatPrice(car.extraKmRateNum)} a km` : car.extraKmRate}
+                  </b>
+                </div>
+              )}
+              <div className="v4-kv">
+                <span className="text-[var(--mut)]">{t('Deposit, returned', 'Deposit, wapas milega')}</span>
+                <b className="font-semibold text-[var(--ink)]">
+                  {car.deposit && car.deposit > 0 ? formatPrice(car.deposit) : t('Set at pickup', 'Milte waqt')}
+                </b>
+              </div>
+            </div>
+
+            {/* Clean Host Card (matches D09 bottom row) */}
             <UnifiedHostCard
               hostName={car.hostName}
               storeHref={`/store/${getStoreSlugForOwner(car.hostName)}`}
               isVerified={Boolean(car.isVerified)}
-              subtitle={`Fleet Partner · ${car.hostResponseTime || 'Replies quickly'}`}
+              subtitle={`${car.isVerified ? t('Checked by Rido', 'Checked by Rido') : t('Direct fleet partner', 'Direct partner')} · ${car.hostResponseTime || 'Replies quickly'}`}
+              onCall={handleDirectHostCall}
+              onChat={handleDirectChat}
             />
 
-            {/* 5. About This Vehicle (Collapsible Accordion) */}
-            {car.description && (
-              <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden transition">
-                <button
-                  type="button"
-                  onClick={() => setAboutOpen((prev) => !prev)}
-                  className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 transition cursor-pointer"
-                >
-                  <div className="min-w-0 flex-1">
-                    <h2 className="font-heading font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-2">
-                      <Info className="w-4 h-4 text-emerald-600" />
-                      <span>About this Vehicle & Host Notes</span>
-                    </h2>
-                    {!aboutOpen && (
-                      <p className="text-xs text-slate-500 line-clamp-1 pt-1">
-                        {car.description}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0 text-slate-400">
-                    <span className="text-[11px] font-bold hidden sm:inline text-slate-500">
-                      {aboutOpen ? 'Collapse' : 'Read'}
-                    </span>
-                    <div className={`p-1.5 rounded-lg bg-slate-100 text-slate-600 transition-transform duration-200 ${aboutOpen ? 'rotate-180' : ''}`}>
-                      <ChevronDown className="w-4 h-4" />
+            {/* Clean Collapsible Extra Details (Specs, Features, Description, Guidelines — zero options removed!) */}
+            <UnifiedAccordionCard
+              icon={<Car className="w-4 h-4" />}
+              title={t('Full vehicle specs & features', 'Mukammal tafseel aur features')}
+              subtitle={`${car.transmission} · ${car.engineCapacity || car.fuelType} · ${car.bags}`}
+              isOpen={specsOpen}
+              onToggle={() => setSpecsOpen((p) => !p)}
+              previewChips={(car.features || []).slice(0, 4)}
+            >
+              <div className="space-y-4 text-sm">
+                {car.description && (
+                  <p className="text-[var(--mut)] leading-relaxed">{car.description}</p>
+                )}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {car.bodyType && (
+                    <div className="p-3 rounded-2xl bg-[var(--bg)] border border-[var(--line)]">
+                      <span className="text-xs text-[var(--mut)] block">Body</span>
+                      <strong className="text-[var(--ink)]">{car.bodyType}</strong>
                     </div>
-                  </div>
-                </button>
-                {aboutOpen && (
-                  <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 text-[#344054] text-xs sm:text-sm leading-relaxed animate-in fade-in">
-                    {car.description}
+                  )}
+                  {car.engineCapacity && (
+                    <div className="p-3 rounded-2xl bg-[var(--bg)] border border-[var(--line)]">
+                      <span className="text-xs text-[var(--mut)] block">Engine</span>
+                      <strong className="text-[var(--ink)]">{car.engineCapacity}</strong>
+                    </div>
+                  )}
+                  {car.bags && (
+                    <div className="p-3 rounded-2xl bg-[var(--bg)] border border-[var(--line)]">
+                      <span className="text-xs text-[var(--mut)] block">Luggage</span>
+                      <strong className="text-[var(--ink)]">{car.bags}</strong>
+                    </div>
+                  )}
+                  {car.exteriorColor && (
+                    <div className="p-3 rounded-2xl bg-[var(--bg)] border border-[var(--line)]">
+                      <span className="text-xs text-[var(--mut)] block">Exterior</span>
+                      <strong className="text-[var(--ink)]">{car.exteriorColor}</strong>
+                    </div>
+                  )}
+                  {car.minAge && (
+                    <div className="p-3 rounded-2xl bg-[var(--bg)] border border-[var(--line)]">
+                      <span className="text-xs text-[var(--mut)] block">Min age</span>
+                      <strong className="text-[var(--ink)]">{car.minAge} yrs</strong>
+                    </div>
+                  )}
+                  {car.insuranceType && (
+                    <div className="p-3 rounded-2xl bg-[var(--bg)] border border-[var(--line)]">
+                      <span className="text-xs text-[var(--mut)] block">Insurance</span>
+                      <strong className="text-[var(--ink)]">{car.insuranceType}</strong>
+                    </div>
+                  )}
+                </div>
+
+                {[
+                  ...(car.interiorFeatures || []),
+                  ...(car.safetyFeatures || []),
+                  ...(car.exteriorFeatures || []),
+                  ...(car.comfortFeatures || []),
+                  ...(car.infotainmentFeatures || []),
+                  ...(car.features || []),
+                ].length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[var(--line)]">
+                    {Array.from(
+                      new Set([
+                        ...(car.features || []),
+                        ...(car.interiorFeatures || []),
+                        ...(car.safetyFeatures || []),
+                        ...(car.comfortFeatures || []),
+                        ...(car.infotainmentFeatures || []),
+                      ])
+                    )
+                      .slice(0, 14)
+                      .map((feat, i) => (
+                        <div key={i} className="flex items-center gap-2 text-xs text-[var(--ink)]">
+                          <Check className="w-3.5 h-3.5 text-[var(--a)] shrink-0" />
+                          <span>{feat}</span>
+                        </div>
+                      ))}
                   </div>
                 )}
               </div>
-            )}
-
-            {/* 6. Rental Guidelines & Document Requirements (Mobile Accordion) */}
-            <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden transition">
-              <button
-                type="button"
-                onClick={() => setPoliciesOpen((prev) => !prev)}
-                className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 transition cursor-pointer"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="font-heading font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                      <span>Rental Requirements & Policies</span>
-                    </h2>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
-                      Terms & Deposit
-                    </span>
-                  </div>
-                  {/* Summary preview */}
-                  <div className="flex items-center gap-1.5 flex-wrap pt-1.5 text-[11px] text-slate-600">
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/60">
-                      Original CNIC / ID
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/60">
-                      Driving Licence
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/60">
-                      Direct Host Handover
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0 text-slate-400">
-                  <span className="text-[11px] font-bold hidden sm:inline text-slate-500">
-                    {policiesOpen ? 'Collapse' : 'View all'}
-                  </span>
-                  <div className={`p-1.5 rounded-lg bg-slate-100 text-slate-600 transition-transform duration-200 ${policiesOpen ? 'rotate-180' : ''}`}>
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </div>
-              </button>
-
-              {policiesOpen && (
-                <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-[#475467] leading-relaxed animate-in fade-in">
-                  <div className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60">
-                    <strong className="block text-[#101828] font-bold mb-1 flex items-center gap-1.5">
-                      <FileText className="w-4 h-4 text-emerald-700" />
-                      For Local Residents
-                    </strong>
-                    <span>Original Driving License and National ID (CNIC) must be presented upon vehicle handover.</span>
-                  </div>
-                  <div className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60">
-                    <strong className="block text-[#101828] font-bold mb-1 flex items-center gap-1.5">
-                      <Compass className="w-4 h-4 text-emerald-700" />
-                      For Tourists & Visitors
-                    </strong>
-                    <span>Valid Passport, Entry Visa, and Home Country / International Driving Permit (IDP) required.</span>
-                  </div>
-                  <div className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60">
-                    <strong className="block text-[#101828] font-bold mb-1 flex items-center gap-1.5">
-                      <Fuel className="w-4 h-4 text-emerald-700" />
-                      Fuel & Mileage Terms
-                    </strong>
-                    <span>Return vehicle with same fuel level. Mileage allowances apply as per chosen plan; additional km charged at standard host rate.</span>
-                  </div>
-                  <div className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60">
-                    <strong className="block text-[#101828] font-bold mb-1 flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                      Direct Payment & Deposit
-                    </strong>
-                    <span>Pay 100% rental directly to host. Security deposit settled at handover and refunded immediately upon safe return.</span>
-                  </div>
-                </div>
-              )}
-            </div>
+            </UnifiedAccordionCard>
           </div>
 
-          {/* Right Column: Sleek, Minimalist Booking Card */}
-          <aside id="booking-section" className="relative lg:sticky lg:top-24 border border-slate-200/90 rounded-3xl p-4 sm:p-6 bg-white shadow-lg flex flex-col gap-3.5 transition-all w-full max-w-full overflow-hidden scroll-mt-24 mb-4">
+          {/* Right Column: v4 1-Screen Direct Booking Box (matches D09-detail-and-book-first-time.jpg & D10-detail-and-book-ready.jpg) */}
+          <aside
+            id="booking-section"
+            className="relative lg:sticky lg:top-24 bg-[var(--card)] border border-[var(--line)] rounded-[30px] p-5 sm:p-6 flex flex-col gap-4 w-full scroll-mt-24"
+          >
             {isPaused ? (
-              <div className="space-y-4 py-2">
-                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-4 py-1">
+                <div className="p-3.5 rounded-2xl bg-[#FFF0C2] text-[#5C4100] flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
                   <div className="text-xs space-y-1">
-                    <strong className="block font-heading font-extrabold text-sm text-amber-900">
+                    <strong className="block font-heading font-extrabold text-sm">
                       Listing Temporarily Offline
                     </strong>
-                    <p className="text-amber-800 leading-relaxed">
-                      This host fleet inventory is currently unavailable for online reservations due to scheduled subscription renewal.
+                    <p className="leading-relaxed">
+                      This host&apos;s plan is due for renewal. Pick another car in {car.city}.
                     </p>
                   </div>
                 </div>
-
-                <div className="space-y-2 pt-1">
-                  <Link
-                    href={`/cars?city=${encodeURIComponent(car.city)}`}
-                    className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer"
-                  >
-                    <Car className="w-4 h-4" />
-                    <span>Browse Active Cars in {car.city}</span>
-                  </Link>
-
-                  <Link
-                    href="/login?returnUrl=/subscription"
-                    className="w-full h-10 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    <span>Host Sign In to Renew</span>
-                  </Link>
-                </div>
+                <Link
+                  href={`/cars?city=${encodeURIComponent(car.city)}`}
+                  className="w-full min-h-[50px] rounded-[16px] bg-[var(--g)] text-white font-heading font-bold text-sm flex items-center justify-center gap-2"
+                >
+                  <Car className="w-4 h-4" />
+                  <span>Browse Active Cars in {car.city}</span>
+                </Link>
               </div>
             ) : (
               <>
-            {/* Price & Status Row */}
-            <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-              <div>
-                <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase block">Daily Rate</span>
-                <div className="flex items-baseline gap-1">
-                  <span className="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900">
-                    {formatPrice(withDriver ? car.dailyRateWithDriver : car.dailyRate)}
-                  </span>
-                  <span className="text-xs text-slate-500 font-medium">/ day</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {car.isTopTrusted && (
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-slate-950 text-amber-300 border border-amber-400/70">
-                    👑 #1 Trusted
-                  </span>
-                )}
-                {car.isFeatured && (
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-gradient-to-r from-amber-500 to-orange-600 text-white">
-                    ★ Featured
-                  </span>
-                )}
-                <BlueVerifiedBadge verified={Boolean(car.isVerified)} showText />
-                {!car.isVerified && (
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
-                    Direct Host
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Compact Dates Picker with Real Calendar Trigger & Past Dates Disabled */}
-            <div className="p-1.5 sm:p-2 rounded-2xl bg-slate-50 border border-slate-200/80 grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 w-full">
-              <div
-                onClick={() => {
-                  try {
-                    pickupInputRef.current?.showPicker();
-                  } catch {
-                    pickupInputRef.current?.focus();
-                  }
-                }}
-                className="min-w-0 flex flex-col px-2.5 py-1.5 bg-white rounded-xl border border-slate-200/80 hover:border-emerald-500 cursor-pointer shadow-2xs transition group"
-                title="Click to select Pick-up Date from calendar"
-              >
-                <div className="flex items-center justify-between text-slate-400">
-                  <span className="text-[9px] font-black tracking-wider uppercase group-hover:text-emerald-700 transition">Pick-up</span>
-                  <Calendar className="w-3 h-3 text-slate-400 group-hover:text-emerald-600 transition shrink-0" />
-                </div>
-                <input
-                  ref={pickupInputRef}
-                  type="date"
-                  min={todayStr}
-                  value={pickupDate}
-                  onClick={(e) => {
-                    try {
-                      e.currentTarget.showPicker();
-                    } catch {}
-                  }}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val) {
-                      setPickupDate(val);
-                      if (returnDate && val >= returnDate) {
-                        const nextD = new Date(val + 'T00:00:00');
-                        nextD.setDate(nextD.getDate() + 1);
-                        setReturnDate(nextD.toISOString().split('T')[0]);
-                      }
+                {/* Top Summary Item Pill (Thumb + Car Title + Tappable Dates + Host Name) */}
+                <button
+                  type="button"
+                  onClick={() => setCalendarOpen(true)}
+                  className="flex items-center gap-3 w-full p-3.5 rounded-[22px] bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--a)] text-left transition cursor-pointer"
+                >
+                  <img
+                    src={
+                      car.images.find((u) => Boolean(u && !u.includes('images.unsplash.com'))) ||
+                      resolveFallbackVehicleWebp(`${car.category} ${car.title}`, car.exteriorColor)
                     }
-                  }}
-                  className="w-full min-w-0 bg-transparent font-bold text-[11px] sm:text-xs text-slate-900 cursor-pointer outline-none mt-0.5 p-0 max-w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
-                  aria-label="Pick-up Date"
-                />
-              </div>
-
-              <div className="flex flex-col items-center justify-center shrink-0 px-0.5">
-                <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-mono whitespace-nowrap">
-                  {daysCount}d
-                </span>
-              </div>
-
-              <div
-                onClick={() => {
-                  try {
-                    returnInputRef.current?.showPicker();
-                  } catch {
-                    returnInputRef.current?.focus();
-                  }
-                }}
-                className="min-w-0 flex flex-col px-2.5 py-1.5 bg-white rounded-xl border border-slate-200/80 hover:border-emerald-500 cursor-pointer shadow-2xs transition group"
-                title="Click to select Return Date from calendar"
-              >
-                <div className="flex items-center justify-between text-slate-400">
-                  <span className="text-[9px] font-black tracking-wider uppercase group-hover:text-emerald-700 transition">Return</span>
-                  <Calendar className="w-3 h-3 text-slate-400 group-hover:text-emerald-600 transition shrink-0" />
-                </div>
-                <input
-                  ref={returnInputRef}
-                  type="date"
-                  min={pickupDate || todayStr}
-                  value={returnDate}
-                  onClick={(e) => {
-                    try {
-                      e.currentTarget.showPicker();
-                    } catch {}
-                  }}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val) setReturnDate(val);
-                  }}
-                  className="w-full min-w-0 bg-transparent font-bold text-[11px] sm:text-xs text-slate-900 cursor-pointer outline-none mt-0.5 p-0 max-w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
-                  aria-label="Return Date"
-                />
-              </div>
-            </div>
-
-            {/* Driver Option / Service Scope Selection */}
-            {car.serviceScope === 'WITH_DRIVER' ? (
-              <div className="p-2.5 rounded-xl bg-blue-50/80 border border-blue-200 text-xs text-blue-900 font-bold flex items-center justify-center gap-2">
-                <Users className="w-4 h-4 text-blue-700 shrink-0" />
-                <span>{isPakistan ? 'Professional Driver / Captain Included' : 'Professional Captain Included'}</span>
-              </div>
-            ) : car.serviceScope === 'WITHOUT_DRIVER' ? (
-              <div className="p-2.5 rounded-xl bg-purple-50/80 border border-purple-200 text-xs text-purple-900 font-bold flex items-center justify-center gap-2">
-                <Key className="w-4 h-4 text-purple-700 shrink-0" />
-                <span>Self-Drive Rental (Without Driver) Only</span>
-              </div>
-            ) : (
-              <div
-                role="radiogroup"
-                aria-label="Driver option"
-                className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl text-xs font-bold"
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={!withDriver}
-                  onClick={() => setWithDriver(false)}
-                  className={`h-8 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
-                    !withDriver ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  <span>Self-drive</span>
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={withDriver}
-                  onClick={() => setWithDriver(true)}
-                  className={`h-8 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
-                    withDriver ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  <span>{isPakistan ? 'With driver' : 'With captain'}</span>
-                  {car.dailyRateWithDriver > car.dailyRate && (
-                    <span className="text-[10px] text-emerald-700 font-normal">
-                      (+{formatPrice(car.dailyRateWithDriver - car.dailyRate)})
+                    alt=""
+                    className="w-[84px] h-[54px] object-contain rounded-xl shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <b className="block font-heading font-bold text-[15.5px] text-[var(--ink)] truncate">
+                      {car.title}
+                    </b>
+                    <span className="block text-xs font-semibold text-[var(--a)] mt-0.5">
+                      {pickupDate ? formatShortHumanDate(pickupDate, lang) : t('Today', 'Aaj')} –{' '}
+                      {returnDate ? formatShortHumanDate(returnDate, lang) : t('Pick date', 'Tareekh')} ·{' '}
+                      {daysCount} {daysCount === 1 ? t('day', 'din') : t('days', 'din')}
                     </span>
-                  )}
+                    <span className="block text-xs text-[var(--mut)] truncate">{car.hostName}</span>
+                  </div>
                 </button>
-              </div>
-            )}
 
-            {/* Minimalist Price & Deposit Summary */}
-            <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
-              <span className="text-slate-600 font-medium">Estimated Total ({daysCount} days):</span>
-              <span className="font-heading font-extrabold text-sm text-slate-900">{formatPrice(calculateTotal())}</span>
-            </div>
+                {/* Driver Mode Segmented Toggle */}
+                {car.serviceScope === 'WITH_DRIVER' ? (
+                  <div className="px-3.5 py-2.5 rounded-[14px] bg-[var(--mint)] text-[var(--gd)] text-xs font-bold flex items-center gap-2">
+                    <Users className="w-4 h-4 shrink-0" />
+                    <span>{t('Comes with a driver', 'Driver ke saath')}</span>
+                  </div>
+                ) : car.serviceScope === 'WITHOUT_DRIVER' ? (
+                  <div className="px-3.5 py-2.5 rounded-[14px] bg-[var(--mint)] text-[var(--gd)] text-xs font-bold flex items-center gap-2">
+                    <Key className="w-4 h-4 shrink-0" />
+                    <span>{t('Self-drive only', 'Khud chalayein')}</span>
+                  </div>
+                ) : (
+                  <div role="radiogroup" aria-label="Driver option" className="rido-seg">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={!withDriver}
+                      data-active={!withDriver ? 'true' : undefined}
+                      onClick={() => setWithDriver(false)}
+                      className="cursor-pointer"
+                    >
+                      {t('I will drive', 'Main chalaunga')}
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={withDriver}
+                      data-active={withDriver ? 'true' : undefined}
+                      onClick={() => setWithDriver(true)}
+                      className="cursor-pointer"
+                    >
+                      {t('With a driver', 'Driver ke saath')}
+                    </button>
+                  </div>
+                )}
 
-            {/* Step-wise Priority Booking & Contact Actions:
-                1) Primary: Book & Message in App Chat
-                2) Secondary: WhatsApp & Call */}
-            <div className="flex flex-col gap-2 pt-1">
-              {/* Step 1: Primary Booking Wizard + Direct Chat with Host */}
-              <div className="grid grid-cols-[1.25fr_1fr] gap-2">
+                {/* Inline One-Time Licence + CNIC Section (matches D09-detail-and-book-first-time.jpg!) */}
+                {!withDriver && (effectiveLicenceReq !== 'Off' || effectiveIdReq !== 'Off') && (
+                  <div className="space-y-3">
+                    {!areDocumentsSatisfied() ? (
+                      <>
+                        <div>
+                          <h3 className="font-heading font-extrabold text-[19px] text-[var(--ink)]">
+                            {t('One-time licence check', 'Sirf aik baar licence check')}
+                          </h3>
+                          <p className="text-xs text-[var(--mut)] mt-0.5">
+                            {t('Saved for every self-drive after this.', 'Agli har self-drive ke liye save ho jaye ga.')}
+                          </p>
+                        </div>
+
+                        {effectiveLicenceReq !== 'Off' && (
+                          <>
+                            {!licenceUploaded ? (
+                              <label className="flex flex-col items-center justify-center gap-1.5 w-full h-[132px] border-2 border-dashed border-[#9DBDB0] rounded-[20px] bg-[var(--bg)] hover:border-[var(--a)] text-[var(--a)] font-heading font-bold text-sm text-center cursor-pointer transition px-4">
+                                <Upload className="w-6 h-6" />
+                                <span>
+                                  {licenceUploading
+                                    ? t('Uploading licence...', 'Upload ho raha hai...')
+                                    : t('Take a photo of your licence', 'Licence ki tasveer lagayein')}
+                                </span>
+                                <small className="font-sans font-normal text-xs text-[var(--mut)]">
+                                  {t('Lay it flat, in good light', 'Saaf roshni mein seedha rakhein')}
+                                </small>
+                                <input suppressHydrationWarning
+                                  type="file"
+                                  accept="image/*,application/pdf"
+                                  className="hidden"
+                                  disabled={licenceUploading}
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0];
+                                    e.target.value = '';
+                                    if (f) void handleRealLicenceUpload(f);
+                                  }}
+                                />
+                              </label>
+                            ) : (
+                              <div className="p-3 rounded-[16px] bg-[var(--mint)] text-[var(--gd)] text-xs font-bold flex items-center justify-between gap-2">
+                                <span className="flex items-center gap-2 truncate">
+                                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                  <span className="truncate">{licenceFileName || 'Driving licence added'}</span>
+                                </span>
+                                <label className="underline cursor-pointer shrink-0">
+                                  {t('Change', 'Badlein')}
+                                  <input suppressHydrationWarning
+                                    type="file"
+                                    accept="image/*,application/pdf"
+                                    className="hidden"
+                                    disabled={licenceUploading}
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0];
+                                      e.target.value = '';
+                                      if (f) void handleRealLicenceUpload(f);
+                                    }}
+                                  />
+                                </label>
+                              </div>
+                            )}
+
+                            {effectiveLicenceReq === 'Type it' && (
+                              <label className="block space-y-1">
+                                <span className="text-xs font-semibold text-[var(--ink)]">
+                                  {licenceDocTitle}
+                                </span>
+                                <input suppressHydrationWarning
+                                  type="text"
+                                  value={ocrLicenceNumber}
+                                  onChange={(e) => setOcrLicenceNumber(e.target.value)}
+                                  placeholder="LHR-2024-88219"
+                                  className="w-full h-[48px] px-3.5 rounded-[15px] border border-[var(--line)] bg-[var(--bg)] text-sm text-[var(--ink)] outline-none focus:border-[var(--a)]"
+                                />
+                              </label>
+                            )}
+                          </>
+                        )}
+
+                        {effectiveIdReq !== 'Off' && (
+                          <label className="block space-y-1">
+                            <span className="text-xs font-semibold text-[var(--ink)]">CNIC</span>
+                            <input suppressHydrationWarning
+                              type="text"
+                              value={cnicNumber}
+                              onChange={(e) => handleCnicChange(e.target.value)}
+                              placeholder="42201-1234567-1"
+                              className="w-full h-[48px] px-3.5 rounded-[15px] border border-[var(--line)] bg-[var(--bg)] font-mono text-sm text-[var(--ink)] outline-none focus:border-[var(--a)]"
+                            />
+                          </label>
+                        )}
+                      </>
+                    ) : (
+                      <div className="px-3.5 py-2.5 rounded-[16px] bg-[var(--mint)] text-[var(--gd)] text-xs font-semibold flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 shrink-0" />
+                          <span>{t('Your licence & CNIC are ready', 'Licence aur CNIC tayyar hain')}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setLicenceUploaded(false)}
+                          className="underline font-bold cursor-pointer"
+                        >
+                          {t('Edit', 'Badlein')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Meeting Place & Contact Details */}
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-[var(--ink)]">
+                    {t('Where should they meet you?', 'Kahan milna hai?')}
+                  </span>
+                  <div className="flex items-center gap-2 h-[48px] px-3.5 rounded-[15px] border border-[var(--line)] bg-[var(--bg)] focus-within:border-[var(--a)]">
+                    <MapPin className="w-4 h-4 text-[var(--a)] shrink-0" />
+                    <input suppressHydrationWarning
+                      type="text"
+                      value={customerNote}
+                      onChange={(e) => setCustomerNote(e.target.value)}
+                      placeholder={`${car.area}, ${car.city}`}
+                      className="flex-1 bg-transparent border-0 outline-none text-sm text-[var(--ink)] placeholder:text-[var(--mut)]"
+                    />
+                  </div>
+                </label>
+
+                {!savedInfoLoaded && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input suppressHydrationWarning
+                      type="text"
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder={t('Your name', 'Aap ka naam')}
+                      className="h-[46px] px-3.5 rounded-[15px] border border-[var(--line)] bg-[var(--bg)] text-sm text-[var(--ink)] outline-none focus:border-[var(--a)]"
+                    />
+                    <input suppressHydrationWarning
+                      type="tel"
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="0300 1234567"
+                      className="h-[46px] px-3.5 rounded-[15px] border border-[var(--line)] bg-[var(--bg)] text-sm text-[var(--ink)] outline-none focus:border-[var(--a)]"
+                    />
+                  </div>
+                )}
+
+                {/* Clean Pay-in-Hand Group (matches D09 & D10!) */}
+                <div className="v4-grp">
+                  <div className="v4-kv">
+                    <span className="text-[var(--mut)]">
+                      {daysCount} {daysCount === 1 ? t('day', 'din') : t('days', 'din')} ×{' '}
+                      {formatPrice(withDriver ? car.dailyRateWithDriver : car.dailyRate)}
+                    </span>
+                    <b className="font-semibold text-[var(--ink)]">{formatPrice(calculateTotal())}</b>
+                  </div>
+                  <div className="v4-kv">
+                    <span className="font-heading font-bold text-[var(--ink)]">
+                      {t('Pay in hand', 'Haath mein paise')}
+                    </span>
+                    <b className="font-heading font-extrabold text-[19px] text-[var(--ink)]">
+                      {formatPrice(calculateTotal())}
+                    </b>
+                  </div>
+                </div>
+
+                {validationError && (
+                  <div className="p-3 rounded-[14px] bg-[#FBE4E6] text-[#9C1F2A] dark:bg-[#3A151B] dark:text-[#FCA5A5] text-xs font-semibold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{validationError}</span>
+                  </div>
+                )}
+
+                {/* Primary CTA + Quick Chat / WhatsApp / Call Row */}
                 <button
                   type="button"
                   onClick={handleBookVehicleClick}
-                  className="h-11 px-3 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm hover:shadow active:scale-[0.99]"
+                  className="w-full min-h-[54px] rounded-[18px] bg-[var(--g)] hover:opacity-95 text-white font-heading font-bold text-[16px] flex items-center justify-center gap-2 transition cursor-pointer"
                 >
-                  <CalendarCheck className="w-4 h-4 text-emerald-200 shrink-0" />
-                  <span>Book Now</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDirectChat}
-                  className="h-11 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#0B6B4F] font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-[0.99]"
-                >
-                  <MessageSquare className="w-4 h-4 text-[#0B6B4F] shrink-0" />
-                  <span>Chat with Host</span>
-                </button>
-              </div>
-
-              {/* Step 2: Secondary Direct Options (WhatsApp + Call) */}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleInstantWhatsAppChat}
-                  className="h-10 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/40 text-[#075E54] font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.99]"
-                >
-                  <WhatsAppIcon className="w-4 h-4 text-[#25D366] shrink-0" />
-                  <span>WhatsApp</span>
+                  {!withDriver && !areDocumentsSatisfied() ? (
+                    <span>{t('Add your licence first', 'Pehle licence lagayein')}</span>
+                  ) : (
+                    <>
+                      <span>Rent Car</span>
+                      <span className="sr-only"><span>Book Now</span></span>
+                    </>
+                  )}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleDirectHostCall}
-                  className="h-10 rounded-xl border border-purple-200 bg-purple-50/70 hover:bg-purple-100 text-purple-900 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.99]"
-                  title={hostPhoneRevealed ? `Call host: ${car.hostPhone}` : 'Click to show phone number'}
-                >
-                  <Phone className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-                  <span className="truncate">{hostPhoneRevealed ? car.hostPhone : 'Call Host'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Single Trust Badge Line */}
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 text-center pt-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Direct host booking · Settle payment & inspect vehicle at handover</span>
-            </div>
-            </>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDirectChat}
+                    className="min-h-[44px] px-2 rounded-[14px] bg-[var(--mint)] text-[var(--gd)] font-heading font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                    <span>Chat</span>
+                    <span className="sr-only"><span>Chat with Host</span></span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleInstantWhatsAppChat}
+                    className="min-h-[44px] px-2 rounded-[14px] bg-[#25D366]/15 text-[#075E54] dark:text-[#63D6AC] font-heading font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366] shrink-0" />
+                    <span>WhatsApp</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDirectHostCall}
+                    className="min-h-[44px] px-2 rounded-[14px] bg-[var(--bg)] border border-[var(--line)] text-[var(--ink)] font-heading font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-[var(--a)] shrink-0" />
+                    <span className="truncate">{hostPhoneRevealed ? car.hostPhone : 'Call Host'}</span>
+                  </button>
+                </div>
+              </>
             )}
           </aside>
 
-          {/* Quick Booking Modal (Clean, Non-Intrusive Drawer / Dialog) */}
+          {/* Secondary Quick Booking Modal if triggered from mobile sticky bar */}
           {step === 1 && (
             <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in">
-              <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-8 shadow-2xl flex flex-col gap-4 max-h-[85vh] overflow-y-auto">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="w-full sm:max-w-md bg-[var(--card)] text-[var(--ink)] rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-8 shadow-2xl flex flex-col gap-4 max-h-[85vh] overflow-y-auto border border-[var(--line)]">
+                <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
                   <div>
-                    <h3 className="font-heading font-extrabold text-base text-slate-900">Instant Booking & Direct Chat</h3>
-                    <p className="text-xs text-slate-500">
-                      {car.title} · {withDriver ? 'With Captain' : 'Self-Drive'} · {formatDisplayDate(pickupDate)} to {formatDisplayDate(returnDate)} ({daysCount}d)
+                    <h3 className="font-heading font-extrabold text-base text-[var(--ink)]">
+                      {t('Confirm your request', 'Apni request pakki karein')}
+                    </h3>
+                    <p className="text-xs text-[var(--mut)]">
+                      {car.title} · {withDriver ? 'With Driver' : 'Self-Drive'} · {formatDisplayDate(pickupDate)} – {formatDisplayDate(returnDate)} ({daysCount}d)
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setStep(0)}
-                    className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
+                    className="p-1.5 rounded-full hover:bg-[var(--bg)] text-[var(--mut)] cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="p-3 bg-emerald-50/80 rounded-2xl border border-emerald-200 text-xs text-emerald-950 flex items-center justify-between">
+                <div className="p-3 bg-[var(--mint)] rounded-2xl text-xs text-[var(--gd)] flex items-center justify-between">
                   <div>
-                    <span className="font-bold block">Estimated Total ({daysCount} days):</span>
-                    <span className="text-[11px] text-emerald-800">Pay directly to host at vehicle handover</span>
+                    <span className="font-bold block">{t('Pay in hand', 'Haath mein paise')} ({daysCount}d):</span>
+                    <span className="text-[11px] opacity-80">{t('No advance payment on Rido', 'Rido par koi advance nahi')}</span>
                   </div>
-                  <span className="font-heading font-extrabold text-base text-emerald-900">{formatPrice(calculateTotal())}</span>
+                  <span className="font-heading font-extrabold text-base">{formatPrice(calculateTotal())}</span>
                 </div>
 
                 <div className="flex flex-col gap-3">
                   <label className="flex flex-col gap-1">
-                    <span className="text-xs font-bold text-slate-700">Your Full Name *</span>
-                    <input
+                    <span className="text-xs font-bold text-[var(--ink)]">{t('Your name', 'Aap ka naam')} *</span>
+                    <input suppressHydrationWarning
                       type="text"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="e.g. Asad Mehmood"
-                      className="h-10 px-3 rounded-xl border border-slate-200 bg-slate-50/50 font-medium text-xs sm:text-sm text-slate-900 outline-none focus:border-emerald-600 focus:bg-white"
+                      className="h-11 px-3.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] font-medium text-sm text-[var(--ink)] outline-none focus:border-[var(--a)]"
                     />
                   </label>
 
                   <label className="flex flex-col gap-1">
-                    <span className="text-xs font-bold text-slate-700">Contact / WhatsApp Phone Number *</span>
-                    <input
+                    <span className="text-xs font-bold text-[var(--ink)]">{t('Phone / WhatsApp', 'Phone / WhatsApp')} *</span>
+                    <input suppressHydrationWarning
                       type="tel"
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       placeholder="+92 300 1234567"
-                      className="h-10 px-3 rounded-xl border border-slate-200 bg-slate-50/50 font-medium text-xs sm:text-sm text-slate-900 outline-none focus:border-emerald-600 focus:bg-white"
+                      className="h-11 px-3.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] font-medium text-sm text-[var(--ink)] outline-none focus:border-[var(--a)]"
                     />
                   </label>
 
-                  {/* Self-Drive Verification (Only if Self-Drive) */}
                   {!withDriver && (effectiveLicenceReq !== 'Off' || effectiveIdReq !== 'Off') && (
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                        <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                        <span>Self-Drive Requirement</span>
-                      </div>
-
-                      {/* Real Licence File Upload + Licence Number Input */}
+                    <div className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--line)] space-y-2.5">
                       {effectiveLicenceReq !== 'Off' && (
                         <div className="space-y-1.5">
-                          <span className="text-[11px] font-semibold text-slate-600 block">
-                            {licenceDocTitle} *
-                          </span>
-                          <input
+                          <span className="text-[11px] font-semibold text-[var(--mut)] block">{licenceDocTitle} *</span>
+                          <input suppressHydrationWarning
                             type="text"
                             value={ocrLicenceNumber}
                             onChange={(e) => setOcrLicenceNumber(e.target.value)}
-                            placeholder="Enter Driving Licence Number (e.g. LHR-2024-88219)"
-                            className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-mono text-xs text-slate-900 outline-none focus:border-emerald-600"
+                            placeholder="LHR-2024-88219"
+                            className="w-full h-10 px-3 rounded-xl border border-[var(--line)] bg-[var(--card)] font-mono text-xs text-[var(--ink)] outline-none"
                           />
                           {!licenceUploaded ? (
-                            <label className="w-full py-2.5 px-3 border border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 hover:bg-emerald-50 text-xs font-bold text-emerald-800 flex items-center justify-center gap-2 transition cursor-pointer">
+                            <label className="w-full py-2.5 px-3 border border-dashed border-[var(--a)] rounded-xl bg-[var(--mint)]/40 text-xs font-bold text-[var(--a)] flex items-center justify-center gap-2 cursor-pointer">
                               <Upload className="w-3.5 h-3.5" />
-                              <span>{licenceUploading ? 'Uploading Driving Licence...' : 'Upload Driving Licence Photo / PDF'}</span>
-                              <input
+                              <span>{licenceUploading ? 'Uploading...' : 'Upload Licence Photo'}</span>
+                              <input suppressHydrationWarning
                                 type="file"
                                 accept="image/*,application/pdf"
                                 className="hidden"
@@ -2681,43 +2286,21 @@ export default function ListingDetailPage() {
                               />
                             </label>
                           ) : (
-                            <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center justify-between gap-2">
-                              <span className="flex items-center gap-1.5 truncate">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                                <span className="truncate">
-                                  {licenceFileName || 'Driving Licence Uploaded'}
-                                  {licenceDocUrl ? ' ✓' : ''}
-                                </span>
-                              </span>
-                              <label className="text-[11px] underline text-slate-600 cursor-pointer shrink-0">
-                                Change
-                                <input
-                                  type="file"
-                                  accept="image/*,application/pdf"
-                                  className="hidden"
-                                  disabled={licenceUploading}
-                                  onChange={(e) => {
-                                    const f = e.target.files?.[0];
-                                    e.target.value = '';
-                                    if (f) void handleRealLicenceUpload(f);
-                                  }}
-                                />
-                              </label>
+                            <div className="p-2 rounded-lg bg-[var(--mint)] text-xs font-bold text-[var(--gd)] flex items-center justify-between">
+                              <span className="truncate">✓ {licenceFileName || 'Licence uploaded'}</span>
                             </div>
                           )}
                         </div>
                       )}
-
-                      {/* CNIC Input */}
                       {effectiveIdReq !== 'Off' && (
                         <div className="space-y-1">
-                          <span className="text-[11px] font-semibold text-slate-600">National ID / CNIC (13 digits)</span>
-                          <input
+                          <span className="text-[11px] font-semibold text-[var(--mut)]">CNIC (13 digits)</span>
+                          <input suppressHydrationWarning
                             type="text"
                             value={cnicNumber}
                             onChange={(e) => handleCnicChange(e.target.value)}
                             placeholder="35202-1234567-1"
-                            className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-mono text-xs text-slate-900 outline-none"
+                            className="w-full h-10 px-3 rounded-xl border border-[var(--line)] bg-[var(--card)] font-mono text-xs text-[var(--ink)] outline-none"
                           />
                         </div>
                       )}
@@ -2725,35 +2308,29 @@ export default function ListingDetailPage() {
                   )}
 
                   {validationError && (
-                    <div className="p-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold flex items-center gap-1.5">
+                    <div className="p-2.5 rounded-xl bg-[#FBE4E6] text-[#9C1F2A] text-xs font-semibold flex items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>{validationError}</span>
                     </div>
                   )}
                 </div>
 
-                <div className="flex flex-col gap-2 pt-2 border-t border-slate-100">
+                <div className="flex flex-col gap-2 pt-2 border-t border-[var(--line)]">
                   <button
                     type="button"
                     onClick={() => handleConfirmBookingAndChat(false)}
-                    className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow active:scale-[0.99]"
+                    className="w-full h-12 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <MessageSquare className="w-4 h-4" />
-                    <span>Confirm Booking & Start Direct Chat</span>
+                    <span>{t('Send request', 'Request bhejein')}</span>
                   </button>
-
                   <button
                     type="button"
                     onClick={() => handleConfirmBookingAndChat(true)}
-                    className="w-full h-10 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-950 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.99]"
+                    className="w-full h-11 rounded-2xl bg-[var(--mint)] text-[var(--gd)] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <WhatsAppIcon className="w-4 h-4 text-emerald-700 shrink-0" />
-                    <span>Confirm & Also Open on WhatsApp</span>
+                    <WhatsAppIcon className="w-4 h-4 text-[#25D366] shrink-0" />
+                    <span>{t('Send & open WhatsApp', 'Request aur WhatsApp kholein')}</span>
                   </button>
-
-                  <p className="text-[11px] text-slate-400 text-center">
-                    Saves to both Customer & Lister dashboards · Settle payment at vehicle handover
-                  </p>
                 </div>
               </div>
             </div>
@@ -2788,6 +2365,19 @@ export default function ListingDetailPage() {
           phoneTitle={hostPhoneRevealed ? `Call host directly: ${car.hostPhone}` : 'Click to call host'}
         />
       )}
+
+      <RangeCalendarModal
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+        mode="range"
+        startDate={pickupDate}
+        endDate={returnDate}
+        title={t('Pick-up & return dates', 'Lene aur waapsi ki tareekh')}
+        onApply={(start, end) => {
+          setPickupDate(start);
+          if (end) setReturnDate(end);
+        }}
+      />
 
       <div className="hidden md:block">
         <AppFooter />

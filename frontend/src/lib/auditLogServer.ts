@@ -8,7 +8,7 @@
  * Target table: `audit_logs` (immutable via `trg_prevent_audit_log_mutation` trigger).
  */
 
-import { neon } from '@neondatabase/serverless';
+import { getNeonSqlClient } from './db';
 import { createHash } from 'node:crypto';
 import { isIP } from 'node:net';
 
@@ -36,7 +36,7 @@ export async function logAuditEvent(
       return { success: false, error: 'DATABASE_URL not set' };
     }
 
-    const sql = neon(dbUrl);
+    const sql = getNeonSqlClient();
     const actorUuid =
       params.actorId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.actorId)
         ? params.actorId

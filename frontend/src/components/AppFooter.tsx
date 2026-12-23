@@ -2,15 +2,16 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, PhoneCall, MessageSquare, ExternalLink } from 'lucide-react';
 import { useCountry } from '@/app/context/CountryContext';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
 import { getSiteBranding, DEFAULT_BRANDING, SiteBranding } from '@/data/branding';
 import { DEFAULT_HELP_CENTER_CONFIG } from '@/data/helpCenterConfig';
 import { getActiveUser, RegisteredUser } from '@/data/userAuth';
+import { RidoBrandLogo } from '@/components/RidoBrandLogo';
 
 export function AppFooter() {
   const { country } = useCountry();
-  const isPakistan = !country || country.code === 'PK';
+  const { t } = useUiPreferences();
   const [branding, setBranding] = useState<SiteBranding>(DEFAULT_BRANDING);
   const [activeUser, setActiveUser] = useState<RegisteredUser | null>(null);
   const [footerCopy, setFooterCopy] = useState({
@@ -53,216 +54,163 @@ export function AppFooter() {
   }, []);
 
   const brandTitle = branding.portalName || 'Rido';
-  const brandInitial = brandTitle.charAt(0).toUpperCase() || 'R';
   const isStaffUser = activeUser?.role === 'SUPER_ADMIN' || activeUser?.role === 'AGENT';
   const dynamicDescription = footerCopy.description.replace(/\bRido\b/g, brandTitle);
 
   return (
-    <footer className="hidden md:block bg-white border-t border-[#EEF0F2] text-[#475467] font-sans pt-8 md:pt-12 pb-24 md:pb-12">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        {/* MOBILE FOOTER: Sleek, compact 2-column quick links instead of 800px stack */}
-        <div className="md:hidden flex flex-col gap-6 mb-8">
-          <div className="space-y-2">
-            <Link href="/" className="flex items-center gap-2">
-              {branding.mobileLogoUrl || branding.desktopLogoUrl ? (
-                <img
-                  src={branding.mobileLogoUrl || branding.desktopLogoUrl || ''}
-                  alt={brandTitle}
-                  className="h-8 w-auto object-contain rounded-lg"
-                />
-              ) : (
-                <span className="w-8 h-8 rounded-lg bg-[#0B6B4F] text-white flex items-center justify-center font-extrabold text-base">
-                  {brandInitial}
-                </span>
-              )}
-              <span className="font-heading font-extrabold text-xl tracking-tight text-[#101828]">
-                {brandTitle}
-              </span>
+    <footer className="hidden md:block bg-[var(--st2)] text-[#CFE9DF] font-sans pt-12 pb-10 mt-14 border-t border-white/10">
+      <div className="max-w-[1240px] mx-auto px-6">
+        <div className="grid grid-cols-1 md:grid-cols-[1.45fr_1fr_1fr_1fr_1fr] gap-8 pb-10">
+          {/* Column 1: Brand & Direct Dealing Note */}
+          <div className="space-y-3.5">
+            <Link href="/" className="inline-block">
+              <RidoBrandLogo variant="desktop" onDarkSurface />
             </Link>
-            <p className="text-xs text-[#667085] leading-relaxed">
-              Direct marketplace connecting vehicle hosts, verified drivers, and transport operators across {country?.name || 'Pakistan'}. Zero middleman fees.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 text-xs">
-            <div className="space-y-2">
-              <h4 className="font-extrabold text-[#101828] uppercase text-[11px] tracking-wider">
-                Services
-              </h4>
-              <ul className="space-y-1.5 text-slate-600">
-                <li><Link href="/" className="hover:text-[#0B6B4F]">Rent a car</Link></li>
-                <li><Link href="/drivers" className="hover:text-[#0B6B4F]">{isPakistan ? 'Hire a driver' : 'Hire captain'}</Link></li>
-                <li><Link href="/city-to-city" className="hover:text-[#0B6B4F]">City to city</Link></li>
-                <li><Link href="/shuttles" className="hover:text-[#0B6B4F]">Pick & drop</Link></li>
-                <li><Link href="/movers" className="hover:text-[#0B6B4F]">{isPakistan ? 'Home shifting' : 'Cargo movers'}</Link></li>
-              </ul>
-            </div>
-
-            <div className="space-y-2">
-              <h4 className="font-extrabold text-[#101828] uppercase text-[11px] tracking-wider">
-                Partners & Help
-              </h4>
-              <ul className="space-y-1.5 text-slate-600">
-                <li><Link href="/post-ad" className="text-[#0B6B4F] font-bold">+ List Vehicle</Link></li>
-                <li><Link href="/lister" className="hover:text-[#0B6B4F]">Partner Portal</Link></li>
-                <li><Link href="/help" className="hover:text-[#0B6B4F]">Help & FAQ</Link></li>
-                <li><Link href="/legal" className="hover:text-[#0B6B4F]">Terms & Privacy</Link></li>
-                <li><Link href="/verify" className="hover:text-[#0B6B4F]">Verification</Link></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        {/* DESKTOP FOOTER: Full 4 Columns */}
-        <div className="hidden md:grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
-          {/* Col 1: Brand & Model */}
-          <div className="space-y-4">
-            <Link href="/" className="flex items-center gap-2.5">
-              {branding.desktopLogoUrl ? (
-                <img
-                  src={branding.desktopLogoUrl}
-                  alt={brandTitle}
-                  className="h-9 w-auto object-contain rounded-[10px]"
-                />
-              ) : (
-                <span className="w-9 h-9 rounded-[10px] bg-[#0B6B4F] text-white flex items-center justify-center font-extrabold text-lg">
-                  {brandInitial}
-                </span>
-              )}
-              <span className="font-heading font-extrabold text-[22px] tracking-tight text-[#101828]">
-                {brandTitle}
-              </span>
-            </Link>
-            <p className="text-sm leading-relaxed text-[#475467]">
+            <p className="text-sm leading-relaxed text-[#CFE9DF]/90 max-w-sm">
+              {t(
+                'You deal with the owner directly and pay in hand.',
+                'Aap malik se direct baat karte hain aur haath mein paise dete hain.'
+              )}{' '}
               {dynamicDescription}
             </p>
-            <div className="p-3 bg-[#F7F8FA] rounded-xl border border-[#EEF0F2] text-xs text-[#344054] leading-relaxed">
-              <strong className="text-[#101828] block mb-0.5">{footerCopy.modelTitle}</strong>
-              {footerCopy.modelText}
-            </div>
           </div>
 
-          {/* Col 2: Services */}
+          {/* Column 2: Book */}
           <div>
-            <h4 className="text-sm font-bold text-[#101828] uppercase tracking-wider mb-4">
-              Marketplace Services
+            <h4 className="font-heading font-bold text-white text-base mb-3">
+              {t('Book', 'Book')}
             </h4>
-            <ul className="space-y-2.5 text-sm">
+            <ul className="space-y-2 text-sm">
               <li>
-                <Link href="/" className="hover:text-[#0B6B4F] transition">
-                  Rent a car {isPakistan ? '(Self-drive & Driver)' : '(Self-drive & Captain)'}
+                <Link href="/cars" className="hover:text-white transition inline-block py-0.5">
+                  {t('Rent car', 'Rent car')}
                 </Link>
               </li>
               <li>
-                <Link href="/drivers" className="hover:text-[#0B6B4F] transition">
-                  {isPakistan ? 'Hire a verified driver' : 'Hire a captain'}
+                <Link href="/drivers" className="hover:text-white transition inline-block py-0.5">
+                  {t('Hire a driver', 'Driver lein')}
                 </Link>
               </li>
               <li>
-                <Link href="/city-to-city" className="hover:text-[#0B6B4F] transition">
-                  City to city private rides
+                <Link href="/city-to-city" className="hover:text-white transition inline-block py-0.5">
+                  {t('City to city', 'Sheher se sheher')}
                 </Link>
               </li>
               <li>
-                <Link href="/shuttles" className="hover:text-[#0B6B4F] transition">
-                  Pick & drop commuter shuttles
+                <Link href="/shuttles" className="hover:text-white transition inline-block py-0.5">
+                  {t('Pick & drop', 'Pick & drop')}
                 </Link>
               </li>
               <li>
-                <Link href="/movers" className="hover:text-[#0B6B4F] transition">
-                  {isPakistan ? 'Home shifting & cargo trucks' : 'Moving & cargo trucks'}
-                </Link>
-              </li>
-              <li>
-                <Link href="/post-ad" className="text-[#0B6B4F] font-semibold hover:underline">
-                  + List your vehicle / fleet
+                <Link href="/movers" className="hover:text-white transition inline-block py-0.5">
+                  {t('Movers', 'Ghar shifting')}
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Col 3: Lister & Driver Portals */}
+          {/* Column 3: Earn */}
           <div>
-            <h4 className="text-sm font-bold text-[#101828] uppercase tracking-wider mb-4">
-              Partner Portals
+            <h4 className="font-heading font-bold text-white text-base mb-3">
+              {t('Earn', 'Kamayein')}
             </h4>
-            <ul className="space-y-2.5 text-sm">
+            <ul className="space-y-2 text-sm">
               <li>
-                <Link href="/lister" className="hover:text-[#0B6B4F] transition">
-                  Fleet Owner Dashboard
+                <Link href="/lister" className="hover:text-white transition inline-block py-0.5">
+                  {t('Post a car', 'Gaari lagayein')}
                 </Link>
               </li>
               <li>
-                <Link href="/driver" className="hover:text-[#0B6B4F] transition">
-                  {isPakistan ? 'Driver & Captain Dashboard' : 'Driver / Captain Dashboard'}
+                <Link href="/driver" className="hover:text-white transition inline-block py-0.5">
+                  {t('Driver portal', 'Driving')}
                 </Link>
               </li>
               <li>
-                <Link href="/intercity" className="hover:text-[#0B6B4F] transition">
-                  Intercity Highway Operator
+                <Link href="/intercity" className="hover:text-white transition inline-block py-0.5">
+                  {t('City to city operator', 'City to city')}
                 </Link>
               </li>
               <li>
-                <Link href="/provider" className="hover:text-[#0B6B4F] transition">
-                  Shuttle & Movers Operations
+                <Link href="/provider" className="hover:text-white transition inline-block py-0.5">
+                  {t('Shuttle & Movers', 'Van aur Movers')}
                 </Link>
               </li>
               <li>
-                <Link href="/subscription" className="hover:text-[#0B6B4F] transition">
-                  Subscription Plans & Promos
-                </Link>
-              </li>
-              <li>
-                <Link href="/verify" className="hover:text-[#0B6B4F] transition">
-                  ID & Business Verification
-                </Link>
-              </li>
-              <li>
-                <Link href="/leads" className="hover:text-[#0B6B4F] transition">
-                  Leads & Ad Performance
+                <Link href="/subscription" className="hover:text-white transition inline-block py-0.5">
+                  {t('Plans and prices', 'Plans aur rates')}
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Col 4: Trust & Help */}
+          {/* Column 4: Help */}
           <div>
-            <h4 className="text-sm font-bold text-[#101828] uppercase tracking-wider mb-4">
-              Trust & Support
+            <h4 className="font-heading font-bold text-white text-base mb-3">
+              {t('Help', 'Madad')}
             </h4>
-            <ul className="space-y-2.5 text-sm">
+            <ul className="space-y-2 text-sm">
               <li>
-                <Link href="/help" className="hover:text-[#0B6B4F] transition">
-                  Help Centre & FAQ
+                <Link href="/help" className="hover:text-white transition inline-block py-0.5">
+                  {t('Help centre', 'Help centre')}
                 </Link>
               </li>
               <li>
-                <Link href="/report" className="hover:text-[#0B6B4F] transition">
-                  Report a Problem / Ticket
+                <Link href="/report" className="hover:text-white transition inline-block py-0.5">
+                  {t('Report a problem', 'Masla batayein')}
                 </Link>
               </li>
               <li>
-                <Link href="/legal" className="hover:text-[#0B6B4F] transition">
-                  Terms of Service
+                <Link href="/verify" className="hover:text-white transition inline-block py-0.5">
+                  {t('ID Verification', 'Kaghzat tasdeeq')}
                 </Link>
               </li>
               <li>
-                <Link href="/legal#privacy" className="hover:text-[#0B6B4F] transition">
-                  Privacy Policy
+                <Link href="/leads" className="hover:text-white transition inline-block py-0.5">
+                  {t('Leads & Analytics', 'Leads aur Views')}
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 5: Company & Legal */}
+          <div>
+            <h4 className="font-heading font-bold text-white text-base mb-3">{brandTitle}</h4>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link href="/legal" className="hover:text-white transition inline-block py-0.5">
+                  {t('Terms', 'Shartein')}
                 </Link>
               </li>
               <li>
-                <Link href="/legal#safety" className="hover:text-[#0B6B4F] transition">
-                  Safety & Fraud Protection
+                <Link href="/legal#privacy" className="hover:text-white transition inline-block py-0.5">
+                  {t('Privacy', 'Privacy')}
                 </Link>
+              </li>
+              <li>
+                <Link href="/legal#safety" className="hover:text-white transition inline-block py-0.5">
+                  {t('Safety', 'Hifazat')}
+                </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new Event('safarpk_trigger_pwa_install'));
+                    }
+                  }}
+                  className="hover:text-white transition inline-block py-0.5 cursor-pointer text-left"
+                >
+                  {t('Install the app', 'App install karein')}
+                </button>
               </li>
               {isStaffUser && (
-                <li className="pt-2">
+                <li className="pt-1">
                   <Link
                     href={activeUser?.role === 'SUPER_ADMIN' ? '/admin' : '/agent'}
-                    className="text-xs px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 transition font-mono font-medium inline-block"
+                    className="text-xs px-2.5 py-1 rounded-lg bg-white/15 text-white hover:bg-white/25 transition font-semibold inline-block"
                   >
-                    {activeUser?.role === 'SUPER_ADMIN' ? `${brandTitle} Command Desk` : `${brandTitle} Operations Desk`}
+                    {activeUser?.role === 'SUPER_ADMIN' ? `${brandTitle} Console` : `${brandTitle} Desk`}
                   </Link>
                 </li>
               )}
@@ -270,18 +218,13 @@ export function AppFooter() {
           </div>
         </div>
 
-        <div className="pt-8 border-t border-[#EEF0F2] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#667085]">
-          <p>© {new Date().getFullYear()} {brandTitle} Technologies (Pvt) Ltd. All rights reserved.</p>
-          <div className="flex items-center gap-4">
-            <span>Direct Marketplace</span>
-            <span>•</span>
-            <span>24h Lead Tracking</span>
-            <span>•</span>
-            <span>Direct WhatsApp Booking</span>
-          </div>
+        <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#CFE9DF]/75">
+          <p>
+            © {new Date().getFullYear()} {brandTitle} · {country?.name || 'Pakistan'}
+          </p>
+          <p>{footerCopy.modelTitle}</p>
         </div>
       </div>
     </footer>
   );
 }
-

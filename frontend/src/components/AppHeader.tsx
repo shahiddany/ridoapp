@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   ChevronDown,
   LogOut,
-  Bell,
   MessageSquare,
   Bookmark,
   Sparkles,
@@ -21,33 +20,45 @@ import {
   Menu,
   X,
   Car,
-  Coins,
   ArrowRight,
   Phone,
   Check,
-  WifiOff,
-  Wifi,
   Compass,
   Briefcase,
   HelpCircle,
   Download,
   KeyRound,
+  Moon,
+  Sun,
+  CalendarCheck,
+  Heart,
 } from 'lucide-react';
-import { COUNTRIES, CountryInfo, SUPPORTED_CURRENCIES, CurrencyInfo } from '@/data/countries';
+import { COUNTRIES, CountryInfo, SUPPORTED_CURRENCIES } from '@/data/countries';
 import { getActiveUser, RegisteredUser, logoutActiveUser, getUserDashboardPath } from '@/data/userAuth';
 import { getUserUnreadMessageCount } from '@/data/chatEngine';
 import { useCountry } from '@/app/context/CountryContext';
 import { useSettings } from '@/app/context/SettingsContext';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
 import { getSiteBranding, DEFAULT_BRANDING, SiteBranding } from '@/data/branding';
 import { checkIsAppInstalled } from '@/data/offlineCache';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
 import { OfflineStatusBanner } from '@/components/OfflineStatusBanner';
 import { NotificationBellButton } from '@/components/NotificationBellButton';
+import { RidoBrandLogo } from '@/components/RidoBrandLogo';
 
 interface AppHeaderProps {
   currentCountry?: CountryInfo;
   onCountryChange?: (c: CountryInfo) => void;
   accentColor?: string;
+}
+
+export function getRoleBadge(role?: string): string {
+  if (role === 'CUSTOMER') return 'Customer Account';
+  if (role === 'LISTER' || role === 'PROVIDER') return 'Professional Fleet Host / Business Partner';
+  if (role === 'DRIVER') return 'Verified Captain / Driver';
+  if (role === 'AGENT') return 'Staff Operations Desk';
+  if (role === 'SUPER_ADMIN') return 'Super Admin Console';
+  return 'Account';
 }
 
 export function getDashboardHref(roleOrUser?: string | RegisteredUser | null, providerSubtype?: string): string {
@@ -96,14 +107,13 @@ export function AppHeader({
     setCurrency: ctxSetCurrency,
   } = useCountry();
   const { isCategoryActive } = useSettings();
+  const { isDark, toggleTheme, lang, toggleLang, t } = useUiPreferences();
 
   const [activeUser, setActiveUserState] = useState<RegisteredUser | null>(null);
   const [unreadCount, setUnreadCount] = useState<number>(0);
-  const [mounted, setMounted] = useState(false);
   const [showCountryMenu, setShowCountryMenu] = useState(false);
   const [showCurrencyMenu, setShowCurrencyMenu] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showMobileUserMenu, setShowMobileUserMenu] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [branding, setBranding] = useState<SiteBranding>(DEFAULT_BRANDING);
   const [partnerExpiryAlert, setPartnerExpiryAlert] = useState<{
@@ -131,10 +141,15 @@ export function AppHeader({
           const seenKey = `safarpk_trial_offer_seen_${activeUser.id}`;
           const eligible =
             policy.mode === 'ALL_PARTNERS' ||
-            (policy.mode === 'SPECIFIC_PARTNERS' && Array.isArray(policy.allowedUserIds) && policy.allowedUserIds.includes(activeUser.id)) ||
+            (policy.mode === 'SPECIFIC_PARTNERS' &&
+              Array.isArray(policy.allowedUserIds) &&
+              policy.allowedUserIds.includes(activeUser.id)) ||
             (policy.mode === 'AFTER_DAYS_UNSUBSCRIBED' &&
               !data.subscriptions.some((s: any) => s.status === 'ACTIVE') &&
-              (Date.now() - (activeUser.registeredAt ? new Date(activeUser.registeredAt).getTime() : Date.now())) / 86400000 >= Number(policy.afterDays || 3));
+              (Date.now() -
+                (activeUser.registeredAt ? new Date(activeUser.registeredAt).getTime() : Date.now())) /
+              86400000 >=
+              Number(policy.afterDays || 3));
           if (eligible && !localStorage.getItem(seenKey)) {
             localStorage.setItem(seenKey, '1');
             setShowTrialOfferConfetti(true);
@@ -154,7 +169,7 @@ export function AppHeader({
           setShowExpiryPopup(true);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [activeUser?.id, activeUser?.role]);
 
   const handleClaimFree7Days = async () => {
@@ -172,24 +187,19 @@ export function AppHeader({
         setShowExpiryPopup(false);
         window.location.reload();
       }
-    } catch {}
+    } catch { }
     setClaimingFree7Days(false);
   };
 
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const mobileUserMenuRef = useRef<HTMLDivElement>(null);
   const countryMenuRef = useRef<HTMLDivElement>(null);
   const currencyMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close menus when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node;
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setShowUserMenu(false);
-      }
-      if (mobileUserMenuRef.current && !mobileUserMenuRef.current.contains(target)) {
-        setShowMobileUserMenu(false);
       }
       if (countryMenuRef.current && !countryMenuRef.current.contains(target)) {
         setShowCountryMenu(false);
@@ -201,14 +211,12 @@ export function AppHeader({
 
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
-    setMounted(true);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
     };
   }, []);
 
-  // Sync active user & unread messages
   useEffect(() => {
     const syncUserAndUnread = () => {
       const user = getActiveUser();
@@ -226,24 +234,19 @@ export function AppHeader({
     };
   }, []);
 
-  // Sync site branding and logos
   useEffect(() => {
     setBranding(getSiteBranding());
     const handleBrandingChange = (e: any) => {
       setBranding(e.detail || getSiteBranding());
     };
     window.addEventListener('safarpk_branding_changed', handleBrandingChange);
-    return () => {
-      window.removeEventListener('safarpk_branding_changed', handleBrandingChange);
-    };
+    return () => window.removeEventListener('safarpk_branding_changed', handleBrandingChange);
   }, []);
 
-  // Close mobile drawer on route change
   useEffect(() => {
     setMobileDrawerOpen(false);
   }, [pathname]);
 
-  // Prevent background scroll when mobile drawer is open
   useEffect(() => {
     if (mobileDrawerOpen) {
       document.body.style.overflow = 'hidden';
@@ -259,18 +262,22 @@ export function AppHeader({
   const isPakistan = selectedCountry?.code === 'PK';
 
   const navLinks = [
-    { label: 'Rent a car', href: '/cars', icon: Car, category: 'carRental' as const },
-    { label: isPakistan ? 'Hire a driver' : 'Hire a captain', href: '/drivers', icon: UserCheck, category: 'hireDriver' as const },
-    { label: 'City to city', href: '/city-to-city', icon: Car, category: 'cityToCity' as const },
-    { label: 'Pick & drop', href: '/shuttles', icon: Bus, category: 'pickAndDrop' as const },
-    { label: isPakistan ? 'Home shifting' : 'Moving & cargo', href: '/movers', icon: Truck, category: 'homeShifting' as const },
+    { label: t('Rent car', 'Rent car'), href: '/cars', icon: Car, category: 'carRental' as const },
+    {
+      label: isPakistan ? t('Driver', 'Driver') : t('Captain', 'Captain'),
+      href: '/drivers',
+      icon: UserCheck,
+      category: 'hireDriver' as const,
+    },
+    { label: t('City to city', 'Sheher se sheher'), href: '/city-to-city', icon: Car, category: 'cityToCity' as const },
+    { label: t('Pick & drop', 'Pick & drop'), href: '/shuttles', icon: Bus, category: 'pickAndDrop' as const },
+    { label: t('Movers', 'Shifting'), href: '/movers', icon: Truck, category: 'homeShifting' as const },
   ].filter((link) => isCategoryActive(link.category));
 
-  // Dynamic Role-Aware Listing Action Button Config
   const getListingButtonConfig = () => {
     if (!activeUser) {
       return {
-        label: 'Post a Service',
+        label: t('Earn with Rido', 'Rido se kamayein'),
         href: '/register',
         icon: PlusCircle,
         visible: true,
@@ -278,19 +285,22 @@ export function AppHeader({
     }
 
     const role = (activeUser.role || '').toUpperCase();
-
-    if (role === 'CUSTOMER' || role === 'SUPER_ADMIN' || role === 'AGENT') {
+    if (role === 'CUSTOMER') {
       return {
-        label: '',
-        href: '',
+        label: t('Earn with Rido', 'Rido se kamayein'),
+        href: '/register',
         icon: PlusCircle,
-        visible: false,
+        visible: true,
       };
+    }
+
+    if (role === 'SUPER_ADMIN' || role === 'AGENT') {
+      return { label: '', href: '', icon: PlusCircle, visible: false };
     }
 
     if (role === 'DRIVER') {
       return {
-        label: 'Offer Driving Service',
+        label: t('Your driver profile', 'Driver profile'),
         href: '/driver?tab=availability',
         icon: UserCheck,
         visible: true,
@@ -300,7 +310,7 @@ export function AppHeader({
     if (role === 'PROVIDER') {
       if (activeUser.providerSubtype === 'COMMERCIAL_CARGO') {
         return {
-          label: 'List Cargo Service',
+          label: t('Add a truck', 'Truck lagayein'),
           href: '/provider?mode=commercial_cargo&tab=pricing',
           icon: Truck,
           visible: true,
@@ -308,23 +318,22 @@ export function AppHeader({
       }
       if (activeUser.providerSubtype === 'CITY_TO_CITY') {
         return {
-          label: 'Post Intercity Route',
+          label: t('Add a route', 'Route lagayein'),
           href: '/intercity?tab=routes&action=new',
           icon: Car,
           visible: true,
         };
       }
       return {
-        label: 'List Pick & Drop Route',
+        label: t('Add a van route', 'Van route lagayein'),
         href: '/provider?mode=pick_and_drop&tab=routes',
         icon: Bus,
         visible: true,
       };
     }
 
-    // Default for LISTER
     return {
-      label: 'List your vehicle',
+      label: t('Post your car', 'Gaari lagayein'),
       href: '/lister?tab=add_vehicle&step=1',
       icon: PlusCircle,
       visible: true,
@@ -334,562 +343,542 @@ export function AppHeader({
   const listingBtn = getListingButtonConfig();
   const ListingBtnIcon = listingBtn.icon;
 
-  const getListingBtnStyle = () => {
-    if (!activeUser) {
-      return 'bg-emerald-50 text-emerald-800 border-emerald-200/90 hover:bg-emerald-100';
-    }
-    const role = (activeUser.role || '').toUpperCase();
-    if (role === 'PROVIDER') {
-      if (activeUser.providerSubtype === 'COMMERCIAL_CARGO') {
-        return 'bg-orange-50 text-[#C2410C] border-orange-200/90 hover:bg-orange-100';
-      }
-      if (activeUser.providerSubtype === 'CITY_TO_CITY') {
-        return 'bg-teal-50 text-teal-800 border-teal-200/90 hover:bg-teal-100';
-      }
-      return 'bg-violet-50 text-violet-800 border-violet-200/90 hover:bg-violet-100';
-    }
-    if (role === 'DRIVER') {
-      return 'bg-blue-50 text-blue-800 border-blue-200/90 hover:bg-blue-100';
-    }
-    return 'bg-emerald-50 text-emerald-800 border-emerald-200/90 hover:bg-emerald-100';
-  };
-
   return (
     <>
       <header
         style={{ zIndex: 1000, position: 'sticky', top: 0 }}
-        className="sticky top-0 z-[1000] bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs font-sans transition-all"
+        className="sticky top-0 z-[1000] bg-[var(--card)]/95 backdrop-blur-md border-b border-[var(--line)] font-sans transition-colors"
       >
-      {/* ========================================================================= */}
-      {/* 1. DESKTOP HEADER                                                        */}
-      {/* ========================================================================= */}
-      <div className="hidden xl:flex w-full max-w-[1360px] mx-auto px-3 lg:px-6 h-16 items-center justify-between gap-2">
-        {/* Brand Logo & Desktop Nav Links */}
-        <div className="flex items-center gap-3 lg:gap-6 xl:gap-8 shrink-0">
-          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0 group">
-            {branding.desktopLogoUrl ? (
-              <img
-                src={branding.desktopLogoUrl}
-                alt={branding.portalName || 'Rido'}
-                className="h-9 w-auto max-w-[200px] object-contain transition-transform duration-200 group-hover:scale-102"
-              />
-            ) : (
-              <>
-                <span
-                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-white flex items-center justify-center font-extrabold text-base sm:text-lg shadow-sm transition-transform duration-200 group-hover:scale-105 shrink-0"
-                  style={{ backgroundColor: accentColor }}
-                >
-                  {(branding.portalName || 'Rido').charAt(0).toUpperCase()}
-                </span>
-                <div className="flex flex-col shrink-0">
-                  <span className="font-heading font-black text-lg sm:text-[22px] tracking-tight text-[#101828] leading-none shrink-0 whitespace-nowrap">
-                    {branding.portalName || 'Rido'}
-                  </span>
-                  <span className="text-[9px] font-bold text-slate-400 tracking-wider uppercase mt-0.5 hidden xl:block">
-                    Mobility Portal
-                  </span>
-                </div>
-              </>
-            )}
-          </Link>
-
-          {/* Desktop Nav Links */}
-          <nav
-            aria-label="Main"
-            className="flex items-center gap-1 lg:gap-1.5 xl:gap-2 min-w-0"
-          >
-            {navLinks.map((item) => {
-              const isActive =
-                item.href === '/'
-                  ? pathname === '/'
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`whitespace-nowrap px-3 lg:px-3.5 py-1.5 rounded-full text-[13px] lg:text-[14px] font-semibold transition-all duration-150 ${
-                    isActive
-                      ? 'text-white shadow-xs font-bold'
-                      : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100'
-                  }`}
-                  style={isActive ? { backgroundColor: accentColor } : undefined}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Right Section */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* 1. Country Selector Dropdown */}
-          <div className="relative" ref={countryMenuRef} style={{ zIndex: 1050 }}>
-            <button
-              type="button"
-              onClick={() => {
-                setShowCountryMenu(!showCountryMenu);
-                setShowCurrencyMenu(false);
-                setShowUserMenu(false);
-              }}
-              className="flex items-center gap-1 sm:gap-1.5 h-8 sm:h-10 px-2 sm:px-3 rounded-full border border-slate-200 bg-white text-xs sm:text-[13px] font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition cursor-pointer whitespace-nowrap shrink-0"
-              title="Select Operating Country"
-            >
-              <Globe className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
-              <span className="hidden 2xl:inline font-semibold">
-                {selectedCountry.name}
-              </span>
-              <span className="font-extrabold text-[11px] sm:text-xs text-slate-800 shrink-0">
-                {selectedCountry.code}
-              </span>
-              <ChevronDown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-400 shrink-0" />
-            </button>
-
-            {showCountryMenu && (
-              <div style={{ zIndex: 1100 }} className="absolute top-full mt-2 left-0 w-64 max-w-[280px] bg-white border border-slate-200 rounded-2xl shadow-xl py-2 z-[1050] animate-in fade-in slide-in-from-top-1 duration-150">
-                <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
-                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Select Country
-                  </p>
-                  <span className="text-[10px] bg-emerald-50 text-emerald-800 font-bold px-1.5 py-0.5 rounded">
-                    Global Network
-                  </span>
-                </div>
-                <div className="max-h-64 overflow-y-auto divide-y divide-slate-50">
-                  {COUNTRIES.map((c) => (
-                    <button
-                      key={c.code}
-                      type="button"
-                      onClick={() => {
-                        if (typeof window !== 'undefined') {
-                          localStorage.removeItem('safarpk_return_to_country');
-                        }
-                        if (onCountryChange) onCountryChange(c);
-                        else ctxSetCountry(c);
-                        setShowCountryMenu(false);
-                      }}
-                      className={`w-full text-left px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between hover:bg-slate-50 transition cursor-pointer ${
-                        c.code === selectedCountry.code
-                          ? 'bg-[#E9F3EE] text-[#08513C] font-bold'
-                          : 'text-[#344054]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className="text-base">{c.flag}</span>
-                        <span>{c.name}</span>
-                      </span>
-                      {c.isLive ? (
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
-                          Live Fleet
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
-                          Coming Soon
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 2. Independent Currency Selector Dropdown */}
-          <div className="relative" ref={currencyMenuRef} style={{ zIndex: 1050 }}>
-            <button
-              type="button"
-              onClick={() => {
-                setShowCurrencyMenu(!showCurrencyMenu);
-                setShowCountryMenu(false);
-                setShowUserMenu(false);
-              }}
-              className="flex items-center gap-1 sm:gap-1.5 h-8 sm:h-10 px-2 sm:px-3 rounded-full border border-slate-200 bg-white text-xs sm:text-[13px] font-bold text-slate-800 hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition cursor-pointer whitespace-nowrap shrink-0"
-              title="Display Currency (Live Auto-Conversion)"
-            >
-              <span className="text-xs text-emerald-700 font-extrabold shrink-0">{ctxCurrency.symbol}</span>
-              <span className="font-mono text-[10px] sm:text-[11px] font-extrabold text-slate-800 shrink-0">
-                {ctxCurrency.code}
-              </span>
-              <ChevronDown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-400 shrink-0" />
-            </button>
-
-            {showCurrencyMenu && (
-              <div style={{ zIndex: 1100 }} className="absolute top-full mt-2 left-0 w-72 max-w-[300px] bg-white border border-slate-200 rounded-2xl shadow-xl py-2 z-[1050] animate-in fade-in slide-in-from-top-1 duration-150">
-                <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
-                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Select Currency
-                  </p>
-                  <span className="text-[10px] text-slate-400">Live Converted</span>
-                </div>
-                <div className="max-h-64 overflow-y-auto divide-y divide-slate-50">
-                  {SUPPORTED_CURRENCIES.map((curr) => {
-                    const active = curr.code === ctxCurrency.code;
-                    return (
-                      <button
-                        key={curr.code}
-                        type="button"
-                        onClick={() => {
-                          ctxSetCurrency(curr);
-                          setShowCurrencyMenu(false);
-                        }}
-                        className={`w-full text-left px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between hover:bg-slate-50 transition cursor-pointer ${
-                          active ? 'bg-[#E9F3EE] text-[#08513C] font-bold' : 'text-[#344054]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span className="text-base">{curr.flag}</span>
-                          <div>
-                            <p className="font-semibold text-slate-800 leading-tight">
-                              {curr.name}
-                            </p>
-                            <p className="text-[10px] text-slate-400">
-                              {curr.code === 'PKR' ? 'Base marketplace rate' : `1 ${curr.code} ≈ Rs ${curr.rateToPkr}`}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="font-mono text-xs font-bold text-slate-700">
-                          {curr.symbol} {curr.code}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Dynamic Role-Aware Listing Action Button */}
-          {listingBtn.visible && (
-            <Link
-              href={listingBtn.href}
-              className={`hidden sm:inline-flex items-center gap-1.5 h-8 sm:h-10 px-3 sm:px-4 rounded-full border text-xs sm:text-[13px] font-bold transition shadow-2xs whitespace-nowrap shrink-0 ${getListingBtnStyle()}`}
-            >
-              <ListingBtnIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span>{listingBtn.label}</span>
+        {/* ===================================================================== */}
+        {/* 1. DESKTOP HEADER (v4 Clean 74px Bar: Book, Trips, Saved, Inbox)      */}
+        {/* ===================================================================== */}
+        <div className="hidden xl:flex w-full max-w-[1240px] mx-auto px-7 h-[74px] items-center justify-between gap-2">
+          {/* Left: Dynamic Light/Dark Brand Logo + v4 Primary Nav (Book, Trips, Saved, Inbox) */}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Link href="/" className="shrink-0 mr-4">
+              <RidoBrandLogo variant="desktop" />
             </Link>
-          )}
 
-          {/* Desktop Notification Bell */}
-          <NotificationBellButton activeUser={activeUser} />
+            <nav aria-label="Main" className="flex items-center gap-1 min-w-0">
+              {(() => {
+                const isBookActive =
+                  pathname === '/' ||
+                  pathname.startsWith('/cars') ||
+                  pathname.startsWith('/drivers') ||
+                  pathname.startsWith('/city-to-city') ||
+                  pathname.startsWith('/shuttles') ||
+                  pathname.startsWith('/movers') ||
+                  pathname.startsWith('/listing/');
+                return (
+                  <Link
+                    href="/"
+                    aria-current={isBookActive ? 'page' : undefined}
+                    className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition ${
+                      isBookActive
+                        ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
+                        : 'text-[var(--ink)] hover:bg-[var(--bg)]'
+                    }`}
+                  >
+                    <Compass className="w-[19px] h-[19px]" />
+                    <span>{t('Book', 'Book')}</span>
+                  </Link>
+                );
+              })()}
 
-          {/* User Auth / Profile Dropdown (Desktop) */}
-          {activeUser ? (
-            <div className="relative" ref={userMenuRef} style={{ zIndex: 1050 }}>
+              <Link
+                href={activeUser ? getDashboardHref(activeUser) : '/login?returnUrl=/customer'}
+                aria-current={pathname === '/customer' ? 'page' : undefined}
+                className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition ${
+                  pathname === '/customer'
+                    ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
+                    : 'text-[var(--ink)] hover:bg-[var(--bg)]'
+                }`}
+              >
+                <CalendarCheck className="w-[19px] h-[19px]" />
+                <span>
+                  {activeUser && activeUser.role !== 'CUSTOMER'
+                    ? t('Workspace', 'Workspace')
+                    : t('Trips', 'Safar')}
+                </span>
+              </Link>
+
+              <Link
+                href="/saved"
+                aria-current={pathname === '/saved' ? 'page' : undefined}
+                className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition ${
+                  pathname === '/saved'
+                    ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
+                    : 'text-[var(--ink)] hover:bg-[var(--bg)]'
+                }`}
+              >
+                <Heart className="w-[19px] h-[19px]" />
+                <span>{t('Saved', 'Pasand')}</span>
+              </Link>
+
+              <Link
+                href={activeUser ? '/inbox' : '/login?returnUrl=/inbox'}
+                aria-current={pathname === '/inbox' ? 'page' : undefined}
+                className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition relative ${
+                  pathname === '/inbox'
+                    ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
+                    : 'text-[var(--ink)] hover:bg-[var(--bg)]'
+                }`}
+              >
+                <MessageSquare className="w-[19px] h-[19px]" />
+                <span>{t('Inbox', 'Inbox')}</span>
+                {unreadCount > 0 && (
+                  <span className="ml-0.5 min-w-[20px] h-[20px] px-1.5 rounded-[9px] bg-[#C62F3B] text-white text-[12px] font-bold inline-flex items-center justify-center">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </Link>
+            </nav>
+          </div>
+
+          {/* Right Controls: Country/Currency, Language, Dark Mode, Earn with Rido CTA, Bell, Avatar */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* Country Selector */}
+            <div className="relative" ref={countryMenuRef}>
               <button
                 type="button"
                 onClick={() => {
-                  setShowUserMenu(!showUserMenu);
-                  setShowCountryMenu(false);
+                  setShowCountryMenu(!showCountryMenu);
                   setShowCurrencyMenu(false);
+                  setShowUserMenu(false);
                 }}
-                className="flex items-center gap-2 h-8 sm:h-10 px-2 sm:px-3 rounded-full border border-slate-200 bg-white hover:bg-slate-50 shadow-2xs transition cursor-pointer shrink-0"
+                className="flex items-center gap-1.5 h-10 px-2.5 rounded-[14px] border border-[var(--line)] bg-[var(--bg)] text-xs font-bold text-[var(--ink)] hover:border-[var(--a)] transition cursor-pointer"
+                title="Operating Country"
               >
-                <div className="relative">
+                <span>{selectedCountry.flag}</span>
+                <span>{selectedCountry.code}</span>
+                <ChevronDown className="w-3 h-3 text-[var(--mut)]" />
+              </button>
+
+              {showCountryMenu && (
+                <div className="absolute top-full mt-2 right-0 w-64 bg-[var(--card)] border border-[var(--line)] rounded-2xl shadow-2xl py-2 z-[1100]">
+                  <div className="px-4 py-2 border-b border-[var(--line)] flex items-center justify-between">
+                    <p className="text-[11px] font-bold text-[var(--mut)] uppercase tracking-wider">
+                      {t('Select Country', 'Mulk chunein')}
+                    </p>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto divide-y divide-[var(--line)] rido-scroll">
+                    {COUNTRIES.map((c) => (
+                      <button
+                        key={c.code}
+                        type="button"
+                        onClick={() => {
+                          if (typeof window !== 'undefined') {
+                            localStorage.removeItem('safarpk_return_to_country');
+                          }
+                          if (onCountryChange) onCountryChange(c);
+                          else ctxSetCountry(c);
+                          setShowCountryMenu(false);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 text-xs flex items-center justify-between hover:bg-[var(--bg)] transition cursor-pointer ${c.code === selectedCountry.code
+                          ? 'bg-[var(--mint)] text-[var(--gd)] font-bold'
+                          : 'text-[var(--ink)]'
+                          }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="text-base">{c.flag}</span>
+                          <span>{c.name}</span>
+                        </span>
+                        {c.isLive && (
+                          <span className="text-[10px] font-bold text-[var(--gd)] bg-[var(--mint)] px-2 py-0.5 rounded-full">
+                            Live
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Currency Selector */}
+            <div className="relative" ref={currencyMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCurrencyMenu(!showCurrencyMenu);
+                  setShowCountryMenu(false);
+                  setShowUserMenu(false);
+                }}
+                className="flex items-center gap-1 h-10 px-2.5 rounded-[14px] border border-[var(--line)] bg-[var(--bg)] text-xs font-bold text-[var(--ink)] hover:border-[var(--a)] transition cursor-pointer"
+                title="Display Currency"
+              >
+                <span className="text-[var(--a)] font-extrabold">{ctxCurrency.symbol}</span>
+                <span className="font-mono text-[11px]">{ctxCurrency.code}</span>
+              </button>
+
+              {showCurrencyMenu && (
+                <div className="absolute top-full mt-2 right-0 w-64 bg-[var(--card)] border border-[var(--line)] rounded-2xl shadow-2xl py-2 z-[1100]">
+                  <div className="px-4 py-2 border-b border-[var(--line)]">
+                    <p className="text-[11px] font-bold text-[var(--mut)] uppercase tracking-wider">
+                      {t('Currency', 'Currency')}
+                    </p>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto divide-y divide-[var(--line)] rido-scroll">
+                    {SUPPORTED_CURRENCIES.map((curr) => {
+                      const active = curr.code === ctxCurrency.code;
+                      return (
+                        <button
+                          key={curr.code}
+                          type="button"
+                          onClick={() => {
+                            ctxSetCurrency(curr);
+                            setShowCurrencyMenu(false);
+                          }}
+                          className={`w-full text-left px-4 py-2.5 text-xs flex items-center justify-between hover:bg-[var(--bg)] transition cursor-pointer ${active ? 'bg-[var(--mint)] text-[var(--gd)] font-bold' : 'text-[var(--ink)]'
+                            }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <span>{curr.flag}</span>
+                            <span className="font-semibold">{curr.name}</span>
+                          </span>
+                          <span className="font-mono font-bold">
+                            {curr.symbol} {curr.code}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Bilingual Toggle (English / Roman Urdu) */}
+            <button
+              type="button"
+              onClick={toggleLang}
+              title={lang === 'en' ? 'Switch to Roman Urdu' : 'Switch to English'}
+              className="h-10 px-3 rounded-[14px] border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--a)] text-xs font-bold text-[var(--ink)] inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5 text-[var(--a)]" />
+              <span>{lang === 'en' ? 'Urdu' : 'English'}</span>
+            </button>
+
+            {/* Dark / Light Mode Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Light mode' : 'Dark mode'}
+              className="w-10 h-10 rounded-[14px] border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--a)] text-[var(--ink)] inline-flex items-center justify-center transition cursor-pointer"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4 text-[var(--a)]" />}
+            </button>
+
+            {/* Earn with Rido / Partner Post CTA */}
+            {listingBtn.visible && (
+              <Link
+                href={listingBtn.href}
+                className="h-10 px-4 rounded-[14px] bg-[var(--g)] hover:opacity-95 text-white text-[13.5px] font-heading font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
+              >
+                <ListingBtnIcon className="w-4 h-4 shrink-0" />
+                <span>{listingBtn.label}</span>
+              </Link>
+            )}
+
+            {/* Notification Bell */}
+            <NotificationBellButton activeUser={activeUser} />
+
+            {/* User Avatar / Sign In */}
+            {activeUser ? (
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowUserMenu(!showUserMenu);
+                    setShowCountryMenu(false);
+                    setShowCurrencyMenu(false);
+                  }}
+                  className="flex items-center gap-2 h-10 pl-1.5 pr-2.5 rounded-[14px] border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--a)] transition cursor-pointer"
+                >
                   {activeUser.avatarUrl ? (
                     <img
                       src={activeUser.avatarUrl}
                       alt={activeUser.name}
-                      className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full object-cover shadow-xs"
+                      className="w-7 h-7 rounded-[10px] object-cover"
                     />
                   ) : (
                     <span
-                      className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full text-white text-[11px] font-black flex items-center justify-center shadow-xs"
+                      className="w-7 h-7 rounded-[10px] text-white text-[11px] font-heading font-extrabold flex items-center justify-center"
                       style={{ backgroundColor: accentColor }}
                     >
                       {activeUser.name.slice(0, 2).toUpperCase()}
                     </span>
                   )}
-                  <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white" />
-                </div>
-                <span className="hidden xl:inline text-xs font-bold text-[#101828] max-w-[100px] truncate">
-                  {activeUser.name}
-                </span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
-              </button>
+                  <ChevronDown className="w-3.5 h-3.5 text-[var(--mut)]" />
+                </button>
 
-              {showUserMenu && (
-                <div style={{ zIndex: 1100 }} className="absolute top-full mt-2 right-0 w-56 max-w-[240px] bg-white border border-slate-200 rounded-2xl shadow-xl py-2 z-[1050] animate-in fade-in slide-in-from-top-1 duration-150">
-                  <div className="px-4 py-2 border-b border-slate-100">
-                    <p className="text-sm font-bold text-[#101828] truncate">
-                      {activeUser.name}
-                    </p>
-                    <p className="text-xs text-slate-500">{activeUser.phone}</p>
-                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F3EE] text-[#0B6B4F]">
-                      {activeUser.role}
-                    </span>
+                {showUserMenu && (
+                  <div className="absolute top-full mt-2 right-0 w-60 bg-[var(--card)] border border-[var(--line)] rounded-2xl shadow-2xl py-2 z-[1100]">
+                    <div className="px-4 py-2.5 border-b border-[var(--line)]">
+                      <p className="text-sm font-heading font-bold text-[var(--ink)] truncate">
+                        {activeUser.name}
+                      </p>
+                      <p className="text-xs text-[var(--mut)]">{activeUser.phone}</p>
+                      <span className="inline-block mt-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[var(--mint)] text-[var(--gd)]">
+                        {activeUser.role}
+                      </span>
+                    </div>
+
+                    <Link
+                      href={getDashboardHref(activeUser.role, activeUser?.providerSubtype)}
+                      onClick={() => setShowUserMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[var(--ink)] hover:bg-[var(--bg)] transition font-semibold"
+                    >
+                      <User className="w-4 h-4 text-[var(--a)]" />
+                      <span>{t('My Dashboard', 'Mera Dashboard')}</span>
+                    </Link>
+
+                    <Link
+                      href="/inbox"
+                      onClick={() => setShowUserMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[var(--ink)] hover:bg-[var(--bg)] transition"
+                    >
+                      <MessageSquare className="w-4 h-4 text-[var(--mut)]" />
+                      <span>{t('Inbox', 'Inbox')}</span>
+                    </Link>
+
+                    <Link
+                      href="/saved"
+                      onClick={() => setShowUserMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[var(--ink)] hover:bg-[var(--bg)] transition"
+                    >
+                      <Bookmark className="w-4 h-4 text-[var(--mut)]" />
+                      <span>{t('Saved', 'Pasand')}</span>
+                    </Link>
+
+                    <Link
+                      href="/settings"
+                      onClick={() => setShowUserMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[var(--ink)] hover:bg-[var(--bg)] transition"
+                    >
+                      <Sparkles className="w-4 h-4 text-[var(--mut)]" />
+                      <span>{t('Settings & Profile', 'Settings aur Profile')}</span>
+                    </Link>
+
+                    <Link
+                      href="/demo-accounts"
+                      onClick={() => setShowUserMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[var(--a)] hover:bg-[var(--mint)] transition font-semibold"
+                    >
+                      <KeyRound className="w-4 h-4 text-[var(--a)]" />
+                      <span>Test Accounts (Demo)</span>
+                    </Link>
+
+                    <div className="border-t border-[var(--line)] my-1" />
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => { });
+                        logoutActiveUser();
+                        setActiveUserState(null);
+                        setShowUserMenu(false);
+                        window.location.href = '/';
+                      }}
+                      className="w-full text-left flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#C62F3B] hover:bg-[#FBE4E6]/50 transition font-semibold cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>{t('Sign out', 'Sign out')}</span>
+                    </button>
                   </div>
-
-                  <Link
-                    href={getDashboardHref(activeUser.role, activeUser?.providerSubtype)}
-                    onClick={() => setShowUserMenu(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#344054] hover:bg-[#F7F8FA] transition font-semibold"
-                  >
-                    <User className="w-4 h-4 text-[#0B6B4F]" />
-                    <span>My Dashboard</span>
-                  </Link>
-
-                  <Link
-                    href="/inbox"
-                    onClick={() => setShowUserMenu(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#344054] hover:bg-[#F7F8FA] transition"
-                  >
-                    <MessageSquare className="w-4 h-4 text-slate-500" />
-                    <span>Messages</span>
-                  </Link>
-
-                  <Link
-                    href="/saved"
-                    onClick={() => setShowUserMenu(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#344054] hover:bg-[#F7F8FA] transition"
-                  >
-                    <Bookmark className="w-4 h-4 text-slate-500" />
-                    <span>Saved Items</span>
-                  </Link>
-
-                  <Link
-                    href="/settings"
-                    onClick={() => setShowUserMenu(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#344054] hover:bg-[#F7F8FA] transition"
-                  >
-                    <Sparkles className="w-4 h-4 text-slate-500" />
-                    <span>Settings & Profile</span>
-                  </Link>
-
-                  <Link
-                    href="/demo-accounts"
-                    onClick={() => setShowUserMenu(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#0B6B4F] hover:bg-[#E9F3EE] transition font-semibold"
-                  >
-                    <KeyRound className="w-4 h-4 text-[#0B6B4F]" />
-                    <span>Test Accounts (Demo)</span>
-                  </Link>
-
-                  <div className="border-t border-slate-100 my-1" />
-
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
-                      logoutActiveUser();
-                      setActiveUserState(null);
-                      setShowUserMenu(false);
-                      window.location.href = '/';
-                    }}
-                    className="w-full text-left flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition font-medium cursor-pointer"
-                  >
-                    <LogOut className="w-4 h-4 text-red-500" />
-                    <span>Log Out</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <Link
-              href="/login"
-              className="flex items-center gap-1.5 sm:gap-2 h-8 sm:h-10 px-2.5 sm:px-4 rounded-full bg-[#101828] text-white text-xs sm:text-[14px] font-bold hover:bg-slate-800 shadow-xs transition shrink-0 whitespace-nowrap"
-            >
-              <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span>Sign in</span>
-            </Link>
-          )}
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* 2. MOBILE HEADER (Clean 3-Lines Icon Left, Logo Center, Account Right)    */}
-      {/* ========================================================================= */}
-      <div className="flex xl:hidden h-15 items-center justify-between px-3 w-full">
-        {/* Left: 3-lines Menu Icon Button */}
-        <button
-          type="button"
-          onClick={() => setMobileDrawerOpen(true)}
-          className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100/90 hover:bg-slate-200 active:scale-95 text-slate-800 transition cursor-pointer shrink-0 shadow-2xs border border-slate-200/60"
-          aria-label="Open Navigation Drawer"
-        >
-          <Menu className="w-5 h-5 text-slate-800" />
-        </button>
-
-        {/* Center: Brand Logo (Always perfectly centered) */}
-        <Link href="/" className="flex items-center justify-center group shrink-0 max-w-[170px]">
-          {branding.mobileLogoUrl ? (
-            <img
-              src={branding.mobileLogoUrl}
-              alt={branding.portalName || 'Rido'}
-              className="h-8 max-h-8 w-auto max-w-[140px] object-contain"
-            />
-          ) : branding.desktopLogoUrl ? (
-            <img
-              src={branding.desktopLogoUrl}
-              alt={branding.portalName || 'Rido'}
-              className="h-8 max-h-8 w-auto max-w-[140px] object-contain"
-            />
-          ) : (
-            <div className="flex items-center gap-2">
-              <span
-                className="w-7 h-7 rounded-xl text-white flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0"
-                style={{ backgroundColor: accentColor }}
-              >
-                {(branding.portalName || 'Rido').charAt(0).toUpperCase()}
-              </span>
-              <span className="font-heading font-black text-lg tracking-tight text-[#101828] leading-none whitespace-nowrap">
-                {branding.portalName || 'Rido'}
-              </span>
-            </div>
-          )}
-        </Link>
-
-        {/* Right: Notification Bell + User Profile Avatar / Initials */}
-        <div className="flex items-center gap-2 shrink-0">
-          <NotificationBellButton activeUser={activeUser} />
-
-          <Link
-            href={activeUser ? getDashboardHref(activeUser.role, activeUser?.providerSubtype) : '/login'}
-            aria-label="My account"
-            className="w-9 h-9 rounded-full text-white font-black text-xs flex items-center justify-center shadow-xs transition active:scale-95 hover:ring-2 hover:ring-emerald-400"
-            style={{ backgroundColor: accentColor }}
-          >
-            {activeUser ? (
-              activeUser.name.slice(0, 2).toUpperCase()
+                )}
+              </div>
             ) : (
-              <User className="w-4 h-4 text-white" />
+              <Link
+                href="/login"
+                className="flex items-center gap-1.5 h-10 px-4 rounded-[14px] bg-[var(--ink)] text-[var(--card)] text-sm font-heading font-bold hover:opacity-90 transition shrink-0 whitespace-nowrap"
+              >
+                <User className="w-4 h-4 shrink-0" />
+                <span>{t('Sign in', 'Sign in')}</span>
+              </Link>
             )}
-          </Link>
-        </div>
-      </div>
-
-      {/* Mobile Animated Pull-to-Refresh Car below header (In-flow, pushes content down) */}
-      <MobilePullToRefresh />
-
-      {/* Dynamic Offline / Back Online Status Banner (In-flow, pushes content down) */}
-      <OfflineStatusBanner />
-
-      {/* Partner-Only 2-Day Expiry Warning / 7-Day Free Ads Claim Top Notification Bar */}
-      {partnerExpiryAlert && (
-        <div
-          className={`px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-center gap-3 border-t ${
-            partnerExpiryAlert.type === 'CLAIM_7_DAYS'
-              ? 'bg-emerald-700 text-white border-emerald-800'
-              : 'bg-amber-50 text-amber-950 border-amber-200'
-          }`}
-        >
-          <span>
-            {partnerExpiryAlert.type === 'CLAIM_7_DAYS'
-              ? '🎉 Congratulations! You have won 7 Days Free Ads Listing — claim now to keep your listings live!'
-              : '⚠️ Your subscription will end in 2 days. Please renew your monthly subscription payment to keep your listings active.'}
-          </span>
-          {partnerExpiryAlert.type === 'CLAIM_7_DAYS' ? (
-            <button
-              type="button"
-              disabled={claimingFree7Days}
-              onClick={handleClaimFree7Days}
-              className="px-3 py-1 rounded-lg bg-white text-emerald-800 font-extrabold text-[11px] cursor-pointer disabled:opacity-50"
-            >
-              {claimingFree7Days ? 'Activating...' : '🎁 Claim 7 Days Free Ads'}
-            </button>
-          ) : (
-            <Link
-              href="/subscription"
-              className="px-3 py-1 rounded-lg bg-amber-900 text-white font-extrabold text-[11px]"
-            >
-              Renew Subscription
-            </Link>
-          )}
-        </div>
-      )}
-    </header>
-
-    {/* First-Time Partner 7-Day Free Trial Congratulations Popup with Confetti */}
-    {showTrialOfferConfetti && (
-      <div className="fixed inset-0 z-[10001] bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-emerald-400 space-y-4 text-center relative overflow-hidden">
-          <div className="text-4xl animate-bounce">🎊🎉✨</div>
-          <h3 className="font-heading font-black text-xl text-slate-900">
-            Congratulations! You Got 7 Days Free!
-          </h3>
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            You have unlocked a complimentary <strong>7-Day Free Trial</strong> on Rido. Activate it now on the subscription page to start publishing your listings for Rs. 0!
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
-            <Link
-              href="/subscription"
-              onClick={() => setShowTrialOfferConfetti(false)}
-              className="flex-1 h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-xs flex items-center justify-center"
-            >
-              🎁 Claim 7-Day Free Trial
-            </Link>
-            <button
-              type="button"
-              onClick={() => setShowTrialOfferConfetti(false)}
-              className="h-11 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
-            >
-              Close
-            </button>
           </div>
         </div>
-      </div>
-    )}
 
-    {/* Partner-Only Expiry / 7-Day Free Bonus Popup on Page Refresh */}
-    {partnerExpiryAlert && showExpiryPopup && (
-      <div className="fixed inset-0 z-[10000] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
-          <div className="text-3xl">
-            {partnerExpiryAlert.type === 'CLAIM_7_DAYS' ? '🎉' : '⏳'}
+        {/* ===================================================================== */}
+        {/* 2. MOBILE HEADER (Menu, Dynamic Logo, UR/EN, Dark/Light, Bell, Account) */}
+        {/* ===================================================================== */}
+        <div className="flex xl:hidden h-[58px] items-center justify-between px-3 w-full gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              className="w-10 h-10 rounded-[13px] flex items-center justify-center bg-[var(--bg)] border border-[var(--line)] text-[var(--ink)] active:scale-95 transition cursor-pointer shrink-0"
+              aria-label="Open Navigation Drawer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <Link href="/" className="flex items-center min-w-0">
+              <RidoBrandLogo variant="mobile" />
+            </Link>
           </div>
-          <h3 className="font-heading font-black text-lg text-slate-900">
-            {partnerExpiryAlert.type === 'CLAIM_7_DAYS'
-              ? 'Congratulations! You Have Won 7 Days Free Ads Listing!'
-              : 'Your Subscription Will End in 2 Days'}
-          </h3>
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            {partnerExpiryAlert.type === 'CLAIM_7_DAYS'
-              ? 'Your subscription has expired, and you have unlocked a special 7-day free ads bonus! Click below to avail it now and keep your listings live.'
-              : 'Your subscription will end in 2 days. Please renew your monthly subscription payment so your listings stay active for customers.'}
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="h-9 px-2.5 rounded-[12px] bg-[var(--bg)] border border-[var(--line)] text-[12px] font-heading font-bold text-[var(--ink)] cursor-pointer"
+              aria-label="Switch language"
+            >
+              {lang === 'en' ? 'Urdu' : 'EN'}
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="w-9 h-9 rounded-[12px] bg-[var(--bg)] border border-[var(--line)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4 text-[var(--a)]" />}
+            </button>
+
+            <NotificationBellButton activeUser={activeUser} />
+
+            <Link
+              href={activeUser ? getDashboardHref(activeUser.role, activeUser?.providerSubtype) : '/login'}
+              aria-label="My account"
+              className="w-9 h-9 rounded-[12px] text-white font-heading font-extrabold text-xs flex items-center justify-center transition active:scale-95 shrink-0"
+              style={{ backgroundColor: accentColor }}
+            >
+              {activeUser ? (
+                activeUser.name.slice(0, 2).toUpperCase()
+              ) : (
+                <User className="w-4 h-4 text-white" />
+              )}
+            </Link>
+          </div>
+        </div>
+
+        <MobilePullToRefresh />
+        <OfflineStatusBanner />
+
+        {/* Partner 2-Day Expiry Warning / 7-Day Free Ads Claim Strip */}
+        {partnerExpiryAlert && (
+          <div
+            className={`px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-center gap-3 border-t border-[var(--line)] ${partnerExpiryAlert.type === 'CLAIM_7_DAYS'
+              ? 'bg-[var(--g)] text-white'
+              : 'bg-[#FFF0C2] text-[#5C4100]'
+              }`}
+          >
+            <span>
+              {partnerExpiryAlert.type === 'CLAIM_7_DAYS'
+                ? '🎉 You unlocked 7 Days Free Ads Listing — claim now to keep your listings live!'
+                : '⏳ Your plan ends in 2 days. Renew any time — new days are added on top of your remaining days.'}
+            </span>
             {partnerExpiryAlert.type === 'CLAIM_7_DAYS' ? (
               <button
                 type="button"
                 disabled={claimingFree7Days}
                 onClick={handleClaimFree7Days}
-                className="flex-1 h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                className="keep-light px-3 py-1 rounded-lg bg-white text-[#07503B] font-extrabold text-[11px] cursor-pointer disabled:opacity-50"
               >
-                {claimingFree7Days ? 'Claiming...' : '🎁 Avail 7 Days Free Ads'}
+                {claimingFree7Days ? 'Activating...' : 'Claim 7 Days Free'}
               </button>
             ) : (
               <Link
                 href="/subscription"
-                onClick={() => setShowExpiryPopup(false)}
-                className="flex-1 h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-xs flex items-center justify-center"
+                className="px-3 py-1 rounded-lg bg-[#1A1A1A] text-white font-extrabold text-[11px]"
               >
-                Renew Monthly Subscription
+                {t('Renew', 'Renew karein')}
               </Link>
             )}
-            <button
-              type="button"
-              onClick={() => setShowExpiryPopup(false)}
-              className="h-11 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
-            >
-              Later
-            </button>
+          </div>
+        )}
+      </header>
+
+      {/* First-Time Partner 7-Day Free Trial Popup */}
+      {showTrialOfferConfetti && (
+        <div className="fixed inset-0 z-[10001] bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[var(--card)] text-[var(--ink)] rounded-[28px] max-w-md w-full p-6 shadow-2xl border border-[var(--a)] space-y-4 text-center">
+            <div className="text-4xl">🎉</div>
+            <h3 className="font-heading font-extrabold text-xl text-[var(--ink)]">
+              {t('Try 7 days free', '7 din muft istemal karein')}
+            </h3>
+            <p className="text-sm text-[var(--mut)] leading-relaxed">
+              You have a complimentary <strong>7-Day Free Trial</strong> on Rido. Activate it on your plan screen to publish your ads for Rs 0.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+              <Link
+                href="/subscription"
+                onClick={() => setShowTrialOfferConfetti(false)}
+                className="flex-1 min-h-[48px] rounded-2xl bg-[var(--g)] text-white font-heading font-bold text-sm flex items-center justify-center"
+              >
+                {t('Claim 7-Day Free Trial', '7 din muft lein')}
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowTrialOfferConfetti(false)}
+                className="min-h-[48px] px-5 rounded-2xl bg-[var(--seg)] text-[var(--ink)] font-bold text-sm cursor-pointer"
+              >
+                {t('Close', 'Band karein')}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    )}
+      )}
 
-    {/* ========================================================================= */}
-    {/* 3. MOBILE SLIDING DRAWER (Portal to document.body, Full Viewport, Solid) */}
-    {/* ========================================================================= */}
-    <MobileNavigationDrawer
-      open={mobileDrawerOpen}
-      onClose={() => setMobileDrawerOpen(false)}
-      activeUser={activeUser}
-      branding={branding}
-      selectedCountry={selectedCountry}
-      onCountryChange={onCountryChange}
-      accentColor={accentColor}
-    />
-  </>
+      {/* Partner Expiry / Bonus Popup */}
+      {partnerExpiryAlert && showExpiryPopup && (
+        <div className="fixed inset-0 z-[10000] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[var(--card)] text-[var(--ink)] rounded-[28px] max-w-md w-full p-6 shadow-2xl border border-[var(--line)] space-y-4 text-center">
+            <div className="text-3xl">{partnerExpiryAlert.type === 'CLAIM_7_DAYS' ? '🎉' : '⏳'}</div>
+            <h3 className="font-heading font-extrabold text-lg text-[var(--ink)]">
+              {partnerExpiryAlert.type === 'CLAIM_7_DAYS'
+                ? 'You Have 7 Days Free Ads Available'
+                : 'Your Plan Ends in 2 Days'}
+            </h3>
+            <p className="text-sm text-[var(--mut)] leading-relaxed">
+              {partnerExpiryAlert.type === 'CLAIM_7_DAYS'
+                ? 'Activate your 7-day free bonus now so your ads stay visible to customers.'
+                : 'Renewing early adds new days on top of your remaining days — nothing is lost.'}
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+              {partnerExpiryAlert.type === 'CLAIM_7_DAYS' ? (
+                <button
+                  type="button"
+                  disabled={claimingFree7Days}
+                  onClick={handleClaimFree7Days}
+                  className="flex-1 min-h-[48px] rounded-2xl bg-[var(--g)] text-white font-heading font-bold text-sm cursor-pointer disabled:opacity-50"
+                >
+                  {claimingFree7Days ? 'Claiming...' : 'Avail 7 Days Free'}
+                </button>
+              ) : (
+                <Link
+                  href="/subscription"
+                  onClick={() => setShowExpiryPopup(false)}
+                  className="flex-1 min-h-[48px] rounded-2xl bg-[var(--g)] text-white font-heading font-bold text-sm flex items-center justify-center"
+                >
+                  {t('Renew Plan', 'Plan renew karein')}
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowExpiryPopup(false)}
+                className="min-h-[48px] px-5 rounded-2xl bg-[var(--seg)] text-[var(--ink)] font-bold text-sm cursor-pointer"
+              >
+                {t('Later', 'Baad mein')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <MobileNavigationDrawer
+        open={mobileDrawerOpen}
+        onClose={() => setMobileDrawerOpen(false)}
+        activeUser={activeUser}
+        branding={branding}
+        selectedCountry={selectedCountry}
+        onCountryChange={onCountryChange}
+        accentColor={accentColor}
+      />
+    </>
   );
 }
 
@@ -920,6 +909,8 @@ export function MobileNavigationDrawer({
     setCurrency: ctxSetCurrency,
   } = useCountry();
   const { isCategoryActive } = useSettings();
+  const { isDark, toggleTheme, lang, toggleLang, t } = useUiPreferences();
+
   const [mounted, setMounted] = useState(false);
   const [activeUser, setActiveUserState] = useState<RegisteredUser | null>(propActiveUser ?? null);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -962,42 +953,26 @@ export function MobileNavigationDrawer({
     } else {
       setActiveUserState(getActiveUser());
     }
-    const handleAuthChange = () => {
-      setActiveUserState(getActiveUser());
-    };
+    const handleAuthChange = () => setActiveUserState(getActiveUser());
     window.addEventListener('safarpk_auth_state_changed', handleAuthChange);
-    return () => {
-      window.removeEventListener('safarpk_auth_state_changed', handleAuthChange);
-    };
+    return () => window.removeEventListener('safarpk_auth_state_changed', handleAuthChange);
   }, [propActiveUser]);
 
   useEffect(() => {
-    if (propBranding) {
-      setBranding(propBranding);
-    } else {
-      setBranding(getSiteBranding());
-    }
-    const handleBrandingChange = (e: any) => {
-      setBranding(e.detail || getSiteBranding());
-    };
+    if (propBranding) setBranding(propBranding);
+    else setBranding(getSiteBranding());
+    const handleBrandingChange = (e: any) => setBranding(e.detail || getSiteBranding());
     window.addEventListener('safarpk_branding_changed', handleBrandingChange);
-    return () => {
-      window.removeEventListener('safarpk_branding_changed', handleBrandingChange);
-    };
+    return () => window.removeEventListener('safarpk_branding_changed', handleBrandingChange);
   }, [propBranding]);
 
-  // Close mobile drawer on route change
   useEffect(() => {
     onClose();
   }, [pathname]);
 
-  // Prevent background scroll when mobile drawer is open
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    if (open) document.body.style.overflow = 'hidden';
+    else document.body.style.overflow = '';
     return () => {
       document.body.style.overflow = '';
     };
@@ -1006,182 +981,174 @@ export function MobileNavigationDrawer({
   if (!mounted) return null;
 
   const currentCountry = propSelectedCountry || ctxCountry || COUNTRIES[0];
-  const isPakistan = currentCountry?.code === 'PK';
 
   const navLinks = [
-    { label: 'Rent a car', href: '/cars', icon: Car, category: 'carRental' as const },
-    { label: 'Drivers', href: '/drivers', icon: UserCheck, category: 'hireDriver' as const },
-    { label: 'City to city', href: '/city-to-city', icon: Car, category: 'cityToCity' as const },
-    { label: 'Pick & drop', href: '/shuttles', icon: Bus, category: 'pickAndDrop' as const },
-    { label: isPakistan ? 'Home shifting' : 'Moving & cargo', href: '/movers', icon: Truck, category: 'homeShifting' as const },
+    { label: t('Rent a car', 'Gaari kiraye par'), href: '/cars', icon: Car, category: 'carRental' as const },
+    { label: t('Drivers', 'Drivers'), href: '/drivers', icon: UserCheck, category: 'hireDriver' as const },
+    { label: t('City to city', 'Sheher se sheher'), href: '/city-to-city', icon: Car, category: 'cityToCity' as const },
+    { label: t('Pick & drop', 'Pick & drop'), href: '/shuttles', icon: Bus, category: 'pickAndDrop' as const },
+    { label: t('Movers', 'Ghar shifting'), href: '/movers', icon: Truck, category: 'homeShifting' as const },
   ].filter((link) => isCategoryActive(link.category));
 
   const firstName = activeUser?.name ? activeUser.name.trim().split(/\s+/)[0] : '';
-  const getRoleBadge = (role?: string) => {
-    if (role === 'CUSTOMER') return 'Customer Account';
-    if (role === 'LISTER' || role === 'PROVIDER') return 'Professional Fleet Host / Business Partner';
-    if (role === 'DRIVER') return 'Verified Captain / Driver';
-    return 'Customer Account';
-  };
 
   return createPortal(
     <div className={`xl:hidden ${open ? 'pointer-events-auto' : 'pointer-events-none'}`}>
-      {/* Dark Backdrop Overlay */}
+      {/* Backdrop */}
       <div
-        className={`fixed inset-0 bg-black/60 backdrop-blur-xs z-[99998] transition-opacity duration-300 ease-in-out ${
-          open ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        }`}
+        className={`fixed inset-0 bg-black/55 backdrop-blur-[2px] z-[99998] transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Solid White Sliding Drawer Panel */}
+      {/* Sliding Drawer Panel — FIXED: shadow-none & invisible when closed so ZERO grey shadow bleeds onto left edge! */}
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Navigation Menu"
-        className={`fixed inset-y-0 left-0 w-[86vw] max-w-[340px] z-[99999] bg-white border-r border-slate-200 shadow-2xl flex flex-col transition-transform duration-300 ease-out transform ${
-          open ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 w-[86vw] max-w-[340px] z-[99999] bg-[var(--card)] text-[var(--ink)] border-r border-[var(--line)] flex flex-col transition-transform duration-300 ease-out ${open
+          ? 'translate-x-0 shadow-2xl visible'
+          : '-translate-x-full shadow-none invisible pointer-events-none'
+          }`}
       >
-        {/* Drawer Header with Logo & Close Button */}
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/80">
-          <Link
-            href="/"
-            onClick={onClose}
-            className="flex items-center gap-2 group"
-          >
-            {branding.mobileLogoUrl ? (
-              <img
-                src={branding.mobileLogoUrl}
-                alt={branding.portalName || 'Rido'}
-                className="h-7 w-auto max-w-[130px] object-contain"
-              />
-            ) : branding.desktopLogoUrl ? (
-              <img
-                src={branding.desktopLogoUrl}
-                alt={branding.portalName || 'Rido'}
-                className="h-7 w-auto max-w-[130px] object-contain"
-              />
-            ) : (
-              <div className="flex items-center gap-2">
-                <span
-                  className="w-7 h-7 rounded-lg text-white flex items-center justify-center font-extrabold text-xs shadow-xs"
-                  style={{ backgroundColor: accentColor }}
-                >
-                  {(branding.portalName || 'Rido').charAt(0).toUpperCase()}
-                </span>
-                <span className="font-heading font-black text-base text-[#101828]">
-                  {branding.portalName || 'Rido'}
-                </span>
-              </div>
-            )}
+        {/* Drawer Header */}
+        <div className="p-4 border-b border-[var(--line)] flex items-center justify-between shrink-0 bg-[var(--bg)]">
+          <Link href="/" onClick={onClose} className="flex items-center gap-2">
+            <RidoBrandLogo variant="mobile" />
           </Link>
 
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-600 flex items-center justify-center transition cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-[var(--card)] border border-[var(--line)] text-[var(--mut)] hover:text-[var(--ink)] flex items-center justify-center transition cursor-pointer"
             aria-label="Close menu"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Scrollable Drawer Body with Collapsible Accordions */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-          {/* User Status Card & Auth Action Area */}
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs rido-scroll">
+          {/* Quick Theme & Language Row */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="min-h-[44px] px-3 rounded-2xl bg-[var(--bg)] border border-[var(--line)] flex items-center justify-center gap-2 font-heading font-bold text-xs text-[var(--ink)] cursor-pointer"
+            >
+              <Globe className="w-4 h-4 text-[var(--a)]" />
+              <span>{lang === 'en' ? 'Roman Urdu' : 'English'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="min-h-[44px] px-3 rounded-2xl bg-[var(--bg)] border border-[var(--line)] flex items-center justify-center gap-2 font-heading font-bold text-xs text-[var(--ink)] cursor-pointer"
+            >
+              {isDark ? (
+                <>
+                  <Sun className="w-4 h-4 text-[#FFC93C]" />
+                  <span>{t('Light mode', 'Light mode')}</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-4 h-4 text-[var(--a)]" />
+                  <span>{t('Dark mode', 'Dark mode')}</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* User Card */}
           {activeUser ? (
-            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-slate-50 border border-emerald-100 shadow-2xs space-y-2.5">
-              <div className="space-y-1">
-                <span className="text-[11px] font-semibold text-slate-500 block leading-tight">Welcome back,</span>
-                <h4 className="font-heading font-black text-base text-[#101828] leading-tight">
+            <div className="p-4 rounded-[20px] bg-[var(--mint)] border border-[var(--a)]/25 space-y-3">
+              <div>
+                <span className="text-[11px] font-semibold text-[var(--mut)] block">
+                  {t('Welcome back', 'Khush aamdeed')},
+                </span>
+                <h4 className="font-heading font-extrabold text-base text-[var(--ink)]">
                   {firstName}
                 </h4>
-                {/* Account role badge directly beneath first name */}
-                <div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E9F3EE] text-[#08513C] border border-[#CDE3D7]">
-                    <ShieldCheck className="w-3 h-3 text-[#0B6B4F]" />
-                    <span>{getRoleBadge(activeUser.role)}</span>
-                  </span>
-                </div>
+                <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--line)] text-[10px] font-bold text-[var(--a)]">
+                  {getRoleBadge(activeUser.role)}
+                </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <div className="grid grid-cols-2 gap-2">
                 <Link
                   href={getDashboardHref(activeUser.role, activeUser?.providerSubtype)}
                   onClick={onClose}
-                  className="p-2 rounded-xl bg-white border border-slate-200 text-center font-bold text-slate-700 hover:bg-slate-50 transition flex items-center justify-center gap-1.5"
+                  className="min-h-[42px] px-3 rounded-xl bg-[var(--card)] border border-[var(--line)] font-bold text-[var(--ink)] flex items-center justify-center gap-1.5"
                 >
-                  <User className="w-3.5 h-3.5 text-[#0B6B4F]" />
-                  <span>Dashboard</span>
+                  <User className="w-3.5 h-3.5 text-[var(--a)]" />
+                  <span>{t('Dashboard', 'Dashboard')}</span>
                 </Link>
                 <Link
                   href="/inbox"
                   onClick={onClose}
-                  className="p-2 rounded-xl bg-white border border-slate-200 text-center font-bold text-slate-700 hover:bg-slate-50 transition flex items-center justify-center gap-1.5"
+                  className="min-h-[42px] px-3 rounded-xl bg-[var(--card)] border border-[var(--line)] font-bold text-[var(--ink)] flex items-center justify-center gap-1.5"
                 >
-                  <MessageSquare className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Messages</span>
+                  <MessageSquare className="w-3.5 h-3.5 text-[var(--a)]" />
+                  <span>{t('Inbox', 'Inbox')}</span>
                 </Link>
               </div>
 
-              <div className="flex items-center justify-between pt-1 text-[11px]">
-                <Link
-                  href="/settings"
-                  onClick={onClose}
-                  className="text-slate-500 hover:text-slate-800 font-medium"
-                >
-                  Settings & Profile
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <Link href="/settings" onClick={onClose} className="text-[var(--mut)] font-semibold">
+                  {t('Settings', 'Settings')}
                 </Link>
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+                    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => { });
                     logoutActiveUser();
                     setActiveUserState(null);
                     onClose();
                     window.location.href = '/';
                   }}
-                  className="text-rose-600 font-bold hover:underline cursor-pointer flex items-center gap-1"
+                  className="text-[#C62F3B] font-bold cursor-pointer flex items-center gap-1"
                 >
-                  <LogOut className="w-3 h-3" />
-                  <span>Log Out</span>
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{t('Sign out', 'Sign out')}</span>
                 </button>
               </div>
             </div>
           ) : (
-            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-md space-y-2.5">
+            <div className="p-4 rounded-[22px] rido-hero-gradient text-white space-y-3">
               <div>
-                <p className="font-extrabold text-sm text-white">Join {branding.portalName || 'Rido'}</p>
-                <p className="text-[11px] text-slate-300">Book rides, list vehicles, or earn as a driver</p>
+                <p className="font-heading font-extrabold text-base text-white">
+                  {branding.portalName || 'Rido'}
+                </p>
+                <p className="text-xs text-[#CFE9DF]">
+                  {t('Book rides or earn with your vehicle', 'Safar book karein ya apni gaari se kamayein')}
+                </p>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <Link
                   href="/login"
                   onClick={onClose}
-                  className="py-2 px-3 rounded-xl bg-white text-[#101828] text-center font-extrabold text-xs shadow-xs hover:bg-slate-100 transition"
+                  className="keep-light min-h-[42px] rounded-xl bg-white text-[#07503B] font-heading font-extrabold text-xs flex items-center justify-center"
                 >
-                  Sign in
+                  {t('Sign in', 'Sign in')}
                 </Link>
                 <Link
                   href="/register"
                   onClick={onClose}
-                  className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-center font-extrabold text-xs transition"
+                  className="min-h-[42px] rounded-xl bg-white/15 border border-white/25 text-white font-heading font-extrabold text-xs flex items-center justify-center"
                 >
-                  Register
+                  {t('Register', 'Account banayein')}
                 </Link>
               </div>
             </div>
           )}
 
-          {/* Quick Demo Test Accounts & Admin Portal Links (Hidden for regular Customers) */}
+          {/* Demo Test Accounts & Staff Console Links */}
           {(!activeUser || activeUser.role === 'SUPER_ADMIN' || activeUser.role === 'AGENT') && (
             <div className="flex items-center gap-2">
               <Link
                 href="/demo-accounts"
                 onClick={onClose}
-                className="flex-1 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#0B6B4F] text-center font-bold text-xs transition flex items-center justify-center gap-1.5"
+                className="flex-1 min-h-[42px] px-3 rounded-xl bg-[var(--mint)] border border-[var(--line)] text-[var(--gd)] font-bold text-xs flex items-center justify-center gap-1.5"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>Test Accounts (Demo)</span>
@@ -1190,34 +1157,30 @@ export function MobileNavigationDrawer({
                 <Link
                   href={activeUser.role === 'AGENT' ? '/agent' : '/admin'}
                   onClick={onClose}
-                  className="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-center font-bold text-xs transition flex items-center justify-center gap-1.5"
+                  className="min-h-[42px] px-3 rounded-xl bg-[var(--g)] text-white font-bold text-xs flex items-center justify-center gap-1.5"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>{activeUser.role === 'AGENT' ? 'Agent Desk' : 'Admin Panel'}</span>
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>{activeUser.role === 'AGENT' ? 'Staff Desk' : 'Admin'}</span>
                 </Link>
               )}
             </div>
           )}
 
-          {/* ACCORDION SECTION 1: SERVICES (Collapsible, Open by default) */}
-          <div className="border border-slate-200/80 rounded-2xl overflow-hidden bg-slate-50/50">
+          {/* SERVICES */}
+          <div className="border border-[var(--line)] rounded-2xl overflow-hidden bg-[var(--bg)]">
             <button
               type="button"
               onClick={() => toggleAccordion('services')}
-              className="w-full flex items-center justify-between p-3 text-slate-800 font-bold text-xs bg-slate-50 hover:bg-slate-100 transition cursor-pointer select-none"
+              className="w-full flex items-center justify-between p-3.5 text-[var(--ink)] font-bold text-xs cursor-pointer"
             >
-              <span className="flex items-center gap-2 uppercase tracking-wider text-[11px] text-slate-600 font-extrabold">
-                <Compass className="w-3.5 h-3.5 text-[#0B6B4F]" />
-                <span>Services</span>
+              <span className="flex items-center gap-2 uppercase tracking-wider text-[11px]">
+                <Compass className="w-4 h-4 text-[var(--a)]" />
+                <span>{t('Services', 'Services')}</span>
               </span>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                  openAccordions.services ? 'rotate-180' : ''
-                }`}
-              />
+              <ChevronDown className={`w-4 h-4 transition-transform ${openAccordions.services ? 'rotate-180' : ''}`} />
             </button>
             {openAccordions.services && (
-              <div className="p-2 pt-0 space-y-0.5 border-t border-slate-100">
+              <div className="p-2 pt-0 space-y-1 border-t border-[var(--line)]">
                 {navLinks.map((item) => {
                   const Icon = item.icon;
                   const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
@@ -1226,17 +1189,16 @@ export function MobileNavigationDrawer({
                       key={item.href}
                       href={item.href}
                       onClick={onClose}
-                      className={`flex items-center justify-between px-2.5 py-2 rounded-xl font-bold transition ${
-                        isActive
-                          ? 'bg-emerald-50 text-[#0B6B4F] border border-emerald-200/80'
-                          : 'text-slate-700 hover:bg-white'
-                      }`}
+                      className={`min-h-[44px] flex items-center justify-between px-3 rounded-xl font-semibold transition ${isActive
+                        ? 'bg-[var(--mint)] text-[var(--gd)] font-bold'
+                        : 'text-[var(--ink)] hover:bg-[var(--card)]'
+                        }`}
                     >
-                      <div className="flex items-center gap-2">
-                        <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#0B6B4F]' : 'text-slate-400'}`} />
+                      <span className="flex items-center gap-2.5">
+                        <Icon className="w-4 h-4 text-[var(--a)]" />
                         <span>{item.label}</span>
-                      </div>
-                      <ArrowRight className="w-3 h-3 text-slate-400" />
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 text-[var(--mut)]" />
                     </Link>
                   );
                 })}
@@ -1244,244 +1206,188 @@ export function MobileNavigationDrawer({
             )}
           </div>
 
-          {/* ACCORDION SECTION 2: PARTNER & HOST PORTALS (Collapsible, Closed by default) */}
-          <div className="border border-slate-200/80 rounded-2xl overflow-hidden bg-slate-50/50">
+          {/* PARTNER & HOST PORTALS */}
+          <div className="border border-[var(--line)] rounded-2xl overflow-hidden bg-[var(--bg)]">
             <button
               type="button"
               onClick={() => toggleAccordion('portals')}
-              className="w-full flex items-center justify-between p-3 text-slate-800 font-bold text-xs bg-slate-50 hover:bg-slate-100 transition cursor-pointer select-none"
+              className="w-full flex items-center justify-between p-3.5 text-[var(--ink)] font-bold text-xs cursor-pointer"
             >
-              <span className="flex items-center gap-2 uppercase tracking-wider text-[11px] text-slate-600 font-extrabold">
-                <Briefcase className="w-3.5 h-3.5 text-emerald-700" />
-                <span>Partner & Host Portals</span>
+              <span className="flex items-center gap-2 uppercase tracking-wider text-[11px]">
+                <Briefcase className="w-4 h-4 text-[var(--a)]" />
+                <span>{t('Partner & Host Portals', 'Rido se kamayein')}</span>
               </span>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                  openAccordions.portals ? 'rotate-180' : ''
-                }`}
-              />
+              <ChevronDown className={`w-4 h-4 transition-transform ${openAccordions.portals ? 'rotate-180' : ''}`} />
             </button>
             {openAccordions.portals && (
-              <div className="p-2 pt-0 space-y-1.5 border-t border-slate-100">
+              <div className="p-2 pt-0 space-y-1.5 border-t border-[var(--line)]">
                 <Link
                   href="/lister?tab=add_vehicle&step=1"
                   onClick={onClose}
-                  className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200 text-[#0B6B4F] font-bold hover:bg-emerald-50 transition"
+                  className="min-h-[44px] flex items-center justify-between px-3 rounded-xl bg-[var(--card)] border border-[var(--line)] font-bold text-[var(--ink)]"
                 >
-                  <div className="flex items-center gap-2">
-                    <Car className="w-3.5 h-3.5 text-[#0B6B4F]" />
-                    <span>List Vehicle / Car Fleet</span>
-                  </div>
-                  <span className="text-[10px] bg-[#0B6B4F] text-white px-2 py-0.5 rounded-full font-bold">
-                    Host
-                  </span>
+                  <span>{t('Post your car', 'Gaari lagayein')}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[var(--a)]" />
                 </Link>
-
                 <Link
-                  href="/driver?tab=availability"
+                  href="/driver"
                   onClick={onClose}
-                  className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200 text-sky-800 font-bold hover:bg-sky-50 transition"
+                  className="min-h-[44px] flex items-center justify-between px-3 rounded-xl bg-[var(--card)] border border-[var(--line)] font-bold text-[var(--ink)]"
                 >
-                  <div className="flex items-center gap-2">
-                    <UserCheck className="w-3.5 h-3.5 text-sky-700" />
-                    <span>Captain & Driver Portal</span>
-                  </div>
-                  <span className="text-[10px] bg-sky-700 text-white px-2 py-0.5 rounded-full font-bold">
-                    Driver
-                  </span>
+                  <span>{t('Driver portal', 'Driver portal')}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#0271A9]" />
                 </Link>
-
                 <Link
-                  href="/provider?mode=commercial_cargo&tab=pricing"
+                  href="/intercity"
                   onClick={onClose}
-                  className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200 text-amber-900 font-bold hover:bg-amber-50 transition"
+                  className="min-h-[44px] flex items-center justify-between px-3 rounded-xl bg-[var(--card)] border border-[var(--line)] font-bold text-[var(--ink)]"
                 >
-                  <div className="flex items-center gap-2">
-                    <Truck className="w-3.5 h-3.5 text-amber-700" />
-                    <span>Shuttle & Cargo Operators</span>
-                  </div>
-                  <span className="text-[10px] bg-amber-700 text-white px-2 py-0.5 rounded-full font-bold">
-                    Fleet
-                  </span>
+                  <span>{t('City to city operator', 'City to city portal')}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#0B7A71]" />
+                </Link>
+                <Link
+                  href="/provider"
+                  onClick={onClose}
+                  className="min-h-[44px] flex items-center justify-between px-3 rounded-xl bg-[var(--card)] border border-[var(--line)] font-bold text-[var(--ink)]"
+                >
+                  <span>{t('Pick & drop / Movers', 'Van aur Movers portal')}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#6D32D9]" />
                 </Link>
               </div>
             )}
           </div>
 
-          {/* ACCORDION SECTION 3: PREFERENCES (Country & Currency, Closed by default) */}
-          <div className="border border-slate-200/80 rounded-2xl overflow-hidden bg-slate-50/50">
+          {/* PREFERENCES (Country & Currency) */}
+          <div className="border border-[var(--line)] rounded-2xl overflow-hidden bg-[var(--bg)]">
             <button
               type="button"
               onClick={() => toggleAccordion('preferences')}
-              className="w-full flex items-center justify-between p-3 text-slate-800 font-bold text-xs bg-slate-50 hover:bg-slate-100 transition cursor-pointer select-none"
+              className="w-full flex items-center justify-between p-3.5 text-[var(--ink)] font-bold text-xs cursor-pointer"
             >
-              <span className="flex items-center gap-2 uppercase tracking-wider text-[11px] text-slate-600 font-extrabold">
-                <Globe className="w-3.5 h-3.5 text-blue-600" />
-                <span>Preferences</span>
+              <span className="flex items-center gap-2 uppercase tracking-wider text-[11px]">
+                <Globe className="w-4 h-4 text-[var(--a)]" />
+                <span>{t('Preferences', 'Mulk aur Currency')}</span>
               </span>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-emerald-700 font-mono font-bold bg-emerald-50 px-1.5 py-0.5 rounded">
-                  {currentCountry.code} · {ctxCurrency.code}
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                    openAccordions.preferences ? 'rotate-180' : ''
-                  }`}
-                />
-              </div>
+              <span className="text-[11px] font-mono font-bold text-[var(--a)]">
+                {currentCountry.code} · {ctxCurrency.code}
+              </span>
             </button>
             {openAccordions.preferences && (
-              <div className="p-3 pt-1 space-y-3 border-t border-slate-100">
-                {/* Operating Country */}
-                <div className="space-y-1.5">
-                  <span className="font-extrabold text-slate-700 text-[11px] block">Operating Country</span>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {COUNTRIES.map((c) => {
-                      const isSelected = c.code === currentCountry.code;
-                      return (
-                        <button
-                          key={c.code}
-                          type="button"
-                          onClick={() => {
-                            if (typeof window !== 'undefined') {
-                              localStorage.removeItem('safarpk_return_to_country');
-                            }
-                            if (onCountryChange) onCountryChange(c);
-                            else ctxSetCountry(c);
-                          }}
-                          className={`py-1.5 px-2 rounded-xl text-left flex items-center justify-between text-xs transition cursor-pointer border ${
-                            isSelected
-                              ? 'bg-emerald-600 text-white border-emerald-600 font-bold shadow-xs'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+              <div className="p-3 pt-2 space-y-3 border-t border-[var(--line)]">
+                <div className="grid grid-cols-2 gap-1.5">
+                  {COUNTRIES.map((c) => {
+                    const isSelected = c.code === currentCountry.code;
+                    return (
+                      <button
+                        key={c.code}
+                        type="button"
+                        onClick={() => {
+                          if (onCountryChange) onCountryChange(c);
+                          else ctxSetCountry(c);
+                        }}
+                        className={`min-h-[40px] px-2.5 rounded-xl text-left flex items-center justify-between text-xs border cursor-pointer ${isSelected
+                          ? 'bg-[var(--g)] text-white border-[var(--g)] font-bold'
+                          : 'bg-[var(--card)] text-[var(--ink)] border-[var(--line)]'
                           }`}
-                        >
-                          <span className="flex items-center gap-1.5 truncate">
-                            <span>{c.flag}</span>
-                            <span className="truncate">{c.name}</span>
-                          </span>
-                          {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
+                      >
+                        <span className="truncate">
+                          {c.flag} {c.name}
+                        </span>
+                        {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
                 </div>
-
-                {/* Display Currency */}
-                <div className="space-y-1.5">
-                  <span className="font-extrabold text-slate-700 text-[11px] block">Display Currency</span>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {SUPPORTED_CURRENCIES.map((curr) => {
-                      const active = curr.code === ctxCurrency.code;
-                      return (
-                        <button
-                          key={curr.code}
-                          type="button"
-                          onClick={() => ctxSetCurrency(curr)}
-                          className={`py-1.5 px-2 rounded-xl text-center text-xs font-bold transition cursor-pointer border ${
-                            active
-                              ? 'bg-[#101828] text-white border-[#101828] shadow-xs'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                <div className="grid grid-cols-3 gap-1.5">
+                  {SUPPORTED_CURRENCIES.map((curr) => {
+                    const active = curr.code === ctxCurrency.code;
+                    return (
+                      <button
+                        key={curr.code}
+                        type="button"
+                        onClick={() => ctxSetCurrency(curr)}
+                        className={`min-h-[40px] px-2 rounded-xl text-center text-xs font-bold border cursor-pointer ${active
+                          ? 'bg-[var(--g)] text-white border-[var(--g)]'
+                          : 'bg-[var(--card)] text-[var(--ink)] border-[var(--line)]'
                           }`}
-                        >
-                          <span className="block font-mono text-[11px]">{curr.code}</span>
-                          <span className="text-[9px] opacity-75 font-normal">{curr.symbol}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                      >
+                        {curr.symbol} {curr.code}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
 
-          {/* ACCORDION SECTION 4: SUPPORT & LEGAL (Closed by default) */}
-          <div className="border border-slate-200/80 rounded-2xl overflow-hidden bg-slate-50/50">
+          {/* SUPPORT & LEGAL */}
+          <div className="border border-[var(--line)] rounded-2xl overflow-hidden bg-[var(--bg)]">
             <button
               type="button"
               onClick={() => toggleAccordion('support')}
-              className="w-full flex items-center justify-between p-3 text-slate-800 font-bold text-xs bg-slate-50 hover:bg-slate-100 transition cursor-pointer select-none"
+              className="w-full flex items-center justify-between p-3.5 text-[var(--ink)] font-bold text-xs cursor-pointer"
             >
-              <span className="flex items-center gap-2 uppercase tracking-wider text-[11px] text-slate-600 font-extrabold">
-                <HelpCircle className="w-3.5 h-3.5 text-amber-600" />
-                <span>Support & Legal</span>
+              <span className="flex items-center gap-2 uppercase tracking-wider text-[11px]">
+                <HelpCircle className="w-4 h-4 text-[var(--a)]" />
+                <span>{t('Support & Legal', 'Madad aur Qawaneen')}</span>
               </span>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                  openAccordions.support ? 'rotate-180' : ''
-                }`}
-              />
+              <ChevronDown className={`w-4 h-4 transition-transform ${openAccordions.support ? 'rotate-180' : ''}`} />
             </button>
             {openAccordions.support && (
-              <div className="p-2 pt-0 space-y-0.5 border-t border-slate-100">
+              <div className="p-2 pt-0 space-y-1 border-t border-[var(--line)]">
                 <Link
                   href="/help"
                   onClick={onClose}
-                  className="flex items-center justify-between px-2.5 py-2 rounded-xl text-slate-700 font-semibold hover:bg-white transition"
+                  className="min-h-[42px] flex items-center justify-between px-3 rounded-xl text-[var(--ink)] font-semibold hover:bg-[var(--card)]"
                 >
-                  <span>Help & Safety Center</span>
-                  <ArrowRight className="w-3 h-3 text-slate-400" />
+                  <span>{t('Help centre', 'Help centre')}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[var(--mut)]" />
                 </Link>
                 <Link
-                  href="/terms"
+                  href="/report"
                   onClick={onClose}
-                  className="flex items-center justify-between px-2.5 py-2 rounded-xl text-slate-700 font-semibold hover:bg-white transition"
+                  className="min-h-[42px] flex items-center justify-between px-3 rounded-xl text-[var(--ink)] font-semibold hover:bg-[var(--card)]"
                 >
-                  <span>Terms & Privacy Policy</span>
-                  <ArrowRight className="w-3 h-3 text-slate-400" />
+                  <span>{t('Report a problem', 'Masla batayein')}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[var(--mut)]" />
                 </Link>
-                <a
-                  href="https://wa.me/923001234567"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between px-2.5 py-2 rounded-xl text-emerald-700 font-bold hover:bg-white transition"
+                <Link
+                  href="/legal"
+                  onClick={onClose}
+                  className="min-h-[42px] flex items-center justify-between px-3 rounded-xl text-[var(--ink)] font-semibold hover:bg-[var(--card)]"
                 >
-                  <span className="flex items-center gap-2">
-                    <Phone className="w-3 h-3" />
-                    <span>WhatsApp Support Desk</span>
-                  </span>
-                  <ArrowRight className="w-3 h-3 text-slate-400" />
-                </a>
+                  <span>{t('Terms & Privacy', 'Shartein aur Privacy')}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[var(--mut)]" />
+                </Link>
               </div>
             )}
           </div>
 
-          {/* SUBTLE "INSTALL APP" BUTTON (Hidden in standalone mode) */}
           {!isStandalone && (
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  if (typeof window !== 'undefined') {
-                    window.dispatchEvent(new Event('safarpk_trigger_pwa_install'));
-                  }
-                }}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 text-xs font-semibold transition cursor-pointer border border-slate-200/80 shadow-2xs"
-              >
-                <Download className="w-3.5 h-3.5 text-[#0B6B4F]" />
-                <span>Install App</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new Event('safarpk_trigger_pwa_install'));
+                }
+              }}
+              className="w-full min-h-[46px] px-3 rounded-2xl bg-[var(--mint)] text-[var(--gd)] text-xs font-heading font-bold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>{t('Install App', 'Rido App install karein')}</span>
+            </button>
           )}
         </div>
 
         {/* Drawer Footer */}
-        <div className="p-3.5 border-t border-slate-100 bg-slate-50/60 shrink-0 text-slate-500 text-[11px] flex items-center justify-between">
-          <Link
-            href="/help"
-            onClick={onClose}
-            className="hover:text-slate-800 font-semibold"
-          >
-            Help & Safety
+        <div className="p-3.5 border-t border-[var(--line)] bg-[var(--bg)] shrink-0 text-[var(--mut)] text-xs flex items-center justify-between">
+          <Link href="/help" onClick={onClose} className="font-semibold hover:text-[var(--ink)]">
+            {t('Help centre', 'Help centre')}
           </Link>
-          <a
-            href="https://wa.me/923001234567"
-            target="_blank"
-            rel="noreferrer"
-            className="text-emerald-700 font-bold flex items-center gap-1 hover:underline"
-          >
-            <Phone className="w-3 h-3" />
-            <span>WhatsApp Desk</span>
-          </a>
+          <Link href="/report" onClick={onClose} className="text-[var(--a)] font-bold flex items-center gap-1">
+            <Phone className="w-3.5 h-3.5" />
+            <span>{t('Support', 'Support')}</span>
+          </Link>
         </div>
       </div>
     </div>,

@@ -414,7 +414,7 @@ export function SlipVerifyModal({
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2">
-              <input
+              <input suppressHydrationWarning
                 type="text"
                 value={tidInput}
                 onChange={(e) => {
@@ -544,7 +544,7 @@ export function SlipVerifyModal({
                       : 'bg-white border-slate-300 text-slate-800 font-semibold'
                   }`}
                 >
-                  <input
+                  <input suppressHydrationWarning
                     type="checkbox"
                     disabled={!isDbCheckedAndUnique && !isFreeCheckout}
                     checked={paymentConfirmedInBank}
@@ -560,7 +560,7 @@ export function SlipVerifyModal({
 
                 {showAutoApproveToggle && onToggleAutoApproveFutureListings && (
                   <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer px-1">
-                    <input
+                    <input suppressHydrationWarning
                       type="checkbox"
                       checked={autoApproveFutureListings}
                       onChange={(e) => onToggleAutoApproveFutureListings(e.target.checked)}
@@ -604,7 +604,7 @@ export function SlipVerifyModal({
 
                 {onRejectSubscription && (
                   <div className="pt-2 border-t border-slate-200 flex flex-col sm:flex-row gap-2">
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}

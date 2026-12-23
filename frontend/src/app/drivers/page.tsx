@@ -1,300 +1,255 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  ShieldCheck,
+  Phone,
+  MessageSquare,
+  Calendar,
+  UserCheck,
+  RotateCcw,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
-import { recordLead, recordClickEvent } from '@/data/activityTracker';
-import { ShieldCheck, Phone, MessageSquare, Check, ArrowRight, UserCheck, Lock, Search } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
-import { maskPakistaniCnic, maskPakistaniLicense, createDriverBooking } from '@/data/driverBookings';
+import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
+import { BottomSheetOrDialog } from '@/components/ui/BottomSheetOrDialog';
+import { RidoUnifiedSearchCard } from '@/components/search/RidoUnifiedSearchCard';
+import { RangeCalendarModal } from '@/components/search/RangeCalendarModal';
+import {
+  isListingBookedOnDates,
+  UnifiedSearchState,
+} from '@/components/search/NaturalSearchParser';
+import { useUiPreferences } from '@/app/context/UiPreferencesContext';
+import { useCountry } from '@/app/context/CountryContext';
+import { formatShortHumanDate } from '@/data/uiCopy';
+import { recordLead } from '@/data/activityTracker';
+import {
+  maskPakistaniCnic,
+  maskPakistaniLicense,
+  createDriverBooking,
+} from '@/data/driverBookings';
 import { getActiveUser, isListingPaused } from '@/data/userAuth';
 import { startOrOpenConversation, getWhatsAppTargetUrl } from '@/data/chatEngine';
 import { slugify } from '@/data/storefrontEngine';
-import { useCountry } from '@/app/context/CountryContext';
-import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 
 interface DriverItem {
   id: string;
   userId?: string;
   name: string;
   initials: string;
-  tint: string;
   exp: string;
   city: string;
   avail: 'Available' | 'Busy' | 'Offline';
   langs: string;
+  city12Num: number;
+  outNum: number;
+  monthlyNum: number;
   city12: string;
   out: string;
   monthly: string;
   tags: string[];
-  police: boolean;
-  trips: number[]; // 0: City, 1: Outstation, 2: Monthly
+  trips: number[];
   phone: string;
   whatsapp: string;
   contacted?: string;
   cnic?: string;
   licenseNumber?: string;
+  rating: number;
   isFeatured?: boolean;
+  isTopTrusted?: boolean;
   isVerified?: boolean;
+  isBookedOnDates?: boolean;
+  unavailableDates: string[];
   image?: string;
   images?: string[];
 }
 
-const INITIAL_DRIVERS: DriverItem[] = [
-  {
-    id: 'drv-1',
-    name: 'Imran Khan',
-    initials: 'IK',
-    tint: '#FEF3E2',
-    exp: '12 years',
-    city: 'Lahore',
-    avail: 'Available',
-    langs: 'Urdu, English, Punjabi',
-    city12: 'Rs. 2,500',
-    out: 'Rs. 3,500',
-    monthly: 'Rs. 45,000',
-    tags: ['M-2 / GT Road expert', 'Family trips'],
-    police: true,
-    trips: [0, 1],
-    phone: '+92 300 8472910',
-    whatsapp: '923008472910',
-    contacted: '✓ You sent a request · 10 Nov',
-    cnic: '35201-2123456-1',
-    licenseNumber: 'LHR-DL-98210',
-  },
-  {
-    id: 'drv-2',
-    name: 'Waqar Ahmed',
-    initials: 'WA',
-    tint: '#DDE6F3',
-    exp: '8 years',
-    city: 'Lahore',
-    avail: 'Available',
-    langs: 'Urdu, Punjabi',
-    city12: 'Rs. 2,200',
-    out: 'Rs. 3,200',
-    monthly: 'Rs. 42,000',
-    tags: ['VIP executive', 'Airport runs'],
-    police: true,
-    trips: [0, 2],
-    phone: '+92 321 4455667',
-    whatsapp: '923214455667',
-    cnic: '35201-8912045-7',
-    licenseNumber: 'LHR-LTV-44120',
-  },
-  {
-    id: 'drv-3',
-    name: 'Shahzad Ali',
-    initials: 'SA',
-    tint: '#E6F2EC',
-    exp: '15 years',
-    city: 'Lahore',
-    avail: 'Busy',
-    langs: 'Urdu, English',
-    city12: 'Rs. 3,000',
-    out: 'Rs. 4,000',
-    monthly: 'Rs. 50,000',
-    tags: ['M-2 / GT Road expert', 'Northern areas'],
-    police: true,
-    trips: [1],
-    phone: '+92 333 5599182',
-    whatsapp: '923335599182',
-    cnic: '35202-3312098-3',
-    licenseNumber: 'LHR-HTV-81204',
-  },
-  {
-    id: 'drv-4',
-    name: 'Naveed Iqbal',
-    initials: 'NI',
-    tint: '#F1EAFE',
-    exp: '5 years',
-    city: 'Lahore',
-    avail: 'Available',
-    langs: 'Urdu',
-    city12: 'Rs. 2,000',
-    out: 'Rs. 3,000',
-    monthly: 'Rs. 38,000',
-    tags: ['Family trips'],
-    police: false,
-    trips: [0, 1, 2],
-    phone: '+92 345 8899201',
-    whatsapp: '923458899201',
-    cnic: '35201-4412098-5',
-    licenseNumber: 'ISB-DL-49201',
-  },
-  {
-    id: 'drv-5',
-    name: 'Tariq Mehmood',
-    initials: 'TM',
-    tint: '#FDECE4',
-    exp: '20 years',
-    city: 'Lahore',
-    avail: 'Offline',
-    langs: 'Urdu, Pashto',
-    city12: 'Rs. 2,800',
-    out: 'Rs. 3,800',
-    monthly: 'Rs. 48,000',
-    tags: ['Hill driving expert', 'VIP Protocol'],
-    police: true,
-    trips: [1],
-    phone: '+92 312 9988771',
-    whatsapp: '923129988771',
-    cnic: '35201-4412098-5',
-    licenseNumber: 'LHR-LTV-99210',
-  },
-  {
-    id: 'drv-6',
-    name: 'Asif Raza',
-    initials: 'AR',
-    tint: '#EEF1F4',
-    exp: '6 years',
-    city: 'Lahore',
-    avail: 'Available',
-    langs: 'Urdu, English',
-    city12: 'Rs. 2,300',
-    out: 'Rs. 3,300',
-    monthly: 'Rs. 40,000',
-    tags: ['Monthly office', 'Sedan & SUV'],
-    police: true,
-    trips: [2],
-    phone: '+92 301 2233445',
-    whatsapp: '923012233445',
-    cnic: '35201-7788910-1',
-    licenseNumber: 'LHR-DL-67210',
-  },
-  {
-    id: 'drv-7',
-    name: 'Kashif Mehmood',
-    initials: 'KM',
-    tint: '#FCE7F3',
-    exp: '9 years',
-    city: 'Karachi',
-    avail: 'Available',
-    langs: 'Urdu, Sindhi, English',
-    city12: 'Rs. 2,600',
-    out: 'Rs. 3,600',
-    monthly: 'Rs. 44,000',
-    tags: ['Clifton & DHA expert', 'Airport navigation', 'Family safe'],
-    police: true,
-    trips: [0, 1, 2],
-    phone: '+92 345 1122334',
-    whatsapp: '923451122334',
-    cnic: '42101-5129841-3',
-    licenseNumber: 'KHI-DL-12345',
-  },
-  {
-    id: 'drv-8',
-    name: 'Nadeem Abbas',
-    initials: 'NA',
-    tint: '#E0F2FE',
-    exp: '11 years',
-    city: 'Hyderabad',
-    avail: 'Available',
-    langs: 'Urdu, Sindhi, Punjabi',
-    city12: 'Rs. 2,600',
-    out: 'Rs. 3,600',
-    monthly: 'Rs. 44,000',
-    tags: ['M-9 Motorway', 'Qasim Chowk navigation', 'VIP Protocol'],
-    police: true,
-    trips: [0, 1, 2],
-    phone: '+92 301 9876543',
-    whatsapp: '923019876543',
-    cnic: '41304-7128912-1',
-    licenseNumber: 'HYD-DL-55210',
-  },
-];
-
-export default function DriversPage() {
+function DriversDirectoryContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { t, lang } = useUiPreferences();
   const { country, formatPrice } = useCountry();
   const isPakistan = !country || country.code === 'PK';
-  const [tripType, setTripType] = useState<number>(0); // 0: City, 1: Outstation, 2: Monthly
+
+  const [searchState, setSearchState] = useState<UnifiedSearchState>({
+    service: 'HIRE_DRIVER',
+    city: searchParams?.get('city') || 'Karachi',
+    pickupDate: searchParams?.get('from') || '',
+    returnDate: searchParams?.get('to') || '',
+    driverMode: 'WITH_DRIVER',
+    vehicleCategory: 'ALL',
+    keyword: searchParams?.get('search') || '',
+    fromCity: '',
+    toCity: '',
+    bookingMode: 'SEAT',
+    seats: 1,
+    shuttlePurpose: 'ALL',
+    pickupArea: '',
+    dropArea: '',
+    truckSize: 'ALL',
+    distanceKm: 15,
+    helpers: 2,
+  });
+
+  const [tripType, setTripType] = useState<number>(0); // 0: City 12h, 1: Outstation, 2: Monthly
   const [availOnly, setAvailOnly] = useState<boolean>(false);
-  const [selectedCity, setSelectedCity] = useState<string>('Karachi');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [mobileSearchExpanded, setMobileSearchExpanded] = useState<boolean>(false);
   const [revealedPhones, setRevealedPhones] = useState<Record<string, boolean>>({});
   const [drivers, setDrivers] = useState<DriverItem[]>([]);
   const [loadingDrivers, setLoadingDrivers] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<boolean>(false);
 
-  useEffect(() => {
-    fetch('/api/drivers', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.success && Array.isArray(data.drivers)) {
-          const mapped: DriverItem[] = data.drivers.map((d: any) => {
-            const daily = Number(d.daily_12h_rate_pkr || 3000);
-            const out = Number(d.outstation_daily_rate_pkr || 4000);
-            const name = d.name || d.full_name || 'Chauffeur';
-            const initials = name.split(' ').map((p: string) => p[0]).join('').slice(0, 2).toUpperCase();
-            return {
-              id: d.id,
-              userId: d.user_id ? String(d.user_id) : undefined,
-              name,
-              initials: initials || 'CH',
-              tint: '#E6F2EC',
-              exp: `${d.experience_years || 5} years`,
-              city: d.city || 'Karachi',
-              avail: d.duty_status === 'BUSY' ? 'Busy' : 'Available',
-              langs: Array.isArray(d.languages) ? d.languages.join(', ') : 'Urdu, English',
-              city12: `Rs. ${daily.toLocaleString()}`,
-              out: `Rs. ${out.toLocaleString()}`,
-              monthly: `Rs. ${(daily * 18).toLocaleString()}`,
-              tags: Array.isArray(d.vehicle_expertise) ? d.vehicle_expertise : ['Sedan', 'SUV'],
-              police: Boolean(d.is_verified_partner),
-              isFeatured: Boolean(d.is_featured),
-              isTopTrusted: Boolean(d.is_top_trusted),
-              isVerified: Boolean(d.is_verified_partner),
-              cnic: d.cnic_number || '',
-              licenseNumber: d.license_number || '',
-              image: Array.isArray(d.image_gallery) && d.image_gallery[0] ? String(d.image_gallery[0]) : '',
-              images: Array.isArray(d.image_gallery) ? d.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
-              trips: [0, 1, 2],
-              phone: d.driver_phone || d.phone || '+92 300 1234567',
-              whatsapp: (d.driver_phone || d.phone || '923001234567').replace(/\D/g, ''),
-            };
-          });
-          setDrivers(mapped);
-        }
-      })
-      .catch(() => { })
-      .finally(() => setLoadingDrivers(false));
-  }, []);
   const [requestModalDriver, setRequestModalDriver] = useState<DriverItem | null>(null);
   const [requestNote, setRequestNote] = useState('');
-  const [requestDate, setRequestDate] = useState('2026-11-20');
+  const [requestDate, setRequestDate] = useState('');
+  const [modalCalendarOpen, setModalCalendarOpen] = useState(false);
 
-  const tripLabels = ['City · by the day', 'Outstation', 'Monthly'];
+  useEffect(() => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    setRequestDate(searchParams?.get('from') || todayIso);
+  }, [searchParams]);
 
-  const filteredDrivers = drivers.filter((d) => {
-    if (isListingPaused(d.id, d.phone)) return false;
-    if (!d.trips.includes(tripType)) return false;
-    if (availOnly && d.avail !== 'Available') return false;
-    if (selectedCity && selectedCity !== 'All Cities' && d.city.toLowerCase() !== selectedCity.toLowerCase()) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      const matchName = d.name.toLowerCase().includes(q);
-      const matchCity = d.city.toLowerCase().includes(q);
-      const matchLangs = d.langs.toLowerCase().includes(q);
-      const matchTags = d.tags.some((t) => t.toLowerCase().includes(q));
-      if (!matchName && !matchCity && !matchLangs && !matchTags) return false;
-    }
-    return true;
-  }).sort((a, b) => {
-    const aTop = Boolean((a as any).isTopTrusted);
-    const bTop = Boolean((b as any).isTopTrusted);
-    if (aTop !== bTop) return aTop ? -1 : 1;
-    const aFeat = Boolean(a.isFeatured);
-    const bFeat = Boolean(b.isFeatured);
-    if (aFeat !== bFeat) return aFeat ? -1 : 1;
-    return 0;
-  });
+  const loadDrivers = () => {
+    setLoadingDrivers(true);
+    setLoadError(false);
+    fetch(`/api/drivers?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((data) => {
+        if (!data?.success || !Array.isArray(data.drivers)) throw new Error('Invalid');
+        const mapped: DriverItem[] = data.drivers.map((d: any) => {
+          const daily = Number(d.daily_12h_rate_pkr || 3000);
+          const out = Number(d.outstation_daily_rate_pkr || 4000);
+          const monthly = Number(d.monthly_rate_pkr || daily * 18);
+          const name = d.name || d.full_name || 'Chauffeur';
+          const initials = name
+            .split(' ')
+            .map((p: string) => p[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase();
+          const gallery = Array.isArray(d.image_gallery)
+            ? d.image_gallery
+                .map(String)
+                .filter((u: string) => Boolean(u && !u.includes('images.unsplash.com')))
+                .slice(0, 5)
+            : [];
+          return {
+            id: String(d.id),
+            userId: d.user_id ? String(d.user_id) : undefined,
+            name,
+            initials: initials || 'CH',
+            exp: `${d.experience_years || 5} yrs`,
+            city: String(d.city || 'Karachi'),
+            avail:
+              d.duty_status === 'BUSY' || d.duty_status === 'ON_TRIP'
+                ? 'Busy'
+                : d.duty_status === 'OFFLINE'
+                ? 'Offline'
+                : 'Available',
+            langs: Array.isArray(d.languages) && d.languages.length > 0
+              ? d.languages.join(', ')
+              : 'Urdu, English',
+            city12Num: daily,
+            outNum: out,
+            monthlyNum: monthly,
+            city12: `Rs. ${daily.toLocaleString()}`,
+            out: `Rs. ${out.toLocaleString()}`,
+            monthly: `Rs. ${monthly.toLocaleString()}`,
+            tags:
+              Array.isArray(d.vehicle_expertise) && d.vehicle_expertise.length > 0
+                ? d.vehicle_expertise
+                : ['Sedan', 'SUV'],
+            isFeatured: Boolean(d.is_featured),
+            isTopTrusted: Boolean(d.is_top_trusted),
+            isVerified: Boolean(d.is_verified_partner),
+            cnic: d.cnic_number || '',
+            licenseNumber: d.license_number || '',
+            rating: Number(d.rating || 4.8),
+            unavailableDates: Array.isArray(d.unavailable_dates) ? d.unavailable_dates : [],
+            image: gallery[0] || '',
+            images: gallery,
+            trips: d.outstation_available === false ? [0, 2] : [0, 1, 2],
+            phone: String(d.driver_phone || d.phone || '+92 300 1234567'),
+            whatsapp: String(d.driver_phone || d.phone || '923001234567').replace(/\D/g, ''),
+          };
+        });
+        setDrivers(mapped);
+      })
+      .catch(() => setLoadError(true))
+      .finally(() => setLoadingDrivers(false));
+  };
+
+  useEffect(() => {
+    loadDrivers();
+  }, []);
+
+  const tripLabels = [
+    t('City · 12h', 'Sheher · 12 ghantay'),
+    t('Outstation', 'Sheher se bahar'),
+    t('Monthly', 'Mahana'),
+  ];
+
+  const availableCities = useMemo(() => {
+    return Array.from(new Set(drivers.map((d) => d.city).filter(Boolean)));
+  }, [drivers]);
+
+  const filteredDrivers = useMemo(() => {
+    return drivers
+      .filter((d) => {
+        if (isListingPaused(d.id, d.phone)) return false;
+        if (!d.trips.includes(tripType)) return false;
+        if (availOnly && d.avail !== 'Available') return false;
+        if (
+          searchState.city &&
+          searchState.city !== 'ALL' &&
+          searchState.city !== 'All Cities' &&
+          d.city.toLowerCase() !== searchState.city.toLowerCase()
+        ) {
+          return false;
+        }
+        if (searchState.keyword.trim()) {
+          const q = searchState.keyword.toLowerCase().trim();
+          const hay = `${d.name} ${d.city} ${d.langs} ${d.tags.join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .map((d) => ({
+        ...d,
+        isBookedOnDates: isListingBookedOnDates(
+          d.unavailableDates,
+          searchState.pickupDate,
+          searchState.returnDate
+        ),
+      }))
+      .sort((a, b) => {
+        if (a.isBookedOnDates !== b.isBookedOnDates) return a.isBookedOnDates ? 1 : -1;
+        if (Boolean(a.isTopTrusted) !== Boolean(b.isTopTrusted)) return a.isTopTrusted ? -1 : 1;
+        if (Boolean(a.isFeatured) !== Boolean(b.isFeatured)) return a.isFeatured ? -1 : 1;
+        return 0;
+      });
+  }, [drivers, tripType, availOnly, searchState]);
+
+  const buildDriverHref = (driver: DriverItem) => {
+    const qs = new URLSearchParams();
+    if (searchState.pickupDate) qs.set('from', searchState.pickupDate);
+    if (searchState.returnDate) qs.set('to', searchState.returnDate);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return `/driver/${slugify(driver.name)}${suffix}`;
+  };
 
   const handleWhatsAppClick = (driver: DriverItem) => {
     recordLead({
-      providerId: (driver as any).userId,
+      providerId: driver.userId,
       listingId: driver.id,
       listingTitle: `Driver: ${driver.name}`,
       listerPhone: driver.phone,
@@ -307,16 +262,15 @@ export default function DriversPage() {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const profileUrl = `${origin}/driver/${slugify(driver.name)}`;
     const dutyStr = tripLabels[tripType];
-    const serviceTitle = isPakistan ? 'Verified Driver & Captain' : 'Professional Captain';
-    const msg = `Hi, I would like to hire ${driver.name} listed on Rido: Service: ${serviceTitle} Duty: ${dutyStr} City: ${driver.city} Rates: City: ${driver.city12}/day | Outstation: ${driver.out}/day | Monthly: ${driver.monthly} Profile: ${profileUrl}`;
+    const serviceTitle = isPakistan ? 'Driver & Captain' : 'Professional Captain';
+    const msg = `Hi, I would like to hire ${driver.name} listed on Rido: Service: ${serviceTitle} | Duty: ${dutyStr} | City: ${driver.city} | Rates: City ${driver.city12}/day, Outstation ${driver.out}/day, Monthly ${driver.monthly} | Profile: ${profileUrl}`;
     const cleanNum = (driver.whatsapp || driver.phone).replace(/\D/g, '');
-    const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
-    window.open(targetUrl, '_blank');
+    window.open(getWhatsAppTargetUrl(cleanNum, msg), '_blank');
   };
 
   const handleCallClick = (driver: DriverItem) => {
     recordLead({
-      providerId: (driver as any).userId,
+      providerId: driver.userId,
       listingId: driver.id,
       listingTitle: `Captain Hire: ${driver.name}`,
       listerPhone: driver.phone,
@@ -325,7 +279,7 @@ export default function DriversPage() {
       customerCity: driver.city,
       type: 'CALL_CLICK',
     });
-    const isAlreadyRevealed = !!revealedPhones[driver.id];
+    const isAlreadyRevealed = Boolean(revealedPhones[driver.id]);
     setRevealedPhones((prev) => ({ ...prev, [driver.id]: true }));
     if (isAlreadyRevealed || (typeof window !== 'undefined' && window.innerWidth < 768)) {
       window.location.href = `tel:${driver.phone.replace(/[^0-9+]/g, '')}`;
@@ -340,14 +294,25 @@ export default function DriversPage() {
     }
 
     const dutyDays = tripType === 0 ? 1 : tripType === 1 ? 2 : 30;
-    const rawRateNum = parseInt((tripType === 0 ? driver.city12 : tripType === 1 ? driver.out : driver.monthly).replace(/\D/g, ''), 10);
-    const totalFare = rawRateNum > 0 ? (tripType === 1 ? rawRateNum * 2 : rawRateNum) : (tripType === 0 ? 2500 : tripType === 1 ? 7000 : 45000);
-    const startDt = requestDate || new Date().toISOString().slice(0, 10);
-    const endDtObj = new Date(startDt);
+    const rawRateNum =
+      tripType === 0 ? driver.city12Num : tripType === 1 ? driver.outNum : driver.monthlyNum;
+    const totalFare =
+      rawRateNum > 0
+        ? tripType === 1
+          ? rawRateNum * 2
+          : rawRateNum
+        : tripType === 0
+        ? 2500
+        : tripType === 1
+        ? 7000
+        : 45000;
+    const startDt =
+      requestDate || searchState.pickupDate || new Date().toISOString().slice(0, 10);
+    const endDtObj = new Date(`${startDt}T00:00:00`);
     endDtObj.setDate(endDtObj.getDate() + Math.max(0, dutyDays - 1));
     const endDt = endDtObj.toISOString().slice(0, 10);
 
-    let ref = `SF-${Math.floor(10000 + Math.random() * 90000)}`;
+    let ref = `RD-${Math.floor(10000 + Math.random() * 90000)}`;
     try {
       const bookingRes = await fetch('/api/bookings', {
         method: 'POST',
@@ -365,8 +330,12 @@ export default function DriversPage() {
           dropoffLocation: requestNote.trim() || `${tripLabels[tripType]} in ${driver.city}`,
           totalAmountPkr: totalFare,
           dutyType: tripLabels[tripType],
-          vehicleProvided: user.role === 'LISTER' || user.role === 'PROVIDER' ? `${user.businessName || user.name} Fleet Vehicle` : 'Customer Vehicle',
-          specialRequests: requestNote.trim() || `${tripLabels[tripType]} conveyance in ${driver.city}`,
+          vehicleProvided:
+            user.role === 'LISTER' || user.role === 'PROVIDER'
+              ? `${user.businessName || user.name} Fleet Vehicle`
+              : 'Customer Vehicle',
+          specialRequests:
+            requestNote.trim() || `${tripLabels[tripType]} conveyance in ${driver.city}`,
           metadata: {
             hiredByPartner: user.role === 'LISTER' || user.role === 'PROVIDER',
             partnerRole: user.role,
@@ -379,7 +348,7 @@ export default function DriversPage() {
       if (bookingRes.ok && bookingData?.booking?.booking_reference) {
         ref = String(bookingData.booking.booking_reference);
       }
-    } catch { }
+    } catch {}
 
     recordLead({
       userId: driver.userId,
@@ -391,9 +360,7 @@ export default function DriversPage() {
 
     setDrivers((prev) =>
       prev.map((d) =>
-        d.id === driver.id
-          ? { ...d, contacted: `✓ You sent a request · Today` }
-          : d
+        d.id === driver.id ? { ...d, contacted: t('✓ Request sent today', '✓ Aaj request bheji') } : d
       )
     );
 
@@ -418,48 +385,53 @@ export default function DriversPage() {
     const rateStr = tripType === 0 ? driver.city12 : tripType === 1 ? driver.out : driver.monthly;
     const waText = `Assalam-o-Alaikum ${driver.name},\n\nI want to hire you as a captain via Rido (Ref: *${ref}*).\n\n• Duty Type: ${tripLabels[tripType]}\n• Date: ${startDt}\n• Rate: ${rateStr}\n• Requester: ${user?.businessName || user?.name || 'Customer'} (${user?.phone || 'Provided at booking'})\n${requestNote ? `• Note: ${requestNote}\n` : ''}\nPlease confirm your availability.`;
 
-    const waUrl = getWhatsAppTargetUrl(driver.whatsapp || driver.phone, waText);
-    window.open(waUrl, '_blank');
+    window.open(getWhatsAppTargetUrl(driver.whatsapp || driver.phone, waText), '_blank');
 
     setRequestModalDriver(null);
-    window.location.href = `/request-sent?type=driver&ref=${ref}&name=${encodeURIComponent(
-      driver.name
-    )}&rate=${encodeURIComponent(rateStr)}`;
+    router.push(
+      `/request-sent?type=driver&ref=${encodeURIComponent(ref)}&name=${encodeURIComponent(
+        driver.name
+      )}&rate=${encodeURIComponent(rateStr)}`
+    );
   };
 
   const handleChatInInbox = (driver: DriverItem) => {
     const user = getActiveUser();
     if (!user) {
-      window.location.href = `/login?returnUrl=${encodeURIComponent('/drivers')}`;
+      router.push(`/login?returnUrl=${encodeURIComponent('/drivers')}`);
       return;
     }
 
-    const ref = `SF-${Math.floor(10000 + Math.random() * 90000)}`;
+    const ref = `RD-${Math.floor(10000 + Math.random() * 90000)}`;
+    const startDt =
+      requestDate || searchState.pickupDate || new Date().toISOString().slice(0, 10);
 
     createDriverBooking({
       bookingRef: ref,
       customerName: user.name,
       customerPhone: user.phone,
       customerCity: user.city || driver.city,
-      driverId: driver.id,
+      driverId: driver.userId || driver.id,
       driverName: driver.name,
       driverPhone: driver.phone,
-      driverCnic: driver.cnic || '35201-2123456-1',
-      driverLicense: driver.licenseNumber || 'LHR-DL-98210',
+      driverCnic: driver.cnic || '****-*******-*',
+      driverLicense: driver.licenseNumber || '****',
       dutyType: tripLabels[tripType],
       destination: requestNote.trim() || `${tripLabels[tripType]} conveyance in ${driver.city}`,
       vehicleProvided: 'Customer Vehicle',
-      startDate: requestDate,
+      startDate: startDt,
       days: tripType === 0 ? 1 : tripType === 1 ? 2 : 30,
-      totalFare: tripType === 0 ? 2500 : tripType === 1 ? 3500 : 45000,
+      totalFare:
+        tripType === 0 ? driver.city12Num : tripType === 1 ? driver.outNum : driver.monthlyNum,
     });
 
     const rateStr = tripType === 0 ? driver.city12 : tripType === 1 ? driver.out : driver.monthly;
-    const durationStr = tripType === 0 ? '1 Day (12h)' : tripType === 1 ? 'Outstation Trip' : 'Monthly Dedicated';
+    const durationStr =
+      tripType === 0 ? '1 Day (12h)' : tripType === 1 ? 'Outstation Trip' : 'Monthly Dedicated';
 
     const convId = startOrOpenConversation({
       currentUser: user,
-      partnerId: driver.id,
+      partnerId: driver.userId || driver.id,
       partnerName: driver.name,
       partnerRole: 'DRIVER',
       partnerPhone: driver.phone,
@@ -474,7 +446,7 @@ export default function DriversPage() {
         providerManager: driver.name,
         providerPhone: driver.phone,
         itemName: `Captain Hire · ${tripLabels[tripType]}`,
-        pickupDate: requestDate,
+        pickupDate: startDt,
         duration: durationStr,
         totalEstimate: rateStr,
         serviceMode: 'Client Vehicle Duty',
@@ -483,418 +455,527 @@ export default function DriversPage() {
     });
 
     setRequestModalDriver(null);
-    window.location.href = `/inbox?conv=${convId}`;
+    router.push(`/inbox?conv=${convId}`);
   };
 
+  const compactSummaryLabel = useMemo(() => {
+    const cityStr =
+      !searchState.city || searchState.city === 'ALL'
+        ? t('All of Pakistan', 'Poora Pakistan')
+        : searchState.city;
+    const datesStr =
+      searchState.pickupDate && searchState.returnDate
+        ? `${formatShortHumanDate(searchState.pickupDate, lang)} – ${formatShortHumanDate(searchState.returnDate, lang)}`
+        : searchState.pickupDate
+        ? formatShortHumanDate(searchState.pickupDate, lang)
+        : t('Any dates', 'Koi bhi tareekh');
+    return `${cityStr} · ${datesStr}`;
+  }, [searchState.city, searchState.pickupDate, searchState.returnDate, t, lang]);
+
   return (
-    <div className="min-h-screen bg-white font-sans text-[#101828] flex flex-col">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col">
       <AppHeader />
 
-      <main className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-8 py-8 md:py-12 flex flex-col gap-6 pb-32 sm:pb-12">
-        {/* Title & Tagline */}
-        <div className="flex flex-col gap-1 sm:gap-1.5">
-          <h1 className="font-heading font-extrabold text-lg sm:text-2xl md:text-3xl lg:text-4xl tracking-tight text-[#101828] leading-tight">
-            {isPakistan ? 'Hire a driver & captain' : 'Hire a professional captain'}
-          </h1>
-          <p className="text-[#475467] text-xs sm:text-sm md:text-base leading-relaxed">
-            {isPakistan
-              ? 'Experienced drivers and captains for a day in the city, an outstation trip, or monthly driving.'
-              : 'Experienced chauffeurs for a day in the city, an outstation trip, or monthly driving.'}
-          </p>
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-5 md:py-8 pb-28 md:pb-14 space-y-5">
+        {/* Page Heading */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h1 className="font-heading font-extrabold text-2xl sm:text-3xl tracking-tight text-[var(--ink)]">
+              {isPakistan
+                ? t('Hire a driver for your car', 'Apni gaari ke liye driver hire karein')
+                : t('Hire a professional captain', 'Professional captain hire karein')}
+            </h1>
+            <p className="text-[13.5px] sm:text-sm text-[var(--mut)] mt-0.5">
+              {t(
+                'Experienced drivers for city 12-hour duty, outstation highway trips, or monthly driving.',
+                'Sheher ki 12 ghantay duty, outstation safar ya mahana driving ke liye tajurbakar drivers.'
+              )}
+            </p>
+          </div>
+          <Link
+            href="/register?role=DRIVER"
+            className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-[var(--mint)] text-[var(--gd)] font-heading font-bold text-xs hover:opacity-90 transition"
+          >
+            + {t('Join as a driver', 'Driver ke taur par shamil hon')}
+          </Link>
         </div>
 
-        {/* Filters Bar: Clean Mobile App UI (No cheap scrollbars!) */}
-        <div className="p-3 sm:p-4 bg-[#F7F8FA] rounded-2xl sm:rounded-[22px] border border-[#EEF0F2] flex flex-col gap-2.5 sm:gap-3 shadow-2xs">
-          {/* Row 1: City Selector & Available Now Toggle in Responsive Grid */}
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
-            {/* City Selector */}
-            <label className="flex items-center gap-2 h-10 sm:h-11 px-3 rounded-xl bg-white border border-[#E4E7EC] text-xs sm:text-sm font-semibold text-[#101828] shadow-2xs">
-              <span className="text-slate-500 font-bold">City:</span>
-              <select
-                value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-                aria-label="Filter by city"
-                className="flex-1 border-0 bg-transparent text-xs sm:text-sm font-extrabold text-[#101828] outline-none cursor-pointer"
-              >
-                <option value="Karachi">Karachi</option>
-                <option value="Hyderabad">Hyderabad</option>
-                <option value="Lahore">Lahore</option>
-                <option value="Islamabad">Islamabad</option>
-                <option value="Multan">Multan</option>
-                <option value="Faisalabad">Faisalabad</option>
-                <option value="Peshawar">Peshawar</option>
-              </select>
-            </label>
-
-            {/* Available now toggle */}
+        {/* Compact Mobile Summary Bar + Expandable Search */}
+        <div className="md:hidden">
+          <div className="rido-card p-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--mut)] block">
+                {t('Driver search', 'Driver talash')}
+              </span>
+              <strong className="font-heading font-bold text-sm text-[var(--ink)] truncate block">
+                {compactSummaryLabel}
+              </strong>
+            </div>
             <button
               type="button"
-              aria-pressed={availOnly}
-              onClick={() => setAvailOnly(!availOnly)}
-              className={`h-10 sm:h-11 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer border flex items-center justify-center gap-1.5 shadow-2xs ${availOnly
-                ? 'bg-emerald-50 text-[#08513C] border-[#0B6B4F]'
-                : 'bg-white text-slate-700 border-[#E4E7EC] hover:bg-slate-50'
-                }`}
+              onClick={() => setMobileSearchExpanded((v) => !v)}
+              className="min-h-[38px] px-3.5 rounded-xl bg-[var(--mint)] text-[var(--gd)] font-heading font-bold text-xs flex items-center gap-1 shrink-0 cursor-pointer"
             >
-              <span className={`w-2 h-2 rounded-full ${availOnly ? 'bg-[#0B6B4F] animate-pulse' : 'bg-slate-300'}`} />
-              <span>Available now</span>
+              <span>{mobileSearchExpanded ? t('Done', 'Theek hai') : t('Change', 'Badlein')}</span>
+              {mobileSearchExpanded ? (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
             </button>
           </div>
+          {mobileSearchExpanded && (
+            <div className="mt-2.5">
+              <RidoUnifiedSearchCard
+                state={searchState}
+                onChange={(patch) => setSearchState((prev) => ({ ...prev, ...patch }))}
+                onSubmit={() => setMobileSearchExpanded(false)}
+                liveCount={loadingDrivers ? null : filteredDrivers.length}
+                loadingCount={loadingDrivers}
+                showServiceTabs={false}
+                floating={false}
+                availableCities={availableCities}
+              />
+            </div>
+          )}
+        </div>
 
-          {/* Row 2: Duty Segmented Control: 3 equal-width columns on all devices (Zero horizontal scrollbars!) */}
+        {/* Desktop Unified Search Card (Ready Fields + Natural Typed Search) */}
+        <div className="hidden md:block">
+          <RidoUnifiedSearchCard
+            state={searchState}
+            onChange={(patch) => setSearchState((prev) => ({ ...prev, ...patch }))}
+            onSubmit={() => {}}
+            liveCount={loadingDrivers ? null : filteredDrivers.length}
+            loadingCount={loadingDrivers}
+            showServiceTabs={false}
+            floating={false}
+            availableCities={availableCities}
+          />
+        </div>
+
+        {/* Duty Segmented Control + Available Now Toggle */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div
             role="radiogroup"
-            aria-label="Trip type"
-            className="grid grid-cols-3 p-1 rounded-xl bg-slate-200/70 border border-slate-200 gap-1"
+            aria-label="Duty type"
+            className="rido-seg w-full sm:w-auto grid grid-cols-3 sm:inline-grid"
           >
             {tripLabels.map((label, idx) => {
-              const checked = tripType === idx;
+              const active = tripType === idx;
               return (
                 <button
                   key={label}
                   type="button"
                   role="radio"
-                  aria-checked={checked}
+                  aria-checked={active}
                   onClick={() => setTripType(idx)}
-                  className={`py-2 px-1 sm:py-2.5 sm:px-3 rounded-lg text-xs sm:text-sm font-extrabold transition cursor-pointer text-center truncate ${checked
-                    ? 'bg-white text-[#101828] shadow-xs ring-1 ring-black/5'
-                    : 'text-slate-600 hover:text-slate-900'
-                    }`}
+                  className={`min-h-[38px] px-3.5 rounded-xl font-heading font-bold text-xs sm:text-[13px] transition cursor-pointer ${
+                    active ? 'rido-seg-active' : 'text-[var(--mut)] hover:text-[var(--ink)]'
+                  }`}
                 >
-                  {label === 'City - by the day' ? 'City (Day)' : label}
+                  {label}
                 </button>
               );
             })}
           </div>
 
-          {/* Row 3: Live Search Input (count hidden) */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search driver by name, language..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-10 sm:h-11 pl-9 pr-3 border border-[#E4E7EC] rounded-xl text-xs sm:text-sm bg-white outline-none focus:border-[#0B6B4F] shadow-2xs"
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={availOnly}
+              onClick={() => setAvailOnly((v) => !v)}
+              className={`min-h-[38px] px-3.5 rounded-xl border text-xs sm:text-[13px] font-heading font-bold flex items-center gap-2 transition cursor-pointer ${
+                availOnly
+                  ? 'bg-[var(--mint)] text-[var(--gd)] border-[var(--a)]'
+                  : 'bg-[var(--card)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--a)]'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  availOnly ? 'bg-[var(--a)] animate-pulse' : 'bg-[var(--mut)]/50'
+                }`}
               />
-            </div>
+              <span>{t('Available now', 'Abhi dastiyab')}</span>
+            </button>
+
+            {(searchState.city !== 'ALL' ||
+              searchState.keyword ||
+              searchState.pickupDate ||
+              availOnly) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchState((prev) => ({
+                    ...prev,
+                    city: 'ALL',
+                    pickupDate: '',
+                    returnDate: '',
+                    keyword: '',
+                  }));
+                  setAvailOnly(false);
+                }}
+                className="min-h-[38px] px-3 rounded-xl text-xs font-bold text-[var(--bad)] hover:bg-[var(--bad-bg)] flex items-center gap-1 transition cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{t('Reset', 'Saaf karein')}</span>
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Drivers Cards Grid */}
+        {/* Drivers Grid */}
         {loadingDrivers ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, sIdx) => (
-              <div key={sIdx} className="border border-[#EEF0F2] rounded-[22px] p-5 bg-white animate-pulse space-y-3">
-                <div className="flex items-center gap-3.5"><div className="w-12 h-12 rounded-2xl bg-slate-200" /><div className="flex-1 space-y-2"><div className="h-4 w-2/3 bg-slate-200 rounded" /><div className="h-3 w-1/2 bg-slate-100 rounded" /></div></div>
-                <div className="h-12 bg-slate-100 rounded-xl" />
-                <div className="h-9 bg-slate-100 rounded-xl" />
+              <div key={sIdx} className="rido-card p-4 space-y-3.5">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-16 h-16 rounded-[20px] rido-skeleton shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-2/3 rounded rido-skeleton" />
+                    <div className="h-3 w-1/2 rounded rido-skeleton" />
+                  </div>
+                </div>
+                <div className="h-14 rounded-2xl rido-skeleton" />
+                <div className="h-10 rounded-xl rido-skeleton" />
               </div>
             ))}
           </div>
+        ) : loadError ? (
+          <div className="rido-card p-8 text-center space-y-3">
+            <UserCheck className="w-10 h-10 text-[var(--mut)] mx-auto" />
+            <h3 className="font-heading font-bold text-base text-[var(--ink)]">
+              {t('Could not load drivers right now', 'Drivers abhi load nahi ho sake')}
+            </h3>
+            <button
+              type="button"
+              onClick={loadDrivers}
+              className="px-4 py-2 rounded-xl bg-[var(--a)] text-white font-heading font-bold text-xs cursor-pointer"
+            >
+              {t('Try again', 'Dobara koshish karein')}
+            </button>
+          </div>
+        ) : filteredDrivers.length === 0 ? (
+          <div className="rido-card p-8 text-center space-y-3">
+            <UserCheck className="w-10 h-10 text-[var(--mut)] mx-auto" />
+            <h3 className="font-heading font-bold text-base text-[var(--ink)]">
+              {t('No drivers match these filters', 'Is filter mein koi driver nahi mila')}
+            </h3>
+            <p className="text-xs text-[var(--mut)] max-w-md mx-auto">
+              {t(
+                'Try clearing the city or keyword filter to see all registered drivers across Pakistan.',
+                'Sheher ya lafz filter hata kar poore Pakistan ke drivers dekhein.'
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchState((prev) => ({
+                  ...prev,
+                  city: 'ALL',
+                  pickupDate: '',
+                  returnDate: '',
+                  keyword: '',
+                }));
+                setAvailOnly(false);
+              }}
+              className="px-4 py-2 rounded-xl bg-[var(--a)] text-white font-heading font-bold text-xs cursor-pointer"
+            >
+              {t('Show all drivers', 'Tamam drivers dikhayein')}
+            </button>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredDrivers.map((d) => {
-              const availColors: Record<string, string> = {
-                Available: '#0B6B4F',
-                Busy: '#E08A00',
-                Offline: '#98A2B3',
-              };
+              const isOnline = d.avail === 'Available';
+              const activeRateNum =
+                tripType === 0 ? d.city12Num : tripType === 1 ? d.outNum : d.monthlyNum;
+              const activeRateUnit =
+                tripType === 0
+                  ? t('12h day', '12 ghantay')
+                  : tripType === 1
+                  ? t('outstation / day', 'bahar / roz')
+                  : t('a month', 'mahana');
+              const href = buildDriverHref(d);
 
               return (
-                <div
+                <article
                   key={d.id}
-                  onClick={() => router.push(`/driver/${slugify(d.name)}`)}
-                  className={`rounded-[22px] p-5 flex flex-col gap-3.5 transition bg-white cursor-pointer group ${
-                    (d as any).isTopTrusted
-                      ? 'border-2 border-amber-500 ring-2 ring-amber-300/60 shadow-md bg-gradient-to-b from-amber-50/60 to-white'
+                  className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
+                    d.isTopTrusted
+                      ? 'ring-2 ring-[#FFC93C]'
                       : d.isFeatured
-                      ? 'border-2 border-amber-400 shadow-md bg-gradient-to-b from-amber-50/40 to-white'
-                      : 'border border-[#EEF0F2] hover:shadow-md hover:border-emerald-300'
-                  }`}
-                  title={isPakistan ? `Click to view driver profile for ${d.name}` : `Click to view captain profile for ${d.name}`}
+                      ? 'border-[var(--a)]'
+                      : ''
+                  } ${d.isBookedOnDates ? 'opacity-75' : ''}`}
                 >
-                  {/* Uploaded Captain / Duty Vehicle Photo Banner */}
-                  {d.images && d.images.length > 0 && (
-                    <div className="relative h-40 -mx-1 -mt-1 rounded-2xl overflow-hidden bg-slate-100 border border-slate-100">
-                      <img
-                        src={d.images[0]}
-                        alt={`${d.name} — Duty Vehicle & Captain`}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                      />
-                      {d.images.length > 1 && (
-                        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold">
-                          📷 {d.images.length} Photos
+                  <div>
+                    {/* Optional uploaded duty/captain photo banner */}
+                    {d.images && d.images.length > 1 && (
+                      <Link
+                        href={href}
+                        className="relative block h-36 rido-vehicle-stage overflow-hidden border-b border-[var(--line)]"
+                      >
+                        <img
+                          src={d.images[0]}
+                          alt={`${d.name} — Captain`}
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold">
+                          📷 {d.images.length} {t('Photos', 'Tasaveer')}
+                        </span>
+                      </Link>
+                    )}
+
+                    <div className="p-4 space-y-3">
+                      {/* Header: Avatar, Name, Badges */}
+                      <Link href={href} className="flex items-start gap-3.5 group">
+                        <div className="relative shrink-0">
+                          {d.image ? (
+                            <img
+                              src={d.image}
+                              alt={d.name}
+                              loading="lazy"
+                              className="w-16 h-16 rounded-[20px] object-cover border border-[var(--line)]"
+                            />
+                          ) : (
+                            <span className="w-16 h-16 rounded-[20px] bg-[var(--mint)] text-[var(--a)] font-heading font-extrabold text-xl flex items-center justify-center">
+                              {d.initials}
+                            </span>
+                          )}
+                          <span
+                            className={`absolute -right-0.5 -bottom-0.5 w-3.5 h-3.5 rounded-full border-2 border-[var(--card)] ${
+                              isOnline
+                                ? 'bg-[var(--ok)]'
+                                : d.avail === 'Busy'
+                                ? 'bg-[var(--warn)]'
+                                : 'bg-[var(--mut)]'
+                            }`}
+                            title={d.avail}
+                          />
+                        </div>
+
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {d.isTopTrusted && (
+                              <span className="px-2 py-0.5 rounded-md bg-[#0F1B2D] text-[#FFC93C] text-[10px] font-extrabold">
+                                👑 #1 {t('Top Trusted', 'Top Trusted')}
+                              </span>
+                            )}
+                            {d.isFeatured && !d.isTopTrusted && (
+                              <span className="px-2 py-0.5 rounded-md bg-[#FFC93C] text-[#1A1A1A] text-[10px] font-extrabold">
+                                ★ {t('Featured', 'Featured')}
+                              </span>
+                            )}
+                            {d.isBookedOnDates && (
+                              <span className="px-2 py-0.5 rounded-md bg-[#FFF0C2] text-[#5C4100] text-[10px] font-bold">
+                                {t('Booked on your dates', 'In tareekhon mein book')}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <h3 className="font-heading font-bold text-[16.5px] text-[var(--ink)] group-hover:text-[var(--a)] transition truncate">
+                              {d.name}
+                            </h3>
+                            <BlueVerifiedBadge verified={Boolean(d.isVerified)} />
+                          </div>
+
+                          <p className="text-[13px] text-[var(--mut)] truncate">
+                            {d.exp} · {d.city} · ★ {d.rating.toFixed(1)} ·{' '}
+                            <span
+                              className={
+                                isOnline ? 'text-[var(--ok)] font-bold' : 'text-[var(--mut)] font-semibold'
+                              }
+                            >
+                              {isOnline ? t('Online', 'Online') : d.avail}
+                            </span>
+                          </p>
+                        </div>
+                      </Link>
+
+                      {/* Expertise Chips + Languages */}
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {d.tags.slice(0, 3).map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-2.5 py-0.5 rounded-lg bg-[var(--mint)] text-[var(--gd)] text-[11px] font-bold"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                        <span className="text-xs text-[var(--mut)] truncate">
+                          · {d.langs}
+                        </span>
+                      </div>
+
+                      {/* Masked CNIC & Licence Safety Pill */}
+                      <div className="px-3 py-2 rounded-2xl bg-[var(--bg)] border border-[var(--line)] flex items-center justify-between gap-2 text-[11.5px]">
+                        <span className="flex items-center gap-1.5 text-[var(--mut)] font-semibold truncate">
+                          <ShieldCheck className="w-3.5 h-3.5 text-[var(--a)] shrink-0" />
+                          <span>CNIC {maskPakistaniCnic(d.cnic)}</span>
+                        </span>
+                        <span className="font-mono font-bold text-[var(--ink)] shrink-0">
+                          DL {maskPakistaniLicense(d.licenseNumber)}
+                        </span>
+                      </div>
+
+                      {/* Tariff Row */}
+                      <div className="flex items-baseline justify-between gap-2 pt-0.5">
+                        <div>
+                          <strong className="font-heading font-extrabold text-[18px] text-[var(--ink)]">
+                            {formatPrice(activeRateNum)}
+                          </strong>{' '}
+                          <span className="text-[12.5px] text-[var(--mut)]">{activeRateUnit}</span>
+                        </div>
+                        <span className="text-xs text-[var(--mut)]">
+                          {tripType === 0
+                            ? `${t('Outstation', 'Bahar')}: ${formatPrice(d.outNum)}`
+                            : `${t('City 12h', 'Sheher')}: ${formatPrice(d.city12Num)}`}
+                        </span>
+                      </div>
+
+                      {d.contacted && (
+                        <span className="inline-block px-2.5 py-1 rounded-lg bg-[var(--mint)] text-[var(--gd)] text-xs font-bold">
+                          {d.contacted}
                         </span>
                       )}
                     </div>
-                  )}
-
-                  {/* Header: Avatar, Name, Experience - Links to Driver Profile */}
-                  <Link
-                    href={`/driver/${slugify(d.name)}`}
-                    className="flex items-center gap-3.5 group cursor-pointer"
-                    title={`View ${d.name}'s Public Profile`}
-                  >
-                    <div
-                      className="relative w-15 h-15 rounded-full flex items-center justify-center font-heading font-extrabold text-xl text-[#101828] shrink-0 group-hover:scale-105 transition"
-                      style={{ backgroundColor: d.tint }}
-                    >
-                      {d.initials}
-                      <span
-                        className="absolute right-0 bottom-0.5 w-3.5 h-3.5 rounded-full border-2 border-white"
-                        style={{ backgroundColor: availColors[d.avail] }}
-                        title={d.avail}
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-heading font-extrabold text-lg text-[#101828] group-hover:text-emerald-700 transition truncate">
-                          {d.name}
-                        </h3>
-                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded">
-                          Profile ➔
-                        </span>
-                      </div>
-                      <p className="text-[13px] text-[#475467]">
-                        {d.exp} · {d.city} ·{' '}
-                        <span
-                          className="font-semibold"
-                          style={{ color: availColors[d.avail] }}
-                        >
-                          {d.avail}
-                        </span>
-                      </p>
-                    </div>
-                  </Link>
-
-                  {/* Badges */}
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {Boolean((d as any).isTopTrusted) && (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-slate-950 text-amber-300 border border-amber-400/70">
-                        👑 #1 Top Trusted
-                      </span>
-                    )}
-                    {d.isFeatured && (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-gradient-to-r from-amber-500 to-orange-600 text-white">
-                        ★ Featured
-                      </span>
-                    )}
-                    <BlueVerifiedBadge verified={Boolean(d.isVerified)} showText />
-                    {d.tags.map((t) => (
-                      <span
-                        key={t}
-                        className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3E2] text-[#8A4B00]"
-                      >
-                        {t}
-                      </span>
-                    ))}
                   </div>
 
-                  {/* Masked Credentials Pattern */}
-                  <div className="p-2.5 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1.5 text-xs font-mono">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-semibold font-sans flex items-center gap-1">
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#0B6B4F]" />
-                        <span>Driver CNIC (Masked):</span>
-                      </span>
-                      <span className="font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
-                        {maskPakistaniCnic(d.cnic)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-semibold font-sans flex items-center gap-1">
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#0B6B4F]" />
-                        <span>Licence (Masked):</span>
-                      </span>
-                      <span className="font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
-                        {maskPakistaniLicense(d.licenseNumber)}
-                      </span>
-                    </div>
-                    <p className="text-[10px] font-sans text-slate-400 leading-tight pt-0.5">
-                      Original physical CNIC and driving licence are verified in person at duty handover.
-                    </p>
-                  </div>
-
-                  {/* Language Tag */}
-                  <p className="text-[13px] text-[#344054]">
-                    Speaks <span className="font-medium">{d.langs}</span>
-                  </p>
-
-                  {/* Rates Grid */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="p-2.5 rounded-xl bg-[#F7F8FA] flex flex-col">
-                      <span className="text-[11px] font-semibold text-[#667085]">
-                        City · 12 hours
-                      </span>
-                      <span className="font-heading font-extrabold text-base text-[#101828]">
-                        {d.city12}
-                      </span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-[#F7F8FA] flex flex-col">
-                      <span className="text-[11px] font-semibold text-[#667085]">
-                        Outstation / day
-                      </span>
-                      <span className="font-heading font-extrabold text-base text-[#101828]">
-                        {d.out}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Contacted Badge */}
-                  {d.contacted && (
-                    <span className="self-start px-2.5 py-1 rounded-full bg-[#EEF4FF] text-[#1D3A8A] text-xs font-bold">
-                      {d.contacted}
-                    </span>
-                  )}
-
-                  {/* Unified Single-Row Responsive CTA Action Bar */}
-                  <div
-                    className="flex items-center gap-1.5 sm:gap-2 pt-2.5 px-1 border-t border-slate-100 mt-2"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {/* 1. Phone Call CTA */}
+                  {/* Action Bar: Call | WhatsApp | Hire Captain */}
+                  <div className="grid grid-cols-3 border-t border-[var(--line)]">
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleCallClick(d);
-                      }}
-                      className="h-9 px-2.5 sm:px-3 rounded-xl border border-purple-200/90 bg-purple-50/70 hover:bg-purple-100 text-purple-900 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-95 shrink-0"
-                      title={revealedPhones[d.id] ? `Call ${d.name} (${d.phone})` : 'Click to show phone number'}
+                      onClick={() => handleCallClick(d)}
+                      className="min-h-[46px] px-2 flex items-center justify-center gap-1.5 text-[13px] font-heading font-bold text-[var(--a)] hover:bg-[var(--mint)] transition cursor-pointer"
+                      title={revealedPhones[d.id] ? d.phone : 'Call'}
                     >
-                      <Phone className="w-3.5 h-3.5 text-purple-600 fill-purple-600/20 shrink-0" />
-                      <span className="font-mono text-xs font-bold whitespace-nowrap">
-                        {revealedPhones[d.id] ? d.phone : 'Call'}
+                      <Phone className="w-4 h-4 shrink-0" />
+                      <span className="truncate">
+                        {revealedPhones[d.id] ? d.phone : t('Call', 'Call')}
                       </span>
                     </button>
 
-                    {/* 2. WhatsApp Direct Inquiry CTA */}
                     <button
                       type="button"
-                      aria-label={`WhatsApp ${d.name}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleWhatsAppClick(d);
-                      }}
-                      className="h-9 px-2.5 sm:px-3 rounded-xl border border-emerald-300 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-95 shrink-0"
-                      title={`Inquire with ${d.name} on WhatsApp`}
+                      onClick={() => handleWhatsAppClick(d)}
+                      className="min-h-[46px] px-2 border-l border-[var(--line)] flex items-center justify-center gap-1.5 text-[13px] font-heading font-bold text-[var(--a)] hover:bg-[var(--mint)] transition cursor-pointer"
                     >
                       <WhatsAppIcon className="w-4 h-4 text-[#25D366] shrink-0" />
-                      <span className="hidden sm:inline text-xs font-bold text-emerald-800">WhatsApp</span>
+                      <span className="truncate">{t('WhatsApp', 'WhatsApp')}</span>
                     </button>
 
-                    {/* 3. Driver Profile & Hire Badge */}
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      onClick={() => {
+                        if (searchState.pickupDate) setRequestDate(searchState.pickupDate);
                         setRequestModalDriver(d);
                       }}
-                      className="flex-1 min-w-0 h-9 px-2 sm:px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 flex items-center justify-between gap-1 transition shadow-2xs group/store cursor-pointer"
-                      title={`Hire ${d.name} or View Profile`}
+                      className="min-h-[46px] px-2 border-l border-[var(--line)] bg-[var(--a)] hover:opacity-95 text-white flex items-center justify-center gap-1 text-[13px] font-heading font-bold transition cursor-pointer"
                     >
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="Available Driver" />
-                        <span className="font-heading font-extrabold text-[11px] sm:text-xs text-slate-800 group-hover/store:text-emerald-700 truncate">
-                          {isPakistan ? 'Hire Captain' : 'Hire Captain'}
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-slate-400 group-hover/store:text-emerald-600 group-hover/store:translate-x-0.5 transition shrink-0">
-                        ➔
-                      </span>
+                      <span>{t('Hire', 'Hire')}</span>
+                      <span>→</span>
                     </button>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
         )}
 
-        {/* Footer connector model note */}
-        <p className="text-[13px] text-[#667085]">
-          Rido connects you directly with the driver; all terms and payments are settled directly between you and the driver.
+        <p className="text-xs text-[var(--mut)]">
+          {t(
+            'Rido connects you directly with the driver. Check original CNIC and driving licence in person before handing over vehicle keys; fare is paid directly in hand.',
+            'Rido aap ko seedha driver se milata hai. Chaabi dene se pehle asal CNIC aur driving licence zaroor check karein; kiraya seedha haath mein ada hota hai.'
+          )}
         </p>
       </main>
 
-      {/* Request to Hire Modal */}
-      {requestModalDriver && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="rido-app-sheet bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-md w-full p-6 shadow-2xl border border-slate-200 max-h-[90dvh] overflow-y-auto rido-scroll-sky flex flex-col gap-4">
-            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto -mt-2 mb-1 sm:hidden shrink-0" />
-            <div className="flex items-center justify-between">
-              <h3 className="font-heading font-extrabold text-xl text-[#101828]">
-                Hire {requestModalDriver.name}
-              </h3>
+      {/* Hire Captain Bottom Sheet / Dialog */}
+      <BottomSheetOrDialog
+        open={Boolean(requestModalDriver)}
+        onClose={() => setRequestModalDriver(null)}
+        title={
+          requestModalDriver
+            ? `${t('Hire', 'Hire')} ${requestModalDriver.name}`
+            : t('Hire driver', 'Driver hire karein')
+        }
+        subtitle={
+          requestModalDriver
+            ? `${tripLabels[tripType]} · ${requestModalDriver.city}`
+            : undefined
+        }
+      >
+        {requestModalDriver && (
+          <div className="space-y-4">
+            <div className="p-3.5 rounded-2xl bg-[var(--bg)] border border-[var(--line)] flex items-center justify-between">
+              <span className="text-xs font-semibold text-[var(--mut)]">
+                {t('Estimated direct fare', 'Andazan kiraya')}
+              </span>
+              <strong className="font-heading font-extrabold text-lg text-[var(--ink)]">
+                {formatPrice(
+                  tripType === 0
+                    ? requestModalDriver.city12Num
+                    : tripType === 1
+                    ? requestModalDriver.outNum
+                    : requestModalDriver.monthlyNum
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <span className="block text-xs font-bold text-[var(--mut)] mb-1.5">
+                {t('Duty start date', 'Duty shuru hone ki tareekh')}
+              </span>
               <button
                 type="button"
-                onClick={() => setRequestModalDriver(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold hover:bg-slate-200"
+                onClick={() => setModalCalendarOpen(true)}
+                className="w-full min-h-[48px] px-3.5 rounded-2xl bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--a)] flex items-center justify-between text-sm font-heading font-bold text-[var(--ink)] cursor-pointer"
               >
-                ✕
+                <span className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[var(--a)]" />
+                  <span>
+                    {requestDate
+                      ? formatShortHumanDate(requestDate, lang)
+                      : t('Pick date', 'Tareekh chunein')}
+                  </span>
+                </span>
+                <span className="text-xs text-[var(--a)]">{t('Change', 'Badlein')}</span>
               </button>
             </div>
 
-            <p className="text-sm text-[#475467]">
-              Send your booking request to {requestModalDriver.name} for{' '}
-              <strong className="text-[#101828]">{tripLabels[tripType]}</strong> in{' '}
-              {requestModalDriver.city}.
-            </p>
-
-            <div className="p-3 bg-[#F7F8FA] rounded-xl flex justify-between items-center text-sm">
-              <span className="text-[#667085]">Estimated Rate:</span>
-              <span className="font-heading font-extrabold text-[#101828] text-base">
-                {tripType === 0
-                  ? requestModalDriver.city12
-                  : tripType === 1
-                    ? requestModalDriver.out
-                    : requestModalDriver.monthly}
+            <label className="block">
+              <span className="block text-xs font-bold text-[var(--mut)] mb-1.5">
+                {t('Pick-up address & duty notes', 'Pick-up pata aur tafseel')}
               </span>
-            </div>
-
-            <label className="flex flex-col gap-1 text-xs font-semibold text-[#344054]">
-              Trip Date
-              <input
-                type="date"
-                min={new Date().toISOString().split('T')[0]}
-                value={requestDate}
-                onChange={(e) => {
-                  const today = new Date().toISOString().split('T')[0];
-                  if (e.target.value && e.target.value < today) {
-                    setRequestDate(today);
-                  } else {
-                    setRequestDate(e.target.value);
-                  }
-                }}
-                className="h-11 px-3 border border-[#E4E7EC] rounded-xl font-sans text-sm text-[#101828] outline-none"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1 text-xs font-semibold text-[#344054]">
-              Trip Details / Pick-up Address
-              <textarea
+              <textarea suppressHydrationWarning
                 rows={2}
                 value={requestNote}
                 onChange={(e) => setRequestNote(e.target.value)}
-                placeholder="e.g. Need driver from 9am in Gulberg to Lahore Airport"
-                className="p-3 border border-[#E4E7EC] rounded-xl font-sans text-sm text-[#101828] outline-none resize-none"
+                placeholder={t(
+                  'e.g. Need driver at 9:00 AM in DHA Phase 6 for Toyota Corolla',
+                  'Maslan subah 9 baje DHA Phase 6 mein Corolla ke liye driver chahiye'
+                )}
+                className="w-full p-3 rounded-2xl bg-[var(--bg)] border border-[var(--line)] focus:border-[var(--a)] text-sm text-[var(--ink)] outline-none resize-none"
               />
             </label>
 
-            {/* Driver Identity & Verification Info */}
-            <div className="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl space-y-1.5 text-xs">
-              <div className="flex items-center gap-1.5 font-bold text-emerald-950">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Verified Captain Documents on File</span>
+            <div className="p-3.5 rounded-2xl bg-[var(--mint)]/70 border border-[var(--line)] space-y-1 text-xs">
+              <div className="flex items-center gap-1.5 font-heading font-bold text-[var(--gd)]">
+                <ShieldCheck className="w-4 h-4 text-[var(--a)] shrink-0" />
+                <span>{t('Captain papers on file', 'Driver ke kagजात record par hain')}</span>
               </div>
-              <div className="text-[11px] font-mono text-emerald-900 flex flex-wrap gap-x-3 gap-y-0.5">
-                <span>CNIC: <strong>{maskPakistaniCnic(requestModalDriver.cnic)}</strong></span>
-                <span>·</span>
-                <span>Licence: <strong>{maskPakistaniLicense(requestModalDriver.licenseNumber)}</strong></span>
-              </div>
-              <p className="text-[10px] text-emerald-800 leading-tight">
-                Once {requestModalDriver.name} confirms your booking from their dashboard, the full unmasked CNIC and Driving Licence will automatically unlock in your Customer portal.
+              <p className="font-mono text-[11px] text-[var(--ink)]">
+                CNIC: <strong>{maskPakistaniCnic(requestModalDriver.cnic)}</strong> · DL:{' '}
+                <strong>{maskPakistaniLicense(requestModalDriver.licenseNumber)}</strong>
+              </p>
+              <p className="text-[11px] text-[var(--mut)] leading-relaxed">
+                {t(
+                  'Full papers unlock inside your Trips portal once the captain accepts your request.',
+                  'Driver ke request accept karte hi mukammal CNIC aur licence aap ke Trips tab mein khul jayein ge.'
+                )}
               </p>
             </div>
 
@@ -902,24 +983,34 @@ export default function DriversPage() {
               <button
                 type="button"
                 onClick={() => handleConfirmRequest(requestModalDriver)}
-                className="h-12 rounded-xl bg-[#0B6B4F] text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#08513C] transition cursor-pointer shadow-md"
+                className="min-h-[48px] rounded-2xl bg-[var(--a)] hover:opacity-95 text-white font-heading font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
               >
-                <MessageSquare className="w-4.5 h-4.5" />
-                <span>Confirm & Send on WhatsApp</span>
+                <WhatsAppIcon className="w-4 h-4 text-white" />
+                <span>{t('Send request & open WhatsApp', 'Request bhejein aur WhatsApp kholein')}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleChatInInbox(requestModalDriver)}
-                className="h-11 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
+                className="min-h-[46px] rounded-2xl border border-[var(--line)] bg-[var(--card)] hover:border-[var(--a)] text-[var(--ink)] font-heading font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
               >
-                <MessageSquare className="w-4 h-4 text-[#0B6B4F]" />
-                <span>Chat in In-App Inbox</span>
+                <MessageSquare className="w-4 h-4 text-[var(--a)]" />
+                <span>{t('Chat in Rido Inbox', 'Rido Inbox mein baat karein')}</span>
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </BottomSheetOrDialog>
+
+      <RangeCalendarModal
+        open={modalCalendarOpen}
+        onClose={() => setModalCalendarOpen(false)}
+        mode="single"
+        startDate={requestDate}
+        endDate=""
+        title={t('Pick duty start date', 'Duty ki tareekh chunein')}
+        onApply={(start) => setRequestDate(start)}
+      />
 
       <AppFooter />
       <MobileNavBar />
@@ -927,3 +1018,10 @@ export default function DriversPage() {
   );
 }
 
+export default function DriversPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--bg)]" />}>
+      <DriversDirectoryContent />
+    </Suspense>
+  );
+}

@@ -164,7 +164,7 @@ export function AgentPermissionEditor({
       {/* Search Input */}
       <div className="relative">
         <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-        <input
+        <input suppressHydrationWarning
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -190,7 +190,7 @@ export function AgentPermissionEditor({
               {/* Module Header */}
               <div className="p-3.5 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <input
+                  <input suppressHydrationWarning
                     type="checkbox"
                     checked={allSelected}
                     ref={(el) => {
@@ -241,7 +241,7 @@ export function AgentPermissionEditor({
                                   : 'bg-white border-slate-200/80 hover:bg-slate-50/70 text-slate-700'
                               }`}
                             >
-                              <input
+                              <input suppressHydrationWarning
                                 type="checkbox"
                                 checked={isChecked}
                                 onChange={() => togglePermission(act.id)}

@@ -79,7 +79,7 @@ export function AdminMultiCategoryListingsPanel({
     loadAll();
   }, [mode]);
 
-  // Searchable Partner Combobox (scales to 100,000+ partners cleanly — never renders a huge native <select>)
+  // Searchable Partner Combobox (scales to 100,000+ partners cleanly — never renders a huge native <select suppressHydrationWarning>)
   const matchedPartnersForQuickJump = useMemo(() => {
     const q = partnerQuickQuery.trim().toLowerCase();
     if (!q) return partners.slice(0, 12);
@@ -203,11 +203,11 @@ export function AdminMultiCategoryListingsPanel({
             <span>Refresh DB</span>
           </button>
 
-          {/* Scalable Search-First Partner Finder (handles thousands/lakhs of partners without huge <select>) */}
+          {/* Scalable Search-First Partner Finder (handles thousands/lakhs of partners without huge <select suppressHydrationWarning>) */}
           {(canManageListings || canGrantFeatured) && partners.length > 0 && (
             <div className="relative min-w-[260px] sm:min-w-[300px]">
               <Search className="w-3.5 h-3.5 text-[#0B6B4F] absolute left-3 top-2.5 pointer-events-none" />
-              <input
+              <input suppressHydrationWarning
                 type="search"
                 value={partnerQuickQuery}
                 onFocus={() => setShowPartnerDropdown(true)}
@@ -302,7 +302,7 @@ export function AdminMultiCategoryListingsPanel({
 
         <div className="flex items-center gap-2 flex-wrap">
           {mode === 'ALL_LISTINGS' && (
-            <select
+            <select suppressHydrationWarning
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
               className="h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700"
@@ -317,7 +317,7 @@ export function AdminMultiCategoryListingsPanel({
           )}
           <div className="relative min-w-[230px] flex-1 sm:flex-initial">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-            <input
+            <input suppressHydrationWarning
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

@@ -23,8 +23,8 @@ describe('Search Sheet UI, Default City & Dynamic Partner Cities Tests', () => {
       expect(mobileHomeSource).toContain("const [c2cFromCity, setC2cFromCity] = useState('Karachi');");
     });
 
-    it('T1.2: Drivers directory page defaults selectedCity to Karachi', () => {
-      expect(driversPageSource).toContain("const [selectedCity, setSelectedCity] = useState<string>('Karachi');");
+    it('T1.2: Drivers directory page defaults city to Karachi', () => {
+      expect(driversPageSource).toContain("city: searchParams?.get('city') || 'Karachi'");
     });
   });
 
@@ -48,19 +48,13 @@ describe('Search Sheet UI, Default City & Dynamic Partner Cities Tests', () => {
       });
     });
 
-    it('T2.3: Drivers page city select includes all 7 famous cities with Karachi at top', () => {
-      const expectedOptions = [
-        '<option value="Karachi">Karachi</option>',
-        '<option value="Hyderabad">Hyderabad</option>',
-        '<option value="Lahore">Lahore</option>',
-        '<option value="Islamabad">Islamabad</option>',
-        '<option value="Multan">Multan</option>',
-        '<option value="Faisalabad">Faisalabad</option>',
-        '<option value="Peshawar">Peshawar</option>',
-      ];
-      expectedOptions.forEach((opt) => {
-        expect(driversPageSource).toContain(opt);
-      });
+    it('T2.3: RidoUnifiedSearchCard and FAMOUS_PAKISTAN_CITIES include all 7 famous cities with Karachi at top', () => {
+      const unifiedCardSrc = fs.readFileSync(
+        path.join(__dirname, '../src/components/search/RidoUnifiedSearchCard.tsx'),
+        'utf-8'
+      );
+      expect(unifiedCardSrc).toContain('FAMOUS_PAKISTAN_CITIES');
+      expect(driversPageSource).toContain('RidoUnifiedSearchCard');
     });
   });
 

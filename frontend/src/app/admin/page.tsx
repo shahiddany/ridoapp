@@ -71,6 +71,9 @@ import {
   isPendingTransactionRef,
 } from '@/lib/paymentSlipOcr';
 import { AdminBrandingTab } from '@/components/AdminBrandingTab';
+import { RidoBrandLogo } from '@/components/RidoBrandLogo';
+import { PortalQuickControls } from '@/components/ui/PortalQuickControls';
+import { RidoWorkShell, WorkNavSection, MobileTabSpec } from '@/components/v4/RidoWorkShell';
 import { AdminSystemControlTab } from '@/components/AdminSystemControlTab';
 import { AdminHelpCenterTab } from '@/components/AdminHelpCenterTab';
 import { PartnerIntelligenceHub } from '@/components/PartnerIntelligenceHub';
@@ -166,7 +169,7 @@ import { fetchPartnerInquiries, setPartnerInquiryStatus } from '@/lib/partnerInq
 
 export default function SuperAdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'partner_intel' | 'system' | 'services' | 'listings' | 'plans' | 'promocodes' | 'promotions' | 'featured' | 'doc_rules' | 'directory' | 'analytics' | 'leads' | 'bookings' | 'tickets' | 'subscription_leads' | 'agents' | 'stealthAudit' | 'legal' | 'help_cms' | 'countries' | 'branding'
+    'overview' | 'approvals' | 'partner_intel' | 'system' | 'services' | 'listings' | 'plans' | 'promocodes' | 'promotions' | 'featured' | 'doc_rules' | 'directory' | 'analytics' | 'leads' | 'bookings' | 'tickets' | 'subscription_leads' | 'agents' | 'stealthAudit' | 'legal' | 'help_cms' | 'countries' | 'branding'
   >('overview');
 
   const hasSyncedAdminTabRef = useRef(false);
@@ -3271,406 +3274,233 @@ export default function SuperAdminDashboardPage() {
     return <DashboardPageSkeleton darkHeader />;
   }
 
+  const activeAdminUser = getActiveUser();
+  const totalPendingApprovals = dbPendingSubs.length + dbPendingListings.length;
+  const openAdminTicketsCount = dbTickets.filter(
+    (t: any) => t.status === 'OPEN' || t.status === 'IN_PROGRESS'
+  ).length;
+
+  const handleSelectAdminTab = (tabId: string) => {
+    if (tabId === 'approvals') {
+      if (dbPendingSubs.length === 0 && dbPendingListings.length > 0) {
+        setApprovalsSubTab('listings');
+      }
+      loadDbPendingSubs();
+      loadDbPendingListings();
+      loadDbApprovalHistory();
+    }
+    setActiveTab(tabId as any);
+  };
+
+  const adminSections: WorkNavSection[] = [
+    {
+      items: [
+        { id: 'overview', label: 'Home', icon: TrendingUp },
+        {
+          id: 'approvals',
+          label: 'Approvals',
+          icon: AlertTriangle,
+          badgeCount: totalPendingApprovals || undefined,
+        },
+      ],
+    },
+    {
+      title: 'People',
+      items: [
+        {
+          id: 'directory',
+          label: 'Users',
+          icon: Users,
+          badgeCount: allMergedDirectoryUsers.length || undefined,
+        },
+        {
+          id: 'agents',
+          label: 'Staff and access',
+          icon: Headphones,
+          badgeCount: dbAgents.length || agents.length || undefined,
+        },
+        { id: 'subscription_leads', label: 'Renewal follow-ups', icon: PhoneCall },
+        { id: 'partner_intel', label: 'Partner sales logs', icon: BookOpen },
+        {
+          id: 'leads',
+          label: 'Leads',
+          icon: BarChart3,
+          badgeCount: leadsList.length || undefined,
+        },
+        {
+          id: 'bookings',
+          label: 'Bookings',
+          icon: Calendar,
+          badgeCount: dbBookings.length || undefined,
+        },
+        {
+          id: 'tickets',
+          label: 'Complaints',
+          icon: AlertCircle,
+          badgeCount: openAdminTicketsCount || undefined,
+        },
+      ],
+    },
+    {
+      title: 'Money',
+      items: [
+        { id: 'plans', label: 'Packages & bank accounts', icon: DollarSign },
+        {
+          id: 'promocodes',
+          label: 'Promo codes',
+          icon: Tag,
+          badgeCount: dbPromos.length || promoCodes.length || undefined,
+        },
+        { id: 'featured', label: 'Featured & #1 Top Trusted', icon: Sparkles },
+        {
+          id: 'listings',
+          label: 'All listings',
+          icon: Car,
+          badgeCount: listings.length || dbOverviewVehicles.length || undefined,
+        },
+        { id: 'analytics', label: 'Views and clicks', icon: BarChart2 },
+      ],
+    },
+    {
+      title: 'Site',
+      items: [
+        { id: 'services', label: 'Services', icon: SlidersHorizontal },
+        { id: 'doc_rules', label: 'Document rules', icon: FileCheck },
+        { id: 'countries', label: 'Countries', icon: Globe },
+        { id: 'promotions', label: 'Announcement', icon: Bell },
+        { id: 'branding', label: 'Logos and names', icon: Sparkles },
+        { id: 'help_cms', label: 'Help articles', icon: HelpCircle },
+        { id: 'legal', label: 'Terms and legal', icon: FileText },
+        { id: 'system', label: 'System and OTP', icon: Settings },
+        { id: 'stealthAudit', label: 'Fraud log', icon: ShieldCheck },
+      ],
+    },
+  ];
+
+  const adminMobileTabs: MobileTabSpec[] = [
+    { id: 'overview', label: 'Home', icon: TrendingUp },
+    {
+      id: 'approvals',
+      label: 'Approvals',
+      icon: AlertTriangle,
+      badgeCount: totalPendingApprovals || undefined,
+    },
+    { id: 'directory', label: 'Users', icon: Users },
+    { id: 'plans', label: 'Packages', icon: DollarSign },
+    { id: 'more_hub', label: 'More', icon: Settings, isMoreHub: true },
+  ];
+
+  const adminTabMetaMap: Record<string, { title: string; subtitle?: string }> = {
+    overview: { title: 'Home', subtitle: 'Live sales pulse, approvals queue & marketplace health' },
+    approvals: { title: 'Approvals', subtitle: 'Verify subscription payment slips & inspect new listings' },
+    directory: { title: 'Users', subtitle: 'All customers & partners — concierge packages, extensions & listings' },
+    agents: { title: 'Staff and access', subtitle: 'Create agents, assign granular RBAC permissions & audit tasks' },
+    subscription_leads: { title: 'Renewal follow-ups', subtitle: 'Expiring subscriptions, unsubscribed partners & agent conversions' },
+    partner_intel: { title: 'Partner sales logs', subtitle: 'Partner coaching analytics & Customer Finder logs' },
+    leads: { title: 'Leads', subtitle: 'Marketplace booking inquiries & contact clicks' },
+    bookings: { title: 'Bookings', subtitle: 'All online bookings across cars, drivers, intercity, shuttles & movers' },
+    tickets: { title: 'Complaints', subtitle: 'Support tickets, fraud reports & direct user contact' },
+    plans: { title: 'Packages & bank accounts', subtitle: 'Configure plans, quotas, featured tiers, bank IBANs & OCR switch' },
+    promocodes: { title: 'Promo codes', subtitle: 'Regional & role-targeted discount codes' },
+    featured: { title: 'Featured & #1 Top Trusted', subtitle: 'Pin #1 Top Trusted per category & manage featured slots' },
+    listings: { title: 'All listings', subtitle: 'Search, inspect, pause, edit or concierge-post across all 5 services' },
+    analytics: { title: 'Views and clicks', subtitle: 'Full revenue, funnel & engagement analytics' },
+    services: { title: 'Services', subtitle: 'Enable or pause marketplace verticals nationwide' },
+    doc_rules: { title: 'Document rules', subtitle: 'Per-role CNIC, Licence, NTN & Smart Card verification matrix' },
+    countries: { title: 'Countries', subtitle: 'Active countries, currencies & international inquiries' },
+    promotions: { title: 'Announcement', subtitle: 'Top ticker, banner strip or modal announcement' },
+    branding: { title: 'Logos and names', subtitle: 'Brand name + Light & Dark logos across desktop, mobile & splash' },
+    help_cms: { title: 'Help articles', subtitle: 'Manage public /help guides & FAQs for customers & partners' },
+    legal: { title: 'Terms and legal', subtitle: 'Zero-liability, ETO/PECA document privacy & partner rules' },
+    system: { title: 'System and OTP', subtitle: 'Neon DB status, WhatsApp OTP registration switch & system settings' },
+    stealthAudit: { title: 'Fraud log', subtitle: 'Merkle-chained staff & payment audit trail' },
+  };
+  const adminMeta = adminTabMetaMap[activeTab] || adminTabMetaMap.overview;
+
   return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#101828] flex flex-col font-sans selection:bg-[#0B6B4F] selection:text-white antialiased">
-      {/* Mobile Top Header (matching App-Admin.dc.html) */}
-      <header className="lg:hidden bg-[#101828] text-white border-b border-[#1E293B] p-4 flex flex-col gap-3 sticky top-0 z-40">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-lg bg-[#0B6B4F] text-white flex items-center justify-center font-black text-sm shrink-0">
-              R
-            </span>
-            <div className="min-w-0">
-              <span className="font-extrabold text-sm text-white block leading-tight truncate">
-                Rido Admin
-              </span>
-              <span className="text-[11px] font-bold text-[#F5B547] block leading-none">
-                SUPER ADMIN
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <NotificationBellButton darkTrigger />
-            <button
-              type="button"
-              onClick={() => {
-                if (confirm('🧹 Clean / Purge all demo accounts?\n\nThis will remove demo users and leave only your Super Admin account (admin@safarpk.com).')) {
-                  purgeDemoData();
-                  setRegisteredUsersList(getAllRegisteredUsers());
-                  setAdminNotice('✅ Demo accounts purged! The portal is clean for real user registrations.');
-                  setTimeout(() => setAdminNotice(null), 4000);
-                }
-              }}
-              className="text-[11px] font-bold px-2 py-1 rounded-lg text-amber-300 bg-amber-950/70 border border-amber-800"
-              title="Clean demo data"
-            >
-              🧹 Demo
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('overview')}
-              className="text-[11px] font-bold px-2 py-1 rounded-lg text-slate-200 bg-slate-800 border border-slate-700 cursor-pointer"
-            >
-              Console
-            </button>
-            <Link
-              href="/"
-              className="text-[11px] font-bold px-2 py-1 rounded-lg text-slate-300 bg-slate-800 border border-slate-700"
-            >
-              ← Site
-            </Link>
-          </div>
-        </div>
-
-        {/* Grouped Mobile Super Admin Command Hub (5 Clean Pillars + Sub-Module Tray — All 21 Unified Admin Modules Accessible on Mobile) */}
-        <MobileDashboardNavHub
-          tone="dark"
-          activeTab={activeTab}
-          onSelectTab={(tabId) => {
-            if (tabId === 'approvals') {
-              if (dbPendingSubs.length === 0 && dbPendingListings.length > 0) {
-                setApprovalsSubTab('listings');
-              }
-              loadDbPendingSubs();
-              loadDbPendingListings();
-              loadDbApprovalHistory();
-            }
-            setActiveTab(tabId as any);
-          }}
-          groups={
-            [
-              {
-                id: 'hub_group',
-                label: 'Overview',
-                icon: TrendingUp,
-                items: [
-                  { id: 'overview', label: 'Overview', icon: TrendingUp },
-                  { id: 'partner_intel', label: 'Partners & Sales Log', icon: BookOpen },
-                  { id: 'analytics', label: 'Analytics', icon: BarChart2 },
-                  { id: 'stealthAudit', label: 'Anti-Fraud', icon: ShieldCheck },
-                ],
-              },
-              {
-                id: 'moderation_group',
-                label: 'Approvals',
-                icon: AlertTriangle,
-                badge: dbPendingSubs.length + dbPendingListings.length,
-                isHighlight: dbPendingSubs.length + dbPendingListings.length > 0,
-                items: [
-                  {
-                    id: 'approvals',
-                    label: 'Approvals',
-                    icon: AlertTriangle,
-                    badge: dbPendingSubs.length + dbPendingListings.length,
-                  },
-                  { id: 'listings', label: 'Listings', icon: Car, badge: dbOverviewVehicles.length || listings.length },
-                  { id: 'featured', label: 'Featured', icon: Sparkles },
-                ],
-              },
-              {
-                id: 'crm_group',
-                label: 'Users',
-                icon: Users,
-                items: [
-                  { id: 'directory', label: 'Directory', icon: Search, badge: allMergedDirectoryUsers.length },
-                  { id: 'agents', label: 'Agents', icon: Headphones, badge: dbAgents.length || agents.length },
-                  { id: 'leads', label: 'Leads', icon: BarChart3, badge: leadsList.length },
-                  { id: 'bookings', label: 'Bookings', icon: Calendar, badge: dbBookings.length },
-                  {
-                    id: 'tickets',
-                    label: 'Complaints',
-                    icon: AlertCircle,
-                    badge: dbTickets.filter((t: any) => t.status === 'OPEN' || t.status === 'IN_PROGRESS').length,
-                  },
-                  { id: 'subscription_leads', label: 'Follow-Ups', icon: PhoneCall },
-                ],
-              },
-              {
-                id: 'revenue_group',
-                label: 'Billing',
-                icon: DollarSign,
-                items: [
-                  { id: 'plans', label: 'Packages', icon: DollarSign },
-                  { id: 'promocodes', label: 'Promos', icon: Tag, badge: promoCodes.length },
-                  { id: 'promotions', label: 'Banner', icon: Bell },
-                ],
-              },
-              {
-                id: 'system_group',
-                label: 'System',
-                icon: Settings,
-                items: [
-                  { id: 'system', label: 'DB & OTP', icon: ShieldCheck },
-                  { id: 'branding', label: 'Branding', icon: Sparkles },
-                  { id: 'services', label: 'Services', icon: SlidersHorizontal },
-                  { id: 'doc_rules', label: 'Doc Rules', icon: FileCheck },
-                  { id: 'countries', label: 'Global', icon: Globe },
-                  { id: 'help_cms', label: 'Help & FAQs', icon: HelpCircle },
-                  { id: 'legal', label: 'Legal', icon: FileText },
-                ],
-              },
-            ] as MobileDashboardGroup[]
+    <>
+      <RidoWorkShell
+        dataRole="admin"
+        activeUser={activeAdminUser}
+        actorTitle={activeAdminUser?.name || 'Rido HQ'}
+        actorRoleLabel="Super Admin Console"
+        actorInitials="HQ"
+        isVerifiedPartner={true}
+        pageTitle={adminMeta.title}
+        pageSubtitle={adminMeta.subtitle}
+        showMobileHero={activeTab === 'overview'}
+        mobileHeroHeadline={
+          totalPendingApprovals > 0
+            ? `${totalPendingApprovals} things need you`
+            : 'All queues clear'
+        }
+        searchValue={directorySearchTerm}
+        onSearchChange={(val) => {
+          setDirectorySearchTerm(val);
+          if (val.trim() && activeTab !== 'directory') {
+            setActiveTab('directory');
           }
-        />
-        <MobilePullToRefresh />
-        <OfflineStatusBanner />
-      </header>
-
-      {/* Main Container */}
-      <div className="flex-1 w-full flex flex-col lg:flex-row">
-        {/* Desktop Sidebar (matching Desktop-Admin.dc.html) */}
-        <nav
-          aria-label="Admin"
-          className="hidden lg:flex flex-col w-[256px] min-w-[256px] shrink-0 bg-[#101828] text-white p-5 gap-2 border-r border-[#1E293B] sticky top-0 max-h-screen overflow-y-auto"
-        >
-          {/* Logo & Super Admin Pill */}
-          <div className="flex items-center gap-2.5 pb-2">
-            <span className="w-8 h-8 rounded-lg bg-[#0B6B4F] text-white flex items-center justify-center font-black text-base shrink-0">
-              R
-            </span>
-            <span className="font-extrabold text-xl text-white tracking-tight">
-              Rido
-            </span>
-          </div>
-
-          <span className="self-start px-2 py-0.5 rounded-md bg-[#F5B547] text-[#101828] text-[10px] font-black tracking-wider uppercase mb-1">
-            SUPER ADMIN CONSOLE
-          </span>
-
-          {/* Grouped Navigation Sections (100% Unified Single Console) */}
-          <div className="flex flex-col gap-3 text-xs font-semibold">
-            {[
-              {
-                section: 'Overview & Intelligence',
-                items: [
-                  { id: 'overview', label: 'Platform overview', icon: TrendingUp },
-                  { id: 'analytics', label: 'Analytics & revenue hub', icon: BarChart2 },
-                  { id: 'partner_intel', label: 'Partner coaching & Sales Log', icon: BookOpen },
-                  { id: 'stealthAudit', label: 'Stealth anti-fraud log', icon: ShieldCheck },
-                ],
-              },
-              {
-                section: 'Moderation & Inventory',
-                items: [
-                  {
-                    id: 'approvals',
-                    label: 'Pending approvals',
-                    icon: AlertTriangle,
-                    pendingCount: dbPendingSubs.length + dbPendingListings.length,
-                  },
-                  {
-                    id: 'listings',
-                    label: 'All marketplace listings',
-                    icon: Car,
-                    badge: listings.length || dbOverviewVehicles.length,
-                  },
-                  {
-                    id: 'featured',
-                    label: 'Featured & #1 Top Trusted',
-                    icon: Sparkles,
-                  },
-                ],
-              },
-              {
-                section: 'Partners, CRM & Staff',
-                items: [
-                  {
-                    id: 'directory',
-                    label: 'Partners & users directory',
-                    icon: Users,
-                    badge: allMergedDirectoryUsers.length,
-                  },
-                  {
-                    id: 'subscription_leads',
-                    label: 'Subscription follow-ups',
-                    icon: PhoneCall,
-                  },
-                  {
-                    id: 'agents',
-                    label: 'Staff agents & RBAC',
-                    icon: Headphones,
-                    badge: dbAgents.length || agents.length,
-                  },
-                  {
-                    id: 'leads',
-                    label: 'Leads & click activity',
-                    icon: BarChart3,
-                    badge: leadsList.length,
-                  },
-                  {
-                    id: 'bookings',
-                    label: 'Booking requests',
-                    icon: Calendar,
-                    badge: dbBookings.length,
-                  },
-                  {
-                    id: 'tickets',
-                    label: 'Support & fraud tickets',
-                    icon: AlertCircle,
-                    badge: dbTickets.filter((t: any) => t.status === 'OPEN' || t.status === 'IN_PROGRESS').length,
-                  },
-                ],
-              },
-              {
-                section: 'Packages, Billing & System',
-                items: [
-                  { id: 'plans', label: 'Packages & bank accounts', icon: DollarSign },
-                  { id: 'promocodes', label: 'Promo codes', icon: Tag, badge: dbPromos.length || promoCodes.length },
-                  { id: 'promotions', label: 'Announcement banner', icon: Bell },
-                  { id: 'services', label: 'Service switches', icon: SlidersHorizontal },
-                  { id: 'doc_rules', label: 'Document rules matrix', icon: FileCheck },
-                  { id: 'countries', label: 'Global network & inquiries', icon: Globe },
-                  { id: 'help_cms', label: 'Help Centre & FAQs', icon: HelpCircle },
-                  { id: 'legal', label: 'Terms & safety legal', icon: FileText },
-                  { id: 'branding', label: 'Portal branding & logos', icon: Sparkles },
-                  { id: 'system', label: 'System, DB & WhatsApp OTP', icon: Settings },
-                ],
-              },
-            ].map((group) => (
-              <div key={group.section} className="flex flex-col gap-0.5">
-                <span className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                  {group.section}
-                </span>
-                {group.items.map((item: any) => {
-                  const active = activeTab === item.id;
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        if (item.id === 'approvals') {
-                          if (dbPendingSubs.length === 0 && dbPendingListings.length > 0) {
-                            setApprovalsSubTab('listings');
-                          }
-                          loadDbPendingSubs();
-                          loadDbPendingListings();
-                          loadDbApprovalHistory();
-                        }
-                        setActiveTab(item.id as any);
-                      }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl transition cursor-pointer text-left ${active
-                        ? 'bg-[#0B6B4F] text-white font-bold shadow-xs'
-                        : 'text-slate-300 hover:text-white hover:bg-white/5'
-                        }`}
-                    >
-                      <span className="flex items-center gap-2.5 truncate">
-                        <Icon className="w-3.5 h-3.5 shrink-0 opacity-85" />
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      {item.pendingCount && item.pendingCount > 0 ? (
-                        <span className="px-1.5 py-0.5 rounded-full bg-[#D92D20] text-white text-[10px] font-bold shrink-0 animate-pulse">
-                          {item.pendingCount}
-                        </span>
-                      ) : item.badge !== undefined ? (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] bg-white/10 text-slate-200 font-bold shrink-0">
-                          {item.badge}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-
-          {/* Footer Utilities */}
-          <div className="pt-4 mt-auto border-t border-white/10 flex flex-col gap-2">
+        }}
+        searchPlaceholder="Search users, phone, CNIC..."
+        primaryAction={
+          <div className="flex items-center gap-2">
+            {totalPendingApprovals > 0 && activeTab !== 'approvals' && (
+              <button
+                type="button"
+                onClick={() => handleSelectAdminTab('approvals')}
+                className="h-[44px] px-3.5 rounded-[15px] bg-[#FFC93C] text-[#1A1A1A] font-heading font-extrabold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              >
+                <span className="w-2 h-2 rounded-full bg-[#C62F3B] animate-pulse" />
+                <span>{totalPendingApprovals} approvals</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
-                if (confirm('🧹 Clean / Purge all demo accounts?\n\nThis will remove demo users and leave only your Super Admin account (admin@safarpk.com).')) {
-                  purgeDemoData();
-                  setRegisteredUsersList(getAllRegisteredUsers());
-                  setAdminNotice('✅ Demo accounts purged! The portal is clean for real user registrations.');
-                  setTimeout(() => setAdminNotice(null), 4000);
+                if (activeTab === 'plans') {
+                  setShowAddPlanModal(true);
+                } else {
+                  setActiveTab('directory');
                 }
               }}
-              className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold text-amber-300 bg-amber-950/40 hover:bg-amber-900/60 border border-amber-800/80 transition cursor-pointer"
+              className="h-[44px] px-4 rounded-[15px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
-              <span>🧹</span>
-              <span>Clean Demo Data</span>
+              <PlusCircle className="w-4 h-4" />
+              <span>{activeTab === 'plans' ? '+ New package' : 'Manage users'}</span>
             </button>
-            <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
-              <Link href="/" className="hover:text-white transition">
-                ← Public Site
-              </Link>
-              <span className="flex items-center gap-1 font-mono text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>200 OK</span>
-              </span>
-            </div>
           </div>
-        </nav>
-
-        {/* Main Column (Sticky Desktop Top Bar + Main Canvas) */}
-        <div className="flex-1 min-w-0 flex flex-col">
-          {/* Desktop Top Right Utility & Notification Bar (Always Visible Across All 21 Admin Modules) */}
-          <div className="hidden lg:flex items-center justify-between gap-4 px-8 h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-0 z-30">
-            <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-600 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-              <span className="font-extrabold text-slate-900">Super Admin Console</span>
-              <span className="text-slate-300">/</span>
-              <span className="capitalize truncate text-slate-600">
-                {String(activeTab).replace(/_/g, ' ')}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3 shrink-0">
-              {(dbPendingSubs.length + dbPendingListings.length) > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (dbPendingSubs.length === 0 && dbPendingListings.length > 0) {
-                      setApprovalsSubTab('listings');
-                    }
-                    loadDbPendingSubs();
-                    loadDbPendingListings();
-                    loadDbApprovalHistory();
-                    setActiveTab('approvals' as any);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-extrabold transition cursor-pointer"
-                >
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                  <span>{dbPendingSubs.length + dbPendingListings.length} Pending Approvals</span>
-                </button>
-              )}
-
-              <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
-              >
-                <span>← Live Marketplace</span>
-              </Link>
-
-              <div className="h-5 w-px bg-slate-200" />
-
-              {/* Right-aligned Desktop Notification Bell — opens cleanly to the left with full 400px width & zero sidebar clipping */}
-              <NotificationBellButton />
-            </div>
+        }
+        topBanner={
+          <div className="hidden">
+            <MobilePullToRefresh />
+            <OfflineStatusBanner />
           </div>
-
-          <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full">
-            <DashboardTabScrollAnchor activeTab={activeTab} />
-            {adminNotice && (
-              <div className={`fixed top-4 right-4 z-[9999] max-w-md p-4 rounded-2xl text-xs font-bold flex items-center justify-between gap-3 shadow-2xl border ${adminNotice.includes('⚠️') || adminNotice.toLowerCase().includes('failed')
-                ? 'bg-rose-50 border-rose-300 text-rose-900'
-                : 'bg-[#E9F3EE] border-[#0B6B4F]/50 text-[#08513C]'
-                }`}>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-black">{adminNotice.includes('⚠️') ? '⚠️' : '✓'}</span>
-                  <span>{adminNotice}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setAdminNotice(null)}
-                  className="opacity-70 hover:opacity-100 cursor-pointer font-bold shrink-0"
-                >
-                  ✕
-                </button>
+        }
+        sections={adminSections}
+        activeTab={activeTab}
+        onSelectTab={handleSelectAdminTab}
+        mobileTabs={adminMobileTabs}
+      >
+        <div className="space-y-6">
+          <DashboardTabScrollAnchor activeTab={activeTab} />
+          {adminNotice && (
+            <div className={`fixed top-4 right-4 z-[9999] max-w-md p-4 rounded-2xl text-xs font-bold flex items-center justify-between gap-3 shadow-2xl border ${adminNotice.includes('⚠️') || adminNotice.toLowerCase().includes('failed')
+              ? 'bg-rose-50 border-rose-300 text-rose-900'
+              : 'bg-[#E9F3EE] border-[#0B6B4F]/50 text-[#08513C]'
+              }`}>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-black">{adminNotice.includes('⚠️') ? '⚠️' : '✓'}</span>
+                <span>{adminNotice}</span>
               </div>
-            )}
+              <button
+                type="button"
+                onClick={() => setAdminNotice(null)}
+                className="opacity-70 hover:opacity-100 cursor-pointer font-bold shrink-0"
+              >
+                ✕
+              </button>
+            </div>
+          )}
 
             {/* ========================================================================= */}
             {/* TAB 0: 👑 PLATFORM OVERVIEW (matching Desktop-Admin.dc.html)               */}
@@ -3779,7 +3609,7 @@ export default function SuperAdminDashboardPage() {
                     <div className="flex items-center gap-3 flex-wrap">
                       <label className="flex items-center gap-2.5 h-[42px] px-3.5 rounded-xl bg-white border border-[#E4E7EC] min-w-[280px] sm:min-w-[340px] shadow-xs">
                         <Search className="w-4 h-4 text-[#667085] shrink-0" />
-                        <input
+                        <input suppressHydrationWarning
                           type="search"
                           aria-label="Search users"
                           placeholder="Search users, phone, CNIC, ref"
@@ -3923,14 +3753,14 @@ export default function SuperAdminDashboardPage() {
                     {timeFilter === 'CUSTOM' && (
                       <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-white border border-[#E4E7EC] text-xs">
                         <span className="font-bold text-[#475467]">Filter Date Range:</span>
-                        <input
+                        <input suppressHydrationWarning
                           type="date"
                           value={kpiFromDate}
                           onChange={(e) => setKpiFromDate(e.target.value)}
                           className="px-2.5 py-1 rounded-lg border border-[#D0D5DD] text-[#101828] font-semibold"
                         />
                         <span className="text-[#667085]">to</span>
-                        <input
+                        <input suppressHydrationWarning
                           type="date"
                           value={kpiToDate}
                           onChange={(e) => setKpiToDate(e.target.value)}
@@ -4032,7 +3862,7 @@ export default function SuperAdminDashboardPage() {
                       <div className="flex flex-col gap-1.5">
                         <label className="text-[11px] font-bold text-emerald-200">Search &amp; Select Partner / Lister</label>
                         <div className="flex flex-col gap-2">
-                          <input
+                          <input suppressHydrationWarning
                             type="search"
                             value={quickExtendSearch}
                             onChange={(e) => {
@@ -4051,7 +3881,7 @@ export default function SuperAdminDashboardPage() {
                             placeholder="Search partner by name, business, or phone..."
                             className="w-full h-9 px-3 rounded-xl bg-white/95 text-[#101828] placeholder-[#667085] text-xs font-semibold border-0 outline-none focus:ring-2 focus:ring-emerald-300"
                           />
-                          <select
+                          <select suppressHydrationWarning
                             value={quickExtendUserId}
                             onChange={(e) => setQuickExtendUserId(e.target.value)}
                             className="w-full h-11 px-3 rounded-xl bg-white text-[#101828] text-xs font-bold border-0 outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer shadow-xs"
@@ -4245,7 +4075,7 @@ export default function SuperAdminDashboardPage() {
                       <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-wrap">
                         <label className="flex items-center gap-2 h-9 px-3 rounded-lg bg-[#F7F8FA] border border-[#D0D5DD] min-w-[220px]">
                           <Search className="w-3.5 h-3.5 text-[#667085] shrink-0" />
-                          <input
+                          <input suppressHydrationWarning
                             type="search"
                             value={overviewPartnerSearch}
                             onChange={(e) => setOverviewPartnerSearch(e.target.value)}
@@ -4415,7 +4245,7 @@ export default function SuperAdminDashboardPage() {
                                   </td>
 
                                   <td className="py-3 pl-2">
-                                    <select
+                                    <select suppressHydrationWarning
                                       aria-label="Assign agent"
                                       value={u.assigned_agent_id || ''}
                                       onChange={(e) => handleAssignDbUserAgent(u.id, e.target.value, u.full_name)}
@@ -4611,7 +4441,7 @@ export default function SuperAdminDashboardPage() {
                           Create Promo Code
                         </span>
 
-                        <input
+                        <input suppressHydrationWarning
                           type="text"
                           aria-label="Code"
                           value={ncCode}
@@ -4620,7 +4450,7 @@ export default function SuperAdminDashboardPage() {
                           className="h-9 border border-[#D0D5DD] rounded-lg px-2.5 font-mono font-bold text-xs uppercase"
                         />
 
-                        <select
+                        <select suppressHydrationWarning
                           aria-label="Promo type"
                           value={ncType}
                           onChange={(e) => setNcType(e.target.value as any)}
@@ -4631,7 +4461,7 @@ export default function SuperAdminDashboardPage() {
                           <option value="EXTRA_TIME">Extra time on plan</option>
                         </select>
 
-                        <input
+                        <input suppressHydrationWarning
                           type="number"
                           min={1}
                           aria-label="Value"
@@ -4643,7 +4473,7 @@ export default function SuperAdminDashboardPage() {
 
                         {ncType === 'EXTRA_TIME' && (
                           <>
-                            <select
+                            <select suppressHydrationWarning
                               aria-label="Days or months"
                               value={ncUnit}
                               onChange={(e) => setNcUnit(e.target.value as any)}
@@ -4652,7 +4482,7 @@ export default function SuperAdminDashboardPage() {
                               <option value="DAYS">Days</option>
                               <option value="MONTHS">Months</option>
                             </select>
-                            <select
+                            <select suppressHydrationWarning
                               aria-label="When it applies"
                               value={ncApplies}
                               onChange={(e) => setNcApplies(e.target.value as any)}
@@ -4664,7 +4494,7 @@ export default function SuperAdminDashboardPage() {
                           </>
                         )}
 
-                        <select
+                        <select suppressHydrationWarning
                           aria-label="Country"
                           value={ncCountry}
                           onChange={(e) => setNcCountry(e.target.value)}
@@ -4678,7 +4508,7 @@ export default function SuperAdminDashboardPage() {
                           <option value="GLOBAL">GLOBAL</option>
                         </select>
 
-                        <select
+                        <select suppressHydrationWarning
                           aria-label="Eligible roles"
                           value={ncRoles}
                           onChange={(e) => setNcRoles(e.target.value)}
@@ -4693,7 +4523,7 @@ export default function SuperAdminDashboardPage() {
                           <option value="PROVIDER">ALL PROVIDERS</option>
                         </select>
 
-                        <input
+                        <input suppressHydrationWarning
                           type="number"
                           min={1}
                           aria-label="Max uses"
@@ -4706,6 +4536,7 @@ export default function SuperAdminDashboardPage() {
                         <label className="col-span-3 flex items-center gap-2 text-xs font-semibold text-[#344054]">
                           <span>Code ends on:</span>
                           <input
+                            suppressHydrationWarning
                             type="date"
                             min={new Date().toISOString().split('T')[0]}
                             value={ncExpires}
@@ -4867,7 +4698,7 @@ export default function SuperAdminDashboardPage() {
                           <label className="block text-xs font-bold text-[#475467] mb-1">
                             Custom Extension Days
                           </label>
-                          <input
+                          <input suppressHydrationWarning
                             type="number"
                             min={1}
                             value={extendDays}
@@ -4880,7 +4711,7 @@ export default function SuperAdminDashboardPage() {
                           <label className="block text-xs font-bold text-[#475467] mb-1">
                             Reason for Extension
                           </label>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={extendReason}
                             onChange={(e) => setExtendReason(e.target.value)}
@@ -4890,7 +4721,7 @@ export default function SuperAdminDashboardPage() {
                         </div>
 
                         <label className="flex items-center gap-2 text-xs font-medium text-[#475467] cursor-pointer">
-                          <input
+                          <input suppressHydrationWarning
                             type="checkbox"
                             checked={extendNotifyWhatsApp}
                             onChange={(e) => setExtendNotifyWhatsApp(e.target.checked)}
@@ -5180,7 +5011,7 @@ export default function SuperAdminDashboardPage() {
                                 </button>
                               </p>
                               <label className="inline-flex items-center gap-2 text-xs text-slate-300 pt-1 cursor-pointer">
-                                <input
+                                <input suppressHydrationWarning
                                   type="checkbox"
                                   checked={Boolean(autoApproveOnSub[s.id])}
                                   onChange={(e) =>
@@ -5193,7 +5024,7 @@ export default function SuperAdminDashboardPage() {
                             </div>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0 w-full lg:w-auto flex-wrap">
                               <div className="flex items-center gap-1.5">
-                                <input
+                                <input suppressHydrationWarning
                                   type="text"
                                   value={tidInputBySubId[s.id] ?? (!pendingTid ? String(s.payment_reference || '') : '')}
                                   onChange={(e) =>
@@ -5747,7 +5578,7 @@ export default function SuperAdminDashboardPage() {
                     <label className="text-xs font-bold text-slate-300 block mb-1.5">
                       Rejection Reason (shown to Partner) *
                     </label>
-                    <textarea
+                    <textarea suppressHydrationWarning
                       rows={3}
                       value={rejectListingReason}
                       onChange={(e) => setRejectListingReason(e.target.value)}
@@ -5875,7 +5706,7 @@ export default function SuperAdminDashboardPage() {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80 text-xs">
                           <div>
                             <label className="text-slate-400 font-bold block mb-1">Visibility Mode</label>
-                            <select
+                            <select suppressHydrationWarning
                               value={freeTrialPolicy.mode}
                               onChange={(e) => setFreeTrialPolicy((p) => ({ ...p, mode: e.target.value as any }))}
                               className="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold"
@@ -5889,7 +5720,7 @@ export default function SuperAdminDashboardPage() {
                           {freeTrialPolicy.mode === 'AFTER_DAYS_UNSUBSCRIBED' && (
                             <div>
                               <label className="text-slate-400 font-bold block mb-1">Days After Registration</label>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={1}
                                 max={90}
@@ -5912,7 +5743,7 @@ export default function SuperAdminDashboardPage() {
                                     const displayName = u.full_name || u.business_name || u.phone || 'Partner';
                                     return (
                                       <label key={uid} className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-                                        <input
+                                        <input suppressHydrationWarning
                                           type="checkbox"
                                           checked={checked}
                                           onChange={(e) => {
@@ -5989,7 +5820,7 @@ export default function SuperAdminDashboardPage() {
                         ).map((tier, tIdx, arr) => (
                           <div key={tier.id || tIdx} className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
                             <div className="flex items-center justify-between gap-2">
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 value={tier.label}
                                 onChange={(e) => {
@@ -6000,7 +5831,7 @@ export default function SuperAdminDashboardPage() {
                                 className="flex-1 p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold text-xs"
                               />
                               <label className="flex items-center gap-1 text-[10px] text-emerald-300 font-bold cursor-pointer">
-                                <input
+                                <input suppressHydrationWarning
                                   type="checkbox"
                                   checked={tier.isActive !== false}
                                   onChange={(e) => {
@@ -6016,7 +5847,7 @@ export default function SuperAdminDashboardPage() {
                             <div className="grid grid-cols-3 gap-2">
                               <div>
                                 <label className="text-[10px] text-slate-400 block mb-0.5">Days</label>
-                                <input
+                                <input suppressHydrationWarning
                                   type="number"
                                   min={1}
                                   max={365}
@@ -6031,7 +5862,7 @@ export default function SuperAdminDashboardPage() {
                               </div>
                               <div>
                                 <label className="text-[10px] text-slate-400 block mb-0.5">PKR / Slot</label>
-                                <input
+                                <input suppressHydrationWarning
                                   type="number"
                                   min={0}
                                   max={1000000}
@@ -6051,7 +5882,7 @@ export default function SuperAdminDashboardPage() {
                               </div>
                               <div>
                                 <label className="text-[10px] text-slate-400 block mb-0.5">Boosts/wk</label>
-                                <input
+                                <input suppressHydrationWarning
                                   type="number"
                                   min={0}
                                   max={50}
@@ -6076,7 +5907,7 @@ export default function SuperAdminDashboardPage() {
 
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-800/80 text-xs">
                         <label className="flex items-center gap-2 p-2 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer">
-                          <input
+                          <input suppressHydrationWarning
                             type="checkbox"
                             checked={featuredAddonPolicy.includesVerifiedBadge}
                             onChange={(e) => setFeaturedAddonPolicy((p) => ({ ...p, includesVerifiedBadge: e.target.checked }))}
@@ -6240,7 +6071,7 @@ export default function SuperAdminDashboardPage() {
 
                       <div className="relative">
                         <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                        <input
+                        <input suppressHydrationWarning
                           type="text"
                           placeholder="Search partner in Neon DB by Mobile (+92...), CNIC, Email, or Name..."
                           value={plansUserSearchTerm}
@@ -6459,7 +6290,7 @@ export default function SuperAdminDashboardPage() {
                           </button>
                         ))}
                       </div>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         value={plansSearchQuery}
                         onChange={(e) => setPlansSearchQuery(e.target.value)}
@@ -6628,21 +6459,21 @@ export default function SuperAdminDashboardPage() {
                         </div>
                         <div className="space-y-1.5">
                           <label className="text-[11px] text-slate-400 block">Bank Name</label>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={paymentMethodsForm.bankName}
                             onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, bankName: e.target.value })}
                             className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
                           />
                           <label className="text-[11px] text-slate-400 block pt-1">Account Title</label>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={paymentMethodsForm.bankTitle}
                             onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, bankTitle: e.target.value })}
                             className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
                           />
                           <label className="text-[11px] text-slate-400 block pt-1">IBAN / Account Number</label>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={paymentMethodsForm.iban}
                             onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, iban: e.target.value })}
@@ -6664,14 +6495,14 @@ export default function SuperAdminDashboardPage() {
                         </div>
                         <div className="space-y-1.5">
                           <label className="text-[11px] text-slate-400 block">EasyPaisa Title</label>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={paymentMethodsForm.easypaisaTitle}
                             onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, easypaisaTitle: e.target.value })}
                             className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
                           />
                           <label className="text-[11px] text-slate-400 block pt-1">Mobile Account Number</label>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={paymentMethodsForm.easypaisaNumber}
                             onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, easypaisaNumber: e.target.value })}
@@ -6693,21 +6524,21 @@ export default function SuperAdminDashboardPage() {
                         </div>
                         <div className="space-y-1.5">
                           <label className="text-[11px] text-slate-400 block">JazzCash Title</label>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={paymentMethodsForm.jazzcashTitle}
                             onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, jazzcashTitle: e.target.value })}
                             className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
                           />
                           <label className="text-[11px] text-slate-400 block pt-1">JazzCash Number / Till</label>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={paymentMethodsForm.jazzcashNumber}
                             onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, jazzcashNumber: e.target.value })}
                             className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg font-mono text-amber-300 font-bold"
                           />
                           <label className="text-[11px] text-slate-400 block pt-1">State Bank Raast ID</label>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={paymentMethodsForm.raastId}
                             onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, raastId: e.target.value })}
@@ -6753,7 +6584,7 @@ export default function SuperAdminDashboardPage() {
                           {paymentMethodsForm.customMethods.map((cm, idx) => (
                             <div key={cm.id} className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
                               <div className="flex items-center justify-between gap-2">
-                                <input
+                                <input suppressHydrationWarning
                                   type="text"
                                   value={cm.label}
                                   onChange={(e) => {
@@ -6775,7 +6606,7 @@ export default function SuperAdminDashboardPage() {
                                   Remove
                                 </button>
                               </div>
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 value={cm.accountTitle}
                                 onChange={(e) => {
@@ -6786,7 +6617,7 @@ export default function SuperAdminDashboardPage() {
                                 placeholder="Account Title"
                                 className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
                               />
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 value={cm.accountNumber}
                                 onChange={(e) => {
@@ -6815,7 +6646,7 @@ export default function SuperAdminDashboardPage() {
                         <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-emerald-300">EasyPaisa Online API</span>
-                            <input
+                            <input suppressHydrationWarning
                               type="checkbox"
                               checked={paymentMethodsForm.onlineGateways.easypaisaDirect.enabled}
                               onChange={(e) =>
@@ -6830,7 +6661,7 @@ export default function SuperAdminDashboardPage() {
                               className="w-4 h-4 cursor-pointer"
                             />
                           </div>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             placeholder="Store / Merchant ID"
                             value={paymentMethodsForm.onlineGateways.easypaisaDirect.merchantId}
@@ -6845,7 +6676,7 @@ export default function SuperAdminDashboardPage() {
                             }
                             className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
                           />
-                          <input
+                          <input suppressHydrationWarning
                             type="password"
                             placeholder="Hash / Secret Key"
                             value={paymentMethodsForm.onlineGateways.easypaisaDirect.secretKey}
@@ -6860,7 +6691,7 @@ export default function SuperAdminDashboardPage() {
                             }
                             className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
                           />
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             placeholder="Checkout Script / API URL"
                             value={paymentMethodsForm.onlineGateways.easypaisaDirect.scriptUrl}
@@ -6880,7 +6711,7 @@ export default function SuperAdminDashboardPage() {
                         <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-amber-300">JazzCash Merchant API</span>
-                            <input
+                            <input suppressHydrationWarning
                               type="checkbox"
                               checked={paymentMethodsForm.onlineGateways.jazzcashDirect.enabled}
                               onChange={(e) =>
@@ -6895,7 +6726,7 @@ export default function SuperAdminDashboardPage() {
                               className="w-4 h-4 cursor-pointer"
                             />
                           </div>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             placeholder="Merchant ID"
                             value={paymentMethodsForm.onlineGateways.jazzcashDirect.merchantId}
@@ -6910,7 +6741,7 @@ export default function SuperAdminDashboardPage() {
                             }
                             className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
                           />
-                          <input
+                          <input suppressHydrationWarning
                             type="password"
                             placeholder="Integrity Salt / Password"
                             value={paymentMethodsForm.onlineGateways.jazzcashDirect.secretKey}
@@ -6925,7 +6756,7 @@ export default function SuperAdminDashboardPage() {
                             }
                             className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
                           />
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             placeholder="Checkout Script / API URL"
                             value={paymentMethodsForm.onlineGateways.jazzcashDirect.scriptUrl}
@@ -6945,7 +6776,7 @@ export default function SuperAdminDashboardPage() {
                         <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-sky-300">Online Cards (Visa / MC)</span>
-                            <input
+                            <input suppressHydrationWarning
                               type="checkbox"
                               checked={paymentMethodsForm.onlineGateways.onlineCards.enabled}
                               onChange={(e) =>
@@ -6960,7 +6791,7 @@ export default function SuperAdminDashboardPage() {
                               className="w-4 h-4 cursor-pointer"
                             />
                           </div>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             placeholder="Gateway (e.g. PayFast / Stripe)"
                             value={paymentMethodsForm.onlineGateways.onlineCards.providerName}
@@ -6975,7 +6806,7 @@ export default function SuperAdminDashboardPage() {
                             }
                             className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
                           />
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             placeholder="Public Key / Client ID"
                             value={paymentMethodsForm.onlineGateways.onlineCards.publicKey}
@@ -6990,7 +6821,7 @@ export default function SuperAdminDashboardPage() {
                             }
                             className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
                           />
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             placeholder="Checkout Script / Redirect URL"
                             value={paymentMethodsForm.onlineGateways.onlineCards.scriptUrl}
@@ -7222,7 +7053,7 @@ export default function SuperAdminDashboardPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="font-bold text-slate-300 block mb-1">Promo Badge Tag</label>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         value={promoBadge}
                         onChange={(e) => setPromoBadge(e.target.value)}
@@ -7231,7 +7062,7 @@ export default function SuperAdminDashboardPage() {
                     </div>
                     <div>
                       <label className="font-bold text-slate-300 block mb-1">Display Presentation Format</label>
-                      <select
+                      <select suppressHydrationWarning
                         value={promoStyle}
                         onChange={(e) => setPromoStyle(e.target.value as any)}
                         className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold"
@@ -7245,7 +7076,7 @@ export default function SuperAdminDashboardPage() {
 
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Announcement Heading *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={promoHeading}
                       onChange={(e) => setPromoHeading(e.target.value)}
@@ -7255,7 +7086,7 @@ export default function SuperAdminDashboardPage() {
 
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Full Detailed Message *</label>
-                    <textarea
+                    <textarea suppressHydrationWarning
                       rows={3}
                       value={promoMessage}
                       onChange={(e) => setPromoMessage(e.target.value)}
@@ -7352,7 +7183,7 @@ export default function SuperAdminDashboardPage() {
                   {/* Search Bar */}
                   <div className="relative">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
+                    <input suppressHydrationWarning
                       type="search"
                       placeholder="Search by partner/customer name, business, mobile (+92...), CNIC, or city..."
                       value={directorySearchTerm}
@@ -7459,7 +7290,7 @@ export default function SuperAdminDashboardPage() {
                                   )}
                                 <div className="flex items-center gap-1">
                                   <span className="text-slate-500 font-semibold">Agent:</span>
-                                  <select
+                                  <select suppressHydrationWarning
                                     value={user.assignedAgentId || ''}
                                     onChange={(e) => handleAssignUserToAgent(user.id, e.target.value)}
                                     className="bg-slate-50 border border-slate-200 text-slate-800 text-[11px] font-bold rounded-lg px-2 py-0.5 cursor-pointer"
@@ -7784,7 +7615,7 @@ export default function SuperAdminDashboardPage() {
                         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 shrink-0">
                           <div className="flex items-center gap-1.5">
                             <span className="text-[10px] text-slate-400">Assign Agent:</span>
-                            <select
+                            <select suppressHydrationWarning
                               value={lead.assignedAgentId || ''}
                               onChange={(e) => handleAssignLeadToAgent(lead.id, e.target.value)}
                               className="bg-slate-900 border border-slate-700 text-slate-300 text-[11px] font-bold rounded-lg px-2 py-1 cursor-pointer"
@@ -8033,7 +7864,7 @@ export default function SuperAdminDashboardPage() {
                           </div>
                           <div className="flex flex-col gap-2 shrink-0 min-w-[260px]">
                             <div className="flex flex-wrap items-center gap-2">
-                              <select
+                              <select suppressHydrationWarning
                                 aria-label="Assign agent to ticket"
                                 value={t.assigned_agent_id || ''}
                                 onChange={async (e) => {
@@ -8065,7 +7896,7 @@ export default function SuperAdminDashboardPage() {
                                 ))}
                               </select>
 
-                              <select
+                              <select suppressHydrationWarning
                                 aria-label="Customer issue status"
                                 value={t.customer_status || t.status || 'OPEN'}
                                 onChange={async (e) => {
@@ -8387,7 +8218,7 @@ export default function SuperAdminDashboardPage() {
                     <div className="flex items-center gap-2">
                       <Filter className="w-3.5 h-3.5 text-slate-400" />
                       <span className="text-slate-400 font-bold">Filter By Agent:</span>
-                      <select
+                      <select suppressHydrationWarning
                         value={stealthFilterAgent}
                         onChange={(e) => setStealthFilterAgent(e.target.value)}
                         className="p-1.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold text-xs"
@@ -8537,7 +8368,7 @@ export default function SuperAdminDashboardPage() {
                     <label className="text-xs font-bold text-slate-300 block mb-1.5">
                       Policy Text Editor ({activePolicyTab})
                     </label>
-                    <textarea
+                    <textarea suppressHydrationWarning
                       rows={6}
                       value={(policies as any)[activePolicyTab]}
                       onChange={(e) => setPolicies({ ...policies, [activePolicyTab]: e.target.value })}
@@ -9061,9 +8892,8 @@ export default function SuperAdminDashboardPage() {
             }
 
             <InAppUserGuide role="SUPER_ADMIN" />
-          </main>
-        </div>
-      </div>
+          </div>
+      </RidoWorkShell>
 
       {/* ========================================================================= */}
       {/* MODAL 1: ADD SUBSCRIPTION PLAN                                            */}
@@ -9088,10 +8918,10 @@ export default function SuperAdminDashboardPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleCreatePlan} className="space-y-3">
+              <form suppressHydrationWarning onSubmit={handleCreatePlan} className="space-y-3">
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Package Name *</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     required
                     placeholder="e.g. VIP Luxury Car Fleet"
@@ -9104,7 +8934,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Target Service Role</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={newPlanForm.targetRole}
                       onChange={(e) => setNewPlanForm({ ...newPlanForm, targetRole: e.target.value })}
                       className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -9118,7 +8948,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Billing Cycle</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={newPlanForm.billingCycle}
                       onChange={(e) => setNewPlanForm({ ...newPlanForm, billingCycle: e.target.value })}
                       className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -9132,7 +8962,7 @@ export default function SuperAdminDashboardPage() {
 
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Target Audience (Who Sees This Plan)</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={(newPlanForm as any).audience || 'ALL'}
                     onChange={(e) => setNewPlanForm({ ...newPlanForm, audience: e.target.value as any })}
                     className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -9159,7 +8989,6 @@ export default function SuperAdminDashboardPage() {
                     {[
                       { label: '1 Day', days: 1, unit: 'DAYS' as const },
                       { label: '7 Days', days: 7, unit: 'DAYS' as const },
-                      { label: '15 Days', days: 15, unit: 'DAYS' as const },
                       { label: '1 Month', days: 30, unit: 'MONTHS' as const },
                     ].map((opt) => (
                       <button
@@ -9190,7 +9019,7 @@ export default function SuperAdminDashboardPage() {
                       >
                         −
                       </button>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         min={1}
                         max={3650}
@@ -9219,6 +9048,7 @@ export default function SuperAdminDashboardPage() {
                       <span className="text-[10px] text-slate-400 font-normal block">Auto-pauses &amp; hides after this date (existing buyers keep their full duration)</span>
                     </label>
                     <input
+                      suppressHydrationWarning
                       type="date"
                       min={new Date().toISOString().split('T')[0]}
                       value={newPlanForm.packageExpiresAt}
@@ -9237,7 +9067,7 @@ export default function SuperAdminDashboardPage() {
                         const checked = newPlanForm.allowedPromoCodes.includes(codeStr);
                         return (
                           <label key={pr.id || codeStr} className="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer">
-                            <input
+                            <input suppressHydrationWarning
                               type="checkbox"
                               checked={checked}
                               onChange={(e) => {
@@ -9261,7 +9091,7 @@ export default function SuperAdminDashboardPage() {
                       WAS Price (PKR)
                       <span className="text-[10px] text-slate-400 font-normal block">Strikethrough before rate</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       value={newPlanForm.wasPrice}
                       onChange={(e) => setNewPlanForm({ ...newPlanForm, wasPrice: Number(e.target.value) })}
@@ -9273,7 +9103,7 @@ export default function SuperAdminDashboardPage() {
                       NOW Price (PKR) *
                       <span className="text-[10px] text-emerald-400 font-normal block">Active payable price</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       required
                       value={newPlanForm.price}
@@ -9286,7 +9116,7 @@ export default function SuperAdminDashboardPage() {
                       Max Listings Quota *
                       <span className="text-[10px] text-slate-400 font-normal block">Allowed vehicles</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       required
                       value={newPlanForm.maxListings}
@@ -9302,7 +9132,7 @@ export default function SuperAdminDashboardPage() {
                       ★ Included Featured Ads
                       <span className="text-[10px] text-slate-400 font-normal block">0 = none; or deal e.g. 2 featured</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       min={0}
                       max={50}
@@ -9324,7 +9154,7 @@ export default function SuperAdminDashboardPage() {
                       Featured Duration (Days)
                       <span className="text-[10px] text-slate-400 font-normal block">How long each featured ad stays top</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       min={1}
                       max={365}
@@ -9341,7 +9171,7 @@ export default function SuperAdminDashboardPage() {
                       🚀 Weekly Boosts Allowed
                       <span className="text-[10px] text-slate-400 font-normal block">e.g. 3 boosts/week to #1</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       min={0}
                       max={50}
@@ -9352,7 +9182,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div className="flex flex-col justify-end">
                     <label className="flex items-center gap-2.5 p-2.5 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer">
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={Boolean(newPlanForm.includesVerifiedBadge)}
                         onChange={(e) => setNewPlanForm({ ...newPlanForm, includesVerifiedBadge: e.target.checked })}
@@ -9368,7 +9198,7 @@ export default function SuperAdminDashboardPage() {
 
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Features (Comma separated)</label>
-                  <textarea
+                  <textarea suppressHydrationWarning
                     rows={2}
                     value={newPlanForm.featuresText}
                     onChange={(e) => setNewPlanForm({ ...newPlanForm, featuresText: e.target.value })}
@@ -9420,11 +9250,11 @@ export default function SuperAdminDashboardPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleSavePlanEdit} className="space-y-3">
+              <form suppressHydrationWarning onSubmit={handleSavePlanEdit} className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Package Name</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       value={editingPlan.name}
@@ -9434,7 +9264,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Service Category</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={editingPlan.targetRole || 'CAR_RENTAL'}
                       onChange={(e) => setEditingPlan({ ...editingPlan, targetRole: e.target.value })}
                       className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -9450,7 +9280,7 @@ export default function SuperAdminDashboardPage() {
 
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Target Audience (Who Sees This Plan)</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={(editingPlan as any).audience || 'ALL'}
                     onChange={(e) => setEditingPlan({ ...editingPlan, audience: e.target.value })}
                     className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -9510,7 +9340,7 @@ export default function SuperAdminDashboardPage() {
                           >
                             −
                           </button>
-                          <input
+                          <input suppressHydrationWarning
                             type="number"
                             min={1}
                             max={3650}
@@ -9540,7 +9370,7 @@ export default function SuperAdminDashboardPage() {
                       Offer Expiry Date (Optional)
                       <span className="text-[10px] text-slate-400 font-normal block">Hides package after date; active buyers keep full time</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="date"
                       value={(editingPlan as any).packageExpiresAt || ''}
                       onChange={(e) => setEditingPlan({ ...editingPlan, packageExpiresAt: e.target.value })}
@@ -9558,7 +9388,7 @@ export default function SuperAdminDashboardPage() {
                         const checked = currentArr.includes(codeStr);
                         return (
                           <label key={pr.id || codeStr} className="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer">
-                            <input
+                            <input suppressHydrationWarning
                               type="checkbox"
                               checked={checked}
                               onChange={(e) => {
@@ -9582,7 +9412,7 @@ export default function SuperAdminDashboardPage() {
                       WAS Price (PKR)
                       <span className="text-[10px] text-slate-400 font-normal block">Original strikethrough</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       value={editingPlan.wasPrice || ''}
                       onChange={(e) => setEditingPlan({ ...editingPlan, wasPrice: Number(e.target.value) })}
@@ -9594,7 +9424,7 @@ export default function SuperAdminDashboardPage() {
                       NOW Price (PKR) *
                       <span className="text-[10px] text-emerald-400 font-normal block">Payable package rate</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       required
                       value={editingPlan.price}
@@ -9607,7 +9437,7 @@ export default function SuperAdminDashboardPage() {
                       Max Listings
                       <span className="text-[10px] text-slate-400 font-normal block">Quota limit</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       required
                       value={editingPlan.maxListings}
@@ -9623,7 +9453,7 @@ export default function SuperAdminDashboardPage() {
                       ★ Included Featured Ads Quota
                       <span className="text-[10px] text-slate-400 font-normal block">Included featured slots in this deal</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       min={0}
                       max={50}
@@ -9650,7 +9480,7 @@ export default function SuperAdminDashboardPage() {
                       Featured Duration (Days)
                       <span className="text-[10px] text-slate-400 font-normal block">Active days per featured slot</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       min={1}
                       max={365}
@@ -9667,7 +9497,7 @@ export default function SuperAdminDashboardPage() {
                       🚀 Weekly Boosts Allowed
                       <span className="text-[10px] text-slate-400 font-normal block">e.g. 3 boosts/week to #1</span>
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       min={0}
                       max={50}
@@ -9678,7 +9508,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div className="flex flex-col justify-end">
                     <label className="flex items-center gap-2.5 p-2.5 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer">
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={Boolean((editingPlan as any).includesVerifiedBadge)}
                         onChange={(e) => setEditingPlan({ ...editingPlan, includesVerifiedBadge: e.target.checked })}
@@ -9694,7 +9524,7 @@ export default function SuperAdminDashboardPage() {
 
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Features (Comma separated)</label>
-                  <textarea
+                  <textarea suppressHydrationWarning
                     rows={3}
                     value={editingPlan.featuresText || (editingPlan.features ? editingPlan.features.join(', ') : '')}
                     onChange={(e) => {
@@ -9753,10 +9583,10 @@ export default function SuperAdminDashboardPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleCreatePromoCode} className="space-y-3">
+              <form suppressHydrationWarning onSubmit={handleCreatePromoCode} className="space-y-3">
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Promo Code *</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     required
                     placeholder="e.g. SUMMER25, LAUNCHPK"
@@ -9769,7 +9599,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Discount Type</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={newPromoForm.discountType}
                       onChange={(e) => setNewPromoForm({ ...newPromoForm, discountType: e.target.value as any })}
                       className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -9782,7 +9612,7 @@ export default function SuperAdminDashboardPage() {
                     <label className="font-bold text-slate-300 block mb-1">
                       {newPromoForm.discountType === 'PERCENTAGE' ? 'Discount Percentage (%) *' : 'Discount Amount *'}
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       required
                       min={1}
@@ -9797,7 +9627,7 @@ export default function SuperAdminDashboardPage() {
                 {newPromoForm.discountType === 'FIXED_AMOUNT' && (
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Fixed Discount Currency</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={newPromoForm.currency}
                       onChange={(e) => setNewPromoForm({ ...newPromoForm, currency: e.target.value })}
                       className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -9817,7 +9647,7 @@ export default function SuperAdminDashboardPage() {
                   <label className="font-bold text-amber-300 block text-xs">
                     🌍 Target Country Whitelist (Region Isolation)
                   </label>
-                  <select
+                  <select suppressHydrationWarning
                     value={newPromoForm.targetCountry}
                     onChange={(e) => setNewPromoForm({ ...newPromoForm, targetCountry: e.target.value })}
                     className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold"
@@ -9839,7 +9669,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Target Subscriber Role</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={newPromoForm.targetRole}
                       onChange={(e) => setNewPromoForm({ ...newPromoForm, targetRole: e.target.value })}
                       className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -9855,7 +9685,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Max Redemptions</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       value={newPromoForm.maxUses}
                       onChange={(e) => setNewPromoForm({ ...newPromoForm, maxUses: Number(e.target.value) })}
@@ -9868,6 +9698,7 @@ export default function SuperAdminDashboardPage() {
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Expiry Date</label>
                     <input
+                      suppressHydrationWarning
                       type="date"
                       min={new Date().toISOString().split('T')[0]}
                       value={newPromoForm.expiryDate}
@@ -9892,7 +9723,7 @@ export default function SuperAdminDashboardPage() {
                         const checked = newPromoForm.allowedPlanIds.includes(String(pl.id));
                         return (
                           <label key={pl.id} className="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer">
-                            <input
+                            <input suppressHydrationWarning
                               type="checkbox"
                               checked={checked}
                               onChange={(e) => {
@@ -9911,7 +9742,7 @@ export default function SuperAdminDashboardPage() {
 
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Description</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       placeholder="e.g. Exclusive regional launch discount"
                       value={newPromoForm.description}
@@ -9963,10 +9794,10 @@ export default function SuperAdminDashboardPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSavePromoCode} className="space-y-3">
+            <form suppressHydrationWarning onSubmit={handleSavePromoCode} className="space-y-3">
               <div>
                 <label className="font-bold text-slate-300 block mb-1">Promo Code</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   required
                   value={editingPromo.code}
@@ -9978,7 +9809,7 @@ export default function SuperAdminDashboardPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Discount Type</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={editingPromo.discountType}
                     onChange={(e) => setEditingPromo({ ...editingPromo, discountType: e.target.value as any })}
                     className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -9991,7 +9822,7 @@ export default function SuperAdminDashboardPage() {
                   <label className="font-bold text-slate-300 block mb-1">
                     {editingPromo.discountType === 'PERCENTAGE' ? 'Discount Percentage (%)' : 'Discount Amount'}
                   </label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     required
                     min={1}
@@ -10006,7 +9837,7 @@ export default function SuperAdminDashboardPage() {
               {editingPromo.discountType === 'FIXED_AMOUNT' && (
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Fixed Discount Currency</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={editingPromo.currency || 'PKR'}
                     onChange={(e) => setEditingPromo({ ...editingPromo, currency: e.target.value })}
                     className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -10026,7 +9857,7 @@ export default function SuperAdminDashboardPage() {
                 <label className="font-bold text-amber-300 block text-xs">
                   🌍 Target Country Whitelist
                 </label>
-                <select
+                <select suppressHydrationWarning
                   value={editingPromo.targetCountries[0] || 'GLOBAL'}
                   onChange={(e) => setEditingPromo({ ...editingPromo, targetCountries: [e.target.value] })}
                   className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold"
@@ -10045,7 +9876,7 @@ export default function SuperAdminDashboardPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Max Redemptions</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     value={editingPromo.maxUses || ''}
                     onChange={(e) => setEditingPromo({ ...editingPromo, maxUses: Number(e.target.value) || undefined })}
@@ -10055,6 +9886,7 @@ export default function SuperAdminDashboardPage() {
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Expiry Date</label>
                   <input
+                    suppressHydrationWarning
                     type="date"
                     min={new Date().toISOString().split('T')[0]}
                     value={editingPromo.expiryDate || ''}
@@ -10082,7 +9914,7 @@ export default function SuperAdminDashboardPage() {
                     const checked = currentArr.includes(String(pl.id));
                     return (
                       <label key={pl.id} className="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer">
-                        <input
+                        <input suppressHydrationWarning
                           type="checkbox"
                           checked={checked}
                           onChange={(e) => {
@@ -10101,7 +9933,7 @@ export default function SuperAdminDashboardPage() {
 
               <div>
                 <label className="font-bold text-slate-300 block mb-1">Description</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={editingPromo.description || ''}
                   onChange={(e) => setEditingPromo({ ...editingPromo, description: e.target.value })}
@@ -10262,7 +10094,7 @@ export default function SuperAdminDashboardPage() {
                     🎁 Default Checkout Promo Code (Auto-Applies on Partner Checkout)
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={inspectingUser.defaultPromoCode || ''}
                       onChange={(e) =>
@@ -10271,7 +10103,7 @@ export default function SuperAdminDashboardPage() {
                       placeholder="Promo code (e.g. LAUNCHPK)"
                       className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-mono uppercase"
                     />
-                    <input
+                    <input suppressHydrationWarning
                       type="date"
                       value={inspectingUser.defaultPromoExpiresAt || ''}
                       onChange={(e) =>
@@ -10353,7 +10185,7 @@ export default function SuperAdminDashboardPage() {
                       Assign this user profile and inquiries to a specific staff agent for dedicated analysis and onboarding.
                     </p>
                   </div>
-                  <select
+                  <select suppressHydrationWarning
                     value={inspectingUser.assignedAgentId || ''}
                     onChange={(e) => {
                       handleAssignUserToAgent(inspectingUser.id, e.target.value);
@@ -10722,7 +10554,7 @@ export default function SuperAdminDashboardPage() {
               <div className="space-y-3">
                 <div>
                   <label className="block font-bold text-slate-300 mb-1">Issue Title / Subject *</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={issueSubject}
                     onChange={(e) => setIssueSubject(e.target.value)}
@@ -10733,7 +10565,7 @@ export default function SuperAdminDashboardPage() {
 
                 <div>
                   <label className="block font-bold text-slate-300 mb-1">Detailed Issue for Agent *</label>
-                  <textarea
+                  <textarea suppressHydrationWarning
                     rows={3}
                     value={issueDescription}
                     onChange={(e) => setIssueDescription(e.target.value)}
@@ -10745,7 +10577,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold text-slate-300 mb-1">Assign to Staff Agent</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={issueAgentId}
                       onChange={(e) => setIssueAgentId(e.target.value)}
                       className="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold"
@@ -10760,7 +10592,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div>
                     <label className="block font-bold text-slate-300 mb-1">Priority</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={issuePriority}
                       onChange={(e) => setIssuePriority(e.target.value as any)}
                       className="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold"
@@ -10845,7 +10677,7 @@ export default function SuperAdminDashboardPage() {
                         : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
                         }`}
                     >
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={isChecked}
                         onChange={(e) => {
@@ -10952,7 +10784,7 @@ export default function SuperAdminDashboardPage() {
               <div className="space-y-3">
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Vehicle / Route Title</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={editingListing.title}
                     onChange={(e) => setEditingListing({ ...editingListing, title: e.target.value })}
@@ -10963,7 +10795,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">City</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={editingListing.city}
                       onChange={(e) => setEditingListing({ ...editingListing, city: e.target.value })}
@@ -10972,7 +10804,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Daily / Monthly Rate (PKR)</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       value={editingListing.rate}
                       onChange={(e) => setEditingListing({ ...editingListing, rate: Number(e.target.value) })}
@@ -10984,7 +10816,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Lister / Fleet Owner</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={editingListing.lister}
                       onChange={(e) => setEditingListing({ ...editingListing, lister: e.target.value })}
@@ -10993,7 +10825,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Listing Status</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={editingListing.status}
                       onChange={(e) => setEditingListing({ ...editingListing, status: e.target.value })}
                       className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -11053,11 +10885,11 @@ export default function SuperAdminDashboardPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleCreateAgent} className="space-y-3">
+              <form suppressHydrationWarning onSubmit={handleCreateAgent} className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Full Name *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       placeholder="e.g. Usman Farooq"
@@ -11068,7 +10900,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Staff ID</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       value={newAgentForm.staffId}
@@ -11081,7 +10913,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Employee Email / Login *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="email"
                       required
                       placeholder="usman@safarpk.com"
@@ -11092,7 +10924,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Secret Access PIN / Password</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       required
                       value={newAgentForm.pin}
@@ -11105,7 +10937,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Assigned Desk / City</label>
-                    <select
+                    <select suppressHydrationWarning
                       value={newAgentForm.branch}
                       onChange={(e) => setNewAgentForm({ ...newAgentForm, branch: e.target.value })}
                       className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-bold"
@@ -11118,7 +10950,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Role Title</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={newAgentForm.role}
                       onChange={(e) => setNewAgentForm({ ...newAgentForm, role: e.target.value })}
@@ -11132,7 +10964,7 @@ export default function SuperAdminDashboardPage() {
                   <span className="font-bold text-white block text-xs">Granular Access & Permission Matrix:</span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={newAgentForm.permissions.canVerifyCnic}
                         onChange={(e) => setNewAgentForm({
@@ -11145,7 +10977,7 @@ export default function SuperAdminDashboardPage() {
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={newAgentForm.permissions.canVerifyLicense}
                         onChange={(e) => setNewAgentForm({
@@ -11158,7 +10990,7 @@ export default function SuperAdminDashboardPage() {
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={newAgentForm.permissions.canCreateListerManual}
                         onChange={(e) => setNewAgentForm({
@@ -11171,7 +11003,7 @@ export default function SuperAdminDashboardPage() {
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={newAgentForm.permissions.canEditLister}
                         onChange={(e) => setNewAgentForm({
@@ -11184,7 +11016,7 @@ export default function SuperAdminDashboardPage() {
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={newAgentForm.permissions.canApproveSubscription}
                         onChange={(e) => setNewAgentForm({
@@ -11197,7 +11029,7 @@ export default function SuperAdminDashboardPage() {
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={newAgentForm.permissions.canPauseListings}
                         onChange={(e) => setNewAgentForm({
@@ -11210,7 +11042,7 @@ export default function SuperAdminDashboardPage() {
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={newAgentForm.permissions.canPauseSubscription}
                         onChange={(e) => setNewAgentForm({
@@ -11223,7 +11055,7 @@ export default function SuperAdminDashboardPage() {
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input
+                      <input suppressHydrationWarning
                         type="checkbox"
                         checked={newAgentForm.permissions.canDeactivateProfile}
                         onChange={(e) => setNewAgentForm({
@@ -11437,7 +11269,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1 font-semibold">
                     <span>Vendor Full Name *</span>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={mvName}
                       onChange={(e) => setMvName(e.target.value)}
@@ -11448,7 +11280,7 @@ export default function SuperAdminDashboardPage() {
 
                   <label className="flex flex-col gap-1 font-semibold">
                     <span>Business / Company Name</span>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={mvBusinessName}
                       onChange={(e) => setMvBusinessName(e.target.value)}
@@ -11459,7 +11291,7 @@ export default function SuperAdminDashboardPage() {
 
                   <label className="flex flex-col gap-1 font-semibold">
                     <span>WhatsApp Phone Number (Login ID) *</span>
-                    <input
+                    <input suppressHydrationWarning
                       type="tel"
                       value={mvPhone}
                       onChange={(e) => setMvPhone(e.target.value)}
@@ -11470,7 +11302,7 @@ export default function SuperAdminDashboardPage() {
 
                   <label className="flex flex-col gap-1 font-semibold">
                     <span>City *</span>
-                    <select
+                    <select suppressHydrationWarning
                       value={mvCity}
                       onChange={(e) => setMvCity(e.target.value)}
                       className="h-10 px-3 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-emerald-500 cursor-pointer"
@@ -11491,7 +11323,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                   <label className="flex flex-col gap-1 font-semibold">
                     <span>Login Password *</span>
-                    <input
+                    <input suppressHydrationWarning
                       type="text"
                       value={mvPassword}
                       onChange={(e) => setMvPassword(e.target.value)}
@@ -11518,7 +11350,7 @@ export default function SuperAdminDashboardPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="flex flex-col gap-1 font-semibold">
                       <span>Subscription Plan (Live Neon DB)</span>
-                      <select
+                      <select suppressHydrationWarning
                         value={mvPlanId}
                         onChange={(e) => {
                           const pid = e.target.value;
@@ -11542,7 +11374,7 @@ export default function SuperAdminDashboardPage() {
 
                     <label className="flex flex-col gap-1 font-semibold">
                       <span>Amount Collected (PKR) *</span>
-                      <input
+                      <input suppressHydrationWarning
                         type="number"
                         value={mvAmountPaid}
                         onChange={(e) => setMvAmountPaid(Number(e.target.value))}
@@ -11552,7 +11384,7 @@ export default function SuperAdminDashboardPage() {
 
                     <label className="flex flex-col gap-1 font-semibold">
                       <span>Payment Mode *</span>
-                      <select
+                      <select suppressHydrationWarning
                         value={mvPaymentMode}
                         onChange={(e) => setMvPaymentMode(e.target.value)}
                         className="h-10 px-3 bg-slate-900 border border-slate-800 rounded-xl text-white outline-none cursor-pointer"
@@ -11567,7 +11399,7 @@ export default function SuperAdminDashboardPage() {
 
                     <label className="flex flex-col gap-1 font-semibold">
                       <span>Payment Reference / Receipt ID</span>
-                      <input
+                      <input suppressHydrationWarning
                         type="text"
                         value={mvPaymentRef}
                         onChange={(e) => setMvPaymentRef(e.target.value)}
@@ -11726,14 +11558,14 @@ export default function SuperAdminDashboardPage() {
               {/* Target Lister/User Selection & Instant Filter */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-300">Target Lister / Driver / Vendor</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   placeholder="🔍 Filter by Phone (+92...), CNIC, Email, or Name..."
                   value={freeUserSearchQuery}
                   onChange={(e) => setFreeUserSearchQuery(e.target.value)}
                   className="w-full p-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder:text-slate-500 mb-1"
                 />
-                <select
+                <select suppressHydrationWarning
                   value={grantFreeModalUser?.id || ''}
                   onChange={(e) => {
                     const u = dbDirectoryUsers.find((usr: any) => String(usr.id) === e.target.value);
@@ -11786,7 +11618,7 @@ export default function SuperAdminDashboardPage() {
                 <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
                   <span>⚡ Select from Created Packages (Auto-Fill)</span>
                 </label>
-                <select
+                <select suppressHydrationWarning
                   value={freeSelectedPackageId}
                   onChange={(e) => {
                     const pid = e.target.value;
@@ -11815,7 +11647,7 @@ export default function SuperAdminDashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-300">Subscription Plan Name *</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={freePlanName}
                     onChange={(e) => setFreePlanName(e.target.value)}
@@ -11825,7 +11657,7 @@ export default function SuperAdminDashboardPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-300">Original Plan Value (PKR) *</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     value={freeOriginalPrice}
                     onChange={(e) => setFreeOriginalPrice(Number(e.target.value) || 0)}
@@ -11839,7 +11671,7 @@ export default function SuperAdminDashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-300">Allowed Listing Quota (Vehicles / Profiles) *</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="number"
                     min="1"
                     value={freeQuota}
@@ -11850,7 +11682,7 @@ export default function SuperAdminDashboardPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-300">Subscription Initial Status</label>
-                  <select
+                  <select suppressHydrationWarning
                     value={freeStatus}
                     onChange={(e) => setFreeStatus(e.target.value as SubscriptionStatus)}
                     className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-bold cursor-pointer"
@@ -11912,7 +11744,7 @@ export default function SuperAdminDashboardPage() {
                     <label className="text-[11px] font-bold text-slate-400 block mb-1">
                       Select Exact Expiry Date:
                     </label>
-                    <input
+                    <input suppressHydrationWarning
                       type="date"
                       value={freeCustomExpiryDate}
                       onChange={(e) => setFreeCustomExpiryDate(e.target.value)}
@@ -11925,7 +11757,7 @@ export default function SuperAdminDashboardPage() {
               {/* Reason / Notes */}
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-300">Promo / Waiver Reason</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={freeReason}
                   onChange={(e) => setFreeReason(e.target.value)}
@@ -11936,7 +11768,7 @@ export default function SuperAdminDashboardPage() {
 
               {/* WhatsApp Notification Checkbox */}
               <div className="flex items-center gap-2 pt-1">
-                <input
+                <input suppressHydrationWarning
                   type="checkbox"
                   id="freeNotifyWhatsApp"
                   checked={freeNotifyWhatsApp}
@@ -12023,7 +11855,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Allowed Listing Quota *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       min="1"
                       value={editingPromoPolicy.quota || 1}
@@ -12038,7 +11870,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                   <div>
                     <label className="font-bold text-slate-300 block mb-1">Regular Rate (WAS Price) *</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       value={editingPromoPolicy.displayOriginalPrice || 7000}
                       onChange={(e) =>
@@ -12054,7 +11886,7 @@ export default function SuperAdminDashboardPage() {
 
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Promo Plan Display Title</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={editingPromoPolicy.planName}
                     onChange={(e) =>
@@ -12069,7 +11901,7 @@ export default function SuperAdminDashboardPage() {
 
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Policy Description / Reason</label>
-                  <input
+                  <input suppressHydrationWarning
                     type="text"
                     value={editingPromoPolicy.reason}
                     onChange={(e) =>
@@ -12083,7 +11915,7 @@ export default function SuperAdminDashboardPage() {
                 </div>
 
                 <div className="flex items-center gap-2 pt-2">
-                  <input
+                  <input suppressHydrationWarning
                     type="checkbox"
                     id="promoReqApproval"
                     checked={editingPromoPolicy.requiresListingApproval}
@@ -12582,6 +12414,6 @@ export default function SuperAdminDashboardPage() {
           />
         )
       }
-    </div >
+    </>
   );
 }

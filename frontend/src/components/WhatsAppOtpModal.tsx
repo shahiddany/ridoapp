@@ -173,7 +173,7 @@ export function WhatsAppOtpModal({ isOpen, phone, onClose, onVerified }: WhatsAp
         </div>
 
         {/* Body */}
-        <form onSubmit={handleVerify} className="p-6 flex flex-col gap-4">
+        <form suppressHydrationWarning onSubmit={handleVerify} className="p-6 flex flex-col gap-4">
           <div className="text-center">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
               Sending 6-Digit Code to
@@ -237,7 +237,7 @@ export function WhatsAppOtpModal({ isOpen, phone, onClose, onVerified }: WhatsAp
               <span>Enter 6-Digit OTP</span>
               <span className="text-[10px] text-slate-400">Numbers only</span>
             </label>
-            <input
+            <input suppressHydrationWarning
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"

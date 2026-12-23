@@ -673,7 +673,7 @@ export function ConciergePartnerManagerModal({
               {/* TAB 1: PACKAGE ACTIVATION OR QUICK DAYS EXTENSION         */}
               {/* ========================================================= */}
               {activeTab === 'package' && permissions.canAssignPackage && (
-                <form onSubmit={handleSubmitPackage} className="space-y-4">
+                <form suppressHydrationWarning onSubmit={handleSubmitPackage} className="space-y-4">
                   {/* Sub-mode switcher */}
                   <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 border border-slate-200">
                     <button
@@ -724,7 +724,7 @@ export function ConciergePartnerManagerModal({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label className="block">
                           <span className="font-bold text-slate-700 block mb-1">Custom Days</span>
-                          <input
+                          <input suppressHydrationWarning
                             type="number"
                             min={1}
                             max={1095}
@@ -735,7 +735,7 @@ export function ConciergePartnerManagerModal({
                         </label>
                         <label className="block">
                           <span className="font-bold text-slate-700 block mb-1">Reason Shown to Partner</span>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             value={extendReasonVal}
                             onChange={(e) => setExtendReasonVal(e.target.value)}
@@ -764,7 +764,7 @@ export function ConciergePartnerManagerModal({
                           <span className="font-bold text-slate-700 block mb-1">
                             Select Category Package ({CATEGORY_LABELS[partner?.partner_category] || partner?.role})
                           </span>
-                          <select
+                          <select suppressHydrationWarning
                             value={selectedPlanId}
                             onChange={(e) => handleSelectPlan(e.target.value)}
                             className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-bold"
@@ -782,7 +782,7 @@ export function ConciergePartnerManagerModal({
 
                         <label className="block">
                           <span className="font-bold text-slate-700 block mb-1">Package Display Title *</span>
-                          <input
+                          <input suppressHydrationWarning
                             type="text"
                             required
                             value={pkgName}
@@ -794,7 +794,7 @@ export function ConciergePartnerManagerModal({
                         <div className="grid grid-cols-2 gap-2">
                           <label className="block">
                             <span className="font-bold text-slate-700 block mb-1">Duration (Days) *</span>
-                            <input
+                            <input suppressHydrationWarning
                               type="number"
                               min={1}
                               max={1825}
@@ -806,7 +806,7 @@ export function ConciergePartnerManagerModal({
                           </label>
                           <label className="block">
                             <span className="font-bold text-slate-700 block mb-1">Listings Quota *</span>
-                            <input
+                            <input suppressHydrationWarning
                               type="number"
                               min={1}
                               max={5000}
@@ -822,7 +822,7 @@ export function ConciergePartnerManagerModal({
                           <span className="font-bold text-amber-800 block mb-1">
                             ★ Included Featured Slots (+ Blue Verified)
                           </span>
-                          <input
+                          <input suppressHydrationWarning
                             type="number"
                             min={0}
                             max={50}
@@ -834,7 +834,7 @@ export function ConciergePartnerManagerModal({
 
                         <label className="block">
                           <span className="font-bold text-amber-800 block mb-1">Featured Validity (Days)</span>
-                          <input
+                          <input suppressHydrationWarning
                             type="number"
                             min={1}
                             max={365}
@@ -847,7 +847,7 @@ export function ConciergePartnerManagerModal({
 
                       {permissions.isSuperAdmin && (
                         <label className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer">
-                          <input
+                          <input suppressHydrationWarning
                             type="checkbox"
                             checked={pkgFreeWaiver}
                             onChange={(e) => {
@@ -866,7 +866,7 @@ export function ConciergePartnerManagerModal({
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                           <label className="block">
                             <span className="font-bold text-slate-700 block mb-1">Amount Received (PKR) *</span>
-                            <input
+                            <input suppressHydrationWarning
                               type="number"
                               min={0}
                               required
@@ -877,7 +877,7 @@ export function ConciergePartnerManagerModal({
                           </label>
                           <label className="block">
                             <span className="font-bold text-slate-700 block mb-1">Payment Channel *</span>
-                            <select
+                            <select suppressHydrationWarning
                               value={pkgPaymentMode}
                               onChange={(e) => setPkgPaymentMode(e.target.value)}
                               className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-bold"
@@ -893,7 +893,7 @@ export function ConciergePartnerManagerModal({
                               Transaction ID / Ref * {pkgAmountPkr > 0 && '(Mandatory)'}
                             </span>
                             <div className="flex items-center gap-1">
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 required={pkgAmountPkr > 0}
                                 value={pkgPaymentRef}
@@ -938,7 +938,7 @@ export function ConciergePartnerManagerModal({
               {/* TAB 2: GRANT PAID FEATURED ADS & BLUE VERIFIED BADGE      */}
               {/* ========================================================= */}
               {activeTab === 'featured' && permissions.canGrantFeatured && (
-                <form onSubmit={handleSubmitFeaturedGrant} className="space-y-4">
+                <form suppressHydrationWarning onSubmit={handleSubmitFeaturedGrant} className="space-y-4">
                   {!hasValidBaseSub ? (
                     <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 space-y-2">
                       <p className="font-extrabold text-sm">⚠️ Base Subscription Required First</p>
@@ -1040,7 +1040,7 @@ export function ConciergePartnerManagerModal({
 
                         <label className="block">
                           <span className="font-bold text-slate-700 block mb-1.5">Weekly Boosts Allowed</span>
-                          <input
+                          <input suppressHydrationWarning
                             type="number"
                             min={0}
                             max={30}
@@ -1069,7 +1069,7 @@ export function ConciergePartnerManagerModal({
 
                       {permissions.isSuperAdmin && (
                         <label className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer">
-                          <input
+                          <input suppressHydrationWarning
                             type="checkbox"
                             checked={featComplimentary}
                             onChange={(e) => {
@@ -1088,7 +1088,7 @@ export function ConciergePartnerManagerModal({
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <label className="block">
                             <span className="font-bold text-slate-700 block mb-1">Amount Paid (PKR) *</span>
-                            <input
+                            <input suppressHydrationWarning
                               type="number"
                               min={0}
                               required
@@ -1099,7 +1099,7 @@ export function ConciergePartnerManagerModal({
                           </label>
                           <label className="block">
                             <span className="font-bold text-slate-700 block mb-1">Payment Channel *</span>
-                            <select
+                            <select suppressHydrationWarning
                               value={featPaymentMode}
                               onChange={(e) => setFeatPaymentMode(e.target.value)}
                               className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-bold"
@@ -1112,7 +1112,7 @@ export function ConciergePartnerManagerModal({
                           </label>
                           <label className="block">
                             <span className="font-bold text-slate-700 block mb-1">Transaction ID / Ref *</span>
-                            <input
+                            <input suppressHydrationWarning
                               type="text"
                               required={featAmountPkr > 0}
                               value={featPaymentRef}
@@ -1142,7 +1142,7 @@ export function ConciergePartnerManagerModal({
                                       : 'bg-white border-slate-200 text-slate-700'
                                   }`}
                                 >
-                                  <input
+                                  <input suppressHydrationWarning
                                     type="checkbox"
                                     checked={selectedFeatureListingIds.includes(item.id)}
                                     onChange={(e) => {
@@ -1210,7 +1210,7 @@ export function ConciergePartnerManagerModal({
 
                   {/* Create / Edit Category-Aware Form */}
                   {showListingForm && (
-                    <form
+                    <form suppressHydrationWarning
                       onSubmit={handleSaveListing}
                       className="p-4 rounded-2xl border-2 border-[#0B6B4F]/30 bg-emerald-50/30 space-y-3.5"
                     >
@@ -1233,7 +1233,7 @@ export function ConciergePartnerManagerModal({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label className="block">
                           <span className="font-bold text-slate-700 block mb-1">Service Category</span>
-                          <select
+                          <select suppressHydrationWarning
                             value={lfCategory}
                             disabled={Boolean(editingListingId)}
                             onChange={(e) => setLfCategory(e.target.value)}
@@ -1249,7 +1249,7 @@ export function ConciergePartnerManagerModal({
 
                         <label className="block">
                           <span className="font-bold text-slate-700 block mb-1">Base City *</span>
-                          <select
+                          <select suppressHydrationWarning
                             value={lfCity}
                             onChange={(e) => setLfCity(e.target.value)}
                             className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-bold"
@@ -1266,7 +1266,7 @@ export function ConciergePartnerManagerModal({
                           <>
                             <label className="block sm:col-span-2">
                               <span className="font-bold text-slate-700 block mb-1">Vehicle Title (Brand &amp; Model) *</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 required
                                 value={lfTitle}
@@ -1277,7 +1277,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Vehicle Type</span>
-                              <select
+                              <select suppressHydrationWarning
                                 value={lfSubType}
                                 onChange={(e) => setLfSubType(e.target.value)}
                                 className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-bold"
@@ -1291,7 +1291,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Daily Rate (PKR) *</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={500}
                                 required
@@ -1302,7 +1302,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Model Year</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={1995}
                                 max={2030}
@@ -1313,7 +1313,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Driver Option</span>
-                              <select
+                              <select suppressHydrationWarning
                                 value={lfServiceScope}
                                 onChange={(e) => setLfServiceScope(e.target.value)}
                                 className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-bold"
@@ -1325,7 +1325,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Transmission</span>
-                              <select
+                              <select suppressHydrationWarning
                                 value={lfTransmission}
                                 onChange={(e) => setLfTransmission(e.target.value)}
                                 className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-bold"
@@ -1341,7 +1341,7 @@ export function ConciergePartnerManagerModal({
                           <>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Captain Full Name *</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 required
                                 value={lfTitle}
@@ -1352,7 +1352,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Daily 12-Hour Rate (PKR) *</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={500}
                                 required
@@ -1363,7 +1363,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Outstation Daily Rate (PKR)</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={500}
                                 value={lfOutstationRate}
@@ -1373,7 +1373,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Monthly Salary Rate (PKR)</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={5000}
                                 value={lfMonthlyRate}
@@ -1383,7 +1383,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Driving Experience (Years)</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={1}
                                 max={50}
@@ -1399,7 +1399,7 @@ export function ConciergePartnerManagerModal({
                           <>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Origin City *</span>
-                              <select
+                              <select suppressHydrationWarning
                                 value={lfOriginCity}
                                 onChange={(e) => setLfOriginCity(e.target.value)}
                                 className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-bold"
@@ -1413,7 +1413,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Destination City *</span>
-                              <select
+                              <select suppressHydrationWarning
                                 value={lfDestCity}
                                 onChange={(e) => setLfDestCity(e.target.value)}
                                 className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-bold"
@@ -1427,7 +1427,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Vehicle Model *</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 required
                                 value={lfSubType}
@@ -1438,7 +1438,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Booking Mode</span>
-                              <select
+                              <select suppressHydrationWarning
                                 value={lfBookingMode}
                                 onChange={(e) => setLfBookingMode(e.target.value)}
                                 className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-bold"
@@ -1450,7 +1450,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Per-Seat Fare (PKR) *</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={200}
                                 required
@@ -1461,7 +1461,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Full Private Car Fare (PKR)</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={0}
                                 value={lfFullCarFare}
@@ -1476,7 +1476,7 @@ export function ConciergePartnerManagerModal({
                           <>
                             <label className="block sm:col-span-2">
                               <span className="font-bold text-slate-700 block mb-1">Shuttle Route Title *</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 required
                                 value={lfTitle}
@@ -1487,7 +1487,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Van / Coaster Model</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 value={lfSubType}
                                 onChange={(e) => setLfSubType(e.target.value)}
@@ -1497,7 +1497,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Monthly Pass Fare (PKR) *</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={1000}
                                 required
@@ -1508,7 +1508,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Pickup Areas (Comma separated)</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 value={lfPickupStops}
                                 onChange={(e) => setLfPickupStops(e.target.value)}
@@ -1517,7 +1517,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Dropoff Areas (Comma separated)</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 value={lfDropoffStops}
                                 onChange={(e) => setLfDropoffStops(e.target.value)}
@@ -1531,7 +1531,7 @@ export function ConciergePartnerManagerModal({
                           <>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Mover / Service Title *</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="text"
                                 required
                                 value={lfTitle}
@@ -1542,7 +1542,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Vehicle / Truck Tier</span>
-                              <select
+                              <select suppressHydrationWarning
                                 value={lfSubType}
                                 onChange={(e) => setLfSubType(e.target.value)}
                                 className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-bold"
@@ -1555,7 +1555,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Base Trip Rate (PKR) *</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={500}
                                 required
@@ -1566,7 +1566,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Per-KM Rate (PKR)</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={0}
                                 value={lfPerKmRate}
@@ -1576,7 +1576,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Per-Loader Helper Rate (PKR)</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={0}
                                 value={lfPerHelperRate}
@@ -1586,7 +1586,7 @@ export function ConciergePartnerManagerModal({
                             </label>
                             <label className="block">
                               <span className="font-bold text-slate-700 block mb-1">Max Labour Helpers Available</span>
-                              <input
+                              <input suppressHydrationWarning
                                 type="number"
                                 min={0}
                                 max={30}
@@ -1622,7 +1622,7 @@ export function ConciergePartnerManagerModal({
 
                       {Number(activeSub?.effective_featured_quota ?? activeSub?.featured_quota ?? 0) > 0 && (
                         <label className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
-                          <input
+                          <input suppressHydrationWarning
                             type="checkbox"
                             checked={lfWantFeatured}
                             onChange={(e) => setLfWantFeatured(e.target.checked)}
@@ -1695,7 +1695,7 @@ export function ConciergePartnerManagerModal({
                       </div>
                       <div className="relative min-w-[200px]">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
-                        <input
+                        <input suppressHydrationWarning
                           type="search"
                           value={partnerListingSearch}
                           onChange={(e) => setPartnerListingSearch(e.target.value)}

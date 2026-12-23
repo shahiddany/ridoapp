@@ -641,10 +641,10 @@ export default function CustomerDashboardPage() {
             {[
               { id: 'overview', label: 'Dashboard Overview', icon: Car },
               { id: 'bookings', label: 'My Rental Bookings', icon: Calendar, badge: bookings.length },
-              { id: 'city_to_city', label: 'City to City Rides', icon: Navigation },
-              { id: 'shuttles', label: 'Pick & Drop Shuttles', icon: Bus },
-              { id: 'drivers', label: 'My Hired Drivers', icon: User },
-              { id: 'shifting', label: 'Home Shifting Quotes', icon: Truck },
+              { id: 'city_to_city', label: 'City to City Rides', icon: Navigation, badge: intercityBookings.length },
+              { id: 'shuttles', label: 'Pick & Drop Shuttles', icon: Bus, badge: shuttleBookings.length },
+              { id: 'drivers', label: 'My Hired Drivers', icon: User, badge: driverBookings.length },
+              { id: 'shifting', label: 'Home Shifting Quotes', icon: Truck, badge: shiftingBookings.length },
               { id: 'wishlist', label: 'Saved Wishlist', icon: Heart, badge: wishlist.length },
               { id: 'leads', label: 'WhatsApp Inquiries Log', icon: MessageCircle },
               { id: 'complaints', label: 'Disputes & Complaints', icon: AlertCircle },
@@ -828,121 +828,192 @@ export default function CustomerDashboardPage() {
                 </button>
               </div>
 
-              {/* Recent Bookings Snapshot */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
-                <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
-                  <h3 className="font-heading font-extrabold text-sm text-slate-900">Recent Rental Requests</h3>
-                  {bookings.length > 0 && (
-                    <button onClick={() => setActiveTab('bookings')} className="text-xs font-bold text-[#0B6B4F] hover:underline cursor-pointer">
-                      View All ({bookings.length}) →
-                    </button>
-                  )}
-                </div>
+              {/* Recent Bookings & Trips Snapshot (Across All 5 Categories) */}
+              {(() => {
+                const allUnifiedTrips = [
+                  ...bookings.map((b) => ({
+                    key: `car-${b.id}`,
+                    ref: b.bookingRef,
+                    title: b.vehicleName,
+                    badge: 'Car Rental',
+                    status: b.status,
+                    amount: b.totalAmount,
+                    subline: `${b.startDate} → ${b.endDate} · ${b.pickupArea}`,
+                    phone: b.listerPhone || '',
+                    tab: 'bookings' as const,
+                    dbId: b.dbId,
+                    rawObj: b,
+                    isCar: true,
+                  })),
+                  ...intercityBookings.map((ib) => ({
+                    key: `ic-${ib.id}`,
+                    ref: ib.bookingRef,
+                    title: ib.vehicleName,
+                    badge: 'City to City',
+                    status: ib.status,
+                    amount: ib.totalAmount,
+                    subline: `${ib.startDate} · ${ib.pickupArea}${ib.dropoffArea ? ` → ${ib.dropoffArea}` : ''}`,
+                    phone: ib.listerPhone || '',
+                    tab: 'city_to_city' as const,
+                    dbId: ib.dbId,
+                    rawObj: ib,
+                    isCar: false,
+                  })),
+                  ...shuttleBookings.map((sb) => ({
+                    key: `sh-${sb.id}`,
+                    ref: sb.bookingRef,
+                    title: sb.vehicleName,
+                    badge: 'Pick & Drop',
+                    status: sb.status,
+                    amount: sb.totalAmount,
+                    subline: `${sb.startDate} → ${sb.endDate} · ${sb.pickupArea}`,
+                    phone: sb.listerPhone || '',
+                    tab: 'shuttles' as const,
+                    dbId: sb.dbId,
+                    rawObj: sb,
+                    isCar: false,
+                  })),
+                  ...driverBookings.map((db: any) => ({
+                    key: `drv-${db.id}`,
+                    ref: db.bookingRef,
+                    title: db.driverName,
+                    badge: 'Driver Hire',
+                    status: String(db.rawStatus || db.status || 'PENDING').toUpperCase(),
+                    amount: Number(db.totalAmount || 0),
+                    subline: `${db.startDate} (${db.days}d) · ${db.city}`,
+                    phone: db.driverPhone || '',
+                    tab: 'drivers' as const,
+                    dbId: db.dbId,
+                    rawObj: db,
+                    isCar: false,
+                  })),
+                  ...shiftingBookings.map((mb) => ({
+                    key: `mv-${mb.id}`,
+                    ref: mb.bookingRef,
+                    title: mb.vehicleName,
+                    badge: 'Home Shifting',
+                    status: mb.status,
+                    amount: mb.totalAmount,
+                    subline: `${mb.startDate} · ${mb.pickupArea}${mb.dropoffArea ? ` → ${mb.dropoffArea}` : ''}`,
+                    phone: mb.listerPhone || '',
+                    tab: 'shifting' as const,
+                    dbId: mb.dbId,
+                    rawObj: mb,
+                    isCar: false,
+                  })),
+                ];
 
-                <div className="space-y-2.5">
-                  {loadingBookings ? (
+                return (
+                  <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                      <h3 className="font-heading font-extrabold text-sm text-slate-900">
+                        Recent Bookings &amp; Trips
+                      </h3>
+                      {allUnifiedTrips.length > 0 && (
+                        <button
+                          onClick={() => setActiveTab(resolveSmartTab(false))}
+                          className="text-xs font-bold text-[#0B6B4F] hover:underline cursor-pointer"
+                        >
+                          View All ({allUnifiedTrips.length}) →
+                        </button>
+                      )}
+                    </div>
+
                     <div className="space-y-2.5">
-                      {[0, 1].map((idx) => (
-                        <div key={idx} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 animate-pulse flex items-center justify-between gap-3">
-                          <div className="space-y-2 flex-1">
-                            <div className="h-3.5 w-48 bg-slate-200 rounded" />
-                            <div className="h-3 w-64 bg-slate-100 rounded" />
-                          </div>
-                          <div className="h-8 w-24 bg-slate-200 rounded-xl" />
-                        </div>
-                      ))}
-                    </div>
-                  ) : bookings.length > 0 ? (
-                    bookings.slice(0, 4).map((b) => (
-                      <div key={b.id} className="p-3 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-mono text-[10px] font-extrabold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
-                                {b.bookingRef}
-                              </span>
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${
-                                b.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                              }`}>
-                                {b.status === 'CONFIRMED' ? 'Confirmed' : 'Pending'}
-                              </span>
+                      {loadingBookings ? (
+                        <div className="space-y-2.5">
+                          {[0, 1].map((idx) => (
+                            <div key={idx} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 animate-pulse flex items-center justify-between gap-3">
+                              <div className="space-y-2 flex-1">
+                                <div className="h-3.5 w-48 bg-slate-200 rounded" />
+                                <div className="h-3 w-64 bg-slate-100 rounded" />
+                              </div>
+                              <div className="h-8 w-24 bg-slate-200 rounded-xl" />
                             </div>
-                            <h4 className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 truncate mt-1">
-                              {b.vehicleName}
-                            </h4>
-                          </div>
-                          <span className="font-heading font-black text-xs sm:text-sm text-[#0B6B4F] whitespace-nowrap shrink-0">
-                            PKR {formatPKR(b.totalAmount)}
-                          </span>
+                          ))}
                         </div>
+                      ) : allUnifiedTrips.length > 0 ? (
+                        allUnifiedTrips.slice(0, 5).map((t) => {
+                          const isConf = t.status === 'CONFIRMED' || t.status === 'ACTIVE' || t.status === 'COMPLETED';
+                          return (
+                            <div key={t.key} className="p-3 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-2">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="font-mono text-[10px] font-extrabold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
+                                      {t.ref}
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-200/80 text-slate-700 whitespace-nowrap">
+                                      {t.badge}
+                                    </span>
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${
+                                        isConf
+                                          ? 'bg-emerald-100 text-emerald-800'
+                                          : t.status === 'CANCELLED' || t.status === 'DECLINED'
+                                          ? 'bg-rose-100 text-rose-800'
+                                          : 'bg-amber-100 text-amber-800'
+                                      }`}
+                                    >
+                                      {isConf ? 'Confirmed' : t.status}
+                                    </span>
+                                  </div>
+                                  <h4 className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 truncate mt-1">
+                                    {t.title}
+                                  </h4>
+                                </div>
+                                <span className="font-heading font-black text-xs sm:text-sm text-[#0B6B4F] whitespace-nowrap shrink-0">
+                                  PKR {formatPKR(t.amount)}
+                                </span>
+                              </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60">
-                          <span className="text-[11px] text-slate-500 truncate">
-                            {b.startDate} → {b.endDate} · {b.pickupArea}
-                          </span>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {(b.status === 'PENDING' || b.status === 'CONFIRMED') && b.dbId && (
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                if (!confirm(`Cancel booking ${b.bookingRef}?`)) return;
-                                const res = await fetch(`/api/bookings/${encodeURIComponent(b.dbId)}`, {
-                                  method: 'PATCH',
-                                  credentials: 'include',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({ bookingStatus: 'CANCELLED', cancellationReason: 'Cancelled by customer' }),
-                                });
-                                if (res.ok) {
-                                  setBookings((prev) => prev.map((x) => (x.id === b.id ? { ...x, status: 'CANCELLED' } : x)));
-                                }
-                              }}
-                              className="h-8 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0"
-                            >
-                              Cancel
-                            </button>
-                          )}
-                          {b.status === 'CONFIRMED' && (
-                              <button
-                                type="button"
-                                onClick={() => setSelectedSmartCardModal(b)}
-                                className="h-8 px-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-2xs transition cursor-pointer whitespace-nowrap shrink-0"
-                              >
-                                <FileText className="w-3 h-3 text-emerald-400 shrink-0" />
-                                <span>View Documents</span>
-                              </button>
-                            )}
-                            <a
-                              href={`https://wa.me/${(b.listerPhone || '').replace(/[^0-9]/g, '')}?text=Hello%20regarding%20my%20booking%20${b.bookingRef}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="h-8 px-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-2xs transition whitespace-nowrap shrink-0"
-                            >
-                              <WhatsAppIcon className="w-3 h-3 fill-white shrink-0" />
-                              <span>WhatsApp</span>
-                            </a>
+                              <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60">
+                                <span className="text-[11px] text-slate-500 truncate">{t.subline}</span>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => setActiveTab(t.tab)}
+                                    className="h-8 px-2.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap"
+                                  >
+                                    Open Details
+                                  </button>
+                                  {t.phone && (
+                                    <a
+                                      href={`https://wa.me/${t.phone.replace(/[^0-9]/g, '')}?text=Hello%20regarding%20my%20booking%20${t.ref}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="h-8 px-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-2xs transition whitespace-nowrap shrink-0"
+                                    >
+                                      <WhatsAppIcon className="w-3 h-3 fill-white shrink-0" />
+                                      <span>WhatsApp</span>
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className="py-8 text-center flex flex-col items-center justify-center gap-2">
+                          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <Car className="w-6 h-6" />
                           </div>
+                          <p className="text-xs font-bold text-slate-800">No Bookings or Trips Yet</p>
+                          <p className="text-[11px] text-slate-400 max-w-xs leading-relaxed">
+                            When you book a car, intercity ride, pick &amp; drop shuttle, driver, or moving truck on Rido, your confirmed bookings and history appear here.
+                          </p>
+                          <Link
+                            href="/"
+                            className="mt-1 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
+                          >
+                            Explore Rido Services
+                          </Link>
                         </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="py-8 text-center flex flex-col items-center justify-center gap-2">
-                      <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                        <Car className="w-6 h-6" />
-                      </div>
-                      <p className="text-xs font-bold text-slate-800">No Rental Requests Yet</p>
-                      <p className="text-[11px] text-slate-400 max-w-xs leading-relaxed">
-                        When you request or book a vehicle on Rido, your active requests and verified vehicle documents will appear here.
-                      </p>
-                      <Link
-                        href="/"
-                        className="mt-1 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
-                      >
-                        Find a Car to Rent
-                      </Link>
+                      )}
                     </div>
-                  )}
-                </div>
-              </div>
+                  </div>
+                );
+              })()}
             </div>
             );
           })()}
@@ -1109,8 +1180,53 @@ export default function CustomerDashboardPage() {
                   <p className="text-xs text-slate-500 max-w-sm leading-relaxed">
                     You haven&apos;t placed any vehicle rental bookings yet. Browse hundreds of verified cars available for self-drive or with a captain.
                   </p>
+                  {intercityBookings.length + shuttleBookings.length + driverBookings.length + shiftingBookings.length > 0 && (
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 max-w-md w-full space-y-2 text-left">
+                      <p className="text-xs font-extrabold text-emerald-950">
+                        ✅ You have active bookings in other categories:
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {intercityBookings.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('city_to_city')}
+                            className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold cursor-pointer transition"
+                          >
+                            City to City Rides ({intercityBookings.length}) →
+                          </button>
+                        )}
+                        {shuttleBookings.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('shuttles')}
+                            className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold cursor-pointer transition"
+                          >
+                            Pick &amp; Drop ({shuttleBookings.length}) →
+                          </button>
+                        )}
+                        {driverBookings.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('drivers')}
+                            className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold cursor-pointer transition"
+                          >
+                            Hired Drivers ({driverBookings.length}) →
+                          </button>
+                        )}
+                        {shiftingBookings.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('shifting')}
+                            className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold cursor-pointer transition"
+                          >
+                            Home Shifting ({shiftingBookings.length}) →
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
                   <Link
-                    href="/"
+                    href="/cars"
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
                   >
                     Browse Available Cars

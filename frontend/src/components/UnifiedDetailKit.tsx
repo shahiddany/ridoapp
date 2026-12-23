@@ -1,8 +1,8 @@
 'use client';
 
-import React, { ReactNode, useState } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronLeft, ChevronRight, Phone, MessageSquare, ShieldCheck, Lock, Camera } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Phone, MessageSquare, ShieldCheck, Lock, Camera, Maximize2, X } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 
@@ -17,64 +17,176 @@ export function UnifiedPhotoGalleryViewer({
     ? images.map((u) => String(u || '').trim()).filter((u) => Boolean(u) && !u.endsWith('.svg'))
     : [];
   const [activeIdx, setActiveIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxOpen(false);
+      if (e.key === 'ArrowRight' && valid.length > 1) {
+        setActiveIdx((prev) => (prev + 1) % valid.length);
+      }
+      if (e.key === 'ArrowLeft' && valid.length > 1) {
+        setActiveIdx((prev) => (prev - 1 + valid.length) % valid.length);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxOpen, valid.length]);
 
   if (valid.length === 0) return null;
   const safeIdx = Math.min(activeIdx, valid.length - 1);
+  const currentImg = valid[safeIdx];
 
   return (
-    <div className="rounded-3xl bg-white border border-slate-200/90 p-3 sm:p-4 shadow-xs space-y-2.5">
-      <div className="relative aspect-[16/9] sm:aspect-[21/9] max-h-[380px] w-full rounded-2xl overflow-hidden bg-slate-900">
-        <img
-          src={valid[safeIdx]}
-          alt={`${title} — photo ${safeIdx + 1}`}
-          className="w-full h-full object-cover"
-        />
-        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-xs font-bold backdrop-blur-sm">
-          <Camera className="w-3.5 h-3.5" />
-          <span>
-            {safeIdx + 1} / {valid.length}
-          </span>
-        </span>
+    <>
+      <div className="rounded-3xl bg-white border border-slate-200/90 p-2.5 sm:p-3.5 shadow-[0_6px_24px_rgba(16,24,40,0.05)]">
+        <div
+          className={`grid gap-2.5 ${
+            valid.length > 1 ? 'grid-cols-1 md:grid-cols-[1fr_148px] lg:grid-cols-[1fr_176px]' : 'grid-cols-1'
+          }`}
+        >
+          {/* Ambient Cinema Stage — never stretches or crops uploaded photos on wide desktop monitors */}
+          <div className="relative h-64 sm:h-80 md:h-[400px] w-full rounded-2xl overflow-hidden bg-slate-950 flex items-center justify-center group">
+            {/* Soft ambient backdrop fill */}
+            <img
+              src={currentImg}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45 select-none pointer-events-none"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-slate-950/15 to-slate-950/35 pointer-events-none" />
 
-        {valid.length > 1 && (
-          <>
+            {/* Crisp uncropped primary image */}
+            <img
+              src={currentImg}
+              alt={`${title} — photo ${safeIdx + 1}`}
+              onClick={() => setLightboxOpen(true)}
+              className="relative z-10 max-h-full max-w-full w-auto h-full object-contain drop-shadow-[0_12px_32px_rgba(0,0,0,0.45)] cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.01]"
+            />
+
+            <span className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-xs font-bold backdrop-blur-md border border-white/10">
+              <Camera className="w-3.5 h-3.5 text-emerald-300" />
+              <span>
+                {safeIdx + 1} / {valid.length}
+              </span>
+            </span>
+
             <button
               type="button"
-              onClick={() => setActiveIdx((prev) => (prev - 1 + valid.length) % valid.length)}
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-md cursor-pointer transition"
-              aria-label="Previous vehicle photo"
+              onClick={() => setLightboxOpen(true)}
+              aria-label="Open full photo view"
+              className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/92 hover:bg-white text-slate-900 text-xs font-extrabold shadow-md backdrop-blur-sm cursor-pointer transition"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>Full photo</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveIdx((prev) => (prev + 1) % valid.length)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-md cursor-pointer transition"
-              aria-label="Next vehicle photo"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </>
-        )}
+
+            {valid.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveIdx((prev) => (prev - 1 + valid.length) % valid.length)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/92 hover:bg-white text-slate-900 flex items-center justify-center shadow-md cursor-pointer transition"
+                  aria-label="Previous vehicle photo"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveIdx((prev) => (prev + 1) % valid.length)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/92 hover:bg-white text-slate-900 flex items-center justify-center shadow-md cursor-pointer transition"
+                  aria-label="Next vehicle photo"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Desktop vertical filmstrip + Mobile horizontal strip */}
+          {valid.length > 1 && (
+            <div className="grid grid-cols-5 md:grid-cols-1 md:auto-rows-fr gap-2 md:max-h-[400px]">
+              {valid.slice(0, 5).map((img, idx) => (
+                <button
+                  key={`thumb-${idx}`}
+                  type="button"
+                  onClick={() => setActiveIdx(idx)}
+                  className={`relative aspect-[4/3] md:aspect-auto md:h-full min-h-[58px] rounded-xl overflow-hidden border-2 bg-slate-900 transition cursor-pointer ${
+                    idx === safeIdx
+                      ? 'border-[#0B6B4F] ring-2 ring-emerald-500/25 opacity-100'
+                      : 'border-slate-200/80 opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <img src={img} alt={`${title} thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
-      {valid.length > 1 && (
-        <div className="grid grid-cols-5 gap-2">
-          {valid.slice(0, 5).map((img, idx) => (
+      {lightboxOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${title} full photo gallery`}
+          onClick={() => setLightboxOpen(false)}
+          className="fixed inset-0 z-[80] bg-slate-950/95 backdrop-blur-md p-4 sm:p-8 flex flex-col"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-6xl w-full mx-auto flex items-center justify-between gap-4 pb-3"
+          >
+            <div className="min-w-0">
+              <p className="text-white font-heading font-extrabold text-sm sm:text-lg truncate">{title}</p>
+              <p className="text-slate-400 text-xs">
+                Photo {safeIdx + 1} of {valid.length}
+              </p>
+            </div>
             <button
-              key={`thumb-${idx}`}
               type="button"
-              onClick={() => setActiveIdx(idx)}
-              className={`relative aspect-[4/3] rounded-xl overflow-hidden border-2 transition cursor-pointer ${
-                idx === safeIdx ? 'border-[#0B6B4F] ring-2 ring-emerald-500/30' : 'border-slate-200 opacity-80 hover:opacity-100'
-              }`}
+              onClick={() => setLightboxOpen(false)}
+              aria-label="Close full photo view"
+              className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer transition"
             >
-              <img src={img} alt={`${title} thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+              <X className="w-5 h-5" />
             </button>
-          ))}
+          </div>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex-1 max-w-6xl w-full mx-auto flex items-center justify-center overflow-hidden rounded-2xl bg-black/40 border border-white/10 p-2 sm:p-4"
+          >
+            <img
+              src={currentImg}
+              alt={`${title} — full photo ${safeIdx + 1}`}
+              className="max-h-[78vh] max-w-full object-contain rounded-xl"
+            />
+            {valid.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveIdx((prev) => (prev - 1 + valid.length) % valid.length)}
+                  aria-label="Previous photo"
+                  className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-lg cursor-pointer transition"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveIdx((prev) => (prev + 1) % valid.length)}
+                  aria-label="Next photo"
+                  className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-lg cursor-pointer transition"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+              </>
+            )}
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

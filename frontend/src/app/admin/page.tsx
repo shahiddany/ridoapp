@@ -1512,14 +1512,14 @@ export default function SuperAdminDashboardPage() {
           payload.moderationStatus === 'APPROVED'
             ? 'APPROVE'
             : payload.adTier === 'FEATURED'
-            ? 'FEATURE'
-            : payload.adTier === 'NORMAL'
-            ? 'UNFEATURE'
-            : payload.isPaused === true
-            ? 'PAUSE'
-            : payload.isPaused === false
-            ? 'RESUME'
-            : 'APPROVE';
+              ? 'FEATURE'
+              : payload.adTier === 'NORMAL'
+                ? 'UNFEATURE'
+                : payload.isPaused === true
+                  ? 'PAUSE'
+                  : payload.isPaused === false
+                    ? 'RESUME'
+                    : 'APPROVE';
         const res = await fetch('/api/admin/concierge', {
           method: 'POST',
           credentials: 'include',
@@ -1621,14 +1621,14 @@ export default function SuperAdminDashboardPage() {
     const rawTarget = user?.rawUser || user || null;
     const normalizedTarget = rawTarget
       ? {
-          ...rawTarget,
-          id: String(rawTarget.id),
-          name: rawTarget.full_name || rawTarget.name || rawTarget.business_name || 'Partner',
-          businessName: rawTarget.business_name || rawTarget.businessName || '',
-          phone: rawTarget.phone || '',
-          role: rawTarget.rawRole || rawTarget.role,
-          city: rawTarget.city || 'Pakistan',
-        }
+        ...rawTarget,
+        id: String(rawTarget.id),
+        name: rawTarget.full_name || rawTarget.name || rawTarget.business_name || 'Partner',
+        businessName: rawTarget.business_name || rawTarget.businessName || '',
+        phone: rawTarget.phone || '',
+        role: rawTarget.rawRole || rawTarget.role,
+        city: rawTarget.city || 'Pakistan',
+      }
       : null;
     setGrantFreeModalUser(normalizedTarget as any);
     setFreeUserSearchQuery('');
@@ -1695,31 +1695,31 @@ export default function SuperAdminDashboardPage() {
     try {
       const apiRes = hasUuidPlan
         ? await fetch('/api/admin/concierge', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'ASSIGN_PACKAGE',
-              partnerId: grantFreeModalUser.id,
-              planId: freeSelectedPackageId,
-              planName: freePlanName,
-              durationDays: days,
-              maxQuota: freeQuota,
-              isFreeWaiver: true,
-              notes: freeReason,
-            }),
-          })
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'ASSIGN_PACKAGE',
+            partnerId: grantFreeModalUser.id,
+            planId: freeSelectedPackageId,
+            planName: freePlanName,
+            durationDays: days,
+            maxQuota: freeQuota,
+            isFreeWaiver: true,
+            notes: freeReason,
+          }),
+        })
         : await fetch('/api/admin/users', {
-            method: 'PATCH',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              userId: grantFreeModalUser.id,
-              extendDays: days,
-              extendReason: `${freePlanName} — ${freeReason}`,
-              forceAdminGrant: true,
-            }),
-          });
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: grantFreeModalUser.id,
+            extendDays: days,
+            extendReason: `${freePlanName} — ${freeReason}`,
+            forceAdminGrant: true,
+          }),
+        });
       const apiData = await apiRes.json().catch(() => null);
       if (apiRes.ok && apiData?.success) {
         if (freeStatus === 'PAUSED' && apiData.subscription?.id) {
@@ -1728,7 +1728,7 @@ export default function SuperAdminDashboardPage() {
             credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: apiData.subscription.id, action: 'PAUSE' }),
-          }).catch(() => {});
+          }).catch(() => { });
         }
         await loadDbDirectoryUsers();
         await loadDbPendingSubs();
@@ -1783,12 +1783,12 @@ export default function SuperAdminDashboardPage() {
       role === 'DRIVER'
         ? 'DRIVER'
         : role === 'LISTER'
-        ? 'CAR_RENTAL'
-        : subtype === 'CITY_TO_CITY'
-        ? 'CITY_TO_CITY'
-        : subtype === 'PICK_AND_DROP'
-        ? 'PICK_AND_DROP'
-        : 'SHIFTING';
+          ? 'CAR_RENTAL'
+          : subtype === 'CITY_TO_CITY'
+            ? 'CITY_TO_CITY'
+            : subtype === 'PICK_AND_DROP'
+              ? 'PICK_AND_DROP'
+              : 'SHIFTING';
     const matching = plans.filter((p) => p.isActive !== false && p.targetRole === targetKey);
     return matching.length > 0 ? matching : plans.filter((p) => p.isActive !== false);
   };
@@ -3425,16 +3425,13 @@ export default function SuperAdminDashboardPage() {
           className="hidden lg:flex flex-col w-[256px] min-w-[256px] shrink-0 bg-[#101828] text-white p-5 gap-2 border-r border-[#1E293B] sticky top-0 max-h-screen overflow-y-auto"
         >
           {/* Logo & Super Admin Pill */}
-          <div className="flex items-center justify-between gap-2 pb-2">
-            <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-lg bg-[#0B6B4F] text-white flex items-center justify-center font-black text-base shrink-0">
-                R
-              </span>
-              <span className="font-extrabold text-xl text-white tracking-tight">
-                Rido
-              </span>
-            </div>
-            <NotificationBellButton darkTrigger />
+          <div className="flex items-center gap-2.5 pb-2">
+            <span className="w-8 h-8 rounded-lg bg-[#0B6B4F] text-white flex items-center justify-center font-black text-base shrink-0">
+              R
+            </span>
+            <span className="font-extrabold text-xl text-white tracking-tight">
+              Rido
+            </span>
           </div>
 
           <span className="self-start px-2 py-0.5 rounded-md bg-[#F5B547] text-[#101828] text-[10px] font-black tracking-wider uppercase mb-1">
@@ -3607,540 +3604,881 @@ export default function SuperAdminDashboardPage() {
           </div>
         </nav>
 
-        {/* Main Canvas */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full">
-          <DashboardTabScrollAnchor activeTab={activeTab} />
-          {adminNotice && (
-            <div className={`fixed top-4 right-4 z-[9999] max-w-md p-4 rounded-2xl text-xs font-bold flex items-center justify-between gap-3 shadow-2xl border ${adminNotice.includes('⚠️') || adminNotice.toLowerCase().includes('failed')
-              ? 'bg-rose-50 border-rose-300 text-rose-900'
-              : 'bg-[#E9F3EE] border-[#0B6B4F]/50 text-[#08513C]'
-              }`}>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-black">{adminNotice.includes('⚠️') ? '⚠️' : '✓'}</span>
-                <span>{adminNotice}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAdminNotice(null)}
-                className="opacity-70 hover:opacity-100 cursor-pointer font-bold shrink-0"
-              >
-                ✕
-              </button>
+        {/* Main Column (Sticky Desktop Top Bar + Main Canvas) */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          {/* Desktop Top Right Utility & Notification Bar (Always Visible Across All 21 Admin Modules) */}
+          <div className="hidden lg:flex items-center justify-between gap-4 px-8 h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-0 z-30">
+            <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-600 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+              <span className="font-extrabold text-slate-900">Super Admin Console</span>
+              <span className="text-slate-300">/</span>
+              <span className="capitalize truncate text-slate-600">
+                {String(activeTab).replace(/_/g, ' ')}
+              </span>
             </div>
-          )}
 
-          {/* ========================================================================= */}
-          {/* TAB 0: 👑 PLATFORM OVERVIEW (matching Desktop-Admin.dc.html)               */}
-          {/* ========================================================================= */}
-          {activeTab === 'overview' && (() => {
-            const now = new Date();
-            const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+            <div className="flex items-center gap-3 shrink-0">
+              {(dbPendingSubs.length + dbPendingListings.length) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (dbPendingSubs.length === 0 && dbPendingListings.length > 0) {
+                      setApprovalsSubTab('listings');
+                    }
+                    loadDbPendingSubs();
+                    loadDbPendingListings();
+                    loadDbApprovalHistory();
+                    setActiveTab('approvals' as any);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-extrabold transition cursor-pointer"
+                >
+                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                  <span>{dbPendingSubs.length + dbPendingListings.length} Pending Approvals</span>
+                </button>
+              )}
 
-            const inSelectedKpiRange = (dateStr?: string | null) => {
-              if (timeFilter === 'ALL') return true;
-              if (!dateStr) return false;
-              const d = new Date(dateStr);
-              if (Number.isNaN(d.getTime())) return false;
-              if (timeFilter === 'TODAY') {
-                return d >= startOfToday && d <= now;
-              }
-              if (timeFilter === 'WEEK') return d >= startOfWeek && d <= now;
-              if (timeFilter === 'MONTH') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-              if (timeFilter === 'CUSTOM') {
-                const startD = kpiFromDate ? new Date(`${kpiFromDate}T00:00:00`) : new Date(0);
-                const endD = kpiToDate ? new Date(`${kpiToDate}T23:59:59`) : new Date();
-                return d >= startD && d <= endD;
-              }
-              return true;
-            };
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+              >
+                <span>← Live Marketplace</span>
+              </Link>
 
-            const activeUserIdsSet =
-              dbDirectoryUsers.length > 0
-                ? new Set(dbDirectoryUsers.filter((u: any) => !u.deleted_at).map((u: any) => String(u.id)))
-                : null;
-            const validPaidSubs = dbRevenueSubs.filter((s: any) => {
-              const st = String(s.status || '').toUpperCase();
-              if (!['ACTIVE', 'EXPIRED', 'PAUSED'].includes(st)) return false;
-              if (s.user_deleted_at || s.deleted_at) return false;
-              if (activeUserIdsSet && s.user_id && !activeUserIdsSet.has(String(s.user_id))) return false;
-              return Number(s.amount_paid_pkr ?? s.amountPaid ?? 0) > 0;
-            });
-            const dbPeriodSubs = validPaidSubs.filter((s: any) => inSelectedKpiRange(s.created_at || s.updated_at));
-            const periodRevenue = dbPeriodSubs.reduce(
-              (sum: number, s: any) => sum + Number(s.amount_paid_pkr ?? s.amountPaid ?? 0),
-              0
-            );
-            const allTimeRevenue = validPaidSubs.reduce(
-              (sum: number, s: any) => sum + Number(s.amount_paid_pkr ?? s.amountPaid ?? 0),
-              0
-            );
+              <div className="h-5 w-px bg-slate-200" />
 
-            const kpiUsers = timeFilter === 'ALL' ? dbDirectoryUsers : dbDirectoryUsers.filter((u: any) => inSelectedKpiRange(u.created_at));
-            const kpiVehicles = timeFilter === 'ALL' ? dbOverviewVehicles : dbOverviewVehicles.filter((v: any) => inSelectedKpiRange(v.created_at));
-            const kpiActiveVehicles = kpiVehicles.filter((v: any) => !v.is_paused && (v.approval_status === 'APPROVED' || v.moderation_status === 'APPROVED'));
-            const kpiLeads = timeFilter === 'ALL' ? dbOverviewLeads : dbOverviewLeads.filter((l: any) => inSelectedKpiRange(l.created_at));
+              {/* Right-aligned Desktop Notification Bell — opens cleanly to the left with full 400px width & zero sidebar clipping */}
+              <NotificationBellButton />
+            </div>
+          </div>
 
-            const pendingSubs = dbPendingSubs;
-
-            // Live Neon DB Partners only (keep CUSTOMER & staff completely separate from partner subscriptions/extensions)
-            const overviewPartnersList = dbDirectoryUsers.filter((u: any) =>
-              u.role === 'LISTER' || u.role === 'OWNER' || u.role === 'DRIVER' || u.role === 'PROVIDER'
-            );
-            const overviewCustomersList = dbDirectoryUsers.filter((u: any) => u.role === 'CUSTOMER');
-
-            const quickExtendCandidates = overviewPartnersList.filter((u: any) => {
-              if (!quickExtendSearch.trim()) return true;
-              const q = quickExtendSearch.toLowerCase();
-              return (
-                String(u.full_name || '').toLowerCase().includes(q) ||
-                String(u.business_name || '').toLowerCase().includes(q) ||
-                String(u.phone || '').toLowerCase().includes(q) ||
-                String(u.city || '').toLowerCase().includes(q)
-              );
-            });
-
-            // Filter Partners for the Overview table (real Neon DB records only)
-            const filteredUsersForTable = overviewPartnersList.filter((u: any) => {
-              if (adminRoleFilter === 'LISTER' && u.role !== 'LISTER' && u.role !== 'OWNER') return false;
-              if (adminRoleFilter === 'DRIVER' && u.role !== 'DRIVER') return false;
-              if (adminRoleFilter === 'PICK_DROP' && !(u.role === 'PROVIDER' && u.provider_subtype === 'PICK_AND_DROP')) return false;
-              if (adminRoleFilter === 'MOVERS' && !(u.role === 'PROVIDER' && u.provider_subtype === 'COMMERCIAL_CARGO')) return false;
-              if (adminRoleFilter === 'CITY_TO_CITY' && !(u.role === 'PROVIDER' && u.provider_subtype === 'CITY_TO_CITY')) return false;
-
-              const combinedQuery = (overviewPartnerSearch || adminUserSearch).trim().toLowerCase();
-              if (combinedQuery) {
-                const matchName = String(u.full_name || '').toLowerCase().includes(combinedQuery);
-                const matchBiz = String(u.business_name || '').toLowerCase().includes(combinedQuery);
-                const matchPhone = String(u.phone || '').toLowerCase().includes(combinedQuery);
-                const matchId = String(u.id || '').toLowerCase().includes(combinedQuery);
-                const matchCity = String(u.city || '').toLowerCase().includes(combinedQuery);
-                if (!matchName && !matchBiz && !matchPhone && !matchId && !matchCity) return false;
-              }
-              return true;
-            });
-
-            return (
-              <div className="space-y-6">
-                {/* Header Row: Title + Search Users */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-[#101828] tracking-tight">
-                      Platform overview
-                    </h1>
-                    <p className="text-xs text-[#667085] mt-0.5">
-                      Live numbers, member subscriptions, approvals queue, and activity across Pakistan
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <label className="flex items-center gap-2.5 h-[42px] px-3.5 rounded-xl bg-white border border-[#E4E7EC] min-w-[280px] sm:min-w-[340px] shadow-xs">
-                      <Search className="w-4 h-4 text-[#667085] shrink-0" />
-                      <input
-                        type="search"
-                        aria-label="Search users"
-                        placeholder="Search users, phone, CNIC, ref"
-                        value={adminUserSearch}
-                        onChange={(e) => setAdminUserSearch(e.target.value)}
-                        className="flex-1 min-w-0 border-0 outline-none text-sm font-medium text-[#101828] placeholder-[#98A2B3] bg-transparent"
-                      />
-                    </label>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowManualVendorModal(true)}
-                      className="h-[42px] px-4 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0"
-                    >
-                      <PlusCircle className="w-4 h-4" />
-                      <span>+ Register Vendor</span>
-                    </button>
-                  </div>
+          <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full">
+            <DashboardTabScrollAnchor activeTab={activeTab} />
+            {adminNotice && (
+              <div className={`fixed top-4 right-4 z-[9999] max-w-md p-4 rounded-2xl text-xs font-bold flex items-center justify-between gap-3 shadow-2xl border ${adminNotice.includes('⚠️') || adminNotice.toLowerCase().includes('failed')
+                ? 'bg-rose-50 border-rose-300 text-rose-900'
+                : 'bg-[#E9F3EE] border-[#0B6B4F]/50 text-[#08513C]'
+                }`}>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-black">{adminNotice.includes('⚠️') ? '⚠️' : '✓'}</span>
+                  <span>{adminNotice}</span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setAdminNotice(null)}
+                  className="opacity-70 hover:opacity-100 cursor-pointer font-bold shrink-0"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
 
-                {/* Shopify-Style Real-Time Sales & Subscription Pulse */}
-                <AdminRevenuePulse
-                  subscriptions={dbRevenueSubs.length > 0 ? dbRevenueSubs : dbApprovedSubs}
-                  users={dbDirectoryUsers}
-                  bookings={dbBookings}
-                  leads={dbOverviewLeads}
-                  upsellLeads={dbUpsellLeads}
-                />
+            {/* ========================================================================= */}
+            {/* TAB 0: 👑 PLATFORM OVERVIEW (matching Desktop-Admin.dc.html)               */}
+            {/* ========================================================================= */}
+            {activeTab === 'overview' && (() => {
+              const now = new Date();
+              const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+              const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
 
-                {/* Priority Pending Actions Banner (Top of Admin Overview) */}
-                {(dbPendingSubs.length > 0 || dbPendingListings.length > 0) && (
-                  <section className="rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 sm:p-5 shadow-sm space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#D92D20] text-white animate-pulse">
-                          PRIORITY
-                        </span>
-                        <h2 className="font-extrabold text-sm sm:text-base text-[#101828]">
-                          {dbPendingSubs.length} Pending Subscription(s) · {dbPendingListings.length} Pending Listing(s)
-                        </h2>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        {notifPermission !== 'granted' && (
+              const inSelectedKpiRange = (dateStr?: string | null) => {
+                if (timeFilter === 'ALL') return true;
+                if (!dateStr) return false;
+                const d = new Date(dateStr);
+                if (Number.isNaN(d.getTime())) return false;
+                if (timeFilter === 'TODAY') {
+                  return d >= startOfToday && d <= now;
+                }
+                if (timeFilter === 'WEEK') return d >= startOfWeek && d <= now;
+                if (timeFilter === 'MONTH') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+                if (timeFilter === 'CUSTOM') {
+                  const startD = kpiFromDate ? new Date(`${kpiFromDate}T00:00:00`) : new Date(0);
+                  const endD = kpiToDate ? new Date(`${kpiToDate}T23:59:59`) : new Date();
+                  return d >= startD && d <= endD;
+                }
+                return true;
+              };
+
+              const activeUserIdsSet =
+                dbDirectoryUsers.length > 0
+                  ? new Set(dbDirectoryUsers.filter((u: any) => !u.deleted_at).map((u: any) => String(u.id)))
+                  : null;
+              const validPaidSubs = dbRevenueSubs.filter((s: any) => {
+                const st = String(s.status || '').toUpperCase();
+                if (!['ACTIVE', 'EXPIRED', 'PAUSED'].includes(st)) return false;
+                if (s.user_deleted_at || s.deleted_at) return false;
+                if (activeUserIdsSet && s.user_id && !activeUserIdsSet.has(String(s.user_id))) return false;
+                return Number(s.amount_paid_pkr ?? s.amountPaid ?? 0) > 0;
+              });
+              const dbPeriodSubs = validPaidSubs.filter((s: any) => inSelectedKpiRange(s.created_at || s.updated_at));
+              const periodRevenue = dbPeriodSubs.reduce(
+                (sum: number, s: any) => sum + Number(s.amount_paid_pkr ?? s.amountPaid ?? 0),
+                0
+              );
+              const allTimeRevenue = validPaidSubs.reduce(
+                (sum: number, s: any) => sum + Number(s.amount_paid_pkr ?? s.amountPaid ?? 0),
+                0
+              );
+
+              const kpiUsers = timeFilter === 'ALL' ? dbDirectoryUsers : dbDirectoryUsers.filter((u: any) => inSelectedKpiRange(u.created_at));
+              const kpiVehicles = timeFilter === 'ALL' ? dbOverviewVehicles : dbOverviewVehicles.filter((v: any) => inSelectedKpiRange(v.created_at));
+              const kpiActiveVehicles = kpiVehicles.filter((v: any) => !v.is_paused && (v.approval_status === 'APPROVED' || v.moderation_status === 'APPROVED'));
+              const kpiLeads = timeFilter === 'ALL' ? dbOverviewLeads : dbOverviewLeads.filter((l: any) => inSelectedKpiRange(l.created_at));
+
+              const pendingSubs = dbPendingSubs;
+
+              // Live Neon DB Partners only (keep CUSTOMER & staff completely separate from partner subscriptions/extensions)
+              const overviewPartnersList = dbDirectoryUsers.filter((u: any) =>
+                u.role === 'LISTER' || u.role === 'OWNER' || u.role === 'DRIVER' || u.role === 'PROVIDER'
+              );
+              const overviewCustomersList = dbDirectoryUsers.filter((u: any) => u.role === 'CUSTOMER');
+
+              const quickExtendCandidates = overviewPartnersList.filter((u: any) => {
+                if (!quickExtendSearch.trim()) return true;
+                const q = quickExtendSearch.toLowerCase();
+                return (
+                  String(u.full_name || '').toLowerCase().includes(q) ||
+                  String(u.business_name || '').toLowerCase().includes(q) ||
+                  String(u.phone || '').toLowerCase().includes(q) ||
+                  String(u.city || '').toLowerCase().includes(q)
+                );
+              });
+
+              // Filter Partners for the Overview table (real Neon DB records only)
+              const filteredUsersForTable = overviewPartnersList.filter((u: any) => {
+                if (adminRoleFilter === 'LISTER' && u.role !== 'LISTER' && u.role !== 'OWNER') return false;
+                if (adminRoleFilter === 'DRIVER' && u.role !== 'DRIVER') return false;
+                if (adminRoleFilter === 'PICK_DROP' && !(u.role === 'PROVIDER' && u.provider_subtype === 'PICK_AND_DROP')) return false;
+                if (adminRoleFilter === 'MOVERS' && !(u.role === 'PROVIDER' && u.provider_subtype === 'COMMERCIAL_CARGO')) return false;
+                if (adminRoleFilter === 'CITY_TO_CITY' && !(u.role === 'PROVIDER' && u.provider_subtype === 'CITY_TO_CITY')) return false;
+
+                const combinedQuery = (overviewPartnerSearch || adminUserSearch).trim().toLowerCase();
+                if (combinedQuery) {
+                  const matchName = String(u.full_name || '').toLowerCase().includes(combinedQuery);
+                  const matchBiz = String(u.business_name || '').toLowerCase().includes(combinedQuery);
+                  const matchPhone = String(u.phone || '').toLowerCase().includes(combinedQuery);
+                  const matchId = String(u.id || '').toLowerCase().includes(combinedQuery);
+                  const matchCity = String(u.city || '').toLowerCase().includes(combinedQuery);
+                  if (!matchName && !matchBiz && !matchPhone && !matchId && !matchCity) return false;
+                }
+                return true;
+              });
+
+              return (
+                <div className="space-y-6">
+                  {/* Header Row: Title + Search Users */}
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl sm:text-3xl font-extrabold text-[#101828] tracking-tight">
+                        Platform overview
+                      </h1>
+                      <p className="text-xs text-[#667085] mt-0.5">
+                        Live numbers, member subscriptions, approvals queue, and activity across Pakistan
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <label className="flex items-center gap-2.5 h-[42px] px-3.5 rounded-xl bg-white border border-[#E4E7EC] min-w-[280px] sm:min-w-[340px] shadow-xs">
+                        <Search className="w-4 h-4 text-[#667085] shrink-0" />
+                        <input
+                          type="search"
+                          aria-label="Search users"
+                          placeholder="Search users, phone, CNIC, ref"
+                          value={adminUserSearch}
+                          onChange={(e) => setAdminUserSearch(e.target.value)}
+                          className="flex-1 min-w-0 border-0 outline-none text-sm font-medium text-[#101828] placeholder-[#98A2B3] bg-transparent"
+                        />
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowManualVendorModal(true)}
+                        className="h-[42px] px-4 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0"
+                      >
+                        <PlusCircle className="w-4 h-4" />
+                        <span>+ Register Vendor</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Shopify-Style Real-Time Sales & Subscription Pulse */}
+                  <AdminRevenuePulse
+                    subscriptions={dbRevenueSubs.length > 0 ? dbRevenueSubs : dbApprovedSubs}
+                    users={dbDirectoryUsers}
+                    bookings={dbBookings}
+                    leads={dbOverviewLeads}
+                    upsellLeads={dbUpsellLeads}
+                  />
+
+                  {/* Priority Pending Actions Banner (Top of Admin Overview) */}
+                  {(dbPendingSubs.length > 0 || dbPendingListings.length > 0) && (
+                    <section className="rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 sm:p-5 shadow-sm space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#D92D20] text-white animate-pulse">
+                            PRIORITY
+                          </span>
+                          <h2 className="font-extrabold text-sm sm:text-base text-[#101828]">
+                            {dbPendingSubs.length} Pending Subscription(s) · {dbPendingListings.length} Pending Listing(s)
+                          </h2>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          {notifPermission !== 'granted' && (
+                            <button
+                              type="button"
+                              onClick={requestAdminNotificationPermission}
+                              className="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-[11px] font-bold cursor-pointer"
+                            >
+                              🔔 Enable Ring Alerts
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={requestAdminNotificationPermission}
-                            className="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-[11px] font-bold cursor-pointer"
+                            onClick={() => {
+                              if (dbPendingSubs.length === 0 && dbPendingListings.length > 0) {
+                                setApprovalsSubTab('listings');
+                              }
+                              setActiveTab('approvals' as any);
+                              loadDbPendingSubs();
+                              loadDbPendingListings();
+                              loadDbApprovalHistory();
+                            }}
+                            className="text-xs font-bold text-[#0B6B4F] hover:underline cursor-pointer"
                           >
-                            🔔 Enable Ring Alerts
+                            Open Pending Approvals →
                           </button>
-                        )}
+                        </div>
+                      </div>
+                      {dbPendingSubs.length > 0 && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                          {dbPendingSubs.slice(0, 6).map((s: any) => (
+                            <div
+                              key={s.id}
+                              className="flex items-center justify-between gap-3 bg-white border border-amber-200 rounded-xl p-3"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-extrabold text-[#101828] truncate">
+                                  {s.full_name || 'Partner'} · {s.catalog_plan_name || s.plan_name || 'Subscription'}
+                                </p>
+                                <p className="text-[11px] text-[#475467] truncate">
+                                  {s.phone || ''} · PKR {Number(s.amount_paid_pkr || s.price_pkr || 0).toLocaleString()} · {s.payment_mode || 'Bank Transfer'} · Ref:{' '}
+                                  <span className={`font-mono font-bold ${isPendingTransactionRef(s.payment_reference) ? 'text-amber-700' : ''}`}>
+                                    {formatTransactionRefDisplay(s.payment_reference)}
+                                  </span>
+                                </p>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={subActionBusyId === s.id}
+                                  onClick={() => setInspectingSubModal(s)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  Verify TID &amp; Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={subActionBusyId === s.id}
+                                  onClick={() => handleDbSubAction(s.id, 'REJECT', s.user_id)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  )}
+
+                  {/* Section 1: Key Numbers / KPIs (matching Desktop-Admin.dc.html #overview) */}
+                  <section id="overview" aria-label="Key numbers" className="space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#475467] uppercase tracking-wider">
+                        Key Performance Indicators (Click any card to open)
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1 bg-white p-1 rounded-xl border border-[#E4E7EC] text-xs font-bold shadow-xs">
+                        {[
+                          { id: 'TODAY', label: 'Today' },
+                          { id: 'WEEK', label: '7 Days' },
+                          { id: 'MONTH', label: 'This Month' },
+                          { id: 'ALL', label: 'All Time' },
+                          { id: 'CUSTOM', label: 'Custom' },
+                        ].map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setTimeFilter(f.id as any)}
+                            className={`px-2.5 py-1 rounded-lg transition cursor-pointer text-[11px] ${timeFilter === f.id
+                              ? 'bg-[#101828] text-white'
+                              : 'text-[#475467] hover:text-[#101828]'
+                              }`}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {timeFilter === 'CUSTOM' && (
+                      <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-white border border-[#E4E7EC] text-xs">
+                        <span className="font-bold text-[#475467]">Filter Date Range:</span>
+                        <input
+                          type="date"
+                          value={kpiFromDate}
+                          onChange={(e) => setKpiFromDate(e.target.value)}
+                          className="px-2.5 py-1 rounded-lg border border-[#D0D5DD] text-[#101828] font-semibold"
+                        />
+                        <span className="text-[#667085]">to</span>
+                        <input
+                          type="date"
+                          value={kpiToDate}
+                          onChange={(e) => setKpiToDate(e.target.value)}
+                          className="px-2.5 py-1 rounded-lg border border-[#D0D5DD] text-[#101828] font-semibold"
+                        />
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('directory')}
+                        className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
+                      >
+                        <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
+                          Registered users →
+                        </span>
+                        <span className="text-2xl sm:text-3xl font-extrabold text-[#101828]">
+                          {kpiUsers.length}
+                        </span>
+                        <span className="text-xs text-[#667085] truncate">
+                          {kpiUsers.filter((u: any) => u.role === 'LISTER' || u.role === 'PROVIDER').length} partners · {kpiUsers.filter((u: any) => u.role === 'DRIVER').length} drivers
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('listings')}
+                        className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
+                      >
+                        <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
+                          Live listings →
+                        </span>
+                        <span className="text-2xl sm:text-3xl font-extrabold text-[#101828]">
+                          {listings.filter((l: any) => l.status === 'LIVE').length || kpiActiveVehicles.length}
+                        </span>
+                        <span className="text-xs text-[#667085] truncate">
+                          {listings.length || kpiVehicles.length} total across 5 services
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('analytics')}
+                        className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
+                      >
+                        <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
+                          Leads &amp; clicks →
+                        </span>
+                        <span className="text-2xl sm:text-3xl font-extrabold text-[#101828]">
+                          {kpiLeads.length + dbAnalyticsClicks}
+                        </span>
+                        <span className="text-xs text-[#667085] truncate">
+                          {kpiLeads.length} DB leads · {dbAnalyticsClicks} ad clicks
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setApprovalsSubTab('approved_subs');
+                          setActiveTab('approvals' as any);
+                        }}
+                        className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
+                      >
+                        <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
+                          Verified Sales Revenue →
+                        </span>
+                        <span className="text-2xl sm:text-3xl font-extrabold text-[#0B6B4F]">
+                          PKR {formatPKR(periodRevenue)}
+                        </span>
+                        <span className="text-xs text-[#667085] truncate">
+                          All-time: PKR {formatPKR(allTimeRevenue)}
+                        </span>
+                      </button>
+                    </div>
+                  </section>
+
+                  {/* Quick Partner Concierge Console (Extend Plan · Assign Package · Grant Featured & Verified · Post Listings) */}
+                  <div className="bg-gradient-to-br from-[#0B6B4F] to-[#08513C] text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3.5">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="w-5 h-5 text-emerald-300" />
+                        <h2 className="font-extrabold text-base sm:text-lg text-white">
+                          Quick Partner Concierge Desk — Extend Plan, Assign Package, Verified &amp; Listings
+                        </h2>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-emerald-100">
+                        Self-Serve + White-Glove Partners
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-emerald-100 leading-relaxed">
+                      Select any partner below to extend free days OR directly activate their paid package, turn on Featured Ads &amp; Blue Verified Badge, or publish/edit listings on their behalf.
+                    </p>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      {/* Search + Vendor Dropdown (Partners only — Customers excluded) */}
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[11px] font-bold text-emerald-200">Search &amp; Select Partner / Lister</label>
+                        <div className="flex flex-col gap-2">
+                          <input
+                            type="search"
+                            value={quickExtendSearch}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setQuickExtendSearch(val);
+                              const q = val.trim().toLowerCase();
+                              if (q) {
+                                const firstMatch = overviewPartnersList.find((u: any) =>
+                                  String(u.full_name || '').toLowerCase().includes(q) ||
+                                  String(u.business_name || '').toLowerCase().includes(q) ||
+                                  String(u.phone || '').toLowerCase().includes(q)
+                                );
+                                if (firstMatch) setQuickExtendUserId(firstMatch.id);
+                              }
+                            }}
+                            placeholder="Search partner by name, business, or phone..."
+                            className="w-full h-9 px-3 rounded-xl bg-white/95 text-[#101828] placeholder-[#667085] text-xs font-semibold border-0 outline-none focus:ring-2 focus:ring-emerald-300"
+                          />
+                          <select
+                            value={quickExtendUserId}
+                            onChange={(e) => setQuickExtendUserId(e.target.value)}
+                            className="w-full h-11 px-3 rounded-xl bg-white text-[#101828] text-xs font-bold border-0 outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer shadow-xs"
+                          >
+                            <option value="">
+                              -- {quickExtendSearch.trim() ? `Matches (${quickExtendCandidates.length})` : `Choose a partner (${Math.min(quickExtendCandidates.length, 40)} of ${quickExtendCandidates.length} — search above)`} --
+                            </option>
+                            {quickExtendCandidates.slice(0, 40).map((u: any) => (
+                              <option key={u.id} value={u.id}>
+                                {u.full_name || u.business_name || 'Partner'} ({u.business_name || u.role}) · {u.phone}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Days Picker Chips */}
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[11px] font-bold text-emerald-200">Quick Bonus Extension Duration</label>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {[
+                            { label: '+7d', val: 7 },
+                            { label: '+15d', val: 15 },
+                            { label: '+30d', val: 30 },
+                            { label: '+90d', val: 90 },
+                          ].map((chip) => (
+                            <button
+                              key={chip.val}
+                              type="button"
+                              onClick={() => setQuickExtendDays(chip.val)}
+                              className={`h-11 rounded-xl text-xs font-extrabold transition cursor-pointer ${quickExtendDays === chip.val
+                                ? 'bg-white text-[#0B6B4F] shadow-xs'
+                                : 'bg-white/10 hover:bg-white/20 text-white'
+                                }`}
+                            >
+                              {chip.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                      <span className="text-[11px] text-emerald-200">
+                        {quickExtendUserId
+                          ? 'Partner selected — choose a quick concierge action:'
+                          : 'Search or select a partner above to unlock concierge actions'}
+                      </span>
+
+                      <div className="flex items-center gap-2 flex-wrap">
                         <button
                           type="button"
-                          onClick={() => {
-                            if (dbPendingSubs.length === 0 && dbPendingListings.length > 0) {
-                              setApprovalsSubTab('listings');
-                            }
-                            setActiveTab('approvals' as any);
-                            loadDbPendingSubs();
-                            loadDbPendingListings();
-                            loadDbApprovalHistory();
+                          disabled={!quickExtendUserId || extendBusy}
+                          onClick={async () => {
+                            if (!quickExtendUserId) return;
+                            const target = overviewPartnersList.find((u: any) => u.id === quickExtendUserId);
+                            if (!target) return;
+                            await handleExtendPlan(target, quickExtendDays, 'Complimentary Bonus Extension');
                           }}
-                          className="text-xs font-bold text-[#0B6B4F] hover:underline cursor-pointer"
+                          className="h-10 px-4 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 text-[#0B6B4F] font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          Open Pending Approvals →
+                          {extendBusy ? 'Extending...' : `⏱️ Extend +${quickExtendDays}d`}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={!quickExtendUserId}
+                          onClick={() => openConciergeForPartner(quickExtendUserId, 'package')}
+                          className="h-10 px-4 rounded-xl bg-emerald-950/60 hover:bg-emerald-950 border border-emerald-300/40 text-white font-bold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          📦 Assign Paid Package
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={!quickExtendUserId}
+                          onClick={() => openConciergeForPartner(quickExtendUserId, 'featured')}
+                          className="h-10 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#101828] font-extrabold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          ★ Grant Featured &amp; Verified
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={!quickExtendUserId}
+                          onClick={() => openConciergeForPartner(quickExtendUserId, 'listings')}
+                          className="h-10 px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          ➕ Post / Manage Listings
                         </button>
                       </div>
                     </div>
-                    {dbPendingSubs.length > 0 && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                        {dbPendingSubs.slice(0, 6).map((s: any) => (
-                          <div
-                            key={s.id}
-                            className="flex items-center justify-between gap-3 bg-white border border-amber-200 rounded-xl p-3"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-xs font-extrabold text-[#101828] truncate">
-                                {s.full_name || 'Partner'} · {s.catalog_plan_name || s.plan_name || 'Subscription'}
-                              </p>
-                              <p className="text-[11px] text-[#475467] truncate">
-                                {s.phone || ''} · PKR {Number(s.amount_paid_pkr || s.price_pkr || 0).toLocaleString()} · {s.payment_mode || 'Bank Transfer'} · Ref:{' '}
-                                <span className={`font-mono font-bold ${isPendingTransactionRef(s.payment_reference) ? 'text-amber-700' : ''}`}>
-                                  {formatTransactionRefDisplay(s.payment_reference)}
-                                </span>
-                              </p>
+                    {extendFeedback && (
+                      <div className={`p-2.5 rounded-xl text-xs font-bold ${extendFeedback.type === 'err'
+                        ? 'bg-rose-500/20 border border-rose-300/50 text-rose-100'
+                        : 'bg-white/20 border border-emerald-200/50 text-white'
+                        }`}>
+                        {extendFeedback.text}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Page 42: Needs Your Attention Approvals Queue (Live Neon DB) */}
+                  {dbPendingSubs.length > 0 && (
+                    <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <AlertCircle className="w-5 h-5 text-amber-600" />
+                          <h2 className="font-extrabold text-base text-amber-950">Needs your attention</h2>
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-200 text-amber-900">
+                          {dbPendingSubs.length} pending approval
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                        {dbPendingSubs.slice(0, 4).map((s: any) => (
+                          <div key={s.id} className="bg-white p-3.5 rounded-xl border border-amber-200/80 shadow-2xs flex flex-col gap-2">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <span className="font-extrabold text-xs text-[#101828] block">{s.full_name || s.business_name || 'Partner'}</span>
+                                <span className="text-[11px] text-slate-500">{s.plan_name || 'Subscription'} · PKR {Number(s.amount_paid_pkr || 0).toLocaleString()}</span>
+                              </div>
+                              <span className="text-[10px] font-mono px-2 py-0.5 bg-slate-100 rounded text-slate-700">
+                                {s.payment_mode || 'Manual'}
+                              </span>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                disabled={subActionBusyId === s.id}
-                                onClick={() => setInspectingSubModal(s)}
-                                className="px-2.5 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
-                              >
-                                Verify TID &amp; Approve
-                              </button>
+                            <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
+                              {s.payment_slip_url && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setAdminSlipModal({
+                                      url: s.payment_slip_url,
+                                      urls: Array.isArray(s.payment_slip_urls) && s.payment_slip_urls.length > 0 ? s.payment_slip_urls : [s.payment_slip_url],
+                                      amount: Number(s.amount_paid_pkr || s.price_pkr || 0),
+                                      subscriptionId: s.id,
+                                      currentReference: s.payment_reference,
+                                      status: s.status,
+                                      userId: s.user_id,
+                                    })
+                                  }
+                                  className="px-2.5 py-1 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer transition inline-flex items-center gap-1"
+                                >
+                                  View Slip
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 disabled={subActionBusyId === s.id}
                                 onClick={() => handleDbSubAction(s.id, 'REJECT', s.user_id)}
-                                className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                                className="px-2.5 py-1 text-xs font-bold text-[#D92D20] bg-rose-50 hover:bg-rose-100 rounded-lg cursor-pointer transition disabled:opacity-50"
                               >
                                 Reject
+                              </button>
+                              <button
+                                type="button"
+                                disabled={subActionBusyId === s.id}
+                                onClick={() => setInspectingSubModal(s)}
+                                className="px-3 py-1 text-xs font-bold text-white bg-[#0B6B4F] hover:bg-[#08513C] rounded-lg cursor-pointer transition disabled:opacity-50"
+                              >
+                                Verify TID &amp; Approve
                               </button>
                             </div>
                           </div>
                         ))}
                       </div>
-                    )}
-                  </section>
-                )}
+                    </div>
+                  )}
 
-                {/* Section 1: Key Numbers / KPIs (matching Desktop-Admin.dc.html #overview) */}
-                <section id="overview" aria-label="Key numbers" className="space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#475467] uppercase tracking-wider">
-                      Key Performance Indicators (Click any card to open)
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1 bg-white p-1 rounded-xl border border-[#E4E7EC] text-xs font-bold shadow-xs">
-                      {[
-                        { id: 'TODAY', label: 'Today' },
-                        { id: 'WEEK', label: '7 Days' },
-                        { id: 'MONTH', label: 'This Month' },
-                        { id: 'ALL', label: 'All Time' },
-                        { id: 'CUSTOM', label: 'Custom' },
-                      ].map((f) => (
+                  {/* Section 2: Partners & Vendors Table (Live Neon DB — Customers separated) */}
+                  <section
+                    id="users"
+                    className="bg-white border border-[#EEF0F2] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col gap-3.5"
+                  >
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="font-extrabold text-lg text-[#101828]">Partners &amp; Vendors</h2>
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+                          {filteredUsersForTable.length} shown
+                        </span>
                         <button
-                          key={f.id}
                           type="button"
-                          onClick={() => setTimeFilter(f.id as any)}
-                          className={`px-2.5 py-1 rounded-lg transition cursor-pointer text-[11px] ${timeFilter === f.id
-                            ? 'bg-[#101828] text-white'
-                            : 'text-[#475467] hover:text-[#101828]'
-                            }`}
+                          onClick={() => setActiveTab('directory')}
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-[#344054] cursor-pointer transition"
                         >
-                          {f.label}
+                          Customers &amp; History ({overviewCustomersList.length}) ➔
                         </button>
-                      ))}
-                    </div>
-                  </div>
+                      </div>
 
-                  {timeFilter === 'CUSTOM' && (
-                    <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-white border border-[#E4E7EC] text-xs">
-                      <span className="font-bold text-[#475467]">Filter Date Range:</span>
-                      <input
-                        type="date"
-                        value={kpiFromDate}
-                        onChange={(e) => setKpiFromDate(e.target.value)}
-                        className="px-2.5 py-1 rounded-lg border border-[#D0D5DD] text-[#101828] font-semibold"
-                      />
-                      <span className="text-[#667085]">to</span>
-                      <input
-                        type="date"
-                        value={kpiToDate}
-                        onChange={(e) => setKpiToDate(e.target.value)}
-                        className="px-2.5 py-1 rounded-lg border border-[#D0D5DD] text-[#101828] font-semibold"
-                      />
-                    </div>
-                  )}
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-wrap">
+                        <label className="flex items-center gap-2 h-9 px-3 rounded-lg bg-[#F7F8FA] border border-[#D0D5DD] min-w-[220px]">
+                          <Search className="w-3.5 h-3.5 text-[#667085] shrink-0" />
+                          <input
+                            type="search"
+                            value={overviewPartnerSearch}
+                            onChange={(e) => setOverviewPartnerSearch(e.target.value)}
+                            placeholder="Search partner name or phone to extend..."
+                            className="flex-1 min-w-0 border-0 outline-none text-xs font-semibold text-[#101828] placeholder-[#98A2B3] bg-transparent"
+                          />
+                        </label>
 
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('directory')}
-                      className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
-                    >
-                      <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
-                        Registered users →
-                      </span>
-                      <span className="text-2xl sm:text-3xl font-extrabold text-[#101828]">
-                        {kpiUsers.length}
-                      </span>
-                      <span className="text-xs text-[#667085] truncate">
-                        {kpiUsers.filter((u: any) => u.role === 'LISTER' || u.role === 'PROVIDER').length} partners · {kpiUsers.filter((u: any) => u.role === 'DRIVER').length} drivers
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('listings')}
-                      className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
-                    >
-                      <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
-                        Live listings →
-                      </span>
-                      <span className="text-2xl sm:text-3xl font-extrabold text-[#101828]">
-                        {listings.filter((l: any) => l.status === 'LIVE').length || kpiActiveVehicles.length}
-                      </span>
-                      <span className="text-xs text-[#667085] truncate">
-                        {listings.length || kpiVehicles.length} total across 5 services
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('analytics')}
-                      className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
-                    >
-                      <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
-                        Leads &amp; clicks →
-                      </span>
-                      <span className="text-2xl sm:text-3xl font-extrabold text-[#101828]">
-                        {kpiLeads.length + dbAnalyticsClicks}
-                      </span>
-                      <span className="text-xs text-[#667085] truncate">
-                        {kpiLeads.length} DB leads · {dbAnalyticsClicks} ad clicks
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setApprovalsSubTab('approved_subs');
-                        setActiveTab('approvals' as any);
-                      }}
-                      className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
-                    >
-                      <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
-                        Verified Sales Revenue →
-                      </span>
-                      <span className="text-2xl sm:text-3xl font-extrabold text-[#0B6B4F]">
-                        PKR {formatPKR(periodRevenue)}
-                      </span>
-                      <span className="text-xs text-[#667085] truncate">
-                        All-time: PKR {formatPKR(allTimeRevenue)}
-                      </span>
-                    </button>
-                  </div>
-                </section>
-
-                {/* Quick Partner Concierge Console (Extend Plan · Assign Package · Grant Featured & Verified · Post Listings) */}
-                <div className="bg-gradient-to-br from-[#0B6B4F] to-[#08513C] text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3.5">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="w-5 h-5 text-emerald-300" />
-                      <h2 className="font-extrabold text-base sm:text-lg text-white">
-                        Quick Partner Concierge Desk — Extend Plan, Assign Package, Verified &amp; Listings
-                      </h2>
-                    </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-emerald-100">
-                      Self-Serve + White-Glove Partners
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-emerald-100 leading-relaxed">
-                    Select any partner below to extend free days OR directly activate their paid package, turn on Featured Ads &amp; Blue Verified Badge, or publish/edit listings on their behalf.
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    {/* Search + Vendor Dropdown (Partners only — Customers excluded) */}
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-[11px] font-bold text-emerald-200">Search &amp; Select Partner / Lister</label>
-                      <div className="flex flex-col gap-2">
-                        <input
-                          type="search"
-                          value={quickExtendSearch}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setQuickExtendSearch(val);
-                            const q = val.trim().toLowerCase();
-                            if (q) {
-                              const firstMatch = overviewPartnersList.find((u: any) =>
-                                String(u.full_name || '').toLowerCase().includes(q) ||
-                                String(u.business_name || '').toLowerCase().includes(q) ||
-                                String(u.phone || '').toLowerCase().includes(q)
-                              );
-                              if (firstMatch) setQuickExtendUserId(firstMatch.id);
-                            }
-                          }}
-                          placeholder="Search partner by name, business, or phone..."
-                          className="w-full h-9 px-3 rounded-xl bg-white/95 text-[#101828] placeholder-[#667085] text-xs font-semibold border-0 outline-none focus:ring-2 focus:ring-emerald-300"
-                        />
-                        <select
-                          value={quickExtendUserId}
-                          onChange={(e) => setQuickExtendUserId(e.target.value)}
-                          className="w-full h-11 px-3 rounded-xl bg-white text-[#101828] text-xs font-bold border-0 outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer shadow-xs"
-                        >
-                          <option value="">
-                            -- {quickExtendSearch.trim() ? `Matches (${quickExtendCandidates.length})` : `Choose a partner (${Math.min(quickExtendCandidates.length, 40)} of ${quickExtendCandidates.length} — search above)`} --
-                          </option>
-                          {quickExtendCandidates.slice(0, 40).map((u: any) => (
-                            <option key={u.id} value={u.id}>
-                              {u.full_name || u.business_name || 'Partner'} ({u.business_name || u.role}) · {u.phone}
-                            </option>
+                        {/* Role Filter Buttons (Partners only) */}
+                        <div className="flex gap-1.5 flex-wrap">
+                          {[
+                            { id: 'ALL', label: 'All Partners' },
+                            { id: 'LISTER', label: 'Fleet owner' },
+                            { id: 'DRIVER', label: 'Driver' },
+                            { id: 'PICK_DROP', label: 'Pick & drop' },
+                            { id: 'MOVERS', label: 'Movers' },
+                            { id: 'CITY_TO_CITY', label: 'City to City' },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setAdminRoleFilter(f.id)}
+                              className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${adminRoleFilter === f.id
+                                ? 'bg-[#0B6B4F] text-white shadow-xs'
+                                : 'bg-white border border-[#D0D5DD] text-[#344054] hover:bg-slate-50'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
                           ))}
-                        </select>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Days Picker Chips */}
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-[11px] font-bold text-emerald-200">Quick Bonus Extension Duration</label>
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {[
-                          { label: '+7d', val: 7 },
-                          { label: '+15d', val: 15 },
-                          { label: '+30d', val: 30 },
-                          { label: '+90d', val: 90 },
-                        ].map((chip) => (
-                          <button
-                            key={chip.val}
-                            type="button"
-                            onClick={() => setQuickExtendDays(chip.val)}
-                            className={`h-11 rounded-xl text-xs font-extrabold transition cursor-pointer ${quickExtendDays === chip.val
-                              ? 'bg-white text-[#0B6B4F] shadow-xs'
-                              : 'bg-white/10 hover:bg-white/20 text-white'
-                              }`}
-                          >
-                            {chip.label}
-                          </button>
-                        ))}
-                      </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse text-sm min-w-[960px]">
+                        <thead>
+                          <tr className="text-left text-[#667085] text-xs border-b border-[#F0F2F4]">
+                            <th className="py-2.5 pr-2 font-semibold">Partner</th>
+                            <th className="p-2 font-semibold">Role</th>
+                            <th className="p-2 font-semibold">Phone · City</th>
+                            <th className="p-2 font-semibold">Joined</th>
+                            <th className="p-2 font-semibold">Plan</th>
+                            <th className="p-2 font-semibold">Listings · Leads</th>
+                            <th className="py-2.5 pl-2 font-semibold">Assigned agent</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#F0F2F4]">
+                          {filteredUsersForTable.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} className="py-8 text-center text-xs text-[#667085]">
+                                No partners in Neon DB match current filters or search query.
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredUsersForTable.map((u: any) => {
+                              const userLeads = dbOverviewLeads.filter(
+                                (l: any) =>
+                                  (l.provider_id && String(l.provider_id) === String(u.id)) ||
+                                  (l.provider_name && (l.provider_name === u.business_name || l.provider_name === u.full_name))
+                              );
+                              const partnerLeadCount =
+                                typeof u.leads_count === 'number' && u.leads_count > userLeads.length
+                                  ? u.leads_count
+                                  : userLeads.length;
+
+                              return (
+                                <tr key={u.id} className="hover:bg-slate-50/70 transition">
+                                  <td className="py-3 pr-2">
+                                    <div className="flex flex-col gap-0.5">
+                                      <span className="font-bold text-[#101828] text-sm flex items-center gap-1.5 flex-wrap">
+                                        <span>{u.full_name || 'Partner'}</span>
+                                        {u.is_verified_partner && <BlueVerifiedBadge verified size={14} />}
+                                      </span>
+                                      <span className="text-xs text-[#667085]">
+                                        {u.business_name || 'Individual'} · <span className="font-mono text-[11px] text-[#475467]">{String(u.id).slice(0, 8)}</span>
+                                      </span>
+                                    </div>
+                                  </td>
+
+                                  <td className="p-2">
+                                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${u.role === 'LISTER' || u.role === 'OWNER'
+                                      ? 'bg-[#E9F3EE] text-[#08513C]'
+                                      : u.role === 'DRIVER'
+                                        ? 'bg-amber-50 text-amber-800'
+                                        : u.provider_subtype === 'COMMERCIAL_CARGO'
+                                          ? 'bg-orange-50 text-orange-800'
+                                          : 'bg-indigo-50 text-indigo-800'
+                                      }`}>
+                                      {u.role === 'LISTER' || u.role === 'OWNER'
+                                        ? 'Fleet owner'
+                                        : u.role === 'DRIVER'
+                                          ? 'Captain'
+                                          : u.provider_subtype === 'COMMERCIAL_CARGO'
+                                            ? 'Movers'
+                                            : u.provider_subtype === 'CITY_TO_CITY'
+                                              ? 'City to City'
+                                              : 'Pick & Drop'}
+                                    </span>
+                                  </td>
+
+                                  <td className="p-2 text-[#475467] text-xs">
+                                    <span className="font-mono">{u.phone}</span> · {u.city || 'Karachi'}
+                                  </td>
+
+                                  <td className="p-2 text-[#475467] text-xs">
+                                    {u.created_at ? new Date(u.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                                  </td>
+
+                                  <td className="p-2">
+                                    <div className="flex flex-col items-start gap-1">
+                                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${u.subscription_status === 'ACTIVE'
+                                        ? 'bg-emerald-50 text-emerald-700'
+                                        : u.subscription_status === 'PENDING_APPROVAL'
+                                          ? 'bg-amber-50 text-amber-700 animate-pulse'
+                                          : 'bg-slate-100 text-slate-600'
+                                        }`}>
+                                        {u.subscription_plan_name || 'No plan'} · {u.subscription_status || 'UNSUBSCRIBED'}
+                                      </span>
+                                      {u.subscription_expires_at && (
+                                        <span className="text-[11px] text-[#475467]">
+                                          Ends {new Date(u.subscription_expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                        </span>
+                                      )}
+                                      <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                                        <button
+                                          type="button"
+                                          onClick={() => openConciergeForPartner(u.id, 'package')}
+                                          className="h-7 px-2.5 rounded-lg border border-[#0B6B4F] bg-white text-[#0B6B4F] hover:bg-[#E9F3EE] font-semibold text-[11px] transition cursor-pointer"
+                                        >
+                                          📦 Package
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setExtendModalUser(u)}
+                                          className="h-7 px-2.5 rounded-lg border border-emerald-200 bg-emerald-50 text-[#0B6B4F] hover:bg-emerald-100 font-semibold text-[11px] transition cursor-pointer"
+                                        >
+                                          + Extend plan
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => openConciergeForPartner(u.id, 'featured')}
+                                          className="h-7 px-2.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 font-bold text-[11px] transition cursor-pointer"
+                                        >
+                                          ★ Featured
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => openConciergeForPartner(u.id, 'listings')}
+                                          className="h-7 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 font-bold text-[11px] transition cursor-pointer"
+                                        >
+                                          + Ads ({u.listing_count || 0})
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </td>
+
+                                  <td className="p-2 text-xs font-mono text-[#344054]">
+                                    <span>{u.listing_count || 0} ads · {partnerLeadCount} leads</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setActiveTab('leads')}
+                                      className="font-sans font-semibold text-xs text-[#0B6B4F] hover:underline ml-2 cursor-pointer"
+                                    >
+                                      Leads report
+                                    </button>
+                                  </td>
+
+                                  <td className="py-3 pl-2">
+                                    <select
+                                      aria-label="Assign agent"
+                                      value={u.assigned_agent_id || ''}
+                                      onChange={(e) => handleAssignDbUserAgent(u.id, e.target.value, u.full_name)}
+                                      className="h-8 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white text-[#344054] focus:outline-none focus:ring-1 focus:ring-[#0B6B4F]"
+                                    >
+                                      <option value="">Unassigned</option>
+                                      {dbAgents.filter((ag: any) => ag.is_active !== false).map((ag: any) => (
+                                        <option key={ag.id} value={ag.id}>
+                                          {ag.full_name || ag.username} ({ag.employee_id || 'Agent'})
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
                     </div>
-                  </div>
+                  </section>
 
-                  <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
-                    <span className="text-[11px] text-emerald-200">
-                      {quickExtendUserId
-                        ? 'Partner selected — choose a quick concierge action:'
-                        : 'Search or select a partner above to unlock concierge actions'}
-                    </span>
-
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        type="button"
-                        disabled={!quickExtendUserId || extendBusy}
-                        onClick={async () => {
-                          if (!quickExtendUserId) return;
-                          const target = overviewPartnersList.find((u: any) => u.id === quickExtendUserId);
-                          if (!target) return;
-                          await handleExtendPlan(target, quickExtendDays, 'Complimentary Bonus Extension');
-                        }}
-                        className="h-10 px-4 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 text-[#0B6B4F] font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        {extendBusy ? 'Extending...' : `⏱️ Extend +${quickExtendDays}d`}
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={!quickExtendUserId}
-                        onClick={() => openConciergeForPartner(quickExtendUserId, 'package')}
-                        className="h-10 px-4 rounded-xl bg-emerald-950/60 hover:bg-emerald-950 border border-emerald-300/40 text-white font-bold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        📦 Assign Paid Package
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={!quickExtendUserId}
-                        onClick={() => openConciergeForPartner(quickExtendUserId, 'featured')}
-                        className="h-10 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#101828] font-extrabold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        ★ Grant Featured &amp; Verified
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={!quickExtendUserId}
-                        onClick={() => openConciergeForPartner(quickExtendUserId, 'listings')}
-                        className="h-10 px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        ➕ Post / Manage Listings
-                      </button>
-                    </div>
-                  </div>
-                  {extendFeedback && (
-                    <div className={`p-2.5 rounded-xl text-xs font-bold ${extendFeedback.type === 'err'
-                      ? 'bg-rose-500/20 border border-rose-300/50 text-rose-100'
-                      : 'bg-white/20 border border-emerald-200/50 text-white'
-                      }`}>
-                      {extendFeedback.text}
-                    </div>
-                  )}
-                </div>
-
-                {/* Page 42: Needs Your Attention Approvals Queue (Live Neon DB) */}
-                {dbPendingSubs.length > 0 && (
-                  <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <AlertCircle className="w-5 h-5 text-amber-600" />
-                        <h2 className="font-extrabold text-base text-amber-950">Needs your attention</h2>
-                      </div>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-200 text-amber-900">
-                        {dbPendingSubs.length} pending approval
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                      {dbPendingSubs.slice(0, 4).map((s: any) => (
-                        <div key={s.id} className="bg-white p-3.5 rounded-xl border border-amber-200/80 shadow-2xs flex flex-col gap-2">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <span className="font-extrabold text-xs text-[#101828] block">{s.full_name || s.business_name || 'Partner'}</span>
-                              <span className="text-[11px] text-slate-500">{s.plan_name || 'Subscription'} · PKR {Number(s.amount_paid_pkr || 0).toLocaleString()}</span>
-                            </div>
-                            <span className="text-[10px] font-mono px-2 py-0.5 bg-slate-100 rounded text-slate-700">
-                              {s.payment_mode || 'Manual'}
+                  {/* Section 3 & 4: Responsive Grid for Payments & Promos */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+                    {/* Payments to Approve (#payments - Live Neon DB) */}
+                    <section
+                      id="payments"
+                      className="bg-white border border-[#EEF0F2] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col gap-3.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <h2 className="font-extrabold text-lg text-[#101828]">Payments to approve</h2>
+                          {pendingSubs.length > 0 && (
+                            <span className="px-2 py-0.5 rounded-full text-xs font-black bg-[#D92D20] text-white animate-pulse">
+                              {pendingSubs.length} pending
                             </span>
-                          </div>
-                          <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
-                            {s.payment_slip_url && (
-                              <button
-                                type="button"
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('plans')}
+                          className="text-xs font-semibold text-[#0B6B4F] hover:underline cursor-pointer"
+                        >
+                          All Packages ➔
+                        </button>
+                      </div>
+
+                      {dbPendingSubs.length === 0 ? (
+                        <div className="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-[#D0D5DD]">
+                          <p className="text-xs font-bold text-[#08513C]">
+                            ✓ All pending subscription payments approved! Queue cleared.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-2.5">
+                          {dbPendingSubs.map((s: any) => (
+                            <div
+                              key={s.id}
+                              className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-3 flex-wrap"
+                            >
+                              <div
                                 onClick={() =>
+                                  s.payment_slip_url &&
                                   setAdminSlipModal({
                                     url: s.payment_slip_url,
                                     urls: Array.isArray(s.payment_slip_urls) && s.payment_slip_urls.length > 0 ? s.payment_slip_urls : [s.payment_slip_url],
@@ -4151,409 +4489,327 @@ export default function SuperAdminDashboardPage() {
                                     userId: s.user_id,
                                   })
                                 }
-                                className="px-2.5 py-1 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer transition inline-flex items-center gap-1"
+                                className={`w-12 h-14 rounded-lg border border-[#E4E7EC] flex items-center justify-center text-[10px] font-bold text-[#667085] shrink-0 cursor-pointer ${s.payment_slip_url ? 'bg-emerald-50 text-[#08513C] hover:opacity-80' : 'bg-[#F2F4F7]'
+                                  }`}
+                                title={s.payment_slip_url ? 'Click to inspect receipt slip' : 'No receipt attached'}
                               >
-                                View Slip
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              disabled={subActionBusyId === s.id}
-                              onClick={() => handleDbSubAction(s.id, 'REJECT', s.user_id)}
-                              className="px-2.5 py-1 text-xs font-bold text-[#D92D20] bg-rose-50 hover:bg-rose-100 rounded-lg cursor-pointer transition disabled:opacity-50"
-                            >
-                              Reject
-                            </button>
-                            <button
-                              type="button"
-                              disabled={subActionBusyId === s.id}
-                              onClick={() => setInspectingSubModal(s)}
-                              className="px-3 py-1 text-xs font-bold text-white bg-[#0B6B4F] hover:bg-[#08513C] rounded-lg cursor-pointer transition disabled:opacity-50"
-                            >
-                              Verify TID &amp; Approve
-                            </button>
-                          </div>
+                                {s.payment_slip_url ? 'SLIP 📷' : 'RECEIPT'}
+                              </div>
+
+                              <div className="flex-1 min-w-[180px] flex flex-col gap-0.5">
+                                <span className="font-bold text-[#101828] text-sm">{s.full_name || s.business_name || 'Partner'}</span>
+                                <span className="text-xs text-[#475467]">
+                                  {s.plan_name || 'Subscription'} · PKR {formatPKR(Number(s.amount_paid_pkr || 0))}
+                                </span>
+                                <span className="text-[11px] text-[#667085]">
+                                  {s.payment_mode || 'Manual'} ·{' '}
+                                  {isPendingTransactionRef(s.payment_reference) ? (
+                                    <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">
+                                      Transaction ID Pending
+                                    </span>
+                                  ) : (
+                                    <span className="font-mono text-[#101828]">{s.payment_reference}</span>
+                                  )}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <button
+                                  type="button"
+                                  disabled={subActionBusyId === s.id}
+                                  onClick={() => handleDbSubAction(s.id, 'REJECT', s.user_id)}
+                                  className="h-9 px-3 rounded-xl border border-[#FDA29B] bg-white text-[#B42318] hover:bg-rose-50 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                                >
+                                  Reject
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={subActionBusyId === s.id}
+                                  onClick={() => setInspectingSubModal(s)}
+                                  className="h-9 px-3 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
+                                >
+                                  Verify TID &amp; Approve
+                                </button>
+                              </div>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                      )}
+                    </section>
 
-                {/* Section 2: Partners & Vendors Table (Live Neon DB — Customers separated) */}
-                <section
-                  id="users"
-                  className="bg-white border border-[#EEF0F2] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col gap-3.5"
-                >
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="font-extrabold text-lg text-[#101828]">Partners &amp; Vendors</h2>
-                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
-                        {filteredUsersForTable.length} shown
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('directory')}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-[#344054] cursor-pointer transition"
-                      >
-                        Customers &amp; History ({overviewCustomersList.length}) ➔
-                      </button>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-wrap">
-                      <label className="flex items-center gap-2 h-9 px-3 rounded-lg bg-[#F7F8FA] border border-[#D0D5DD] min-w-[220px]">
-                        <Search className="w-3.5 h-3.5 text-[#667085] shrink-0" />
-                        <input
-                          type="search"
-                          value={overviewPartnerSearch}
-                          onChange={(e) => setOverviewPartnerSearch(e.target.value)}
-                          placeholder="Search partner name or phone to extend..."
-                          className="flex-1 min-w-0 border-0 outline-none text-xs font-semibold text-[#101828] placeholder-[#98A2B3] bg-transparent"
-                        />
-                      </label>
-
-                      {/* Role Filter Buttons (Partners only) */}
-                      <div className="flex gap-1.5 flex-wrap">
-                        {[
-                          { id: 'ALL', label: 'All Partners' },
-                          { id: 'LISTER', label: 'Fleet owner' },
-                          { id: 'DRIVER', label: 'Driver' },
-                          { id: 'PICK_DROP', label: 'Pick & drop' },
-                          { id: 'MOVERS', label: 'Movers' },
-                          { id: 'CITY_TO_CITY', label: 'City to City' },
-                        ].map((f) => (
-                          <button
-                            key={f.id}
-                            type="button"
-                            onClick={() => setAdminRoleFilter(f.id)}
-                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${adminRoleFilter === f.id
-                              ? 'bg-[#0B6B4F] text-white shadow-xs'
-                              : 'bg-white border border-[#D0D5DD] text-[#344054] hover:bg-slate-50'
-                              }`}
-                          >
-                            {f.label}
-                          </button>
-                        ))}
+                    {/* Promo Codes Module (#promos - Live Neon DB) */}
+                    <section
+                      id="promos"
+                      className="bg-white border border-[#EEF0F2] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col gap-3.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h2 className="font-extrabold text-lg text-[#101828]">Promo codes</h2>
+                          <p className="text-xs text-[#475467] mt-0.5">
+                            Live Neon DB discount codes and extra-time codes.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('promocodes')}
+                          className="text-xs font-semibold text-[#0B6B4F] hover:underline cursor-pointer"
+                        >
+                          Manage All ({dbPromos.length}) ➔
+                        </button>
                       </div>
-                    </div>
-                  </div>
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-sm min-w-[960px]">
-                      <thead>
-                        <tr className="text-left text-[#667085] text-xs border-b border-[#F0F2F4]">
-                          <th className="py-2.5 pr-2 font-semibold">Partner</th>
-                          <th className="p-2 font-semibold">Role</th>
-                          <th className="p-2 font-semibold">Phone · City</th>
-                          <th className="p-2 font-semibold">Joined</th>
-                          <th className="p-2 font-semibold">Plan</th>
-                          <th className="p-2 font-semibold">Listings · Leads</th>
-                          <th className="py-2.5 pl-2 font-semibold">Assigned agent</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#F0F2F4]">
-                        {filteredUsersForTable.length === 0 ? (
-                          <tr>
-                            <td colSpan={7} className="py-8 text-center text-xs text-[#667085]">
-                              No partners in Neon DB match current filters or search query.
-                            </td>
-                          </tr>
-                        ) : (
-                          filteredUsersForTable.map((u: any) => {
-                            const userLeads = dbOverviewLeads.filter(
-                              (l: any) =>
-                                (l.provider_id && String(l.provider_id) === String(u.id)) ||
-                                (l.provider_name && (l.provider_name === u.business_name || l.provider_name === u.full_name))
-                            );
-                            const partnerLeadCount =
-                              typeof u.leads_count === 'number' && u.leads_count > userLeads.length
-                                ? u.leads_count
-                                : userLeads.length;
-
-                            return (
-                              <tr key={u.id} className="hover:bg-slate-50/70 transition">
-                                <td className="py-3 pr-2">
-                                  <div className="flex flex-col gap-0.5">
-                                    <span className="font-bold text-[#101828] text-sm flex items-center gap-1.5 flex-wrap">
-                                      <span>{u.full_name || 'Partner'}</span>
-                                      {u.is_verified_partner && <BlueVerifiedBadge verified size={14} />}
-                                    </span>
-                                    <span className="text-xs text-[#667085]">
-                                      {u.business_name || 'Individual'} · <span className="font-mono text-[11px] text-[#475467]">{String(u.id).slice(0, 8)}</span>
-                                    </span>
-                                  </div>
-                                </td>
-
-                                <td className="p-2">
-                                  <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${u.role === 'LISTER' || u.role === 'OWNER'
-                                    ? 'bg-[#E9F3EE] text-[#08513C]'
-                                    : u.role === 'DRIVER'
-                                      ? 'bg-amber-50 text-amber-800'
-                                      : u.provider_subtype === 'COMMERCIAL_CARGO'
-                                        ? 'bg-orange-50 text-orange-800'
-                                        : 'bg-indigo-50 text-indigo-800'
-                                    }`}>
-                                    {u.role === 'LISTER' || u.role === 'OWNER'
-                                      ? 'Fleet owner'
-                                      : u.role === 'DRIVER'
-                                        ? 'Captain'
-                                        : u.provider_subtype === 'COMMERCIAL_CARGO'
-                                          ? 'Movers'
-                                          : u.provider_subtype === 'CITY_TO_CITY'
-                                            ? 'City to City'
-                                            : 'Pick & Drop'}
-                                  </span>
-                                </td>
-
-                                <td className="p-2 text-[#475467] text-xs">
-                                  <span className="font-mono">{u.phone}</span> · {u.city || 'Karachi'}
-                                </td>
-
-                                <td className="p-2 text-[#475467] text-xs">
-                                  {u.created_at ? new Date(u.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
-                                </td>
-
-                                <td className="p-2">
-                                  <div className="flex flex-col items-start gap-1">
-                                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${u.subscription_status === 'ACTIVE'
-                                      ? 'bg-emerald-50 text-emerald-700'
-                                      : u.subscription_status === 'PENDING_APPROVAL'
-                                        ? 'bg-amber-50 text-amber-700 animate-pulse'
-                                        : 'bg-slate-100 text-slate-600'
-                                      }`}>
-                                      {u.subscription_plan_name || 'No plan'} · {u.subscription_status || 'UNSUBSCRIBED'}
-                                    </span>
-                                    {u.subscription_expires_at && (
-                                      <span className="text-[11px] text-[#475467]">
-                                        Ends {new Date(u.subscription_expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                                      </span>
-                                    )}
-                                    <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                                      <button
-                                        type="button"
-                                        onClick={() => openConciergeForPartner(u.id, 'package')}
-                                        className="h-7 px-2.5 rounded-lg border border-[#0B6B4F] bg-white text-[#0B6B4F] hover:bg-[#E9F3EE] font-semibold text-[11px] transition cursor-pointer"
-                                      >
-                                        📦 Package
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => setExtendModalUser(u)}
-                                        className="h-7 px-2.5 rounded-lg border border-emerald-200 bg-emerald-50 text-[#0B6B4F] hover:bg-emerald-100 font-semibold text-[11px] transition cursor-pointer"
-                                      >
-                                        + Extend plan
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => openConciergeForPartner(u.id, 'featured')}
-                                        className="h-7 px-2.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 font-bold text-[11px] transition cursor-pointer"
-                                      >
-                                        ★ Featured
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => openConciergeForPartner(u.id, 'listings')}
-                                        className="h-7 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 font-bold text-[11px] transition cursor-pointer"
-                                      >
-                                        + Ads ({u.listing_count || 0})
-                                      </button>
-                                    </div>
-                                  </div>
-                                </td>
-
-                                <td className="p-2 text-xs font-mono text-[#344054]">
-                                  <span>{u.listing_count || 0} ads · {partnerLeadCount} leads</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setActiveTab('leads')}
-                                    className="font-sans font-semibold text-xs text-[#0B6B4F] hover:underline ml-2 cursor-pointer"
-                                  >
-                                    Leads report
-                                  </button>
-                                </td>
-
-                                <td className="py-3 pl-2">
-                                  <select
-                                    aria-label="Assign agent"
-                                    value={u.assigned_agent_id || ''}
-                                    onChange={(e) => handleAssignDbUserAgent(u.id, e.target.value, u.full_name)}
-                                    className="h-8 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white text-[#344054] focus:outline-none focus:ring-1 focus:ring-[#0B6B4F]"
-                                  >
-                                    <option value="">Unassigned</option>
-                                    {dbAgents.filter((ag: any) => ag.is_active !== false).map((ag: any) => (
-                                      <option key={ag.id} value={ag.id}>
-                                        {ag.full_name || ag.username} ({ag.employee_id || 'Agent'})
-                                      </option>
-                                    ))}
-                                  </select>
+                      <div className="w-full">
+                        <table className="w-full border-collapse text-xs">
+                          <thead>
+                            <tr className="text-left text-[#667085] border-b border-[#F0F2F4]">
+                              <th className="py-2 pr-2 font-semibold">Code</th>
+                              <th className="p-2 font-semibold">Gives</th>
+                              <th className="p-2 font-semibold hidden sm:table-cell">For</th>
+                              <th className="p-2 font-semibold">Used</th>
+                              <th className="py-2 pl-2 font-semibold">Ends</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#F0F2F4]">
+                            {dbPromos.length === 0 ? (
+                              <tr>
+                                <td colSpan={5} className="py-4 text-center text-[#667085]">
+                                  No promo codes in Neon DB yet. Create one below.
                                 </td>
                               </tr>
-                            );
-                          })
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-
-                {/* Section 3 & 4: Responsive Grid for Payments & Promos */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-                  {/* Payments to Approve (#payments - Live Neon DB) */}
-                  <section
-                    id="payments"
-                    className="bg-white border border-[#EEF0F2] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col gap-3.5"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <h2 className="font-extrabold text-lg text-[#101828]">Payments to approve</h2>
-                        {pendingSubs.length > 0 && (
-                          <span className="px-2 py-0.5 rounded-full text-xs font-black bg-[#D92D20] text-white animate-pulse">
-                            {pendingSubs.length} pending
-                          </span>
-                        )}
+                            ) : (
+                              dbPromos.slice(0, 5).map((c: any) => (
+                                <tr key={c.id}>
+                                  <td className="py-2.5 pr-2">
+                                    <span className="font-mono font-bold text-[#101828] text-xs block">
+                                      {c.code}
+                                    </span>
+                                  </td>
+                                  <td className="p-2 font-bold text-[#0B6B4F]">
+                                    {Number(c.extra_duration_days || 0) > 0
+                                      ? `+${c.extra_duration_days} DAYS`
+                                      : c.discount_type === 'PERCENT'
+                                        ? `${c.discount_value}% OFF`
+                                        : `PKR ${formatPKR(Number(c.discount_value || 0))} OFF`}
+                                  </td>
+                                  <td className="p-2 text-[#475467] hidden sm:table-cell">
+                                    {c.target_role || 'ALL'}
+                                  </td>
+                                  <td className="p-2 text-[#475467]">{c.used_count || 0}/{c.max_uses || 100}</td>
+                                  <td className="py-2 pl-2 text-[#475467]">
+                                    {c.expires_at ? new Date(c.expires_at).toLocaleDateString('en-CA') : 'No expiry'}
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('plans')}
-                        className="text-xs font-semibold text-[#0B6B4F] hover:underline cursor-pointer"
-                      >
-                        All Packages ➔
-                      </button>
-                    </div>
 
-                    {dbPendingSubs.length === 0 ? (
-                      <div className="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-[#D0D5DD]">
-                        <p className="text-xs font-bold text-[#08513C]">
-                          ✓ All pending subscription payments approved! Queue cleared.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {dbPendingSubs.map((s: any) => (
-                          <div
-                            key={s.id}
-                            className="p-3 border border-[#EEF0F2] rounded-xl flex items-center gap-3 flex-wrap"
-                          >
-                            <div
-                              onClick={() =>
-                                s.payment_slip_url &&
-                                setAdminSlipModal({
-                                  url: s.payment_slip_url,
-                                  urls: Array.isArray(s.payment_slip_urls) && s.payment_slip_urls.length > 0 ? s.payment_slip_urls : [s.payment_slip_url],
-                                  amount: Number(s.amount_paid_pkr || s.price_pkr || 0),
-                                  subscriptionId: s.id,
-                                  currentReference: s.payment_reference,
-                                  status: s.status,
-                                  userId: s.user_id,
-                                })
-                              }
-                              className={`w-12 h-14 rounded-lg border border-[#E4E7EC] flex items-center justify-center text-[10px] font-bold text-[#667085] shrink-0 cursor-pointer ${s.payment_slip_url ? 'bg-emerald-50 text-[#08513C] hover:opacity-80' : 'bg-[#F2F4F7]'
-                                }`}
-                              title={s.payment_slip_url ? 'Click to inspect receipt slip' : 'No receipt attached'}
+                      {/* Inline Promo Code Creator Form (matching Desktop-Admin.dc.html) */}
+                      <div className="pt-3 border-t border-[#F0F2F4] grid grid-cols-3 gap-2">
+                        <span className="col-span-3 text-xs font-bold text-[#101828]">
+                          Create Promo Code
+                        </span>
+
+                        <input
+                          type="text"
+                          aria-label="Code"
+                          value={ncCode}
+                          onChange={(e) => setNcCode(e.target.value.toUpperCase())}
+                          placeholder="CODE, e.g. EXTRA2M"
+                          className="h-9 border border-[#D0D5DD] rounded-lg px-2.5 font-mono font-bold text-xs uppercase"
+                        />
+
+                        <select
+                          aria-label="Promo type"
+                          value={ncType}
+                          onChange={(e) => setNcType(e.target.value as any)}
+                          className="h-9 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white"
+                        >
+                          <option value="PERCENTAGE">% off price</option>
+                          <option value="FIXED_AMOUNT">Rs. off price</option>
+                          <option value="EXTRA_TIME">Extra time on plan</option>
+                        </select>
+
+                        <input
+                          type="number"
+                          min={1}
+                          aria-label="Value"
+                          value={ncValue}
+                          onChange={(e) => setNcValue(parseInt(e.target.value) || 0)}
+                          placeholder="Value (e.g. 20)"
+                          className="h-9 border border-[#D0D5DD] rounded-lg px-2.5 text-xs font-semibold"
+                        />
+
+                        {ncType === 'EXTRA_TIME' && (
+                          <>
+                            <select
+                              aria-label="Days or months"
+                              value={ncUnit}
+                              onChange={(e) => setNcUnit(e.target.value as any)}
+                              className="h-9 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white"
                             >
-                              {s.payment_slip_url ? 'SLIP 📷' : 'RECEIPT'}
-                            </div>
+                              <option value="DAYS">Days</option>
+                              <option value="MONTHS">Months</option>
+                            </select>
+                            <select
+                              aria-label="When it applies"
+                              value={ncApplies}
+                              onChange={(e) => setNcApplies(e.target.value as any)}
+                              className="col-span-2 h-9 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white"
+                            >
+                              <option value="ON_PAY">When they pay for a plan</option>
+                              <option value="ANYTIME">Anytime, no payment needed</option>
+                            </select>
+                          </>
+                        )}
 
-                            <div className="flex-1 min-w-[180px] flex flex-col gap-0.5">
-                              <span className="font-bold text-[#101828] text-sm">{s.full_name || s.business_name || 'Partner'}</span>
-                              <span className="text-xs text-[#475467]">
-                                {s.plan_name || 'Subscription'} · PKR {formatPKR(Number(s.amount_paid_pkr || 0))}
-                              </span>
-                              <span className="text-[11px] text-[#667085]">
-                                {s.payment_mode || 'Manual'} ·{' '}
-                                {isPendingTransactionRef(s.payment_reference) ? (
-                                  <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">
-                                    Transaction ID Pending
-                                  </span>
-                                ) : (
-                                  <span className="font-mono text-[#101828]">{s.payment_reference}</span>
-                                )}
-                              </span>
-                            </div>
+                        <select
+                          aria-label="Country"
+                          value={ncCountry}
+                          onChange={(e) => setNcCountry(e.target.value)}
+                          className="h-9 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white"
+                        >
+                          <option value="PK">PK</option>
+                          <option value="AE">AE</option>
+                          <option value="SA">SA</option>
+                          <option value="GB">GB</option>
+                          <option value="US">US</option>
+                          <option value="GLOBAL">GLOBAL</option>
+                        </select>
 
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <button
-                                type="button"
-                                disabled={subActionBusyId === s.id}
-                                onClick={() => handleDbSubAction(s.id, 'REJECT', s.user_id)}
-                                className="h-9 px-3 rounded-xl border border-[#FDA29B] bg-white text-[#B42318] hover:bg-rose-50 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
-                              >
-                                Reject
-                              </button>
-                              <button
-                                type="button"
-                                disabled={subActionBusyId === s.id}
-                                onClick={() => setInspectingSubModal(s)}
-                                className="h-9 px-3 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
-                              >
-                                Verify TID &amp; Approve
-                              </button>
-                            </div>
-                          </div>
-                        ))}
+                        <select
+                          aria-label="Eligible roles"
+                          value={ncRoles}
+                          onChange={(e) => setNcRoles(e.target.value)}
+                          className="h-9 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white"
+                        >
+                          <option value="ALL">ALL ROLES</option>
+                          <option value="LISTER">CAR_RENTAL (LISTER)</option>
+                          <option value="DRIVER">DRIVER</option>
+                          <option value="PICK_AND_DROP">PICK_AND_DROP</option>
+                          <option value="COMMERCIAL_CARGO">MOVERS (COMMERCIAL_CARGO)</option>
+                          <option value="CITY_TO_CITY">CITY_TO_CITY</option>
+                          <option value="PROVIDER">ALL PROVIDERS</option>
+                        </select>
+
+                        <input
+                          type="number"
+                          min={1}
+                          aria-label="Max uses"
+                          value={ncMax}
+                          onChange={(e) => setNcMax(parseInt(e.target.value) || 100)}
+                          placeholder="Max uses"
+                          className="h-9 border border-[#D0D5DD] rounded-lg px-2.5 text-xs font-semibold"
+                        />
+
+                        <label className="col-span-3 flex items-center gap-2 text-xs font-semibold text-[#344054]">
+                          <span>Code ends on:</span>
+                          <input
+                            type="date"
+                            min={new Date().toISOString().split('T')[0]}
+                            value={ncExpires}
+                            onChange={(e) => {
+                              const today = new Date().toISOString().split('T')[0];
+                              if (e.target.value && e.target.value < today) {
+                                setNcExpires(today);
+                              } else {
+                                setNcExpires(e.target.value);
+                              }
+                            }}
+                            className="flex-1 h-9 border border-[#D0D5DD] rounded-lg px-2.5 text-xs font-medium"
+                          />
+                        </label>
+
+                        {/* Live Sentence Preview */}
+                        <span className="col-span-3 p-2.5 rounded-lg bg-[#F7F8FA] border border-[#E4E7EC] text-xs text-[#344054] font-medium">
+                          {getPromoPreviewSentence()}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={handleAddPromoCode}
+                          className="col-span-2 h-10 rounded-xl bg-[#101828] hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition cursor-pointer"
+                        >
+                          Add Promo Code
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNcCode('');
+                            setNcValue(20);
+                          }}
+                          className="h-10 rounded-xl border border-[#D0D5DD] bg-white text-[#344054] hover:bg-slate-50 font-bold text-xs transition cursor-pointer"
+                        >
+                          Clear
+                        </button>
                       </div>
-                    )}
-                  </section>
+                    </section>
+                  </div>
 
-                  {/* Promo Codes Module (#promos - Live Neon DB) */}
+                  {/* Section 5: Latest Leads & Clicks (#leads) */}
                   <section
-                    id="promos"
+                    id="leads"
                     className="bg-white border border-[#EEF0F2] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col gap-3.5"
                   >
                     <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="font-extrabold text-lg text-[#101828]">Promo codes</h2>
-                        <p className="text-xs text-[#475467] mt-0.5">
-                          Live Neon DB discount codes and extra-time codes.
-                        </p>
-                      </div>
+                      <h2 className="font-extrabold text-lg text-[#101828]">Latest leads & clicks</h2>
                       <button
                         type="button"
-                        onClick={() => setActiveTab('promocodes')}
+                        onClick={() => setActiveTab('leads')}
                         className="text-xs font-semibold text-[#0B6B4F] hover:underline cursor-pointer"
                       >
-                        Manage All ({dbPromos.length}) ➔
+                        View All Activity Log ➔
                       </button>
                     </div>
 
-                    <div className="w-full">
-                      <table className="w-full border-collapse text-xs">
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse text-xs min-w-[720px]">
                         <thead>
                           <tr className="text-left text-[#667085] border-b border-[#F0F2F4]">
-                            <th className="py-2 pr-2 font-semibold">Code</th>
-                            <th className="p-2 font-semibold">Gives</th>
-                            <th className="p-2 font-semibold hidden sm:table-cell">For</th>
-                            <th className="p-2 font-semibold">Used</th>
-                            <th className="py-2 pl-2 font-semibold">Ends</th>
+                            <th className="py-2.5 pr-2 font-semibold">When</th>
+                            <th className="p-2 font-semibold">Customer</th>
+                            <th className="p-2 font-semibold">For listing</th>
+                            <th className="p-2 font-semibold">Type</th>
+                            <th className="py-2.5 pl-2 font-semibold">Lister (gets lead)</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#F0F2F4]">
-                          {dbPromos.length === 0 ? (
+                          {dbOverviewLeads.length === 0 ? (
                             <tr>
-                              <td colSpan={5} className="py-4 text-center text-[#667085]">
-                                No promo codes in Neon DB yet. Create one below.
+                              <td colSpan={5} className="py-6 text-center text-[#667085]">
+                                No live leads or click inquiries recorded in Neon DB yet.
                               </td>
                             </tr>
                           ) : (
-                            dbPromos.slice(0, 5).map((c: any) => (
-                              <tr key={c.id}>
-                                <td className="py-2.5 pr-2">
-                                  <span className="font-mono font-bold text-[#101828] text-xs block">
-                                    {c.code}
+                            dbOverviewLeads.slice(0, 8).map((l: any) => (
+                              <tr key={l.id} className="hover:bg-slate-50/70 transition">
+                                <td className="py-2.5 pr-2 text-[#475467]">
+                                  {l.created_at
+                                    ? `${new Date(l.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                                    : '—'}
+                                </td>
+                                <td className="p-2 font-bold text-[#101828]">
+                                  {l.customer_name || 'Customer'}
+                                  <span className="block text-[11px] font-mono text-[#667085] font-normal">
+                                    {l.customer_phone || 'N/A'}
                                   </span>
                                 </td>
-                                <td className="p-2 font-bold text-[#0B6B4F]">
-                                  {Number(c.extra_duration_days || 0) > 0
-                                    ? `+${c.extra_duration_days} DAYS`
-                                    : c.discount_type === 'PERCENT'
-                                      ? `${c.discount_value}% OFF`
-                                      : `PKR ${formatPKR(Number(c.discount_value || 0))} OFF`}
+                                <td className="p-2 text-[#344054]">
+                                  {l.listing_title || 'Vehicle Inquiry'}
                                 </td>
-                                <td className="p-2 text-[#475467] hidden sm:table-cell">
-                                  {c.target_role || 'ALL'}
+                                <td className="p-2">
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${l.action_type === 'CARGO_QUOTE'
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : l.action_type === 'WHATSAPP'
+                                      ? 'bg-teal-50 text-teal-700'
+                                      : 'bg-blue-50 text-blue-700'
+                                    }`}>
+                                    {l.action_type || 'INQUIRY'}
+                                  </span>
                                 </td>
-                                <td className="p-2 text-[#475467]">{c.used_count || 0}/{c.max_uses || 100}</td>
-                                <td className="py-2 pl-2 text-[#475467]">
-                                  {c.expires_at ? new Date(c.expires_at).toLocaleDateString('en-CA') : 'No expiry'}
+                                <td className="py-2.5 pl-2 text-[#344054]">
+                                  {l.provider_name || 'Rido Partner'}
                                 </td>
                               </tr>
                             ))
@@ -4561,806 +4817,873 @@ export default function SuperAdminDashboardPage() {
                         </tbody>
                       </table>
                     </div>
-
-                    {/* Inline Promo Code Creator Form (matching Desktop-Admin.dc.html) */}
-                    <div className="pt-3 border-t border-[#F0F2F4] grid grid-cols-3 gap-2">
-                      <span className="col-span-3 text-xs font-bold text-[#101828]">
-                        Create Promo Code
-                      </span>
-
-                      <input
-                        type="text"
-                        aria-label="Code"
-                        value={ncCode}
-                        onChange={(e) => setNcCode(e.target.value.toUpperCase())}
-                        placeholder="CODE, e.g. EXTRA2M"
-                        className="h-9 border border-[#D0D5DD] rounded-lg px-2.5 font-mono font-bold text-xs uppercase"
-                      />
-
-                      <select
-                        aria-label="Promo type"
-                        value={ncType}
-                        onChange={(e) => setNcType(e.target.value as any)}
-                        className="h-9 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white"
-                      >
-                        <option value="PERCENTAGE">% off price</option>
-                        <option value="FIXED_AMOUNT">Rs. off price</option>
-                        <option value="EXTRA_TIME">Extra time on plan</option>
-                      </select>
-
-                      <input
-                        type="number"
-                        min={1}
-                        aria-label="Value"
-                        value={ncValue}
-                        onChange={(e) => setNcValue(parseInt(e.target.value) || 0)}
-                        placeholder="Value (e.g. 20)"
-                        className="h-9 border border-[#D0D5DD] rounded-lg px-2.5 text-xs font-semibold"
-                      />
-
-                      {ncType === 'EXTRA_TIME' && (
-                        <>
-                          <select
-                            aria-label="Days or months"
-                            value={ncUnit}
-                            onChange={(e) => setNcUnit(e.target.value as any)}
-                            className="h-9 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white"
-                          >
-                            <option value="DAYS">Days</option>
-                            <option value="MONTHS">Months</option>
-                          </select>
-                          <select
-                            aria-label="When it applies"
-                            value={ncApplies}
-                            onChange={(e) => setNcApplies(e.target.value as any)}
-                            className="col-span-2 h-9 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white"
-                          >
-                            <option value="ON_PAY">When they pay for a plan</option>
-                            <option value="ANYTIME">Anytime, no payment needed</option>
-                          </select>
-                        </>
-                      )}
-
-                      <select
-                        aria-label="Country"
-                        value={ncCountry}
-                        onChange={(e) => setNcCountry(e.target.value)}
-                        className="h-9 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white"
-                      >
-                        <option value="PK">PK</option>
-                        <option value="AE">AE</option>
-                        <option value="SA">SA</option>
-                        <option value="GB">GB</option>
-                        <option value="US">US</option>
-                        <option value="GLOBAL">GLOBAL</option>
-                      </select>
-
-                      <select
-                        aria-label="Eligible roles"
-                        value={ncRoles}
-                        onChange={(e) => setNcRoles(e.target.value)}
-                        className="h-9 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white"
-                      >
-                        <option value="ALL">ALL ROLES</option>
-                        <option value="LISTER">CAR_RENTAL (LISTER)</option>
-                        <option value="DRIVER">DRIVER</option>
-                        <option value="PICK_AND_DROP">PICK_AND_DROP</option>
-                        <option value="COMMERCIAL_CARGO">MOVERS (COMMERCIAL_CARGO)</option>
-                        <option value="CITY_TO_CITY">CITY_TO_CITY</option>
-                        <option value="PROVIDER">ALL PROVIDERS</option>
-                      </select>
-
-                      <input
-                        type="number"
-                        min={1}
-                        aria-label="Max uses"
-                        value={ncMax}
-                        onChange={(e) => setNcMax(parseInt(e.target.value) || 100)}
-                        placeholder="Max uses"
-                        className="h-9 border border-[#D0D5DD] rounded-lg px-2.5 text-xs font-semibold"
-                      />
-
-                      <label className="col-span-3 flex items-center gap-2 text-xs font-semibold text-[#344054]">
-                        <span>Code ends on:</span>
-                        <input
-                          type="date"
-                          min={new Date().toISOString().split('T')[0]}
-                          value={ncExpires}
-                          onChange={(e) => {
-                            const today = new Date().toISOString().split('T')[0];
-                            if (e.target.value && e.target.value < today) {
-                              setNcExpires(today);
-                            } else {
-                              setNcExpires(e.target.value);
-                            }
-                          }}
-                          className="flex-1 h-9 border border-[#D0D5DD] rounded-lg px-2.5 text-xs font-medium"
-                        />
-                      </label>
-
-                      {/* Live Sentence Preview */}
-                      <span className="col-span-3 p-2.5 rounded-lg bg-[#F7F8FA] border border-[#E4E7EC] text-xs text-[#344054] font-medium">
-                        {getPromoPreviewSentence()}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={handleAddPromoCode}
-                        className="col-span-2 h-10 rounded-xl bg-[#101828] hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition cursor-pointer"
-                      >
-                        Add Promo Code
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNcCode('');
-                          setNcValue(20);
-                        }}
-                        className="h-10 rounded-xl border border-[#D0D5DD] bg-white text-[#344054] hover:bg-slate-50 font-bold text-xs transition cursor-pointer"
-                      >
-                        Clear
-                      </button>
-                    </div>
                   </section>
-                </div>
 
-                {/* Section 5: Latest Leads & Clicks (#leads) */}
-                <section
-                  id="leads"
-                  className="bg-white border border-[#EEF0F2] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col gap-3.5"
-                >
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-extrabold text-lg text-[#101828]">Latest leads & clicks</h2>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('leads')}
-                      className="text-xs font-semibold text-[#0B6B4F] hover:underline cursor-pointer"
-                    >
-                      View All Activity Log ➔
-                    </button>
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-xs min-w-[720px]">
-                      <thead>
-                        <tr className="text-left text-[#667085] border-b border-[#F0F2F4]">
-                          <th className="py-2.5 pr-2 font-semibold">When</th>
-                          <th className="p-2 font-semibold">Customer</th>
-                          <th className="p-2 font-semibold">For listing</th>
-                          <th className="p-2 font-semibold">Type</th>
-                          <th className="py-2.5 pl-2 font-semibold">Lister (gets lead)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#F0F2F4]">
-                        {dbOverviewLeads.length === 0 ? (
-                          <tr>
-                            <td colSpan={5} className="py-6 text-center text-[#667085]">
-                              No live leads or click inquiries recorded in Neon DB yet.
-                            </td>
-                          </tr>
-                        ) : (
-                          dbOverviewLeads.slice(0, 8).map((l: any) => (
-                            <tr key={l.id} className="hover:bg-slate-50/70 transition">
-                              <td className="py-2.5 pr-2 text-[#475467]">
-                                {l.created_at
-                                  ? `${new Date(l.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                                  : '—'}
-                              </td>
-                              <td className="p-2 font-bold text-[#101828]">
-                                {l.customer_name || 'Customer'}
-                                <span className="block text-[11px] font-mono text-[#667085] font-normal">
-                                  {l.customer_phone || 'N/A'}
-                                </span>
-                              </td>
-                              <td className="p-2 text-[#344054]">
-                                {l.listing_title || 'Vehicle Inquiry'}
-                              </td>
-                              <td className="p-2">
-                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${l.action_type === 'CARGO_QUOTE'
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : l.action_type === 'WHATSAPP'
-                                    ? 'bg-teal-50 text-teal-700'
-                                    : 'bg-blue-50 text-blue-700'
-                                  }`}>
-                                  {l.action_type || 'INQUIRY'}
-                                </span>
-                              </td>
-                              <td className="py-2.5 pl-2 text-[#344054]">
-                                {l.provider_name || 'Rido Partner'}
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-
-                {/* Extend Plan Modal Dialog */}
-                {extendModalUser && (
-                  <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="extT"
-                    className="fixed inset-0 bg-[#101828]/50 backdrop-blur-xs flex items-center justify-center p-4 z-50"
-                  >
-                    <div className="w-[480px] max-w-full bg-white rounded-2xl p-6 flex flex-col gap-4 shadow-2xl border border-[#EEF0F2]">
-                      <div>
-                        <h2 id="extT" className="font-extrabold text-xl text-[#101828]">
-                          Extend Plan
-                        </h2>
-                        <p className="text-sm text-[#475467] mt-0.5">
-                          {extendModalUser.business_name || extendModalUser.businessName || extendModalUser.full_name || extendModalUser.name} · {extendModalUser.subscription_plan_name || extendModalUser.subscription?.planName || 'Standard Plan'}
-                        </p>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-[#475467] mb-1.5">
-                          Quick Extension Options
-                        </label>
-                        <div className="grid grid-cols-4 gap-2">
-                          {[
-                            { days: 7, label: '+7 days' },
-                            { days: 15, label: '+15 days' },
-                            { days: 30, label: '+1 month' },
-                            { days: 90, label: '+3 months' },
-                          ].map((q) => (
-                            <button
-                              key={q.days}
-                              type="button"
-                              onClick={() => setExtendDays(q.days)}
-                              className={`h-10 rounded-xl font-bold text-xs transition cursor-pointer border ${extendDays === q.days
-                                ? 'border-[#0B6B4F] bg-[#E9F3EE] text-[#08513C]'
-                                : 'border-[#E4E7EC] bg-white text-[#344054] hover:bg-slate-50'
-                                }`}
-                            >
-                              {q.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-[#475467] mb-1">
-                          Custom Extension Days
-                        </label>
-                        <input
-                          type="number"
-                          min={1}
-                          value={extendDays}
-                          onChange={(e) => setExtendDays(Math.max(1, parseInt(e.target.value) || 1))}
-                          className="w-full h-10 px-3 rounded-xl border border-[#D0D5DD] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#0B6B4F]"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-[#475467] mb-1">
-                          Reason for Extension
-                        </label>
-                        <input
-                          type="text"
-                          value={extendReason}
-                          onChange={(e) => setExtendReason(e.target.value)}
-                          placeholder="e.g. Promotional goodwill, downtime compensation"
-                          className="w-full h-10 px-3 rounded-xl border border-[#D0D5DD] text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6B4F]"
-                        />
-                      </div>
-
-                      <label className="flex items-center gap-2 text-xs font-medium text-[#475467] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={extendNotifyWhatsApp}
-                          onChange={(e) => setExtendNotifyWhatsApp(e.target.checked)}
-                          className="rounded text-[#0B6B4F] focus:ring-[#0B6B4F]"
-                        />
-                        <span>Notify lister via WhatsApp with updated validity</span>
-                      </label>
-
-                      <div className="flex gap-2.5 pt-2 border-t border-[#F2F4F7]">
-                        <button
-                          type="button"
-                          onClick={() => setExtendModalUser(null)}
-                          className="flex-1 h-11 rounded-xl border border-[#D0D5DD] bg-white font-bold text-sm text-[#344054] hover:bg-slate-50 transition cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleExtendPlan(extendModalUser, extendDays, extendReason)}
-                          className="flex-1 h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-sm shadow-md transition cursor-pointer"
-                        >
-                          Confirm & Extend
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Slip Verification Modal */}
-                {adminSlipModal && (
-                  <SlipVerifyModal
-                    slipUrl={adminSlipModal.url}
-                    slipUrls={adminSlipModal.urls}
-                    expectedAmountPkr={adminSlipModal.amount}
-                    subscriptionId={adminSlipModal.subscriptionId}
-                    currentReference={adminSlipModal.currentReference}
-                    subscriptionStatus={adminSlipModal.status}
-                    onReferenceSaved={(newRef) => {
-                      if (!adminSlipModal.subscriptionId) return;
-                      setDbPendingSubs((prev) =>
-                        prev.map((s) =>
-                          String(s.id) === String(adminSlipModal.subscriptionId)
-                            ? { ...s, payment_reference: newRef }
-                            : s
-                        )
-                      );
-                      setDbApprovedSubs((prev) =>
-                        prev.map((s) =>
-                          String(s.id) === String(adminSlipModal.subscriptionId)
-                            ? { ...s, payment_reference: newRef }
-                            : s
-                        )
-                      );
-                      setAdminSlipModal((prev) => (prev ? { ...prev, currentReference: newRef } : null));
-                    }}
-                    onApproveWithTid={async (subId, tidToSave) => {
-                      const ok = await handleDbSubAction(subId, 'APPROVE', adminSlipModal.userId, tidToSave);
-                      if (!ok) {
-                        throw new Error(subActionError || 'Approval blocked — check duplicate Transaction ID.');
-                      }
-                    }}
-                    onRejectSubscription={
-                      adminSlipModal.subscriptionId
-                        ? async (subId, reason) => {
-                          await handleDbSubAction(subId, 'REJECT', adminSlipModal.userId, undefined, reason);
-                        }
-                        : undefined
-                    }
-                    onClose={() => setAdminSlipModal(null)}
-                  />
-                )}
-              </div>
-            );
-          })()}
-
-          {/* ========================================================================= */}
-          {/* TAB 1: SERVICE MASTER SWITCHES */}
-          {/* ========================================================================= */}
-          {activeTab === 'services' && (
-            <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
-              <div>
-                <h3 className="font-extrabold text-base text-white">Marketplace Service Module Switches</h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Instantly enable or disable any of the 5 services platform-wide. When a switch is turned OFF, it displays an official administrative pause notice and disables booking pathways.
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {[
-                  { key: 'carRental', name: '🚗 Within-City Car Rental', desc: 'Self-drive and captain-driven car rentals in Lahore, Islamabad, Karachi' },
-                  { key: 'hireDriver', name: '👨‍✈️ Hire an Independent Driver', desc: 'Hire professional licensed drivers for personal cars' },
-                  { key: 'cityToCity', name: '🛣️ City to City Intercity Rides', desc: 'Motorway shared and private sedan bookings' },
-                  { key: 'pickAndDrop', name: '🚌 Pick & Drop Commuter Shuttle', desc: 'Daily/monthly office and university passenger shuttle routes' },
-                  { key: 'homeShifting', name: '📦 Home & Office Shifting Cargo', desc: 'Commercial cargo trucks, Shehzore, and Mazdoor helpers' },
-                ].map((item) => {
-                  const isEnabled = (modules as any)[item.key];
-                  return (
+                  {/* Extend Plan Modal Dialog */}
+                  {extendModalUser && (
                     <div
-                      key={item.key}
-                      className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-labelledby="extT"
+                      className="fixed inset-0 bg-[#101828]/50 backdrop-blur-xs flex items-center justify-center p-4 z-50"
                     >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-bold text-sm text-white">{item.name}</h4>
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-black ${isEnabled ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-rose-950 text-rose-300 border border-rose-800'
-                            }`}>
-                            {isEnabled ? 'LIVE ON MARKETPLACE' : 'PAUSED PLATFORM-WIDE'}
-                          </span>
+                      <div className="w-[480px] max-w-full bg-white rounded-2xl p-6 flex flex-col gap-4 shadow-2xl border border-[#EEF0F2]">
+                        <div>
+                          <h2 id="extT" className="font-extrabold text-xl text-[#101828]">
+                            Extend Plan
+                          </h2>
+                          <p className="text-sm text-[#475467] mt-0.5">
+                            {extendModalUser.business_name || extendModalUser.businessName || extendModalUser.full_name || extendModalUser.name} · {extendModalUser.subscription_plan_name || extendModalUser.subscription?.planName || 'Standard Plan'}
+                          </p>
                         </div>
-                        <p className="text-xs text-slate-400 mt-0.5">{item.desc}</p>
+
+                        <div>
+                          <label className="block text-xs font-bold text-[#475467] mb-1.5">
+                            Quick Extension Options
+                          </label>
+                          <div className="grid grid-cols-4 gap-2">
+                            {[
+                              { days: 7, label: '+7 days' },
+                              { days: 15, label: '+15 days' },
+                              { days: 30, label: '+1 month' },
+                              { days: 90, label: '+3 months' },
+                            ].map((q) => (
+                              <button
+                                key={q.days}
+                                type="button"
+                                onClick={() => setExtendDays(q.days)}
+                                className={`h-10 rounded-xl font-bold text-xs transition cursor-pointer border ${extendDays === q.days
+                                  ? 'border-[#0B6B4F] bg-[#E9F3EE] text-[#08513C]'
+                                  : 'border-[#E4E7EC] bg-white text-[#344054] hover:bg-slate-50'
+                                  }`}
+                              >
+                                {q.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-[#475467] mb-1">
+                            Custom Extension Days
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={extendDays}
+                            onChange={(e) => setExtendDays(Math.max(1, parseInt(e.target.value) || 1))}
+                            className="w-full h-10 px-3 rounded-xl border border-[#D0D5DD] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#0B6B4F]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-[#475467] mb-1">
+                            Reason for Extension
+                          </label>
+                          <input
+                            type="text"
+                            value={extendReason}
+                            onChange={(e) => setExtendReason(e.target.value)}
+                            placeholder="e.g. Promotional goodwill, downtime compensation"
+                            className="w-full h-10 px-3 rounded-xl border border-[#D0D5DD] text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6B4F]"
+                          />
+                        </div>
+
+                        <label className="flex items-center gap-2 text-xs font-medium text-[#475467] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={extendNotifyWhatsApp}
+                            onChange={(e) => setExtendNotifyWhatsApp(e.target.checked)}
+                            className="rounded text-[#0B6B4F] focus:ring-[#0B6B4F]"
+                          />
+                          <span>Notify lister via WhatsApp with updated validity</span>
+                        </label>
+
+                        <div className="flex gap-2.5 pt-2 border-t border-[#F2F4F7]">
+                          <button
+                            type="button"
+                            onClick={() => setExtendModalUser(null)}
+                            className="flex-1 h-11 rounded-xl border border-[#D0D5DD] bg-white font-bold text-sm text-[#344054] hover:bg-slate-50 transition cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleExtendPlan(extendModalUser, extendDays, extendReason)}
+                            className="flex-1 h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-sm shadow-md transition cursor-pointer"
+                          >
+                            Confirm & Extend
+                          </button>
+                        </div>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleModule(item.key as any)}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${isEnabled
-                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm'
-                          : 'bg-rose-700 hover:bg-rose-600 text-white'
-                          }`}
-                      >
-                        {isEnabled ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
-                        <span>{isEnabled ? 'Turn OFF' : 'Turn ON'}</span>
-                      </button>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                  )}
 
-          {/* ========================================================================= */}
-          {/* TAB 2: ALL LISTINGS FULL CRUD (ALL 5 SERVICES + CONCIERGE POST FOR PARTNER) */}
-          {/* ========================================================================= */}
-          {activeTab === 'listings' && (
-            <AdminMultiCategoryListingsPanel
-              mode="ALL_LISTINGS"
-              partners={dbDirectoryUsers.filter((u: any) => u.role !== 'CUSTOMER' && u.role !== 'AGENT' && u.role !== 'SUPER_ADMIN')}
-              isSuperAdmin={true}
-              canManageListings={true}
-              canGrantFeatured={true}
-              canDeleteListings={true}
-              onOpenConcierge={(pid, tab) => openConciergeForPartner(pid, tab)}
-              onNotice={(msg) => {
-                setAdminNotice(msg);
-                setTimeout(() => setAdminNotice(null), 4000);
-              }}
-            />
-          )}
+                  {/* Slip Verification Modal */}
+                  {adminSlipModal && (
+                    <SlipVerifyModal
+                      slipUrl={adminSlipModal.url}
+                      slipUrls={adminSlipModal.urls}
+                      expectedAmountPkr={adminSlipModal.amount}
+                      subscriptionId={adminSlipModal.subscriptionId}
+                      currentReference={adminSlipModal.currentReference}
+                      subscriptionStatus={adminSlipModal.status}
+                      onReferenceSaved={(newRef) => {
+                        if (!adminSlipModal.subscriptionId) return;
+                        setDbPendingSubs((prev) =>
+                          prev.map((s) =>
+                            String(s.id) === String(adminSlipModal.subscriptionId)
+                              ? { ...s, payment_reference: newRef }
+                              : s
+                          )
+                        );
+                        setDbApprovedSubs((prev) =>
+                          prev.map((s) =>
+                            String(s.id) === String(adminSlipModal.subscriptionId)
+                              ? { ...s, payment_reference: newRef }
+                              : s
+                          )
+                        );
+                        setAdminSlipModal((prev) => (prev ? { ...prev, currentReference: newRef } : null));
+                      }}
+                      onApproveWithTid={async (subId, tidToSave) => {
+                        const ok = await handleDbSubAction(subId, 'APPROVE', adminSlipModal.userId, tidToSave);
+                        if (!ok) {
+                          throw new Error(subActionError || 'Approval blocked — check duplicate Transaction ID.');
+                        }
+                      }}
+                      onRejectSubscription={
+                        adminSlipModal.subscriptionId
+                          ? async (subId, reason) => {
+                            await handleDbSubAction(subId, 'REJECT', adminSlipModal.userId, undefined, reason);
+                          }
+                          : undefined
+                      }
+                      onClose={() => setAdminSlipModal(null)}
+                    />
+                  )}
+                </div>
+              );
+            })()}
 
-          {/* ========================================================================= */}
-          {/* TAB 3: SUBSCRIPTION PLANS & PACKAGES FULL CRUD (ADD, EDIT, DELETE)        */}
-          {/* ========================================================================= */}
-          {(activeTab as string) === 'approvals' && (
-            <div className="bg-slate-900 rounded-3xl border border-slate-800 p-5 sm:p-6 space-y-5 shadow-xl text-white">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {/* ========================================================================= */}
+            {/* TAB 1: SERVICE MASTER SWITCHES */}
+            {/* ========================================================================= */}
+            {activeTab === 'services' && (
+              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
                 <div>
-                  <h2 className="font-extrabold text-2xl text-white tracking-tight">Pending Approvals Queue</h2>
-                  <p className="text-xs text-slate-400">
-                    Review partner subscription payments and pending vehicle/service listings separately.
+                  <h3 className="font-extrabold text-base text-white">Marketplace Service Module Switches</h3>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Instantly enable or disable any of the 5 services platform-wide. When a switch is turned OFF, it displays an official administrative pause notice and disables booking pathways.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  disabled={isRefreshingQueue}
-                  onClick={handleManualRefreshQueue}
-                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-white text-xs font-bold border border-slate-700 cursor-pointer self-start sm:self-auto transition"
-                >
-                  {isRefreshingQueue ? '↻ Refreshing...' : '↻ Refresh Queue'}
-                </button>
-              </div>
 
-              <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
-                <button
-                  type="button"
-                  onClick={() => setApprovalsSubTab('subscriptions')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${approvalsSubTab === 'subscriptions'
-                    ? 'bg-[#0B6B4F] text-white'
-                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
-                    }`}
-                >
-                  Pending Subscriptions ({dbPendingSubs.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setApprovalsSubTab('listings')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${approvalsSubTab === 'listings'
-                    ? 'bg-[#0B6B4F] text-white'
-                    : dbPendingListings.length > 0
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 animate-pulse hover:bg-amber-500/30'
-                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
-                    }`}
-                >
-                  Pending Listings ({dbPendingListings.length})
-                  {dbPendingListings.length > 0 && (
-                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setApprovalsSubTab('approved_subs')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${approvalsSubTab === 'approved_subs'
-                    ? 'bg-emerald-700 text-white'
-                    : 'bg-slate-900 text-emerald-300 hover:bg-slate-800 border border-slate-800'
-                    }`}
-                >
-                  ✓ Approved Subscriptions ({dbApprovedSubs.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setApprovalsSubTab('approved_listings')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${approvalsSubTab === 'approved_listings'
-                    ? 'bg-emerald-700 text-white'
-                    : 'bg-slate-900 text-emerald-300 hover:bg-slate-800 border border-slate-800'
-                    }`}
-                >
-                  ✓ Approved Listings ({dbApprovedListings.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setApprovalsSubTab('rejected_listings')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${approvalsSubTab === 'rejected_listings'
-                    ? 'bg-rose-700 text-white'
-                    : 'bg-slate-900 text-rose-300 hover:bg-slate-800 border border-slate-800'
-                    }`}
-                >
-                  ✕ Rejected History ({dbRejectedListings.length})
-                </button>
-              </div>
-
-              {subActionError && (
-                <div className="p-3 rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs font-bold">
-                  ⚠️ {subActionError}
-                </div>
-              )}
-              {subActionSuccess && (
-                <div className="p-3 rounded-xl bg-emerald-950/80 border border-emerald-500/60 text-emerald-200 text-xs font-bold">
-                  ✓ {subActionSuccess}
-                </div>
-              )}
-
-              {approvalsSubTab === 'subscriptions' && (
                 <div className="space-y-3">
-                  {dbPendingSubs.length === 0 ? (
-                    <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-xs text-slate-400">
-                      No pending partner subscription requests in Neon DB right now.
-                    </div>
-                  ) : (
-                    dbPendingSubs.map((s: any) => {
-                      const pendingTid = isPendingTransactionRef(s.payment_reference);
-                      return (
-                        <div
-                          key={s.id}
-                          className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-                        >
-                          <div className="space-y-1.5 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-extrabold text-sm text-white">{s.full_name || 'Partner'}</span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                {s.role || 'PARTNER'}
-                              </span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                                PENDING_APPROVAL
-                              </span>
-                              {pendingTid && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/50">
-                                  ⏳ Transaction ID Pending
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-slate-300">
-                              Phone: <span className="font-semibold text-white">{s.phone || 'N/A'}</span> · Plan:{' '}
-                              <span className="font-semibold text-emerald-400">{s.plan_name || s.catalog_plan_name}</span> · Amount:{' '}
-                              <span className="font-semibold text-white">PKR {Number(s.amount_paid_pkr || s.price_pkr || 0).toLocaleString()}</span>
-                            </p>
-                            <p className="text-xs text-slate-400">
-                              Method: <span className="text-slate-200 font-semibold">{s.payment_mode || 'Bank / Wallet'}</span> · Ref/TID:{' '}
-                              <span className={`font-mono font-bold ${pendingTid ? 'text-amber-300' : 'text-emerald-300'}`}>
-                                {formatTransactionRefDisplay(s.payment_reference)}
-                              </span>{' '}
-                              ·{' '}
-                              <button
-                                type="button"
-                                onClick={() => setInspectingSubModal(s)}
-                                className="text-sky-400 hover:underline font-bold cursor-pointer"
-                              >
-                                👁️ {pendingTid ? 'Scan Slip & Enter TID' : 'View Payment Slip & Details'}
-                              </button>
-                            </p>
-                            <label className="inline-flex items-center gap-2 text-xs text-slate-300 pt-1 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={Boolean(autoApproveOnSub[s.id])}
-                                onChange={(e) =>
-                                  setAutoApproveOnSub((prev) => ({ ...prev, [s.id]: e.target.checked }))
-                                }
-                                className="rounded border-slate-600"
-                              />
-                              <span>Auto-approve future listings for this partner</span>
-                            </label>
+                  {[
+                    { key: 'carRental', name: '🚗 Within-City Car Rental', desc: 'Self-drive and captain-driven car rentals in Lahore, Islamabad, Karachi' },
+                    { key: 'hireDriver', name: '👨‍✈️ Hire an Independent Driver', desc: 'Hire professional licensed drivers for personal cars' },
+                    { key: 'cityToCity', name: '🛣️ City to City Intercity Rides', desc: 'Motorway shared and private sedan bookings' },
+                    { key: 'pickAndDrop', name: '🚌 Pick & Drop Commuter Shuttle', desc: 'Daily/monthly office and university passenger shuttle routes' },
+                    { key: 'homeShifting', name: '📦 Home & Office Shifting Cargo', desc: 'Commercial cargo trucks, Shehzore, and Mazdoor helpers' },
+                  ].map((item) => {
+                    const isEnabled = (modules as any)[item.key];
+                    return (
+                      <div
+                        key={item.key}
+                        className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-bold text-sm text-white">{item.name}</h4>
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-black ${isEnabled ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-rose-950 text-rose-300 border border-rose-800'
+                              }`}>
+                              {isEnabled ? 'LIVE ON MARKETPLACE' : 'PAUSED PLATFORM-WIDE'}
+                            </span>
                           </div>
-                          <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0 w-full lg:w-auto flex-wrap">
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="text"
-                                value={tidInputBySubId[s.id] ?? (!pendingTid ? String(s.payment_reference || '') : '')}
-                                onChange={(e) =>
-                                  setTidInputBySubId((prev) => ({ ...prev, [s.id]: e.target.value }))
-                                }
-                                placeholder={pendingTid ? 'Partner left TID blank' : 'Entered TID'}
-                                className="px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs font-mono text-amber-200 placeholder-slate-500 outline-none focus:border-emerald-400 min-w-[170px]"
-                              />
-                              {(tidInputBySubId[s.id] || (!pendingTid && s.payment_reference)) && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const val = (tidInputBySubId[s.id] ?? String(s.payment_reference || '')).trim();
-                                    if (val) navigator.clipboard?.writeText(val);
-                                    setSubActionSuccess(`Copied Transaction ID: ${val}`);
-                                    setTimeout(() => setSubActionSuccess(null), 2500);
-                                  }}
-                                  title="Copy Transaction ID"
-                                  className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer"
-                                >
-                                  📋 Copy
-                                </button>
-                              )}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <button
-                                type="button"
-                                disabled={subActionBusyId === s.id}
-                                onClick={() => {
-                                  const typed = tidInputBySubId[s.id]?.trim();
-                                  setInspectingSubModal(
-                                    typed ? { ...s, payment_reference: typed } : s
-                                  );
-                                }}
-                                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                              >
-                                🔍 Verify TID, Check DB &amp; Approve
-                              </button>
-                              <button
-                                type="button"
-                                disabled={subActionBusyId === s.id}
-                                onClick={() => handleDbSubAction(s.id, 'REJECT', s.user_id)}
-                                className="px-4 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700 text-xs font-bold cursor-pointer disabled:opacity-50"
-                              >
-                                ✕ Reject
-                              </button>
-                            </div>
-                          </div>
+                          <p className="text-xs text-slate-400 mt-0.5">{item.desc}</p>
                         </div>
-                      );
-                    })
-                  )}
-                </div>
-              )}
 
-              {approvalsSubTab === 'listings' && (
-                <div className="space-y-3">
-                  {dbPendingListings.length === 0 ? (
-                    <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-xs text-slate-400">
-                      No pending listings waiting for approval right now.
-                    </div>
-                  ) : (
-                    dbPendingListings.map((l: any) => {
-                      const hasValidSub =
-                        l.subscription_status === 'ACTIVE' &&
-                        (!l.subscription_expires_at || new Date(l.subscription_expires_at) > new Date());
-                      const isExpanded = expandedQueueListingId === String(l.id);
-                      const isRowHighlighted = highlightedApprovalListingId === String(l.id);
-                      const hasSafetyWarn = Boolean(l.owner_safety_warning || l.is_suspicious);
-                      const thumbUrl = Array.isArray(l.image_gallery) && l.image_gallery[0] ? l.image_gallery[0] : null;
-                      return (
-                        <div
-                          key={l.id}
-                          className={`bg-slate-900 rounded-2xl p-4 space-y-3 border transition ${isRowHighlighted
-                            ? 'border-2 border-emerald-400 ring-4 ring-emerald-500/30 bg-slate-900'
-                            : hasSafetyWarn
-                              ? 'border-rose-500/80 bg-rose-950'
-                              : 'border-slate-800'
+                        <button
+                          type="button"
+                          onClick={() => toggleModule(item.key as any)}
+                          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${isEnabled
+                            ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm'
+                            : 'bg-rose-700 hover:bg-rose-600 text-white'
                             }`}
                         >
-                          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                            <div className="flex items-start gap-3 min-w-0">
-                              {thumbUrl ? (
+                          {isEnabled ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
+                          <span>{isEnabled ? 'Turn OFF' : 'Turn ON'}</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* TAB 2: ALL LISTINGS FULL CRUD (ALL 5 SERVICES + CONCIERGE POST FOR PARTNER) */}
+            {/* ========================================================================= */}
+            {activeTab === 'listings' && (
+              <AdminMultiCategoryListingsPanel
+                mode="ALL_LISTINGS"
+                partners={dbDirectoryUsers.filter((u: any) => u.role !== 'CUSTOMER' && u.role !== 'AGENT' && u.role !== 'SUPER_ADMIN')}
+                isSuperAdmin={true}
+                canManageListings={true}
+                canGrantFeatured={true}
+                canDeleteListings={true}
+                onOpenConcierge={(pid, tab) => openConciergeForPartner(pid, tab)}
+                onNotice={(msg) => {
+                  setAdminNotice(msg);
+                  setTimeout(() => setAdminNotice(null), 4000);
+                }}
+              />
+            )}
+
+            {/* ========================================================================= */}
+            {/* TAB 3: SUBSCRIPTION PLANS & PACKAGES FULL CRUD (ADD, EDIT, DELETE)        */}
+            {/* ========================================================================= */}
+            {(activeTab as string) === 'approvals' && (
+              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-5 sm:p-6 space-y-5 shadow-xl text-white">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-extrabold text-2xl text-white tracking-tight">Pending Approvals Queue</h2>
+                    <p className="text-xs text-slate-400">
+                      Review partner subscription payments and pending vehicle/service listings separately.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isRefreshingQueue}
+                    onClick={handleManualRefreshQueue}
+                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-white text-xs font-bold border border-slate-700 cursor-pointer self-start sm:self-auto transition"
+                  >
+                    {isRefreshingQueue ? '↻ Refreshing...' : '↻ Refresh Queue'}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
+                  <button
+                    type="button"
+                    onClick={() => setApprovalsSubTab('subscriptions')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${approvalsSubTab === 'subscriptions'
+                      ? 'bg-[#0B6B4F] text-white'
+                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                      }`}
+                  >
+                    Pending Subscriptions ({dbPendingSubs.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setApprovalsSubTab('listings')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${approvalsSubTab === 'listings'
+                      ? 'bg-[#0B6B4F] text-white'
+                      : dbPendingListings.length > 0
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 animate-pulse hover:bg-amber-500/30'
+                        : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                      }`}
+                  >
+                    Pending Listings ({dbPendingListings.length})
+                    {dbPendingListings.length > 0 && (
+                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setApprovalsSubTab('approved_subs')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${approvalsSubTab === 'approved_subs'
+                      ? 'bg-emerald-700 text-white'
+                      : 'bg-slate-900 text-emerald-300 hover:bg-slate-800 border border-slate-800'
+                      }`}
+                  >
+                    ✓ Approved Subscriptions ({dbApprovedSubs.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setApprovalsSubTab('approved_listings')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${approvalsSubTab === 'approved_listings'
+                      ? 'bg-emerald-700 text-white'
+                      : 'bg-slate-900 text-emerald-300 hover:bg-slate-800 border border-slate-800'
+                      }`}
+                  >
+                    ✓ Approved Listings ({dbApprovedListings.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setApprovalsSubTab('rejected_listings')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${approvalsSubTab === 'rejected_listings'
+                      ? 'bg-rose-700 text-white'
+                      : 'bg-slate-900 text-rose-300 hover:bg-slate-800 border border-slate-800'
+                      }`}
+                  >
+                    ✕ Rejected History ({dbRejectedListings.length})
+                  </button>
+                </div>
+
+                {subActionError && (
+                  <div className="p-3 rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs font-bold">
+                    ⚠️ {subActionError}
+                  </div>
+                )}
+                {subActionSuccess && (
+                  <div className="p-3 rounded-xl bg-emerald-950/80 border border-emerald-500/60 text-emerald-200 text-xs font-bold">
+                    ✓ {subActionSuccess}
+                  </div>
+                )}
+
+                {approvalsSubTab === 'subscriptions' && (
+                  <div className="space-y-3">
+                    {dbPendingSubs.length === 0 ? (
+                      <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-xs text-slate-400">
+                        No pending partner subscription requests in Neon DB right now.
+                      </div>
+                    ) : (
+                      dbPendingSubs.map((s: any) => {
+                        const pendingTid = isPendingTransactionRef(s.payment_reference);
+                        return (
+                          <div
+                            key={s.id}
+                            className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                          >
+                            <div className="space-y-1.5 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-extrabold text-sm text-white">{s.full_name || 'Partner'}</span>
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                  {s.role || 'PARTNER'}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                                  PENDING_APPROVAL
+                                </span>
+                                {pendingTid && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/50">
+                                    ⏳ Transaction ID Pending
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-slate-300">
+                                Phone: <span className="font-semibold text-white">{s.phone || 'N/A'}</span> · Plan:{' '}
+                                <span className="font-semibold text-emerald-400">{s.plan_name || s.catalog_plan_name}</span> · Amount:{' '}
+                                <span className="font-semibold text-white">PKR {Number(s.amount_paid_pkr || s.price_pkr || 0).toLocaleString()}</span>
+                              </p>
+                              <p className="text-xs text-slate-400">
+                                Method: <span className="text-slate-200 font-semibold">{s.payment_mode || 'Bank / Wallet'}</span> · Ref/TID:{' '}
+                                <span className={`font-mono font-bold ${pendingTid ? 'text-amber-300' : 'text-emerald-300'}`}>
+                                  {formatTransactionRefDisplay(s.payment_reference)}
+                                </span>{' '}
+                                ·{' '}
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setHighlightedApprovalListingId(String(l.id));
-                                    setInspectingApprovalListing(l);
-                                  }}
-                                  className="w-20 h-14 overflow-hidden rounded-xl border border-slate-700 shrink-0 cursor-pointer"
+                                  onClick={() => setInspectingSubModal(s)}
+                                  className="text-sky-400 hover:underline font-bold cursor-pointer"
                                 >
-                                  <img
-                                    src={thumbUrl}
-                                    alt={l.title || 'Vehicle'}
-                                    className="w-full h-full object-cover"
-                                  />
+                                  👁️ {pendingTid ? 'Scan Slip & Enter TID' : 'View Payment Slip & Details'}
                                 </button>
-                              ) : (
+                              </p>
+                              <label className="inline-flex items-center gap-2 text-xs text-slate-300 pt-1 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(autoApproveOnSub[s.id])}
+                                  onChange={(e) =>
+                                    setAutoApproveOnSub((prev) => ({ ...prev, [s.id]: e.target.checked }))
+                                  }
+                                  className="rounded border-slate-600"
+                                />
+                                <span>Auto-approve future listings for this partner</span>
+                              </label>
+                            </div>
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0 w-full lg:w-auto flex-wrap">
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  value={tidInputBySubId[s.id] ?? (!pendingTid ? String(s.payment_reference || '') : '')}
+                                  onChange={(e) =>
+                                    setTidInputBySubId((prev) => ({ ...prev, [s.id]: e.target.value }))
+                                  }
+                                  placeholder={pendingTid ? 'Partner left TID blank' : 'Entered TID'}
+                                  className="px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs font-mono text-amber-200 placeholder-slate-500 outline-none focus:border-emerald-400 min-w-[170px]"
+                                />
+                                {(tidInputBySubId[s.id] || (!pendingTid && s.payment_reference)) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const val = (tidInputBySubId[s.id] ?? String(s.payment_reference || '')).trim();
+                                      if (val) navigator.clipboard?.writeText(val);
+                                      setSubActionSuccess(`Copied Transaction ID: ${val}`);
+                                      setTimeout(() => setSubActionSuccess(null), 2500);
+                                    }}
+                                    title="Copy Transaction ID"
+                                    className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer"
+                                  >
+                                    📋 Copy
+                                  </button>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
                                 <button
                                   type="button"
+                                  disabled={subActionBusyId === s.id}
                                   onClick={() => {
-                                    setHighlightedApprovalListingId(String(l.id));
-                                    setInspectingApprovalListing(l);
+                                    const typed = tidInputBySubId[s.id]?.trim();
+                                    setInspectingSubModal(
+                                      typed ? { ...s, payment_reference: typed } : s
+                                    );
                                   }}
-                                  className="w-20 h-14 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400 text-xs shrink-0 cursor-pointer"
+                                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                                 >
-                                  🚗
+                                  🔍 Verify TID, Check DB &amp; Approve
                                 </button>
-                              )}
-                              <div className="space-y-1 min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  {isRowHighlighted && (
-                                    <span className="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 text-[10px] font-black uppercase">
-                                      ● Last Inspected
-                                    </span>
-                                  )}
+                                <button
+                                  type="button"
+                                  disabled={subActionBusyId === s.id}
+                                  onClick={() => handleDbSubAction(s.id, 'REJECT', s.user_id)}
+                                  className="px-4 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  ✕ Reject
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+
+                {approvalsSubTab === 'listings' && (
+                  <div className="space-y-3">
+                    {dbPendingListings.length === 0 ? (
+                      <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-xs text-slate-400">
+                        No pending listings waiting for approval right now.
+                      </div>
+                    ) : (
+                      dbPendingListings.map((l: any) => {
+                        const hasValidSub =
+                          l.subscription_status === 'ACTIVE' &&
+                          (!l.subscription_expires_at || new Date(l.subscription_expires_at) > new Date());
+                        const isExpanded = expandedQueueListingId === String(l.id);
+                        const isRowHighlighted = highlightedApprovalListingId === String(l.id);
+                        const hasSafetyWarn = Boolean(l.owner_safety_warning || l.is_suspicious);
+                        const thumbUrl = Array.isArray(l.image_gallery) && l.image_gallery[0] ? l.image_gallery[0] : null;
+                        return (
+                          <div
+                            key={l.id}
+                            className={`bg-slate-900 rounded-2xl p-4 space-y-3 border transition ${isRowHighlighted
+                              ? 'border-2 border-emerald-400 ring-4 ring-emerald-500/30 bg-slate-900'
+                              : hasSafetyWarn
+                                ? 'border-rose-500/80 bg-rose-950'
+                                : 'border-slate-800'
+                              }`}
+                          >
+                            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                              <div className="flex items-start gap-3 min-w-0">
+                                {thumbUrl ? (
                                   <button
                                     type="button"
                                     onClick={() => {
                                       setHighlightedApprovalListingId(String(l.id));
                                       setInspectingApprovalListing(l);
                                     }}
-                                    className="font-extrabold text-sm text-white hover:text-emerald-300 text-left cursor-pointer"
+                                    className="w-20 h-14 overflow-hidden rounded-xl border border-slate-700 shrink-0 cursor-pointer"
                                   >
-                                    {l.title || l.name || 'Listing'}
+                                    <img
+                                      src={thumbUrl}
+                                      alt={l.title || 'Vehicle'}
+                                      className="w-full h-full object-cover"
+                                    />
                                   </button>
-                                  {l.registration_number && (
-                                    <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-mono text-[10px] font-bold">
-                                      {l.registration_number}
-                                    </span>
-                                  )}
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                                    {l.category || 'VEHICLE'}
-                                  </span>
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                    {l.city || 'Pakistan'}
-                                  </span>
-                                  <span
-                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${hasValidSub
-                                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                                      : 'bg-rose-500/20 text-rose-300 border-rose-500/30'
-                                      }`}
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setHighlightedApprovalListingId(String(l.id));
+                                      setInspectingApprovalListing(l);
+                                    }}
+                                    className="w-20 h-14 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400 text-xs shrink-0 cursor-pointer"
                                   >
-                                    {hasValidSub ? 'Sub: ACTIVE' : `Sub: ${l.subscription_status || 'UNSUBSCRIBED'}`}
-                                  </span>
+                                    🚗
+                                  </button>
+                                )}
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    {isRowHighlighted && (
+                                      <span className="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 text-[10px] font-black uppercase">
+                                        ● Last Inspected
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setHighlightedApprovalListingId(String(l.id));
+                                        setInspectingApprovalListing(l);
+                                      }}
+                                      className="font-extrabold text-sm text-white hover:text-emerald-300 text-left cursor-pointer"
+                                    >
+                                      {l.title || l.name || 'Listing'}
+                                    </button>
+                                    {l.registration_number && (
+                                      <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-mono text-[10px] font-bold">
+                                        {l.registration_number}
+                                      </span>
+                                    )}
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                                      {l.category || 'VEHICLE'}
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                      {l.city || 'Pakistan'}
+                                    </span>
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${hasValidSub
+                                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                                        : 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                                        }`}
+                                    >
+                                      {hasValidSub ? 'Sub: ACTIVE' : `Sub: ${l.subscription_status || 'UNSUBSCRIBED'}`}
+                                    </span>
+                                    {hasSafetyWarn && (
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white animate-pulse">
+                                        ⚠️ SAFETY WARNING
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-slate-300">
+                                    Partner:{' '}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const pid = l.owner_id || l.user_id || l.provider_id;
+                                        if (pid) openConciergeForPartner(String(pid), 'listings');
+                                      }}
+                                      className="font-semibold text-white hover:text-emerald-300 hover:underline cursor-pointer"
+                                    >
+                                      {l.owner_name || l.business_name || 'Partner'}
+                                    </button>{' '}
+                                    · {l.owner_phone || ''} · Price:{' '}
+                                    <span className="font-semibold text-emerald-400">
+                                      PKR {Number(l.daily_rate_pkr || l.price_per_day || l.price || 0).toLocaleString()}/day
+                                    </span>
+                                    {l.owner_approval_mode === 'MANUAL' && (
+                                      <span className="ml-2 text-amber-300 font-bold">(Manual Review Locked)</span>
+                                    )}
+                                  </p>
                                   {hasSafetyWarn && (
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white animate-pulse">
-                                      ⚠️ SAFETY WARNING
+                                    <p className="text-[11px] text-rose-300 font-semibold">
+                                      ⚠️ {l.owner_safety_warning || l.moderation_note || 'Flagged for prohibited word attempt — verify carefully before approving.'}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHighlightedApprovalListingId(String(l.id));
+                                    setInspectingApprovalListing(l);
+                                  }}
+                                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer shadow-xs"
+                                >
+                                  👁️ Inspect Details &amp; Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHighlightedApprovalListingId(String(l.id));
+                                    setExpandedQueueListingId(isExpanded ? null : String(l.id));
+                                  }}
+                                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer"
+                                >
+                                  {isExpanded ? '▲ Quick Inline' : '▼ Quick Inline'}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={subActionBusyId === l.id}
+                                  onClick={() => {
+                                    setHighlightedApprovalListingId(String(l.id));
+                                    setRejectListingReason('');
+                                    setRejectingListingModal(l);
+                                  }}
+                                  className="px-4 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  ✕ Reject
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={subActionBusyId === l.id}
+                                  onClick={() => handleDeleteDbListing(l.id)}
+                                  title="Delete Permanently"
+                                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-950 text-slate-300 hover:text-rose-200 border border-slate-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  🗑
+                                </button>
+                              </div>
+                            </div>
+
+                            {isExpanded && (
+                              <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-xs text-slate-300">
+                                {Array.isArray(l.image_gallery) && l.image_gallery.length > 0 && (
+                                  <div className="flex flex-wrap gap-2">
+                                    {l.image_gallery.map((imgUrl: string, idx: number) => (
+                                      <img
+                                        key={idx}
+                                        src={imgUrl}
+                                        alt={`${l.title || 'Vehicle'} ${idx + 1}`}
+                                        className="w-28 h-20 object-cover rounded-lg border border-slate-700"
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                                  <div><span className="text-slate-400 block">Brand / Model / Year</span><strong className="text-white">{l.brand || 'N/A'} {l.model || ''} ({l.model_year || 'N/A'})</strong></div>
+                                  <div><span className="text-slate-400 block">Registration #</span><strong className="font-mono text-amber-300">{l.registration_number || 'N/A'}</strong></div>
+                                  <div><span className="text-slate-400 block">Transmission / Fuel</span><strong className="text-white">{l.transmission || 'N/A'} · {l.fuel_type || 'N/A'}</strong></div>
+                                  <div><span className="text-slate-400 block">Seats / Driver</span><strong className="text-white">{l.seats || 5} Seats · {l.with_driver ? 'With Driver' : 'Self Drive'}</strong></div>
+                                  <div><span className="text-slate-400 block">Weekly / Monthly Rate</span><strong className="text-emerald-300">PKR {Number(l.weekly_rate_pkr || 0).toLocaleString()} / {Number(l.monthly_rate_pkr || 0).toLocaleString()}</strong></div>
+                                  <div><span className="text-slate-400 block">Pickup Address</span><strong className="text-white">{l.pickup_address || 'N/A'}</strong></div>
+                                  <div><span className="text-slate-400 block">Partner Approval Mode</span><strong className="text-amber-300">{l.owner_approval_mode || 'GLOBAL'}</strong></div>
+                                  <div><span className="text-slate-400 block">Submitted At</span><strong className="text-white">{l.created_at ? new Date(l.created_at).toLocaleString() : 'N/A'}</strong></div>
+                                </div>
+                                {l.description && (
+                                  <div className="text-[11px]"><span className="text-slate-400 font-bold">Description:</span> <span className="text-slate-200">{l.description}</span></div>
+                                )}
+                                {l.youtube_url && (
+                                  <div className="text-[11px]">
+                                    <span className="text-slate-400 font-bold">YouTube Video:</span>{' '}
+                                    <a href={l.youtube_url} target="_blank" rel="noreferrer" className="text-sky-400 hover:underline font-bold">
+                                      {l.youtube_url}
+                                    </a>
+                                  </div>
+                                )}
+                                {l.owner_id && (
+                                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
+                                    <span className="text-[11px] text-slate-400 font-bold">Super Admin Partner Policy:</span>
+                                    {l.owner_approval_mode === 'MANUAL' ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleOwnerApprovalMode(String(l.owner_id), 'AUTO')}
+                                        className="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold cursor-pointer"
+                                      >
+                                        ✓ Restore Partner to Auto-Approve
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleOwnerApprovalMode(String(l.owner_id), 'MANUAL')}
+                                        className="px-3 py-1 rounded-lg bg-amber-700 hover:bg-amber-600 text-white text-[11px] font-bold cursor-pointer"
+                                      >
+                                        🔒 Force Manual Review for All Future Posts
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+
+                {approvalsSubTab === 'approved_subs' && (
+                  <div className="space-y-3">
+                    {dbApprovedSubs.length > 0 && (
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs text-slate-400">
+                          Records missing Transaction ID:{' '}
+                          <strong className="text-amber-300">
+                            {dbApprovedSubs.filter((s: any) => isPendingTransactionRef(s.payment_reference)).length}
+                          </strong>
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setApprovedTidFilter('ALL')}
+                            className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${approvedTidFilter === 'ALL'
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                              }`}
+                          >
+                            All ({dbApprovedSubs.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setApprovedTidFilter('TID_PENDING')}
+                            className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${approvedTidFilter === 'TID_PENDING'
+                              ? 'bg-amber-600 text-white'
+                              : 'bg-slate-800 text-amber-300 hover:bg-slate-700'
+                              }`}
+                          >
+                            ⏳ TID Pending Only (
+                            {dbApprovedSubs.filter((s: any) => isPendingTransactionRef(s.payment_reference)).length})
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {dbApprovedSubs.filter((s: any) =>
+                      approvedTidFilter === 'TID_PENDING' ? isPendingTransactionRef(s.payment_reference) : true
+                    ).length === 0 ? (
+                      <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-xs text-slate-400">
+                        {approvedTidFilter === 'TID_PENDING'
+                          ? 'All approved subscriptions already have a recorded Transaction ID!'
+                          : 'No approved subscriptions recorded yet.'}
+                      </div>
+                    ) : (
+                      dbApprovedSubs
+                        .filter((s: any) =>
+                          approvedTidFilter === 'TID_PENDING' ? isPendingTransactionRef(s.payment_reference) : true
+                        )
+                        .map((s: any, idx: number) => {
+                          const pendingTid = isPendingTransactionRef(s.payment_reference);
+                          return (
+                            <div key={s.id} className="bg-slate-900 border border-emerald-900/50 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                              <div className="space-y-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-[11px] font-mono text-slate-400">#{idx + 1}</span>
+                                  <span className="font-extrabold text-sm text-white">{s.full_name || 'Partner'}</span>
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                    ACTIVE
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">
+                                    {s.plan_name || s.catalog_plan_name}
+                                  </span>
+                                  {pendingTid && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/50">
+                                      ⏳ Transaction ID Pending
                                     </span>
                                   )}
                                 </div>
                                 <p className="text-xs text-slate-300">
-                                  Partner:{' '}
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const pid = l.owner_id || l.user_id || l.provider_id;
-                                      if (pid) openConciergeForPartner(String(pid), 'listings');
-                                    }}
-                                    className="font-semibold text-white hover:text-emerald-300 hover:underline cursor-pointer"
-                                  >
-                                    {l.owner_name || l.business_name || 'Partner'}
-                                  </button>{' '}
-                                  · {l.owner_phone || ''} · Price:{' '}
-                                  <span className="font-semibold text-emerald-400">
-                                    PKR {Number(l.daily_rate_pkr || l.price_per_day || l.price || 0).toLocaleString()}/day
+                                  Phone: <span className="text-white font-semibold">{s.phone || 'N/A'}</span> · Paid:{' '}
+                                  <span className="text-emerald-400 font-bold">PKR {Number(s.amount_paid_pkr || s.price_pkr || 0).toLocaleString()}</span> · Method:{' '}
+                                  <span className="text-slate-200">{s.payment_mode || 'Manual / Trial'}</span> · Ref:{' '}
+                                  <span className={`font-mono font-bold ${pendingTid ? 'text-amber-300' : 'text-emerald-300'}`}>
+                                    {formatTransactionRefDisplay(s.payment_reference)}
                                   </span>
-                                  {l.owner_approval_mode === 'MANUAL' && (
-                                    <span className="ml-2 text-amber-300 font-bold">(Manual Review Locked)</span>
-                                  )}
                                 </p>
-                                {hasSafetyWarn && (
-                                  <p className="text-[11px] text-rose-300 font-semibold">
-                                    ⚠️ {l.owner_safety_warning || l.moderation_note || 'Flagged for prohibited word attempt — verify carefully before approving.'}
-                                  </p>
-                                )}
+                                <p className="text-[11px] text-slate-400">
+                                  Created: {s.created_at ? new Date(s.created_at).toLocaleString() : 'N/A'} · Expires:{' '}
+                                  {s.expires_at ? new Date(s.expires_at).toLocaleDateString() : 'N/A'}
+                                </p>
                               </div>
+                              <button
+                                type="button"
+                                onClick={() => setInspectingSubModal(s)}
+                                className={`px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer self-start lg:self-auto ${pendingTid
+                                  ? 'bg-amber-600/20 hover:bg-amber-600/30 text-amber-200 border-amber-500/50'
+                                  : 'bg-slate-800 hover:bg-slate-700 text-sky-300 border-slate-700'
+                                  }`}
+                              >
+                                {pendingTid ? '✏️ Enter TID from Slip' : '👁️ View Slip & Details'}
+                              </button>
                             </div>
-                            <div className="flex flex-wrap items-center gap-2 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setHighlightedApprovalListingId(String(l.id));
-                                  setInspectingApprovalListing(l);
-                                }}
-                                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer shadow-xs"
-                              >
-                                👁️ Inspect Details &amp; Approve
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setHighlightedApprovalListingId(String(l.id));
-                                  setExpandedQueueListingId(isExpanded ? null : String(l.id));
-                                }}
-                                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer"
-                              >
-                                {isExpanded ? '▲ Quick Inline' : '▼ Quick Inline'}
-                              </button>
+                          );
+                        })
+                    )}
+                  </div>
+                )}
+
+                {approvalsSubTab === 'approved_listings' && (
+                  <div className="space-y-3">
+                    {dbApprovedListings.length === 0 ? (
+                      <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-xs text-slate-400">
+                        No approved listings found.
+                      </div>
+                    ) : (
+                      dbApprovedListings.map((l: any, idx: number) => (
+                        <div key={l.id} className="bg-slate-900 border border-emerald-900/50 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-mono text-slate-400">#{idx + 1}</span>
+                              <span className="font-extrabold text-sm text-white">{l.title || 'Listing'}</span>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                APPROVED {l.is_paused ? '(PAUSED)' : '(LIVE)'}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">
+                                {l.category || 'VEHICLE'} · {l.city || 'Pakistan'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-300">
+                              Partner: <span className="text-white font-semibold">{l.owner_name || l.business_name || 'Partner'}</span> ({l.owner_phone || 'N/A'}) · Rate:{' '}
+                              <span className="text-emerald-400 font-bold">PKR {Number(l.daily_rate_pkr || 0).toLocaleString()}/day</span>
+                            </p>
+                            <p className="text-[11px] text-slate-400">
+                              Updated: {l.updated_at ? new Date(l.updated_at).toLocaleString() : 'N/A'}
+                              {l.approved_by_name && (
+                                <span className="ml-2 text-emerald-300 font-semibold">
+                                  · Approved by: {l.approved_by_name} ({l.approved_by_role || 'STAFF'})
+                                  {l.approved_at ? ` on ${new Date(l.approved_at).toLocaleString()}` : ''}
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={subActionBusyId === l.id}
+                            onClick={() => {
+                              setRejectListingReason('');
+                              setRejectingListingModal(l);
+                            }}
+                            className="px-3.5 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-800 text-xs font-bold cursor-pointer self-start lg:self-auto"
+                          >
+                            ✕ Reject / Cancel
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {approvalsSubTab === 'rejected_listings' && (
+                  <div className="space-y-3">
+                    {dbRejectedListings.length === 0 ? (
+                      <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-xs text-slate-400">
+                        No rejected listings in history.
+                      </div>
+                    ) : (
+                      dbRejectedListings.map((l: any, idx: number) => {
+                        const hasValidSub =
+                          l.subscription_status === 'ACTIVE' &&
+                          (!l.subscription_expires_at || new Date(l.subscription_expires_at) > new Date());
+                        return (
+                          <div key={l.id} className="bg-slate-900 border border-rose-900/60 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-[11px] font-mono text-slate-400">#{idx + 1}</span>
+                                <span className="font-extrabold text-sm text-white">{l.title || 'Listing'}</span>
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                                  REJECTED / CANCELLED
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">
+                                  {l.category || 'VEHICLE'} · {l.city || 'Pakistan'}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-300">
+                                Partner: <span className="text-white font-semibold">{l.owner_name || l.business_name || 'Partner'}</span> ({l.owner_phone || 'N/A'}) · Rate:{' '}
+                                <span className="text-emerald-400 font-bold">PKR {Number(l.daily_rate_pkr || 0).toLocaleString()}/day</span>
+                              </p>
+                              <p className="text-xs text-rose-300">
+                                <strong>Reason:</strong> {l.moderation_note || l.pause_reason || 'No reason recorded'}
+                              </p>
+                              <p className="text-[11px] text-slate-400">
+                                Rejected: {l.updated_at ? new Date(l.updated_at).toLocaleString() : 'N/A'}
+                                {l.approved_by_name && (
+                                  <span className="ml-2 text-rose-300 font-semibold">
+                                    · Rejected by: {l.approved_by_name} ({l.approved_by_role || 'STAFF'})
+                                    {l.approved_at ? ` on ${new Date(l.approved_at).toLocaleString()}` : ''}
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
                               <button
                                 type="button"
                                 disabled={subActionBusyId === l.id}
                                 onClick={() => {
                                   setHighlightedApprovalListingId(String(l.id));
-                                  setRejectListingReason('');
-                                  setRejectingListingModal(l);
+                                  setInspectingApprovalListing(l);
                                 }}
-                                className="px-4 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+                                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
                               >
-                                ✕ Reject
+                                👁️ Inspect &amp; Re-Approve
                               </button>
                               <button
                                 type="button"
@@ -5373,3653 +5696,3374 @@ export default function SuperAdminDashboardPage() {
                               </button>
                             </div>
                           </div>
-
-                          {isExpanded && (
-                            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-xs text-slate-300">
-                              {Array.isArray(l.image_gallery) && l.image_gallery.length > 0 && (
-                                <div className="flex flex-wrap gap-2">
-                                  {l.image_gallery.map((imgUrl: string, idx: number) => (
-                                    <img
-                                      key={idx}
-                                      src={imgUrl}
-                                      alt={`${l.title || 'Vehicle'} ${idx + 1}`}
-                                      className="w-28 h-20 object-cover rounded-lg border border-slate-700"
-                                    />
-                                  ))}
-                                </div>
-                              )}
-                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                                <div><span className="text-slate-400 block">Brand / Model / Year</span><strong className="text-white">{l.brand || 'N/A'} {l.model || ''} ({l.model_year || 'N/A'})</strong></div>
-                                <div><span className="text-slate-400 block">Registration #</span><strong className="font-mono text-amber-300">{l.registration_number || 'N/A'}</strong></div>
-                                <div><span className="text-slate-400 block">Transmission / Fuel</span><strong className="text-white">{l.transmission || 'N/A'} · {l.fuel_type || 'N/A'}</strong></div>
-                                <div><span className="text-slate-400 block">Seats / Driver</span><strong className="text-white">{l.seats || 5} Seats · {l.with_driver ? 'With Driver' : 'Self Drive'}</strong></div>
-                                <div><span className="text-slate-400 block">Weekly / Monthly Rate</span><strong className="text-emerald-300">PKR {Number(l.weekly_rate_pkr || 0).toLocaleString()} / {Number(l.monthly_rate_pkr || 0).toLocaleString()}</strong></div>
-                                <div><span className="text-slate-400 block">Pickup Address</span><strong className="text-white">{l.pickup_address || 'N/A'}</strong></div>
-                                <div><span className="text-slate-400 block">Partner Approval Mode</span><strong className="text-amber-300">{l.owner_approval_mode || 'GLOBAL'}</strong></div>
-                                <div><span className="text-slate-400 block">Submitted At</span><strong className="text-white">{l.created_at ? new Date(l.created_at).toLocaleString() : 'N/A'}</strong></div>
-                              </div>
-                              {l.description && (
-                                <div className="text-[11px]"><span className="text-slate-400 font-bold">Description:</span> <span className="text-slate-200">{l.description}</span></div>
-                              )}
-                              {l.youtube_url && (
-                                <div className="text-[11px]">
-                                  <span className="text-slate-400 font-bold">YouTube Video:</span>{' '}
-                                  <a href={l.youtube_url} target="_blank" rel="noreferrer" className="text-sky-400 hover:underline font-bold">
-                                    {l.youtube_url}
-                                  </a>
-                                </div>
-                              )}
-                              {l.owner_id && (
-                                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
-                                  <span className="text-[11px] text-slate-400 font-bold">Super Admin Partner Policy:</span>
-                                  {l.owner_approval_mode === 'MANUAL' ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleToggleOwnerApprovalMode(String(l.owner_id), 'AUTO')}
-                                      className="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold cursor-pointer"
-                                    >
-                                      ✓ Restore Partner to Auto-Approve
-                                    </button>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleToggleOwnerApprovalMode(String(l.owner_id), 'MANUAL')}
-                                      className="px-3 py-1 rounded-lg bg-amber-700 hover:bg-amber-600 text-white text-[11px] font-bold cursor-pointer"
-                                    >
-                                      🔒 Force Manual Review for All Future Posts
-                                    </button>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-
-              {approvalsSubTab === 'approved_subs' && (
-                <div className="space-y-3">
-                  {dbApprovedSubs.length > 0 && (
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-xs text-slate-400">
-                        Records missing Transaction ID:{' '}
-                        <strong className="text-amber-300">
-                          {dbApprovedSubs.filter((s: any) => isPendingTransactionRef(s.payment_reference)).length}
-                        </strong>
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setApprovedTidFilter('ALL')}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${approvedTidFilter === 'ALL'
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                            }`}
-                        >
-                          All ({dbApprovedSubs.length})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setApprovedTidFilter('TID_PENDING')}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${approvedTidFilter === 'TID_PENDING'
-                            ? 'bg-amber-600 text-white'
-                            : 'bg-slate-800 text-amber-300 hover:bg-slate-700'
-                            }`}
-                        >
-                          ⏳ TID Pending Only (
-                          {dbApprovedSubs.filter((s: any) => isPendingTransactionRef(s.payment_reference)).length})
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  {dbApprovedSubs.filter((s: any) =>
-                    approvedTidFilter === 'TID_PENDING' ? isPendingTransactionRef(s.payment_reference) : true
-                  ).length === 0 ? (
-                    <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-xs text-slate-400">
-                      {approvedTidFilter === 'TID_PENDING'
-                        ? 'All approved subscriptions already have a recorded Transaction ID!'
-                        : 'No approved subscriptions recorded yet.'}
-                    </div>
-                  ) : (
-                    dbApprovedSubs
-                      .filter((s: any) =>
-                        approvedTidFilter === 'TID_PENDING' ? isPendingTransactionRef(s.payment_reference) : true
-                      )
-                      .map((s: any, idx: number) => {
-                        const pendingTid = isPendingTransactionRef(s.payment_reference);
-                        return (
-                          <div key={s.id} className="bg-slate-900 border border-emerald-900/50 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                            <div className="space-y-1 min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-[11px] font-mono text-slate-400">#{idx + 1}</span>
-                                <span className="font-extrabold text-sm text-white">{s.full_name || 'Partner'}</span>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                  ACTIVE
-                                </span>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">
-                                  {s.plan_name || s.catalog_plan_name}
-                                </span>
-                                {pendingTid && (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/50">
-                                    ⏳ Transaction ID Pending
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-xs text-slate-300">
-                                Phone: <span className="text-white font-semibold">{s.phone || 'N/A'}</span> · Paid:{' '}
-                                <span className="text-emerald-400 font-bold">PKR {Number(s.amount_paid_pkr || s.price_pkr || 0).toLocaleString()}</span> · Method:{' '}
-                                <span className="text-slate-200">{s.payment_mode || 'Manual / Trial'}</span> · Ref:{' '}
-                                <span className={`font-mono font-bold ${pendingTid ? 'text-amber-300' : 'text-emerald-300'}`}>
-                                  {formatTransactionRefDisplay(s.payment_reference)}
-                                </span>
-                              </p>
-                              <p className="text-[11px] text-slate-400">
-                                Created: {s.created_at ? new Date(s.created_at).toLocaleString() : 'N/A'} · Expires:{' '}
-                                {s.expires_at ? new Date(s.expires_at).toLocaleDateString() : 'N/A'}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setInspectingSubModal(s)}
-                              className={`px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer self-start lg:self-auto ${pendingTid
-                                ? 'bg-amber-600/20 hover:bg-amber-600/30 text-amber-200 border-amber-500/50'
-                                : 'bg-slate-800 hover:bg-slate-700 text-sky-300 border-slate-700'
-                                }`}
-                            >
-                              {pendingTid ? '✏️ Enter TID from Slip' : '👁️ View Slip & Details'}
-                            </button>
-                          </div>
                         );
                       })
-                  )}
-                </div>
-              )}
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
-              {approvalsSubTab === 'approved_listings' && (
-                <div className="space-y-3">
-                  {dbApprovedListings.length === 0 ? (
-                    <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-xs text-slate-400">
-                      No approved listings found.
+            {rejectingListingModal && (
+              <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+                <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-white">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-extrabold text-base text-white">
+                        Reject &amp; Cancel Listing
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {rejectingListingModal.title || 'Vehicle Listing'} · Partner: {rejectingListingModal.owner_name || rejectingListingModal.business_name || 'Partner'}
+                      </p>
                     </div>
-                  ) : (
-                    dbApprovedListings.map((l: any, idx: number) => (
-                      <div key={l.id} className="bg-slate-900 border border-emerald-900/50 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[11px] font-mono text-slate-400">#{idx + 1}</span>
-                            <span className="font-extrabold text-sm text-white">{l.title || 'Listing'}</span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                              APPROVED {l.is_paused ? '(PAUSED)' : '(LIVE)'}
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">
-                              {l.category || 'VEHICLE'} · {l.city || 'Pakistan'}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-300">
-                            Partner: <span className="text-white font-semibold">{l.owner_name || l.business_name || 'Partner'}</span> ({l.owner_phone || 'N/A'}) · Rate:{' '}
-                            <span className="text-emerald-400 font-bold">PKR {Number(l.daily_rate_pkr || 0).toLocaleString()}/day</span>
-                          </p>
-                          <p className="text-[11px] text-slate-400">
-                            Updated: {l.updated_at ? new Date(l.updated_at).toLocaleString() : 'N/A'}
-                            {l.approved_by_name && (
-                              <span className="ml-2 text-emerald-300 font-semibold">
-                                · Approved by: {l.approved_by_name} ({l.approved_by_role || 'STAFF'})
-                                {l.approved_at ? ` on ${new Date(l.approved_at).toLocaleString()}` : ''}
-                              </span>
-                            )}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={subActionBusyId === l.id}
-                          onClick={() => {
-                            setRejectListingReason('');
-                            setRejectingListingModal(l);
-                          }}
-                          className="px-3.5 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-800 text-xs font-bold cursor-pointer self-start lg:self-auto"
-                        >
-                          ✕ Reject / Cancel
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
+                    <button
+                      type="button"
+                      onClick={() => setRejectingListingModal(null)}
+                      className="text-slate-400 hover:text-white text-sm font-bold cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
 
-              {approvalsSubTab === 'rejected_listings' && (
-                <div className="space-y-3">
-                  {dbRejectedListings.length === 0 ? (
-                    <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-xs text-slate-400">
-                      No rejected listings in history.
-                    </div>
-                  ) : (
-                    dbRejectedListings.map((l: any, idx: number) => {
-                      const hasValidSub =
-                        l.subscription_status === 'ACTIVE' &&
-                        (!l.subscription_expires_at || new Date(l.subscription_expires_at) > new Date());
-                      return (
-                        <div key={l.id} className="bg-slate-900 border border-rose-900/60 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                          <div className="space-y-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[11px] font-mono text-slate-400">#{idx + 1}</span>
-                              <span className="font-extrabold text-sm text-white">{l.title || 'Listing'}</span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                                REJECTED / CANCELLED
-                              </span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">
-                                {l.category || 'VEHICLE'} · {l.city || 'Pakistan'}
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-300">
-                              Partner: <span className="text-white font-semibold">{l.owner_name || l.business_name || 'Partner'}</span> ({l.owner_phone || 'N/A'}) · Rate:{' '}
-                              <span className="text-emerald-400 font-bold">PKR {Number(l.daily_rate_pkr || 0).toLocaleString()}/day</span>
-                            </p>
-                            <p className="text-xs text-rose-300">
-                              <strong>Reason:</strong> {l.moderation_note || l.pause_reason || 'No reason recorded'}
-                            </p>
-                            <p className="text-[11px] text-slate-400">
-                              Rejected: {l.updated_at ? new Date(l.updated_at).toLocaleString() : 'N/A'}
-                              {l.approved_by_name && (
-                                <span className="ml-2 text-rose-300 font-semibold">
-                                  · Rejected by: {l.approved_by_name} ({l.approved_by_role || 'STAFF'})
-                                  {l.approved_at ? ` on ${new Date(l.approved_at).toLocaleString()}` : ''}
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              disabled={subActionBusyId === l.id}
-                              onClick={() => {
-                                setHighlightedApprovalListingId(String(l.id));
-                                setInspectingApprovalListing(l);
-                              }}
-                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
-                            >
-                              👁️ Inspect &amp; Re-Approve
-                            </button>
-                            <button
-                              type="button"
-                              disabled={subActionBusyId === l.id}
-                              onClick={() => handleDeleteDbListing(l.id)}
-                              title="Delete Permanently"
-                              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-950 text-slate-300 hover:text-rose-200 border border-slate-700 text-xs font-bold cursor-pointer disabled:opacity-50"
-                            >
-                              🗑
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      'Blurry or incomplete vehicle photos',
+                      'Invalid / missing registration or smart card',
+                      'Duplicate listing already exists',
+                      'Unrealistic pricing or misleading details',
+                    ].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setRejectListingReason(preset)}
+                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 cursor-pointer"
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
 
-          {rejectingListingModal && (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-              <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-white">
-                <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-extrabold text-base text-white">
-                      Reject &amp; Cancel Listing
-                    </h3>
+                    <label className="text-xs font-bold text-slate-300 block mb-1.5">
+                      Rejection Reason (shown to Partner) *
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={rejectListingReason}
+                      onChange={(e) => setRejectListingReason(e.target.value)}
+                      placeholder="Explain why this listing is rejected/cancelled so the partner can fix it..."
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-400 outline-none focus:border-rose-500"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => setRejectingListingModal(null)}
+                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={subActionBusyId === rejectingListingModal.id || !rejectListingReason.trim()}
+                      onClick={async () => {
+                        const targetId = String(rejectingListingModal.id);
+                        const reason = rejectListingReason.trim();
+                        setRejectingListingModal(null);
+                        await handleDbListingAction(targetId, 'REJECT', reason);
+                        setAccountListingsData((prev) =>
+                          prev.map((item) =>
+                            String(item.id) === targetId
+                              ? { ...item, moderation_status: 'REJECTED', is_paused: true, moderation_note: reason, pause_reason: reason }
+                              : item
+                          )
+                        );
+                      }}
+                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Confirm Reject &amp; Cancel Listing
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'plans' && (
+              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                  <div>
+                    <h3 className="font-extrabold text-base text-white">Marketplace Subscription Packages & Quotas</h3>
                     <p className="text-xs text-slate-400 mt-0.5">
-                      {rejectingListingModal.title || 'Vehicle Listing'} · Partner: {rejectingListingModal.owner_name || rejectingListingModal.business_name || 'Partner'}
+                      Super Admin master control: Add new packages, update monthly PKR prices, change vehicle quotas, or delete outdated plans.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setRejectingListingModal(null)}
-                    className="text-slate-400 hover:text-white text-sm font-bold cursor-pointer"
-                  >
-                    ✕
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenGrantFreeModal()}
+                      className="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-sm"
+                    >
+                      <span>🎁 Grant Free Waiver</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddPlanModal(true)}
+                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                    >
+                      <PlusCircle className="w-4 h-4 text-emerald-400" />
+                      <span>➕ Add New Subscription Plan</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
+                {/* Clean Sub-Tabs Navigation */}
+                <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
                   {[
-                    'Blurry or incomplete vehicle photos',
-                    'Invalid / missing registration or smart card',
-                    'Duplicate listing already exists',
-                    'Unrealistic pricing or misleading details',
-                  ].map((preset) => (
+                    { id: 'packages', label: `📦 Packages by Category (${plans.length})` },
+                    { id: 'payments', label: '🏦 Receiving Accounts & Online Gateways' },
+                    { id: 'trial_promos', label: '🎁 Free Trial & Promo Policies' },
+                    { id: 'individual', label: '👤 Individual Partner Manager' },
+                  ].map((t) => (
                     <button
-                      key={preset}
+                      key={t.id}
                       type="button"
-                      onClick={() => setRejectListingReason(preset)}
-                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 cursor-pointer"
+                      onClick={() => setPlansSubTab(t.id as any)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${plansSubTab === t.id
+                        ? 'bg-[#0B6B4F] text-white shadow-xs'
+                        : 'bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800'
+                        }`}
                     >
-                      {preset}
+                      {t.label}
                     </button>
                   ))}
                 </div>
 
-                <div>
-                  <label className="text-xs font-bold text-slate-300 block mb-1.5">
-                    Rejection Reason (shown to Partner) *
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={rejectListingReason}
-                    onChange={(e) => setRejectListingReason(e.target.value)}
-                    placeholder="Explain why this listing is rejected/cancelled so the partner can fix it..."
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-400 outline-none focus:border-rose-500"
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => setRejectingListingModal(null)}
-                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={subActionBusyId === rejectingListingModal.id || !rejectListingReason.trim()}
-                    onClick={async () => {
-                      const targetId = String(rejectingListingModal.id);
-                      const reason = rejectListingReason.trim();
-                      setRejectingListingModal(null);
-                      await handleDbListingAction(targetId, 'REJECT', reason);
-                      setAccountListingsData((prev) =>
-                        prev.map((item) =>
-                          String(item.id) === targetId
-                            ? { ...item, moderation_status: 'REJECTED', is_paused: true, moderation_note: reason, pause_reason: reason }
-                            : item
-                        )
-                      );
-                    }}
-                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
-                  >
-                    Confirm Reject &amp; Cancel Listing
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'plans' && (
-            <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-                <div>
-                  <h3 className="font-extrabold text-base text-white">Marketplace Subscription Packages & Quotas</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Super Admin master control: Add new packages, update monthly PKR prices, change vehicle quotas, or delete outdated plans.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenGrantFreeModal()}
-                    className="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-sm"
-                  >
-                    <span>🎁 Grant Free Waiver</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddPlanModal(true)}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0"
-                  >
-                    <PlusCircle className="w-4 h-4 text-emerald-400" />
-                    <span>➕ Add New Subscription Plan</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Clean Sub-Tabs Navigation */}
-              <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
-                {[
-                  { id: 'packages', label: `📦 Packages by Category (${plans.length})` },
-                  { id: 'payments', label: '🏦 Receiving Accounts & Online Gateways' },
-                  { id: 'trial_promos', label: '🎁 Free Trial & Promo Policies' },
-                  { id: 'individual', label: '👤 Individual Partner Manager' },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setPlansSubTab(t.id as any)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${plansSubTab === t.id
-                      ? 'bg-[#0B6B4F] text-white shadow-xs'
-                      : 'bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800'
-                      }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-
-              {plansSubTab === 'trial_promos' && (
-                <div className="space-y-5">
-                  {/* 7-Day Free Trial Super Admin Master Control */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <h4 className="font-extrabold text-sm text-white flex items-center gap-2">
-                          <span>🎁 7-Day Free Trial Control</span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${freeTrialPolicy.enabled ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700'}`}>
-                            {freeTrialPolicy.enabled ? 'ENABLED' : 'HIDDEN BY DEFAULT'}
-                          </span>
-                        </h4>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                          Control who sees the 7-Day Free Trial option on /subscription (one-time per partner).
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = { ...freeTrialPolicy, enabled: !freeTrialPolicy.enabled };
-                          setFreeTrialPolicy(next);
-                          saveFreeTrialPolicy(next);
-                        }}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${freeTrialPolicy.enabled
-                          ? 'bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700'
-                          : 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                          }`}
-                      >
-                        {freeTrialPolicy.enabled ? 'Disable 7-Day Trial' : 'Enable 7-Day Trial'}
-                      </button>
-                    </div>
-
-                    {freeTrialPolicy.enabled && (
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80 text-xs">
+                {plansSubTab === 'trial_promos' && (
+                  <div className="space-y-5">
+                    {/* 7-Day Free Trial Super Admin Master Control */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                          <label className="text-slate-400 font-bold block mb-1">Visibility Mode</label>
-                          <select
-                            value={freeTrialPolicy.mode}
-                            onChange={(e) => setFreeTrialPolicy((p) => ({ ...p, mode: e.target.value as any }))}
-                            className="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold"
-                          >
-                            <option value="ALL_PARTNERS">All Eligible Partners</option>
-                            <option value="AFTER_DAYS_UNSUBSCRIBED">Auto-Show After N Days Unsubscribed</option>
-                            <option value="SPECIFIC_PARTNERS">Specific Selected Partners Only</option>
-                          </select>
+                          <h4 className="font-extrabold text-sm text-white flex items-center gap-2">
+                            <span>🎁 7-Day Free Trial Control</span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${freeTrialPolicy.enabled ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700'}`}>
+                              {freeTrialPolicy.enabled ? 'ENABLED' : 'HIDDEN BY DEFAULT'}
+                            </span>
+                          </h4>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            Control who sees the 7-Day Free Trial option on /subscription (one-time per partner).
+                          </p>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = { ...freeTrialPolicy, enabled: !freeTrialPolicy.enabled };
+                            setFreeTrialPolicy(next);
+                            saveFreeTrialPolicy(next);
+                          }}
+                          className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${freeTrialPolicy.enabled
+                            ? 'bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700'
+                            : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                            }`}
+                        >
+                          {freeTrialPolicy.enabled ? 'Disable 7-Day Trial' : 'Enable 7-Day Trial'}
+                        </button>
+                      </div>
 
-                        {freeTrialPolicy.mode === 'AFTER_DAYS_UNSUBSCRIBED' && (
+                      {freeTrialPolicy.enabled && (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80 text-xs">
                           <div>
-                            <label className="text-slate-400 font-bold block mb-1">Days After Registration</label>
-                            <input
-                              type="number"
-                              min={1}
-                              max={90}
-                              value={freeTrialPolicy.afterDays}
-                              onChange={(e) => setFreeTrialPolicy((p) => ({ ...p, afterDays: Math.max(1, Number(e.target.value) || 1) }))}
-                              className="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold"
-                            />
+                            <label className="text-slate-400 font-bold block mb-1">Visibility Mode</label>
+                            <select
+                              value={freeTrialPolicy.mode}
+                              onChange={(e) => setFreeTrialPolicy((p) => ({ ...p, mode: e.target.value as any }))}
+                              className="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold"
+                            >
+                              <option value="ALL_PARTNERS">All Eligible Partners</option>
+                              <option value="AFTER_DAYS_UNSUBSCRIBED">Auto-Show After N Days Unsubscribed</option>
+                              <option value="SPECIFIC_PARTNERS">Specific Selected Partners Only</option>
+                            </select>
                           </div>
-                        )}
 
-                        {freeTrialPolicy.mode === 'SPECIFIC_PARTNERS' && (
-                          <div className="md:col-span-2">
-                            <label className="text-slate-400 font-bold block mb-1">Select Specific Partners ({freeTrialPolicy.allowedUserIds.length} selected)</label>
-                            <div className="max-h-28 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl p-2 space-y-1">
-                              {dbDirectoryUsers
-                                .filter((u: any) => ['LISTER', 'DRIVER', 'PROVIDER'].includes(String(u.role || '').toUpperCase()))
-                                .map((u: any) => {
-                                  const uid = String(u.id);
-                                  const checked = freeTrialPolicy.allowedUserIds.includes(uid);
-                                  const displayName = u.full_name || u.business_name || u.phone || 'Partner';
-                                  return (
-                                    <label key={uid} className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-                                      <input
-                                        type="checkbox"
-                                        checked={checked}
-                                        onChange={(e) => {
-                                          const ids = e.target.checked
-                                            ? [...freeTrialPolicy.allowedUserIds, uid]
-                                            : freeTrialPolicy.allowedUserIds.filter((x) => x !== uid);
-                                          setFreeTrialPolicy((p) => ({ ...p, allowedUserIds: ids }));
-                                        }}
-                                      />
-                                      <span>
-                                        {displayName} {u.business_name && u.full_name && u.business_name !== u.full_name ? `(${u.business_name})` : ''} — {u.role} ({u.phone || 'N/A'})
-                                      </span>
-                                    </label>
-                                  );
-                                })}
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="flex items-end">
-                          <button
-                            type="button"
-                            disabled={savingTrialPolicy}
-                            onClick={() => saveFreeTrialPolicy(freeTrialPolicy)}
-                            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer disabled:opacity-50"
-                          >
-                            {savingTrialPolicy ? 'Saving...' : 'Save Trial Policy'}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Featured Top-Spot Add-On Master Control (Synced to /subscription Checkout & Standalone Featured Mode) */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-slate-950/70 border border-amber-500/30 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <h4 className="font-extrabold text-sm text-white flex items-center gap-2 flex-wrap">
-                          <span>★ Featured Ads &amp; Blue Verified Badge — Duration Tiers &amp; Pricing</span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${featuredAddonPolicy.enabled ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700'}`}>
-                            {featuredAddonPolicy.enabled ? 'ACTIVE ON CHECKOUT & UPSELL' : 'DISABLED'}
-                          </span>
-                        </h4>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                          Only partners who purchase Featured Ads unlock the Blue Verified Badge + Top-of-Search spotlight. Duration is strictly capped to their active subscription expiry date.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = { ...featuredAddonPolicy, enabled: !featuredAddonPolicy.enabled };
-                          setFeaturedAddonPolicy(next);
-                          saveFeaturedAddonPolicy(next);
-                        }}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${featuredAddonPolicy.enabled
-                          ? 'bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700'
-                          : 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                          }`}
-                      >
-                        {featuredAddonPolicy.enabled ? 'Disable Featured Checkout' : 'Enable Featured Checkout'}
-                      </button>
-                    </div>
-
-                    {/* Duration Tiers Editor (1 Week / 15 Days / 1 Month) */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80 text-xs">
-                      {(
-                        Array.isArray(featuredAddonPolicy.tiers) && featuredAddonPolicy.tiers.length > 0
-                          ? featuredAddonPolicy.tiers
-                          : [
-                            { id: '7d', label: '1 Week (7 Days)', durationDays: 7, pricePerSlotPkr: 700, weeklyBoosts: 2, isActive: true },
-                            { id: '15d', label: '15 Days', durationDays: 15, pricePerSlotPkr: 1100, weeklyBoosts: 3, isActive: true },
-                            { id: '30d', label: '1 Month (30 Days)', durationDays: 30, pricePerSlotPkr: 1500, weeklyBoosts: 3, isActive: true },
-                          ]
-                      ).map((tier, tIdx, arr) => (
-                        <div key={tier.id || tIdx} className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <input
-                              type="text"
-                              value={tier.label}
-                              onChange={(e) => {
-                                const nextTiers = [...arr];
-                                nextTiers[tIdx] = { ...tier, label: e.target.value };
-                                setFeaturedAddonPolicy((p) => ({ ...p, tiers: nextTiers }));
-                              }}
-                              className="flex-1 p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold text-xs"
-                            />
-                            <label className="flex items-center gap-1 text-[10px] text-emerald-300 font-bold cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={tier.isActive !== false}
-                                onChange={(e) => {
-                                  const nextTiers = [...arr];
-                                  nextTiers[tIdx] = { ...tier, isActive: e.target.checked };
-                                  setFeaturedAddonPolicy((p) => ({ ...p, tiers: nextTiers }));
-                                }}
-                                className="accent-emerald-500"
-                              />
-                              <span>Active</span>
-                            </label>
-                          </div>
-                          <div className="grid grid-cols-3 gap-2">
+                          {freeTrialPolicy.mode === 'AFTER_DAYS_UNSUBSCRIBED' && (
                             <div>
-                              <label className="text-[10px] text-slate-400 block mb-0.5">Days</label>
+                              <label className="text-slate-400 font-bold block mb-1">Days After Registration</label>
                               <input
                                 type="number"
                                 min={1}
-                                max={365}
-                                value={tier.durationDays}
-                                onChange={(e) => {
-                                  const nextTiers = [...arr];
-                                  nextTiers[tIdx] = { ...tier, durationDays: Math.max(1, Number(e.target.value) || 1) };
-                                  setFeaturedAddonPolicy((p) => ({ ...p, tiers: nextTiers }));
-                                }}
-                                className="w-full p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold"
+                                max={90}
+                                value={freeTrialPolicy.afterDays}
+                                onChange={(e) => setFreeTrialPolicy((p) => ({ ...p, afterDays: Math.max(1, Number(e.target.value) || 1) }))}
+                                className="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold"
                               />
                             </div>
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-0.5">PKR / Slot</label>
-                              <input
-                                type="number"
-                                min={0}
-                                max={1000000}
-                                value={tier.pricePerSlotPkr}
-                                onChange={(e) => {
-                                  const val = Math.max(0, Number(e.target.value) || 0);
-                                  const nextTiers = [...arr];
-                                  nextTiers[tIdx] = { ...tier, pricePerSlotPkr: val };
-                                  setFeaturedAddonPolicy((p) => ({
-                                    ...p,
-                                    tiers: nextTiers,
-                                    ...(tier.durationDays === 30 ? { pricePerSlotPkr: val } : {}),
-                                  }));
-                                }}
-                                className="w-full p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-amber-300 font-bold"
-                              />
+                          )}
+
+                          {freeTrialPolicy.mode === 'SPECIFIC_PARTNERS' && (
+                            <div className="md:col-span-2">
+                              <label className="text-slate-400 font-bold block mb-1">Select Specific Partners ({freeTrialPolicy.allowedUserIds.length} selected)</label>
+                              <div className="max-h-28 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl p-2 space-y-1">
+                                {dbDirectoryUsers
+                                  .filter((u: any) => ['LISTER', 'DRIVER', 'PROVIDER'].includes(String(u.role || '').toUpperCase()))
+                                  .map((u: any) => {
+                                    const uid = String(u.id);
+                                    const checked = freeTrialPolicy.allowedUserIds.includes(uid);
+                                    const displayName = u.full_name || u.business_name || u.phone || 'Partner';
+                                    return (
+                                      <label key={uid} className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                                        <input
+                                          type="checkbox"
+                                          checked={checked}
+                                          onChange={(e) => {
+                                            const ids = e.target.checked
+                                              ? [...freeTrialPolicy.allowedUserIds, uid]
+                                              : freeTrialPolicy.allowedUserIds.filter((x) => x !== uid);
+                                            setFreeTrialPolicy((p) => ({ ...p, allowedUserIds: ids }));
+                                          }}
+                                        />
+                                        <span>
+                                          {displayName} {u.business_name && u.full_name && u.business_name !== u.full_name ? `(${u.business_name})` : ''} — {u.role} ({u.phone || 'N/A'})
+                                        </span>
+                                      </label>
+                                    );
+                                  })}
+                              </div>
                             </div>
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-0.5">Boosts/wk</label>
-                              <input
-                                type="number"
-                                min={0}
-                                max={50}
-                                value={tier.weeklyBoosts}
-                                onChange={(e) => {
-                                  const val = Math.max(0, Number(e.target.value) || 0);
-                                  const nextTiers = [...arr];
-                                  nextTiers[tIdx] = { ...tier, weeklyBoosts: val };
-                                  setFeaturedAddonPolicy((p) => ({
-                                    ...p,
-                                    tiers: nextTiers,
-                                    ...(tier.durationDays === 30 ? { defaultWeeklyBoosts: val } : {}),
-                                  }));
-                                }}
-                                className="w-full p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-sky-300 font-bold"
-                              />
-                            </div>
+                          )}
+
+                          <div className="flex items-end">
+                            <button
+                              type="button"
+                              disabled={savingTrialPolicy}
+                              onClick={() => saveFreeTrialPolicy(freeTrialPolicy)}
+                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer disabled:opacity-50"
+                            >
+                              {savingTrialPolicy ? 'Saving...' : 'Save Trial Policy'}
+                            </button>
                           </div>
                         </div>
-                      ))}
+                      )}
                     </div>
 
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-800/80 text-xs">
-                      <label className="flex items-center gap-2 p-2 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={featuredAddonPolicy.includesVerifiedBadge}
-                          onChange={(e) => setFeaturedAddonPolicy((p) => ({ ...p, includesVerifiedBadge: e.target.checked }))}
-                          className="accent-sky-500"
-                        />
-                        <span className="text-sky-300 font-bold">
-                          Include Blue Verified Star Badge while Featured Ads are active
-                        </span>
-                      </label>
-
-                      <button
-                        type="button"
-                        disabled={savingFeaturedAddonPolicy}
-                        onClick={() => saveFeaturedAddonPolicy(featuredAddonPolicy)}
-                        className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer disabled:opacity-50"
-                      >
-                        {savingFeaturedAddonPolicy ? 'Saving...' : 'Save Featured Tiers & Verified Policy'}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* #1 TOP TRUSTED PARTNER PINNING (1 PER CATEGORY — ALWAYS RANK #1) */}
-                  <AdminTopTrustedPinningPanel
-                    onNotice={(msg) => {
-                      setAdminNotice(msg);
-                      setTimeout(() => setAdminNotice(null), 4000);
-                    }}
-                  />
-
-                  {/* 0. CATEGORY PROMOTIONAL FREE REGISTRATION POLICIES (LAUNCH WAIVERS) */}
-                  <div className="bg-gradient-to-r from-slate-950 via-emerald-950/20 to-slate-950 rounded-2xl border-2 border-emerald-500/40 p-5 space-y-4 shadow-xl">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-lg shadow-xs">
-                          🎁
-                        </div>
+                    {/* Featured Top-Spot Add-On Master Control (Synced to /subscription Checkout & Standalone Featured Mode) */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-slate-950/70 border border-amber-500/30 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-black text-sm text-white">
-                              Category Promotional Free Registration Policies
-                            </h4>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-black">
-                              {categoryPromoPolicies.filter((p) => p.isFreePromoActive).length} Active Free Categories
+                          <h4 className="font-extrabold text-sm text-white flex items-center gap-2 flex-wrap">
+                            <span>★ Featured Ads &amp; Blue Verified Badge — Duration Tiers &amp; Pricing</span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${featuredAddonPolicy.enabled ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700'}`}>
+                              {featuredAddonPolicy.enabled ? 'ACTIVE ON CHECKOUT & UPSELL' : 'DISABLED'}
                             </span>
-                          </div>
-                          <p className="text-[11px] text-slate-400">
-                            When active, new registrants in that category receive a 100% Free Promo Pass (Rs. 0 paid invoice recorded with full package value). Listings remain pending until Super Admin / Agent approval.
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenGrantFreeModal()}
-                        className="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-black shadow-md flex items-center gap-1.5 transition cursor-pointer self-start sm:self-auto"
-                      >
-                        <span>🎁 Grant Individual Waiver</span>
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {categoryPromoPolicies.map((pol) => (
-                        <div
-                          key={pol.category}
-                          className={`p-4 rounded-xl border flex flex-col justify-between space-y-3 transition ${pol.isFreePromoActive
-                            ? 'bg-slate-900/90 border-emerald-500/50 shadow-md'
-                            : 'bg-slate-950/60 border-slate-800 opacity-60'
-                            }`}
-                        >
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between">
-                              <span className="font-extrabold text-sm text-white flex items-center gap-1.5">
-                                <span>{pol.category === 'DRIVER' ? '👨‍✈️' : pol.category === 'RENT_A_CAR' ? '🚗' : pol.category === 'PICK_AND_DROP' ? '🚌' : pol.category === 'HOME_SHIFTING' ? '📦' : '🛣️'}</span>
-                                <span>{pol.label}</span>
-                              </span>
-                              <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-black ${pol.isFreePromoActive
-                                  ? 'bg-emerald-500 text-black'
-                                  : 'bg-slate-800 text-slate-400'
-                                  }`}
-                              >
-                                {pol.isFreePromoActive ? '100% FREE ACTIVE' : 'CHARGED (PAID)'}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-slate-400 leading-snug">
-                              {pol.reason}
-                            </p>
-                          </div>
-
-                          <div className="pt-2 border-t border-slate-800/80 space-y-1 text-xs">
-                            <div className="flex justify-between text-slate-300">
-                              <span className="text-slate-400">Regular Package Rate:</span>
-                              <span className="font-bold line-through text-slate-400">PKR {formatPKR(pol.displayOriginalPrice)}</span>
-                            </div>
-                            <div className="flex justify-between text-emerald-400 font-bold">
-                              <span>Charged Amount:</span>
-                              <span>PKR 0 (100% Free Promo)</span>
-                            </div>
-                            <div className="flex justify-between text-slate-300">
-                              <span className="text-slate-400">Duration Period:</span>
-                              <span className="font-bold text-white">{pol.freeDurationDays} Days ({pol.billingCycle || (pol.freeDurationDays >= 300 ? 'ANNUAL' : 'MONTHLY')})</span>
-                            </div>
-                            <div className="flex justify-between text-slate-300">
-                              <span className="text-slate-400">Allowed Listing Quota:</span>
-                              <span className="font-bold text-cyan-300">
-                                {pol.quota || (pol.category === 'DRIVER' ? 1 : 15)} {pol.quota === 1 || pol.category === 'DRIVER' ? 'Listing' : 'Listings'}
-                              </span>
-                            </div>
-                            <div className="flex justify-between text-slate-300">
-                              <span className="text-slate-400">Listing Approval Gate:</span>
-                              <span className="font-bold text-amber-300">{pol.requiresListingApproval ? 'Pending Admin/Agent' : 'Instant Live'}</span>
-                            </div>
-                          </div>
-
-                          <div className="pt-2 border-t border-slate-800/80 flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setEditingPromoPolicy(pol)}
-                              className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
-                              title="Edit duration, quota, and rates for this category"
-                            >
-                              ⚙️ Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleCategoryPromo(pol.category)}
-                              className={`flex-1 py-2 px-3 rounded-xl text-xs font-black transition cursor-pointer text-center ${pol.isFreePromoActive
-                                ? 'bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800'
-                                : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm'
-                                }`}
-                            >
-                              {pol.isFreePromoActive ? 'Disable Free Promo' : 'Enable 100% Free Launch Offer'}
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* 0.5. INDIVIDUAL USER / LISTER / DRIVER SUBSCRIPTION SEARCH & MANAGER */}
-                </div>
-              )}
-
-              {plansSubTab === 'individual' && (
-                <div className="space-y-5">
-                  <div className="bg-slate-950/90 rounded-2xl border-2 border-indigo-500/30 p-5 space-y-4 shadow-xl">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-lg shadow-xs">
-                          🔍
-                        </div>
-                        <div>
-                          <h4 className="font-black text-sm text-white">
-                            Individual Partner Subscription, Featured &amp; Listing Concierge Manager (Live Neon DB)
                           </h4>
-                          <p className="text-[11px] text-slate-400">
-                            Search any real partner by Mobile Number (+92...), CNIC, Email, or Business Name to assign paid packages, activate Featured Ads &amp; Blue Verified Badge, or publish/manage their listings.
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            Only partners who purchase Featured Ads unlock the Blue Verified Badge + Top-of-Search spotlight. Duration is strictly capped to their active subscription expiry date.
                           </p>
                         </div>
-                      </div>
-                    </div>
-
-                    <div className="relative">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                      <input
-                        type="text"
-                        placeholder="Search partner in Neon DB by Mobile (+92...), CNIC, Email, or Name..."
-                        value={plansUserSearchTerm}
-                        onChange={(e) => setPlansUserSearchTerm(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder:text-slate-500 font-medium focus:border-indigo-500 focus:outline-hidden"
-                      />
-                    </div>
-
-                    {(() => {
-                      const q = plansUserSearchTerm.trim().toLowerCase();
-                      const cleanQ = q.replace(/\D/g, '');
-                      const livePartners = allMergedDirectoryUsers.filter(
-                        (u: any) => u.role !== 'CUSTOMER' && u.role !== 'AGENT' && u.role !== 'SUPER_ADMIN'
-                      );
-                      const matched = q
-                        ? livePartners.filter((u: any) => {
-                          const nameMatch = String(u.name || '').toLowerCase().includes(q);
-                          const contactMatch = String(u.contactPerson || '').toLowerCase().includes(q);
-                          const emailMatch = String(u.email || '').toLowerCase().includes(q);
-                          const cnicMatch = String(u.cnic || '').toLowerCase().includes(q);
-                          const phoneMatch = cleanQ.length > 2 && String(u.phone || '').replace(/\D/g, '').includes(cleanQ);
-                          return nameMatch || contactMatch || emailMatch || cnicMatch || phoneMatch;
-                        })
-                        : livePartners.slice(0, 12);
-
-                      if (matched.length === 0) {
-                        return (
-                          <div className="p-4 bg-slate-900/60 rounded-xl border border-slate-800 text-xs text-slate-400 text-center">
-                            No partner in Neon DB matched &ldquo;{plansUserSearchTerm}&rdquo;.
-                          </div>
-                        );
-                      }
-
-                      return (
-                        <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
-                          {matched.map((user: any) => {
-                            const isActive = user.subscriptionStatus === 'ACTIVE';
-                            const isPaused = user.subscriptionStatus === 'PAUSED';
-                            return (
-                              <div
-                                key={user.id}
-                                className="p-3.5 bg-slate-900/90 rounded-xl border border-slate-800 hover:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
-                              >
-                                <div className="space-y-1">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-bold text-white text-sm">{user.name}</span>
-                                    {user.isVerifiedPartner && <BlueVerifiedBadge verified size={14} />}
-                                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">
-                                      {user.role}
-                                    </span>
-                                    <span
-                                      className={`px-2 py-0.5 rounded text-[10px] font-black ${isActive
-                                        ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                                        : isPaused
-                                          ? 'bg-amber-950 text-amber-300 border border-amber-800'
-                                          : 'bg-slate-800 text-slate-400 border border-slate-700'
-                                        }`}
-                                    >
-                                      {user.subscriptionStatus}
-                                    </span>
-                                  </div>
-                                  <div className="flex flex-wrap items-center gap-3 text-slate-400 text-[11px]">
-                                    <span>📞 <strong className="text-slate-200 font-mono">{user.phone}</strong></span>
-                                    <span>📍 {user.city}</span>
-                                    <span>📦 Plan: <strong className="text-emerald-400">{user.plan}</strong></span>
-                                    {user.subscriptionExpiresAt && (
-                                      <span>
-                                        ⏳ Ends:{' '}
-                                        <strong className="text-amber-300">
-                                          {new Date(user.subscriptionExpiresAt).toLocaleDateString('en-GB')}
-                                        </strong>
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => openConciergeForPartner(user.id, 'package')}
-                                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold transition cursor-pointer"
-                                  >
-                                    📦 Assign / Extend Package
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => openConciergeForPartner(user.id, 'featured')}
-                                    className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-extrabold transition cursor-pointer"
-                                  >
-                                    ★ Featured &amp; Verified
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => openConciergeForPartner(user.id, 'listings')}
-                                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl font-bold transition cursor-pointer"
-                                  >
-                                    ➕ Listings ({user.activeListingsCount || 0})
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      );
-                    })()}
-                  </div>
-
-                  {/* LIVE NEON DB PENDING SUBSCRIBER APPROVALS QUEUE */}
-                  <div className="bg-slate-950/90 rounded-2xl border-2 border-amber-500/30 p-5 space-y-4 shadow-lg">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-lg">
-                          ⏳
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-black text-sm text-white">Pending Subscriber Payment Approvals (Live Neon DB)</h4>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-black">
-                              {dbPendingSubs.length} Pending
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-400">
-                            Subscribers who submitted bank slips or mobile payment proofs waiting for Transaction ID verification
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={loadDbPendingSubs}
-                        className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1 self-start sm:self-auto"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>Refresh Queue</span>
-                      </button>
-                    </div>
-
-                    {dbPendingSubs.length === 0 ? (
-                      <div className="p-4 bg-emerald-950/30 border border-emerald-800/40 rounded-xl text-center">
-                        <p className="text-xs font-bold text-emerald-400">
-                          ✓ All subscription requests in Neon DB are up to date. No pending payments awaiting approval.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        {dbPendingSubs.map((s: any) => (
-                          <div
-                            key={s.id}
-                            className="p-4 bg-slate-900 border border-amber-500/40 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4"
-                          >
-                            <div className="space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-black text-sm text-white">{s.full_name || s.business_name || 'Partner'}</span>
-                                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">
-                                  {s.role || 'PARTNER'}
-                                </span>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                                <span>📞 {s.phone || 'N/A'}</span>
-                                <span>📦 Plan: <strong className="text-amber-300">{s.plan_name || 'Subscription'}</strong></span>
-                                <span>💰 Amount: <strong className="text-emerald-400">PKR {formatPKR(Number(s.amount_paid_pkr || 0))}</strong></span>
-                                <span className="font-mono text-slate-300">
-                                  🧾 Ref:{' '}
-                                  <strong className={isPendingTransactionRef(s.payment_reference) ? 'text-amber-300' : 'text-white'}>
-                                    {formatTransactionRefDisplay(s.payment_reference)}
-                                  </strong>
-                                </span>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setInspectingSubModal(s)}
-                                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black shadow-md transition cursor-pointer"
-                              >
-                                ✓ Verify TID &amp; Approve
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDbSubAction(s.id, 'REJECT', s.user_id)}
-                                className="px-3 py-2 bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800 rounded-xl text-xs font-bold transition cursor-pointer"
-                              >
-                                ✕ Reject
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Plans Grid (Filtered by Category Tabs & Search) */}
-              {plansSubTab === 'packages' && (
-                <div className="space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {[
-                        { id: 'ALL', label: `All (${plans.length})` },
-                        { id: 'CAR_RENTAL', label: `🚗 Car Rental (${plans.filter((p) => p.targetRole === 'CAR_RENTAL').length})` },
-                        { id: 'DRIVER', label: `👨‍✈️ Drivers (${plans.filter((p) => p.targetRole === 'DRIVER').length})` },
-                        { id: 'PICK_AND_DROP', label: `🚌 Pick & Drop (${plans.filter((p) => p.targetRole === 'PICK_AND_DROP').length})` },
-                        { id: 'SHIFTING', label: `📦 Movers & Cargo (${plans.filter((p) => p.targetRole === 'SHIFTING').length})` },
-                        { id: 'CITY_TO_CITY', label: `🛣️ City to City (${plans.filter((p) => (p.targetRole as string) === 'CITY_TO_CITY').length})` },
-                      ].map((cat) => (
                         <button
-                          key={cat.id}
                           type="button"
-                          onClick={() => setPlansCategoryFilter(cat.id as any)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${plansCategoryFilter === cat.id
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800'
+                          onClick={() => {
+                            const next = { ...featuredAddonPolicy, enabled: !featuredAddonPolicy.enabled };
+                            setFeaturedAddonPolicy(next);
+                            saveFeaturedAddonPolicy(next);
+                          }}
+                          className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${featuredAddonPolicy.enabled
+                            ? 'bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700'
+                            : 'bg-emerald-600 hover:bg-emerald-500 text-white'
                             }`}
                         >
-                          {cat.label}
+                          {featuredAddonPolicy.enabled ? 'Disable Featured Checkout' : 'Enable Featured Checkout'}
                         </button>
-                      ))}
-                    </div>
-                    <input
-                      type="text"
-                      value={plansSearchQuery}
-                      onChange={(e) => setPlansSearchQuery(e.target.value)}
-                      placeholder="Search package name or quota..."
-                      className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-400 min-w-[220px]"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {plans
-                      .filter((p) => {
-                        if (plansCategoryFilter !== 'ALL' && p.targetRole !== plansCategoryFilter) return false;
-                        if (plansSearchQuery.trim()) {
-                          const q = plansSearchQuery.toLowerCase();
-                          return p.name.toLowerCase().includes(q) || String(p.maxListings).includes(q);
-                        }
-                        return true;
-                      })
-                      .map((p) => (
-                        <div
-                          key={p.id}
-                          className={`p-5 rounded-2xl border flex flex-col justify-between space-y-4 transition ${p.isActive
-                            ? 'bg-slate-950/80 border-slate-800 hover:border-slate-700'
-                            : 'bg-slate-950/40 border-slate-900 opacity-60'
-                            }`}
-                        >
-                          <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                              <span className="font-mono text-[10px] font-bold text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800 uppercase">
-                                {p.targetRole}
-                              </span>
-                              <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${p.isActive ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-slate-800 text-slate-400'
-                                }`}>
-                                {p.isActive ? 'ACTIVE' : 'INACTIVE'}
-                              </span>
-                            </div>
-
-                            <div>
-                              <h4 className="font-extrabold text-sm text-white">{p.name}</h4>
-                              {/* WAS - NOW Pricing Display */}
-                              <div className="mt-1 space-y-0.5">
-                                {p.wasPrice && p.wasPrice > p.price && (
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs text-slate-400 line-through font-semibold">
-                                      WAS PKR {formatPKR(p.wasPrice)}
-                                    </span>
-                                    <span className="text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30 px-1.5 py-0.2 rounded-full">
-                                      {Math.round(((p.wasPrice - p.price) / p.wasPrice) * 100)}% OFF
-                                    </span>
-                                  </div>
-                                )}
-                                <div className="flex items-baseline gap-1.5">
-                                  <span className="text-[11px] font-bold text-slate-400 uppercase">NOW:</span>
-                                  <span className="text-2xl font-black text-emerald-400">PKR {formatPKR(p.price)}</span>
-                                  <span className="text-xs text-slate-400">/{p.billingCycle.toLowerCase()}</span>
-                                </div>
-                              </div>
-                              <span className="text-xs font-bold text-slate-300 block mt-2">
-                                Quota: <strong className="text-white">{p.maxListings} Vehicles / Routes</strong>
-                                {(p as any).durationLabel ? <span className="text-slate-400 font-normal"> · {(p as any).durationLabel}</span> : null}
-                              </span>
-                              <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700">
-                                  Audience: {(p as any).audience === 'NEW_USERS' ? 'New Partners Only' : (p as any).audience === 'EXISTING_SUBSCRIBERS' ? 'Renewals Only' : 'All Partners'}
-                                </span>
-                                {Number((p as any).featuredQuota || 0) > 0 && (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                    ★ {(p as any).featuredQuota} Featured ({(p as any).featuredDurationDays || 30}d)
-                                  </span>
-                                )}
-                                {Number((p as any).weeklyBoostQuota || 0) > 0 && (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                                    🚀 {(p as any).weeklyBoostQuota}x/wk Boost
-                                  </span>
-                                )}
-                                {Boolean((p as any).includesVerifiedBadge) && (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1877F2]/20 text-sky-300 border border-[#1877F2]/40">
-                                    ✓ Blue Verified Star
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Feature Chips */}
-                            <div className="pt-2 border-t border-slate-900 space-y-1">
-                              {p.features?.map((f: string, idx: number) => (
-                                <div key={idx} className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                  <span>{f}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-
-                          <div className="pt-3 border-t border-slate-900 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setEditingPlan({ ...p, featuresText: p.features ? p.features.join(', ') : '' })}
-                                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1 transition cursor-pointer"
-                              >
-                                <Edit3 className="w-3 h-3 text-emerald-400" />
-                                <span>Edit</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleTogglePlanStatus(p.id)}
-                                className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-xl text-[11px] font-semibold border border-slate-800 cursor-pointer"
-                              >
-                                {p.isActive ? 'Disable' : 'Enable'}
-                              </button>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleDeletePlan(p.id, p.name)}
-                              className="p-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 rounded-xl border border-rose-800 transition cursor-pointer"
-                              title="Delete Plan"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              )}
-
-              {/* 3. RECEIVING PAYMENT METHODS & ONLINE GATEWAYS */}
-              {plansSubTab === 'payments' && (
-                <div id="payment-methods-config" className="bg-slate-950/90 rounded-2xl border border-slate-800 p-5 space-y-5 shadow-lg">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-lg">
-                        💳
                       </div>
-                      <div>
-                        <h4 className="font-black text-sm text-white">Platform Subscription Receiving Accounts</h4>
-                        <p className="text-[11px] text-slate-400">
-                          Official receiving accounts displayed to subscribers when paying for marketplace listing packages.
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={savingPaymentMethods}
-                      onClick={handleSavePaymentMethods}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shadow-sm"
-                    >
-                      <Save className="w-3.5 h-3.5" />
-                      <span>{savingPaymentMethods ? 'Saving...' : 'Save Accounts & Gateways to DB'}</span>
-                    </button>
-                  </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
-                    {/* Bank Account */}
-                    <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-200 flex items-center gap-1.5">
-                          <Building className="w-4 h-4 text-emerald-400" />
-                          <span>Commercial Bank</span>
-                        </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-                          IBAN Active
-                        </span>
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] text-slate-400 block">Bank Name</label>
-                        <input
-                          type="text"
-                          value={paymentMethodsForm.bankName}
-                          onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, bankName: e.target.value })}
-                          className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
-                        />
-                        <label className="text-[11px] text-slate-400 block pt-1">Account Title</label>
-                        <input
-                          type="text"
-                          value={paymentMethodsForm.bankTitle}
-                          onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, bankTitle: e.target.value })}
-                          className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
-                        />
-                        <label className="text-[11px] text-slate-400 block pt-1">IBAN / Account Number</label>
-                        <input
-                          type="text"
-                          value={paymentMethodsForm.iban}
-                          onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, iban: e.target.value })}
-                          className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg font-mono text-cyan-300 font-bold"
-                        />
-                      </div>
-                    </div>
-
-                    {/* EasyPaisa */}
-                    <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-200 flex items-center gap-1.5">
-                          <Wallet className="w-4 h-4 text-emerald-400" />
-                          <span>EasyPaisa Account</span>
-                        </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-                          Mobile Wallet
-                        </span>
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] text-slate-400 block">EasyPaisa Title</label>
-                        <input
-                          type="text"
-                          value={paymentMethodsForm.easypaisaTitle}
-                          onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, easypaisaTitle: e.target.value })}
-                          className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
-                        />
-                        <label className="text-[11px] text-slate-400 block pt-1">Mobile Account Number</label>
-                        <input
-                          type="text"
-                          value={paymentMethodsForm.easypaisaNumber}
-                          onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, easypaisaNumber: e.target.value })}
-                          className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg font-mono text-emerald-400 font-bold"
-                        />
-                      </div>
-                    </div>
-
-                    {/* JazzCash & Raast */}
-                    <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-200 flex items-center gap-1.5">
-                          <CreditCard className="w-4 h-4 text-amber-400" />
-                          <span>JazzCash & Raast</span>
-                        </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
-                          Instant Settlement
-                        </span>
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] text-slate-400 block">JazzCash Title</label>
-                        <input
-                          type="text"
-                          value={paymentMethodsForm.jazzcashTitle}
-                          onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, jazzcashTitle: e.target.value })}
-                          className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
-                        />
-                        <label className="text-[11px] text-slate-400 block pt-1">JazzCash Number / Till</label>
-                        <input
-                          type="text"
-                          value={paymentMethodsForm.jazzcashNumber}
-                          onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, jazzcashNumber: e.target.value })}
-                          className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg font-mono text-amber-300 font-bold"
-                        />
-                        <label className="text-[11px] text-slate-400 block pt-1">State Bank Raast ID</label>
-                        <input
-                          type="text"
-                          value={paymentMethodsForm.raastId}
-                          onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, raastId: e.target.value })}
-                          className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg font-mono text-sky-300 font-bold"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Custom Payment Methods Builder */}
-                  <div className="pt-4 border-t border-slate-800 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h5 className="font-extrabold text-xs text-white">Custom Bank / Wallet Payment Methods</h5>
-                        <p className="text-[11px] text-slate-400">Add SadaPay, NayaPay, HBL, UBL, or any custom receiving account shown at checkout.</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPaymentMethodsForm((prev) => ({
-                            ...prev,
-                            customMethods: [
-                              ...prev.customMethods,
-                              {
-                                id: `cm-${Date.now()}`,
-                                label: 'NayaPay / SadaPay',
-                                accountTitle: 'Rido Technologies',
-                                accountNumber: '',
-                                instructions: 'Transfer and upload screenshot',
-                                isActive: true,
-                              },
-                            ],
-                          }))
-                        }
-                        className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer"
-                      >
-                        + Add Custom Payment Method
-                      </button>
-                    </div>
-
-                    {paymentMethodsForm.customMethods.length > 0 && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                        {paymentMethodsForm.customMethods.map((cm, idx) => (
-                          <div key={cm.id} className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                      {/* Duration Tiers Editor (1 Week / 15 Days / 1 Month) */}
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80 text-xs">
+                        {(
+                          Array.isArray(featuredAddonPolicy.tiers) && featuredAddonPolicy.tiers.length > 0
+                            ? featuredAddonPolicy.tiers
+                            : [
+                              { id: '7d', label: '1 Week (7 Days)', durationDays: 7, pricePerSlotPkr: 700, weeklyBoosts: 2, isActive: true },
+                              { id: '15d', label: '15 Days', durationDays: 15, pricePerSlotPkr: 1100, weeklyBoosts: 3, isActive: true },
+                              { id: '30d', label: '1 Month (30 Days)', durationDays: 30, pricePerSlotPkr: 1500, weeklyBoosts: 3, isActive: true },
+                            ]
+                        ).map((tier, tIdx, arr) => (
+                          <div key={tier.id || tIdx} className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <input
                                 type="text"
-                                value={cm.label}
+                                value={tier.label}
                                 onChange={(e) => {
-                                  const next = [...paymentMethodsForm.customMethods];
-                                  next[idx] = { ...cm, label: e.target.value };
-                                  setPaymentMethodsForm({ ...paymentMethodsForm, customMethods: next });
+                                  const nextTiers = [...arr];
+                                  nextTiers[tIdx] = { ...tier, label: e.target.value };
+                                  setFeaturedAddonPolicy((p) => ({ ...p, tiers: nextTiers }));
                                 }}
-                                placeholder="Method Name (e.g. SadaPay)"
-                                className="flex-1 p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white font-bold"
+                                className="flex-1 p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold text-xs"
                               />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const next = paymentMethodsForm.customMethods.filter((x) => x.id !== cm.id);
-                                  setPaymentMethodsForm({ ...paymentMethodsForm, customMethods: next });
-                                }}
-                                className="px-2 py-1 rounded-lg bg-rose-950 text-rose-300 border border-rose-800 text-[10px] font-bold cursor-pointer"
-                              >
-                                Remove
-                              </button>
+                              <label className="flex items-center gap-1 text-[10px] text-emerald-300 font-bold cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={tier.isActive !== false}
+                                  onChange={(e) => {
+                                    const nextTiers = [...arr];
+                                    nextTiers[tIdx] = { ...tier, isActive: e.target.checked };
+                                    setFeaturedAddonPolicy((p) => ({ ...p, tiers: nextTiers }));
+                                  }}
+                                  className="accent-emerald-500"
+                                />
+                                <span>Active</span>
+                              </label>
                             </div>
-                            <input
-                              type="text"
-                              value={cm.accountTitle}
-                              onChange={(e) => {
-                                const next = [...paymentMethodsForm.customMethods];
-                                next[idx] = { ...cm, accountTitle: e.target.value };
-                                setPaymentMethodsForm({ ...paymentMethodsForm, customMethods: next });
-                              }}
-                              placeholder="Account Title"
-                              className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
-                            />
-                            <input
-                              type="text"
-                              value={cm.accountNumber}
-                              onChange={(e) => {
-                                const next = [...paymentMethodsForm.customMethods];
-                                next[idx] = { ...cm, accountNumber: e.target.value };
-                                setPaymentMethodsForm({ ...paymentMethodsForm, customMethods: next });
-                              }}
-                              placeholder="Account / IBAN / Mobile #"
-                              className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg font-mono text-emerald-300"
-                            />
+                            <div className="grid grid-cols-3 gap-2">
+                              <div>
+                                <label className="text-[10px] text-slate-400 block mb-0.5">Days</label>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={365}
+                                  value={tier.durationDays}
+                                  onChange={(e) => {
+                                    const nextTiers = [...arr];
+                                    nextTiers[tIdx] = { ...tier, durationDays: Math.max(1, Number(e.target.value) || 1) };
+                                    setFeaturedAddonPolicy((p) => ({ ...p, tiers: nextTiers }));
+                                  }}
+                                  className="w-full p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[10px] text-slate-400 block mb-0.5">PKR / Slot</label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={1000000}
+                                  value={tier.pricePerSlotPkr}
+                                  onChange={(e) => {
+                                    const val = Math.max(0, Number(e.target.value) || 0);
+                                    const nextTiers = [...arr];
+                                    nextTiers[tIdx] = { ...tier, pricePerSlotPkr: val };
+                                    setFeaturedAddonPolicy((p) => ({
+                                      ...p,
+                                      tiers: nextTiers,
+                                      ...(tier.durationDays === 30 ? { pricePerSlotPkr: val } : {}),
+                                    }));
+                                  }}
+                                  className="w-full p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-amber-300 font-bold"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[10px] text-slate-400 block mb-0.5">Boosts/wk</label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={50}
+                                  value={tier.weeklyBoosts}
+                                  onChange={(e) => {
+                                    const val = Math.max(0, Number(e.target.value) || 0);
+                                    const nextTiers = [...arr];
+                                    nextTiers[tIdx] = { ...tier, weeklyBoosts: val };
+                                    setFeaturedAddonPolicy((p) => ({
+                                      ...p,
+                                      tiers: nextTiers,
+                                      ...(tier.durationDays === 30 ? { defaultWeeklyBoosts: val } : {}),
+                                    }));
+                                  }}
+                                  className="w-full p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-sky-300 font-bold"
+                                />
+                              </div>
+                            </div>
                           </div>
                         ))}
                       </div>
-                    )}
-                  </div>
 
-                  {/* Future-Ready Online Payment Gateways (EasyPaisa / JazzCash / Online Cards) */}
-                  <div className="pt-4 border-t border-slate-800 space-y-3">
-                    <div>
-                      <h5 className="font-extrabold text-xs text-white">Online Payment Gateways (EasyPaisa, JazzCash &amp; Visa/Mastercard)</h5>
-                      <p className="text-[11px] text-slate-400">
-                        Not integrated yet. Do not enter credentials here; a future integration must use server-side secrets.
-                      </p>
-                    </div>
-                    <fieldset disabled className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs opacity-50">
-                      <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-emerald-300">EasyPaisa Online API</span>
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-800/80 text-xs">
+                        <label className="flex items-center gap-2 p-2 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={paymentMethodsForm.onlineGateways.easypaisaDirect.enabled}
-                            onChange={(e) =>
-                              setPaymentMethodsForm({
-                                ...paymentMethodsForm,
-                                onlineGateways: {
-                                  ...paymentMethodsForm.onlineGateways,
-                                  easypaisaDirect: { ...paymentMethodsForm.onlineGateways.easypaisaDirect, enabled: e.target.checked },
-                                },
-                              })
-                            }
-                            className="w-4 h-4 cursor-pointer"
+                            checked={featuredAddonPolicy.includesVerifiedBadge}
+                            onChange={(e) => setFeaturedAddonPolicy((p) => ({ ...p, includesVerifiedBadge: e.target.checked }))}
+                            className="accent-sky-500"
                           />
-                        </div>
-                        <input
-                          type="text"
-                          placeholder="Store / Merchant ID"
-                          value={paymentMethodsForm.onlineGateways.easypaisaDirect.merchantId}
-                          onChange={(e) =>
-                            setPaymentMethodsForm({
-                              ...paymentMethodsForm,
-                              onlineGateways: {
-                                ...paymentMethodsForm.onlineGateways,
-                                easypaisaDirect: { ...paymentMethodsForm.onlineGateways.easypaisaDirect, merchantId: e.target.value },
-                              },
-                            })
-                          }
-                          className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
-                        />
-                        <input
-                          type="password"
-                          placeholder="Hash / Secret Key"
-                          value={paymentMethodsForm.onlineGateways.easypaisaDirect.secretKey}
-                          onChange={(e) =>
-                            setPaymentMethodsForm({
-                              ...paymentMethodsForm,
-                              onlineGateways: {
-                                ...paymentMethodsForm.onlineGateways,
-                                easypaisaDirect: { ...paymentMethodsForm.onlineGateways.easypaisaDirect, secretKey: e.target.value },
-                              },
-                            })
-                          }
-                          className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Checkout Script / API URL"
-                          value={paymentMethodsForm.onlineGateways.easypaisaDirect.scriptUrl}
-                          onChange={(e) =>
-                            setPaymentMethodsForm({
-                              ...paymentMethodsForm,
-                              onlineGateways: {
-                                ...paymentMethodsForm.onlineGateways,
-                                easypaisaDirect: { ...paymentMethodsForm.onlineGateways.easypaisaDirect, scriptUrl: e.target.value },
-                              },
-                            })
-                          }
-                          className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-sky-300 font-mono"
-                        />
-                      </div>
-
-                      <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-amber-300">JazzCash Merchant API</span>
-                          <input
-                            type="checkbox"
-                            checked={paymentMethodsForm.onlineGateways.jazzcashDirect.enabled}
-                            onChange={(e) =>
-                              setPaymentMethodsForm({
-                                ...paymentMethodsForm,
-                                onlineGateways: {
-                                  ...paymentMethodsForm.onlineGateways,
-                                  jazzcashDirect: { ...paymentMethodsForm.onlineGateways.jazzcashDirect, enabled: e.target.checked },
-                                },
-                              })
-                            }
-                            className="w-4 h-4 cursor-pointer"
-                          />
-                        </div>
-                        <input
-                          type="text"
-                          placeholder="Merchant ID"
-                          value={paymentMethodsForm.onlineGateways.jazzcashDirect.merchantId}
-                          onChange={(e) =>
-                            setPaymentMethodsForm({
-                              ...paymentMethodsForm,
-                              onlineGateways: {
-                                ...paymentMethodsForm.onlineGateways,
-                                jazzcashDirect: { ...paymentMethodsForm.onlineGateways.jazzcashDirect, merchantId: e.target.value },
-                              },
-                            })
-                          }
-                          className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
-                        />
-                        <input
-                          type="password"
-                          placeholder="Integrity Salt / Password"
-                          value={paymentMethodsForm.onlineGateways.jazzcashDirect.secretKey}
-                          onChange={(e) =>
-                            setPaymentMethodsForm({
-                              ...paymentMethodsForm,
-                              onlineGateways: {
-                                ...paymentMethodsForm.onlineGateways,
-                                jazzcashDirect: { ...paymentMethodsForm.onlineGateways.jazzcashDirect, secretKey: e.target.value },
-                              },
-                            })
-                          }
-                          className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Checkout Script / API URL"
-                          value={paymentMethodsForm.onlineGateways.jazzcashDirect.scriptUrl}
-                          onChange={(e) =>
-                            setPaymentMethodsForm({
-                              ...paymentMethodsForm,
-                              onlineGateways: {
-                                ...paymentMethodsForm.onlineGateways,
-                                jazzcashDirect: { ...paymentMethodsForm.onlineGateways.jazzcashDirect, scriptUrl: e.target.value },
-                              },
-                            })
-                          }
-                          className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-sky-300 font-mono"
-                        />
-                      </div>
-
-                      <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-sky-300">Online Cards (Visa / MC)</span>
-                          <input
-                            type="checkbox"
-                            checked={paymentMethodsForm.onlineGateways.onlineCards.enabled}
-                            onChange={(e) =>
-                              setPaymentMethodsForm({
-                                ...paymentMethodsForm,
-                                onlineGateways: {
-                                  ...paymentMethodsForm.onlineGateways,
-                                  onlineCards: { ...paymentMethodsForm.onlineGateways.onlineCards, enabled: e.target.checked },
-                                },
-                              })
-                            }
-                            className="w-4 h-4 cursor-pointer"
-                          />
-                        </div>
-                        <input
-                          type="text"
-                          placeholder="Gateway (e.g. PayFast / Stripe)"
-                          value={paymentMethodsForm.onlineGateways.onlineCards.providerName}
-                          onChange={(e) =>
-                            setPaymentMethodsForm({
-                              ...paymentMethodsForm,
-                              onlineGateways: {
-                                ...paymentMethodsForm.onlineGateways,
-                                onlineCards: { ...paymentMethodsForm.onlineGateways.onlineCards, providerName: e.target.value },
-                              },
-                            })
-                          }
-                          className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Public Key / Client ID"
-                          value={paymentMethodsForm.onlineGateways.onlineCards.publicKey}
-                          onChange={(e) =>
-                            setPaymentMethodsForm({
-                              ...paymentMethodsForm,
-                              onlineGateways: {
-                                ...paymentMethodsForm.onlineGateways,
-                                onlineCards: { ...paymentMethodsForm.onlineGateways.onlineCards, publicKey: e.target.value },
-                              },
-                            })
-                          }
-                          className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Checkout Script / Redirect URL"
-                          value={paymentMethodsForm.onlineGateways.onlineCards.scriptUrl}
-                          onChange={(e) =>
-                            setPaymentMethodsForm({
-                              ...paymentMethodsForm,
-                              onlineGateways: {
-                                ...paymentMethodsForm.onlineGateways,
-                                onlineCards: { ...paymentMethodsForm.onlineGateways.onlineCards, scriptUrl: e.target.value },
-                              },
-                            })
-                          }
-                          className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-sky-300 font-mono"
-                        />
-                      </div>
-                    </fieldset>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* TAB 3B: SUBSCRIPTION PROMO CODES & COUNTRY-RESTRICTED DISCOUNTS            */}
-          {/* ========================================================================= */}
-          {activeTab === 'promocodes' && (
-            <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-extrabold text-base text-white">Subscription Promo Codes & Regional Whitelisting</h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                      {promoCodes.filter((p) => p.isActive).length} ACTIVE
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Percentage (%) or Fixed Currency discounts for subscribers. Whitelist specific countries (e.g. PK only, DE only) or GLOBAL.
-                    Subscribers from non-whitelisted countries will never see or be able to apply restricted codes.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAddPromoModal(true)}
-                  className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-lg shadow-emerald-950/40"
-                >
-                  <Gift className="w-4 h-4" />
-                  <span>➕ Create Promo Code</span>
-                </button>
-              </div>
-
-              {/* Promo Cards Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {promoCodes.map((promo) => {
-                  const isGlobal = promo.targetCountries.includes('GLOBAL');
-                  return (
-                    <div
-                      key={promo.id}
-                      className={`p-5 rounded-2xl border flex flex-col justify-between space-y-4 transition ${promo.isActive
-                        ? 'bg-slate-950/90 border-slate-800 hover:border-slate-700 shadow-md'
-                        : 'bg-slate-950/40 border-slate-900 opacity-60'
-                        }`}
-                    >
-                      <div className="space-y-3">
-                        {/* Header Badges */}
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-xs font-black text-amber-300 bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-800/60 uppercase tracking-wider flex items-center gap-1">
-                              <Tag className="w-3 h-3 text-amber-400" />
-                              {promo.code}
-                            </span>
-                          </div>
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${promo.isActive
-                              ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                              : 'bg-slate-800 text-slate-400'
-                              }`}
-                          >
-                            {promo.isActive ? 'ACTIVE' : 'DISABLED'}
+                          <span className="text-sky-300 font-bold">
+                            Include Blue Verified Star Badge while Featured Ads are active
                           </span>
-                        </div>
-
-                        {/* Discount Banner */}
-                        <div className="p-3 bg-slate-900/90 rounded-xl border border-slate-800/80">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-slate-400 uppercase">Discount Rate:</span>
-                            <span className="text-base font-black text-emerald-400">
-                              {promo.discountType === 'PERCENTAGE'
-                                ? `${promo.discountValue}% OFF`
-                                : `Flat ${promo.currency || 'PKR'} ${promo.discountValue} OFF`}
-                            </span>
-                          </div>
-                          {promo.description && (
-                            <p className="text-[11px] text-slate-300 mt-1 italic">
-                              &ldquo;{promo.description}&rdquo;
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Country Targeting Whitelist */}
-                        <div className="space-y-1.5 text-xs">
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-400 text-[11px]">Region Whitelist:</span>
-                            {isGlobal ? (
-                              <span className="inline-flex items-center gap-1 font-bold text-blue-400 text-[11px] bg-blue-950/50 px-2 py-0.5 rounded border border-blue-900">
-                                <Globe className="w-3 h-3" /> Worldwide (All Countries)
-                              </span>
-                            ) : (
-                              <div className="flex flex-wrap gap-1 justify-end">
-                                {promo.targetCountries.map((c) => (
-                                  <span
-                                    key={c}
-                                    className="inline-flex items-center gap-1 font-extrabold text-amber-300 text-[11px] bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800"
-                                  >
-                                    <Lock className="w-2.5 h-2.5 text-amber-400" />
-                                    {c === 'PK' ? '🇵🇰 Pakistan' : c === 'DE' ? '🇩🇪 Germany' : c === 'US' ? '🇺🇸 United States' : c === 'AE' ? '🇦🇪 UAE' : c === 'GB' ? '🇬🇧 UK' : c === 'SA' ? '🇸🇦 Saudi Arabia' : c === 'CA' ? '🇨🇦 Canada' : c}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          {!isGlobal && (
-                            <div className="text-[10px] text-amber-400/90 bg-amber-950/20 p-1.5 rounded border border-amber-900/30">
-                              🔒 100% hidden and blocked for visitors outside {promo.targetCountries.join(', ')}
-                            </div>
-                          )}
-
-                          <div className="flex items-center justify-between text-[11px] pt-1">
-                            <span className="text-slate-400">Target Role:</span>
-                            <span className="font-semibold text-slate-200">
-                              {promo.targetRoles?.includes('ALL') ? 'All Subscribers' : promo.targetRoles?.join(', ')}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="text-slate-400">Redemptions:</span>
-                            <span className="font-semibold text-slate-200">
-                              {promo.currentUses} / {promo.maxUses ? `${promo.maxUses} max` : 'Unlimited'}
-                            </span>
-                          </div>
-
-                          {promo.expiryDate && (
-                            <div className="flex items-center justify-between text-[11px]">
-                              <span className="text-slate-400">Valid Until:</span>
-                              <span className="font-mono text-slate-300">{promo.expiryDate}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Actions */}
-                      <div className="pt-3 border-t border-slate-900 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setEditingPromo({ ...promo })}
-                            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1 transition cursor-pointer"
-                          >
-                            <Edit3 className="w-3 h-3 text-emerald-400" />
-                            <span>Edit</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleTogglePromoStatus(promo.id)}
-                            className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-xl text-[11px] font-semibold border border-slate-800 cursor-pointer"
-                          >
-                            {promo.isActive ? 'Disable' : 'Enable'}
-                          </button>
-                        </div>
+                        </label>
 
                         <button
                           type="button"
-                          onClick={() => handleDeletePromoCode(promo.id, promo.code)}
-                          className="p-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 rounded-xl border border-rose-800 transition cursor-pointer"
-                          title="Delete Promo"
+                          disabled={savingFeaturedAddonPolicy}
+                          onClick={() => saveFeaturedAddonPolicy(featuredAddonPolicy)}
+                          className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer disabled:opacity-50"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          {savingFeaturedAddonPolicy ? 'Saving...' : 'Save Featured Tiers & Verified Policy'}
                         </button>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
 
-          {/* ========================================================================= */}
-          {/* TAB 4: SITE-WIDE PROMOTIONAL MARQUEE ANNOUNCEMENT                          */}
-          {/* ========================================================================= */}
-          {activeTab === 'promotions' && (
-            <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <div>
-                  <h3 className="font-extrabold text-base text-white">Site-wide Promotional Announcement & Marquee</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Broadcast platform announcements, seasonal service updates, or travel notices across the public website.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPromoEnabled(!promoEnabled)}
-                  className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center gap-2 ${promoEnabled ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-800 text-slate-400'
-                    }`}
-                >
-                  <Radio className={`w-3.5 h-3.5 ${promoEnabled ? 'animate-pulse text-white' : 'text-slate-500'}`} />
-                  <span>{promoEnabled ? 'BROADCAST ACTIVE' : 'DISABLED'}</span>
-                </button>
-              </div>
-
-              {/* Live Preview of the Announcement */}
-              <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-2">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
-                  Live Public Banner Preview (As seen by customers):
-                </span>
-                <div className="p-3 bg-gradient-to-r from-emerald-950 via-slate-900 to-emerald-950 border border-emerald-800/80 rounded-xl text-xs flex items-center justify-between gap-3 shadow-md">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-600/60 shrink-0">
-                      {promoBadge}
-                    </span>
-                    <strong className="text-white truncate">{promoHeading}</strong>
-                    <span className="text-slate-300 truncate hidden sm:inline">— {promoMessage}</span>
-                  </div>
-                  <span className="text-xs text-slate-400 shrink-0">✕</span>
-                </div>
-              </div>
-
-              {/* Configuration Inputs */}
-              <div className="space-y-4 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="font-bold text-slate-300 block mb-1">Promo Badge Tag</label>
-                    <input
-                      type="text"
-                      value={promoBadge}
-                      onChange={(e) => setPromoBadge(e.target.value)}
-                      className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-300 block mb-1">Display Presentation Format</label>
-                    <select
-                      value={promoStyle}
-                      onChange={(e) => setPromoStyle(e.target.value as any)}
-                      className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold"
-                    >
-                      <option value="MARQUEE_TICKER">Marquee Ticker (Top Non-Intrusive Bar)</option>
-                      <option value="BANNER_STRIP">Static Header Banner Strip</option>
-                      <option value="POPUP_MODAL">Welcome Modal Popup</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-300 block mb-1">Announcement Heading *</label>
-                  <input
-                    type="text"
-                    value={promoHeading}
-                    onChange={(e) => setPromoHeading(e.target.value)}
-                    className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-300 block mb-1">Full Detailed Message *</label>
-                  <textarea
-                    rows={3}
-                    value={promoMessage}
-                    onChange={(e) => setPromoMessage(e.target.value)}
-                    className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white leading-relaxed"
-                  />
-                </div>
-
-                <div className="flex justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={handleSaveAndBroadcastPromo}
-                    className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    <span>Save & Broadcast Announcement Platform-wide</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* TAB 5: USER & VENDOR DIRECTORY (CLEAN PAGINATED LIGHT THEME + CONCIERGE)  */}
-          {/* ========================================================================= */}
-          {activeTab === 'directory' && (() => {
-            const DIR_PAGE_SIZE = 15;
-            const totalDirPages = Math.max(1, Math.ceil(filteredDirectory.length / DIR_PAGE_SIZE));
-            const safeDirPage = Math.min(directoryPage, totalDirPages);
-            const pagedDirectory = filteredDirectory.slice(
-              (safeDirPage - 1) * DIR_PAGE_SIZE,
-              safeDirPage * DIR_PAGE_SIZE
-            );
-
-            return (
-              <div className="bg-white rounded-2xl border border-[#EEF0F2] p-5 sm:p-6 space-y-5 shadow-xs text-[#101828]">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h3 className="font-extrabold text-lg text-[#101828]">
-                      Partners &amp; Users Directory ({filteredDirectory.length})
-                    </h3>
-                    <p className="text-xs text-[#475467] mt-0.5">
-                      Live Neon DB accounts across Rent-a-Car, Drivers, City-to-City, Pick &amp; Drop, Movers, and Customers. Click <strong>Manage Partner</strong> to assign packages, grant Featured &amp; Verified, or post listings.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                    <button
-                      type="button"
-                      disabled={isRefreshingDirectory}
-                      onClick={loadDbDirectoryUsers}
-                      className="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
-                    >
-                      {isRefreshingDirectory ? '↻ Syncing...' : '↻ Refresh DB'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowManualVendorModal(true)}
-                      className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
-                    >
-                      <PlusCircle className="w-3.5 h-3.5" />
-                      <span>+ Register Partner</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Dynamic Service Category Tabs */}
-                <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 pb-3">
-                  {[
-                    { key: 'ALL', label: 'All Accounts', count: allMergedDirectoryUsers.length },
-                    { key: 'CAR_RENTAL', label: '🚗 Car Rental', count: allMergedDirectoryUsers.filter((u) => u.role === 'CAR_RENTAL').length },
-                    { key: 'DRIVER', label: '👨‍✈️ Drivers', count: allMergedDirectoryUsers.filter((u) => u.role === 'DRIVER').length },
-                    { key: 'CITY_TO_CITY', label: '🛣️ City to City', count: allMergedDirectoryUsers.filter((u) => u.role === 'CITY_TO_CITY').length },
-                    { key: 'PICK_AND_DROP', label: '🚌 Pick & Drop', count: allMergedDirectoryUsers.filter((u) => u.role === 'PICK_AND_DROP').length },
-                    { key: 'SHIFTING', label: '📦 Movers', count: allMergedDirectoryUsers.filter((u) => u.role === 'SHIFTING').length },
-                    { key: 'CUSTOMER', label: '👤 Customers', count: allMergedDirectoryUsers.filter((u) => u.role === 'CUSTOMER').length },
-                    { key: 'PENDING_VERIFICATION', label: '⏳ Pending Sub', count: allMergedDirectoryUsers.filter((u) => u.subscriptionStatus === 'PENDING_APPROVAL').length },
-                  ].map((t) => (
-                    <button
-                      key={t.key}
-                      type="button"
-                      onClick={() => {
-                        setDirectoryCategoryFilter(t.key);
-                        setDirectoryPage(1);
+                    {/* #1 TOP TRUSTED PARTNER PINNING (1 PER CATEGORY — ALWAYS RANK #1) */}
+                    <AdminTopTrustedPinningPanel
+                      onNotice={(msg) => {
+                        setAdminNotice(msg);
+                        setTimeout(() => setAdminNotice(null), 4000);
                       }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${directoryCategoryFilter === t.key
-                        ? 'bg-[#0B6B4F] text-white shadow-2xs'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
-                    >
-                      {t.label} ({t.count})
-                    </button>
-                  ))}
-                </div>
+                    />
 
-                {/* Search Bar */}
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    type="search"
-                    placeholder="Search by partner/customer name, business, mobile (+92...), CNIC, or city..."
-                    value={directorySearchTerm}
-                    onChange={(e) => {
-                      setDirectorySearchTerm(e.target.value);
-                      setDirectoryPage(1);
-                    }}
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#F7F8FA] focus:bg-white border border-slate-200 focus:border-[#0B6B4F] rounded-xl text-xs text-[#101828] font-semibold outline-none"
-                  />
-                </div>
-
-                {/* Paginated Directory Cards */}
-                <div className="space-y-2.5">
-                  {pagedDirectory.map((user: any) => {
-                    const isPartner =
-                      user.role !== 'CUSTOMER' && user.role !== 'AGENT' && user.role !== 'SUPER_ADMIN';
-                    return (
-                      <div
-                        key={user.id}
-                        className="p-4 bg-white rounded-2xl border border-slate-200/90 hover:border-[#0B6B4F]/50 transition flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs shadow-2xs"
-                      >
-                        <div className="flex items-start gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-lg shrink-0">
-                            {user.role === 'CAR_RENTAL' && '🚗'}
-                            {user.role === 'DRIVER' && '👨‍✈️'}
-                            {user.role === 'PICK_AND_DROP' && '🚌'}
-                            {user.role === 'SHIFTING' && '📦'}
-                            {user.role === 'CITY_TO_CITY' && '🛣️'}
-                            {user.role === 'CUSTOMER' && '👤'}
-                            {user.role === 'AGENT' && '👮'}
-                            {user.role === 'SUPER_ADMIN' && '⚡'}
+                    {/* 0. CATEGORY PROMOTIONAL FREE REGISTRATION POLICIES (LAUNCH WAIVERS) */}
+                    <div className="bg-gradient-to-r from-slate-950 via-emerald-950/20 to-slate-950 rounded-2xl border-2 border-emerald-500/40 p-5 space-y-4 shadow-xl">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-lg shadow-xs">
+                            🎁
                           </div>
-
-                          <div className="min-w-0 space-y-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <button
-                                type="button"
-                                onClick={() => setInspectingUser(user)}
-                                className="font-extrabold text-sm text-[#101828] hover:text-[#0B6B4F] text-left cursor-pointer transition"
-                              >
-                                {user.name}
-                              </button>
-                              {user.isVerifiedPartner && <BlueVerifiedBadge verified size={14} />}
-                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">
-                                {user.role}
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-black text-sm text-white">
+                                Category Promotional Free Registration Policies
+                              </h4>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-black">
+                                {categoryPromoPolicies.filter((p) => p.isFreePromoActive).length} Active Free Categories
                               </span>
-                              {isPartner && (
+                            </div>
+                            <p className="text-[11px] text-slate-400">
+                              When active, new registrants in that category receive a 100% Free Promo Pass (Rs. 0 paid invoice recorded with full package value). Listings remain pending until Super Admin / Agent approval.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenGrantFreeModal()}
+                          className="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-black shadow-md flex items-center gap-1.5 transition cursor-pointer self-start sm:self-auto"
+                        >
+                          <span>🎁 Grant Individual Waiver</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {categoryPromoPolicies.map((pol) => (
+                          <div
+                            key={pol.category}
+                            className={`p-4 rounded-xl border flex flex-col justify-between space-y-3 transition ${pol.isFreePromoActive
+                              ? 'bg-slate-900/90 border-emerald-500/50 shadow-md'
+                              : 'bg-slate-950/60 border-slate-800 opacity-60'
+                              }`}
+                          >
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between">
+                                <span className="font-extrabold text-sm text-white flex items-center gap-1.5">
+                                  <span>{pol.category === 'DRIVER' ? '👨‍✈️' : pol.category === 'RENT_A_CAR' ? '🚗' : pol.category === 'PICK_AND_DROP' ? '🚌' : pol.category === 'HOME_SHIFTING' ? '📦' : '🛣️'}</span>
+                                  <span>{pol.label}</span>
+                                </span>
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${user.subscriptionStatus === 'ACTIVE'
-                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                    : user.subscriptionStatus === 'PENDING_APPROVAL'
-                                      ? 'bg-amber-50 text-amber-800 border border-amber-200 animate-pulse'
-                                      : 'bg-slate-100 text-slate-600'
+                                  className={`px-2 py-0.5 rounded text-[10px] font-black ${pol.isFreePromoActive
+                                    ? 'bg-emerald-500 text-black'
+                                    : 'bg-slate-800 text-slate-400'
                                     }`}
                                 >
-                                  {user.plan}
-                                  {user.subscriptionExpiresAt
-                                    ? ` · Ends ${new Date(user.subscriptionExpiresAt).toLocaleDateString('en-GB', {
-                                      day: 'numeric',
-                                      month: 'short',
-                                    })}`
-                                    : ''}
+                                  {pol.isFreePromoActive ? '100% FREE ACTIVE' : 'CHARGED (PAID)'}
                                 </span>
-                              )}
-                              {user.rawUser?.isDeactivated && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
-                                  DEACTIVATED
-                                </span>
-                              )}
+                              </div>
+                              <p className="text-[11px] text-slate-400 leading-snug">
+                                {pol.reason}
+                              </p>
                             </div>
 
-                            <p className="text-[11px] text-[#475467]">
-                              Contact: <strong className="text-[#101828]">{user.contactPerson}</strong> · Phone:{' '}
-                              <strong className="font-mono text-[#101828]">{user.phone}</strong> · City:{' '}
-                              <strong>{user.city}</strong>
-                              {user.cnic ? (
-                                <>
-                                  {' '}· CNIC: <strong className="font-mono">{maskCnic(user.cnic)}</strong>
-                                </>
-                              ) : null}
-                            </p>
-
-                            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
-                              {isPartner && (
-                                <>
-                                  <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold">
-                                    📋 {user.activeListingsCount || 0} Listings
-                                  </span>
-                                  <span className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 font-bold">
-                                    🎯 {user.leadsCount || 0} Leads
-                                  </span>
-                                  {user.featuredQuota > 0 && (
-                                    <span className="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-bold">
-                                      ★ {user.featuredQuota} Featured Slots
-                                    </span>
-                                  )}
-                                </>
-                              )}
-                              {user.accountHolderAgentName &&
-                                (!user.accountHolderUntil || new Date(user.accountHolderUntil) > new Date()) && (
-                                  <span className="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold">
-                                    🏅 Holder: {user.accountHolderAgentName}
-                                  </span>
-                                )}
-                              <div className="flex items-center gap-1">
-                                <span className="text-slate-500 font-semibold">Agent:</span>
-                                <select
-                                  value={user.assignedAgentId || ''}
-                                  onChange={(e) => handleAssignUserToAgent(user.id, e.target.value)}
-                                  className="bg-slate-50 border border-slate-200 text-slate-800 text-[11px] font-bold rounded-lg px-2 py-0.5 cursor-pointer"
-                                >
-                                  <option value="">Unassigned</option>
-                                  {dbAgents.filter((ag: any) => ag.is_active !== false).map((ag: any) => (
-                                    <option key={ag.id} value={ag.id}>
-                                      {ag.full_name || ag.username} ({ag.employee_id || 'Agent'})
-                                    </option>
-                                  ))}
-                                </select>
+                            <div className="pt-2 border-t border-slate-800/80 space-y-1 text-xs">
+                              <div className="flex justify-between text-slate-300">
+                                <span className="text-slate-400">Regular Package Rate:</span>
+                                <span className="font-bold line-through text-slate-400">PKR {formatPKR(pol.displayOriginalPrice)}</span>
+                              </div>
+                              <div className="flex justify-between text-emerald-400 font-bold">
+                                <span>Charged Amount:</span>
+                                <span>PKR 0 (100% Free Promo)</span>
+                              </div>
+                              <div className="flex justify-between text-slate-300">
+                                <span className="text-slate-400">Duration Period:</span>
+                                <span className="font-bold text-white">{pol.freeDurationDays} Days ({pol.billingCycle || (pol.freeDurationDays >= 300 ? 'ANNUAL' : 'MONTHLY')})</span>
+                              </div>
+                              <div className="flex justify-between text-slate-300">
+                                <span className="text-slate-400">Allowed Listing Quota:</span>
+                                <span className="font-bold text-cyan-300">
+                                  {pol.quota || (pol.category === 'DRIVER' ? 1 : 15)} {pol.quota === 1 || pol.category === 'DRIVER' ? 'Listing' : 'Listings'}
+                                </span>
+                              </div>
+                              <div className="flex justify-between text-slate-300">
+                                <span className="text-slate-400">Listing Approval Gate:</span>
+                                <span className="font-bold text-amber-300">{pol.requiresListingApproval ? 'Pending Admin/Agent' : 'Instant Live'}</span>
                               </div>
                             </div>
+
+                            <div className="pt-2 border-t border-slate-800/80 flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingPromoPolicy(pol)}
+                                className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+                                title="Edit duration, quota, and rates for this category"
+                              >
+                                ⚙️ Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleCategoryPromo(pol.category)}
+                                className={`flex-1 py-2 px-3 rounded-xl text-xs font-black transition cursor-pointer text-center ${pol.isFreePromoActive
+                                  ? 'bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800'
+                                  : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm'
+                                  }`}
+                              >
+                                {pol.isFreePromoActive ? 'Disable Free Promo' : 'Enable 100% Free Launch Offer'}
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* 0.5. INDIVIDUAL USER / LISTER / DRIVER SUBSCRIPTION SEARCH & MANAGER */}
+                  </div>
+                )}
+
+                {plansSubTab === 'individual' && (
+                  <div className="space-y-5">
+                    <div className="bg-slate-950/90 rounded-2xl border-2 border-indigo-500/30 p-5 space-y-4 shadow-xl">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-lg shadow-xs">
+                            🔍
+                          </div>
+                          <div>
+                            <h4 className="font-black text-sm text-white">
+                              Individual Partner Subscription, Featured &amp; Listing Concierge Manager (Live Neon DB)
+                            </h4>
+                            <p className="text-[11px] text-slate-400">
+                              Search any real partner by Mobile Number (+92...), CNIC, Email, or Business Name to assign paid packages, activate Featured Ads &amp; Blue Verified Badge, or publish/manage their listings.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="relative">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                        <input
+                          type="text"
+                          placeholder="Search partner in Neon DB by Mobile (+92...), CNIC, Email, or Name..."
+                          value={plansUserSearchTerm}
+                          onChange={(e) => setPlansUserSearchTerm(e.target.value)}
+                          className="w-full pl-9 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder:text-slate-500 font-medium focus:border-indigo-500 focus:outline-hidden"
+                        />
+                      </div>
+
+                      {(() => {
+                        const q = plansUserSearchTerm.trim().toLowerCase();
+                        const cleanQ = q.replace(/\D/g, '');
+                        const livePartners = allMergedDirectoryUsers.filter(
+                          (u: any) => u.role !== 'CUSTOMER' && u.role !== 'AGENT' && u.role !== 'SUPER_ADMIN'
+                        );
+                        const matched = q
+                          ? livePartners.filter((u: any) => {
+                            const nameMatch = String(u.name || '').toLowerCase().includes(q);
+                            const contactMatch = String(u.contactPerson || '').toLowerCase().includes(q);
+                            const emailMatch = String(u.email || '').toLowerCase().includes(q);
+                            const cnicMatch = String(u.cnic || '').toLowerCase().includes(q);
+                            const phoneMatch = cleanQ.length > 2 && String(u.phone || '').replace(/\D/g, '').includes(cleanQ);
+                            return nameMatch || contactMatch || emailMatch || cnicMatch || phoneMatch;
+                          })
+                          : livePartners.slice(0, 12);
+
+                        if (matched.length === 0) {
+                          return (
+                            <div className="p-4 bg-slate-900/60 rounded-xl border border-slate-800 text-xs text-slate-400 text-center">
+                              No partner in Neon DB matched &ldquo;{plansUserSearchTerm}&rdquo;.
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                            {matched.map((user: any) => {
+                              const isActive = user.subscriptionStatus === 'ACTIVE';
+                              const isPaused = user.subscriptionStatus === 'PAUSED';
+                              return (
+                                <div
+                                  key={user.id}
+                                  className="p-3.5 bg-slate-900/90 rounded-xl border border-slate-800 hover:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
+                                >
+                                  <div className="space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="font-bold text-white text-sm">{user.name}</span>
+                                      {user.isVerifiedPartner && <BlueVerifiedBadge verified size={14} />}
+                                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                                        {user.role}
+                                      </span>
+                                      <span
+                                        className={`px-2 py-0.5 rounded text-[10px] font-black ${isActive
+                                          ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                                          : isPaused
+                                            ? 'bg-amber-950 text-amber-300 border border-amber-800'
+                                            : 'bg-slate-800 text-slate-400 border border-slate-700'
+                                          }`}
+                                      >
+                                        {user.subscriptionStatus}
+                                      </span>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-3 text-slate-400 text-[11px]">
+                                      <span>📞 <strong className="text-slate-200 font-mono">{user.phone}</strong></span>
+                                      <span>📍 {user.city}</span>
+                                      <span>📦 Plan: <strong className="text-emerald-400">{user.plan}</strong></span>
+                                      {user.subscriptionExpiresAt && (
+                                        <span>
+                                          ⏳ Ends:{' '}
+                                          <strong className="text-amber-300">
+                                            {new Date(user.subscriptionExpiresAt).toLocaleDateString('en-GB')}
+                                          </strong>
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => openConciergeForPartner(user.id, 'package')}
+                                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold transition cursor-pointer"
+                                    >
+                                      📦 Assign / Extend Package
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openConciergeForPartner(user.id, 'featured')}
+                                      className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-extrabold transition cursor-pointer"
+                                    >
+                                      ★ Featured &amp; Verified
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openConciergeForPartner(user.id, 'listings')}
+                                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl font-bold transition cursor-pointer"
+                                    >
+                                      ➕ Listings ({user.activeListingsCount || 0})
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    {/* LIVE NEON DB PENDING SUBSCRIBER APPROVALS QUEUE */}
+                    <div className="bg-slate-950/90 rounded-2xl border-2 border-amber-500/30 p-5 space-y-4 shadow-lg">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-lg">
+                            ⏳
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-black text-sm text-white">Pending Subscriber Payment Approvals (Live Neon DB)</h4>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-black">
+                                {dbPendingSubs.length} Pending
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-400">
+                              Subscribers who submitted bank slips or mobile payment proofs waiting for Transaction ID verification
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={loadDbPendingSubs}
+                          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1 self-start sm:self-auto"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>Refresh Queue</span>
+                        </button>
+                      </div>
+
+                      {dbPendingSubs.length === 0 ? (
+                        <div className="p-4 bg-emerald-950/30 border border-emerald-800/40 rounded-xl text-center">
+                          <p className="text-xs font-bold text-emerald-400">
+                            ✓ All subscription requests in Neon DB are up to date. No pending payments awaiting approval.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {dbPendingSubs.map((s: any) => (
+                            <div
+                              key={s.id}
+                              className="p-4 bg-slate-900 border border-amber-500/40 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4"
+                            >
+                              <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-black text-sm text-white">{s.full_name || s.business_name || 'Partner'}</span>
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                                    {s.role || 'PARTNER'}
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                                  <span>📞 {s.phone || 'N/A'}</span>
+                                  <span>📦 Plan: <strong className="text-amber-300">{s.plan_name || 'Subscription'}</strong></span>
+                                  <span>💰 Amount: <strong className="text-emerald-400">PKR {formatPKR(Number(s.amount_paid_pkr || 0))}</strong></span>
+                                  <span className="font-mono text-slate-300">
+                                    🧾 Ref:{' '}
+                                    <strong className={isPendingTransactionRef(s.payment_reference) ? 'text-amber-300' : 'text-white'}>
+                                      {formatTransactionRefDisplay(s.payment_reference)}
+                                    </strong>
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectingSubModal(s)}
+                                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black shadow-md transition cursor-pointer"
+                                >
+                                  ✓ Verify TID &amp; Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDbSubAction(s.id, 'REJECT', s.user_id)}
+                                  className="px-3 py-2 bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800 rounded-xl text-xs font-bold transition cursor-pointer"
+                                >
+                                  ✕ Reject
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Plans Grid (Filtered by Category Tabs & Search) */}
+                {plansSubTab === 'packages' && (
+                  <div className="space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'ALL', label: `All (${plans.length})` },
+                          { id: 'CAR_RENTAL', label: `🚗 Car Rental (${plans.filter((p) => p.targetRole === 'CAR_RENTAL').length})` },
+                          { id: 'DRIVER', label: `👨‍✈️ Drivers (${plans.filter((p) => p.targetRole === 'DRIVER').length})` },
+                          { id: 'PICK_AND_DROP', label: `🚌 Pick & Drop (${plans.filter((p) => p.targetRole === 'PICK_AND_DROP').length})` },
+                          { id: 'SHIFTING', label: `📦 Movers & Cargo (${plans.filter((p) => p.targetRole === 'SHIFTING').length})` },
+                          { id: 'CITY_TO_CITY', label: `🛣️ City to City (${plans.filter((p) => (p.targetRole as string) === 'CITY_TO_CITY').length})` },
+                        ].map((cat) => (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => setPlansCategoryFilter(cat.id as any)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${plansCategoryFilter === cat.id
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800'
+                              }`}
+                          >
+                            {cat.label}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        type="text"
+                        value={plansSearchQuery}
+                        onChange={(e) => setPlansSearchQuery(e.target.value)}
+                        placeholder="Search package name or quota..."
+                        className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-400 min-w-[220px]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {plans
+                        .filter((p) => {
+                          if (plansCategoryFilter !== 'ALL' && p.targetRole !== plansCategoryFilter) return false;
+                          if (plansSearchQuery.trim()) {
+                            const q = plansSearchQuery.toLowerCase();
+                            return p.name.toLowerCase().includes(q) || String(p.maxListings).includes(q);
+                          }
+                          return true;
+                        })
+                        .map((p) => (
+                          <div
+                            key={p.id}
+                            className={`p-5 rounded-2xl border flex flex-col justify-between space-y-4 transition ${p.isActive
+                              ? 'bg-slate-950/80 border-slate-800 hover:border-slate-700'
+                              : 'bg-slate-950/40 border-slate-900 opacity-60'
+                              }`}
+                          >
+                            <div className="space-y-3">
+                              <div className="flex items-center justify-between">
+                                <span className="font-mono text-[10px] font-bold text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800 uppercase">
+                                  {p.targetRole}
+                                </span>
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${p.isActive ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-slate-800 text-slate-400'
+                                  }`}>
+                                  {p.isActive ? 'ACTIVE' : 'INACTIVE'}
+                                </span>
+                              </div>
+
+                              <div>
+                                <h4 className="font-extrabold text-sm text-white">{p.name}</h4>
+                                {/* WAS - NOW Pricing Display */}
+                                <div className="mt-1 space-y-0.5">
+                                  {p.wasPrice && p.wasPrice > p.price && (
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs text-slate-400 line-through font-semibold">
+                                        WAS PKR {formatPKR(p.wasPrice)}
+                                      </span>
+                                      <span className="text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30 px-1.5 py-0.2 rounded-full">
+                                        {Math.round(((p.wasPrice - p.price) / p.wasPrice) * 100)}% OFF
+                                      </span>
+                                    </div>
+                                  )}
+                                  <div className="flex items-baseline gap-1.5">
+                                    <span className="text-[11px] font-bold text-slate-400 uppercase">NOW:</span>
+                                    <span className="text-2xl font-black text-emerald-400">PKR {formatPKR(p.price)}</span>
+                                    <span className="text-xs text-slate-400">/{p.billingCycle.toLowerCase()}</span>
+                                  </div>
+                                </div>
+                                <span className="text-xs font-bold text-slate-300 block mt-2">
+                                  Quota: <strong className="text-white">{p.maxListings} Vehicles / Routes</strong>
+                                  {(p as any).durationLabel ? <span className="text-slate-400 font-normal"> · {(p as any).durationLabel}</span> : null}
+                                </span>
+                                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700">
+                                    Audience: {(p as any).audience === 'NEW_USERS' ? 'New Partners Only' : (p as any).audience === 'EXISTING_SUBSCRIBERS' ? 'Renewals Only' : 'All Partners'}
+                                  </span>
+                                  {Number((p as any).featuredQuota || 0) > 0 && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                      ★ {(p as any).featuredQuota} Featured ({(p as any).featuredDurationDays || 30}d)
+                                    </span>
+                                  )}
+                                  {Number((p as any).weeklyBoostQuota || 0) > 0 && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                                      🚀 {(p as any).weeklyBoostQuota}x/wk Boost
+                                    </span>
+                                  )}
+                                  {Boolean((p as any).includesVerifiedBadge) && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1877F2]/20 text-sky-300 border border-[#1877F2]/40">
+                                      ✓ Blue Verified Star
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Feature Chips */}
+                              <div className="pt-2 border-t border-slate-900 space-y-1">
+                                {p.features?.map((f: string, idx: number) => (
+                                  <div key={idx} className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                                    <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                    <span>{f}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div className="pt-3 border-t border-slate-900 flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingPlan({ ...p, featuresText: p.features ? p.features.join(', ') : '' })}
+                                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1 transition cursor-pointer"
+                                >
+                                  <Edit3 className="w-3 h-3 text-emerald-400" />
+                                  <span>Edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleTogglePlanStatus(p.id)}
+                                  className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-xl text-[11px] font-semibold border border-slate-800 cursor-pointer"
+                                >
+                                  {p.isActive ? 'Disable' : 'Enable'}
+                                </button>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePlan(p.id, p.name)}
+                                className="p-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 rounded-xl border border-rose-800 transition cursor-pointer"
+                                title="Delete Plan"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. RECEIVING PAYMENT METHODS & ONLINE GATEWAYS */}
+                {plansSubTab === 'payments' && (
+                  <div id="payment-methods-config" className="bg-slate-950/90 rounded-2xl border border-slate-800 p-5 space-y-5 shadow-lg">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-lg">
+                          💳
+                        </div>
+                        <div>
+                          <h4 className="font-black text-sm text-white">Platform Subscription Receiving Accounts</h4>
+                          <p className="text-[11px] text-slate-400">
+                            Official receiving accounts displayed to subscribers when paying for marketplace listing packages.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={savingPaymentMethods}
+                        onClick={handleSavePaymentMethods}
+                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shadow-sm"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>{savingPaymentMethods ? 'Saving...' : 'Save Accounts & Gateways to DB'}</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                      {/* Bank Account */}
+                      <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-200 flex items-center gap-1.5">
+                            <Building className="w-4 h-4 text-emerald-400" />
+                            <span>Commercial Bank</span>
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+                            IBAN Active
+                          </span>
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] text-slate-400 block">Bank Name</label>
+                          <input
+                            type="text"
+                            value={paymentMethodsForm.bankName}
+                            onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, bankName: e.target.value })}
+                            className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
+                          />
+                          <label className="text-[11px] text-slate-400 block pt-1">Account Title</label>
+                          <input
+                            type="text"
+                            value={paymentMethodsForm.bankTitle}
+                            onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, bankTitle: e.target.value })}
+                            className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
+                          />
+                          <label className="text-[11px] text-slate-400 block pt-1">IBAN / Account Number</label>
+                          <input
+                            type="text"
+                            value={paymentMethodsForm.iban}
+                            onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, iban: e.target.value })}
+                            className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg font-mono text-cyan-300 font-bold"
+                          />
+                        </div>
+                      </div>
+
+                      {/* EasyPaisa */}
+                      <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-200 flex items-center gap-1.5">
+                            <Wallet className="w-4 h-4 text-emerald-400" />
+                            <span>EasyPaisa Account</span>
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+                            Mobile Wallet
+                          </span>
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] text-slate-400 block">EasyPaisa Title</label>
+                          <input
+                            type="text"
+                            value={paymentMethodsForm.easypaisaTitle}
+                            onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, easypaisaTitle: e.target.value })}
+                            className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
+                          />
+                          <label className="text-[11px] text-slate-400 block pt-1">Mobile Account Number</label>
+                          <input
+                            type="text"
+                            value={paymentMethodsForm.easypaisaNumber}
+                            onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, easypaisaNumber: e.target.value })}
+                            className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg font-mono text-emerald-400 font-bold"
+                          />
+                        </div>
+                      </div>
+
+                      {/* JazzCash & Raast */}
+                      <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-200 flex items-center gap-1.5">
+                            <CreditCard className="w-4 h-4 text-amber-400" />
+                            <span>JazzCash & Raast</span>
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
+                            Instant Settlement
+                          </span>
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] text-slate-400 block">JazzCash Title</label>
+                          <input
+                            type="text"
+                            value={paymentMethodsForm.jazzcashTitle}
+                            onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, jazzcashTitle: e.target.value })}
+                            className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-medium"
+                          />
+                          <label className="text-[11px] text-slate-400 block pt-1">JazzCash Number / Till</label>
+                          <input
+                            type="text"
+                            value={paymentMethodsForm.jazzcashNumber}
+                            onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, jazzcashNumber: e.target.value })}
+                            className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg font-mono text-amber-300 font-bold"
+                          />
+                          <label className="text-[11px] text-slate-400 block pt-1">State Bank Raast ID</label>
+                          <input
+                            type="text"
+                            value={paymentMethodsForm.raastId}
+                            onChange={(e) => setPaymentMethodsForm({ ...paymentMethodsForm, raastId: e.target.value })}
+                            className="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg font-mono text-sky-300 font-bold"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Custom Payment Methods Builder */}
+                    <div className="pt-4 border-t border-slate-800 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h5 className="font-extrabold text-xs text-white">Custom Bank / Wallet Payment Methods</h5>
+                          <p className="text-[11px] text-slate-400">Add SadaPay, NayaPay, HBL, UBL, or any custom receiving account shown at checkout.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPaymentMethodsForm((prev) => ({
+                              ...prev,
+                              customMethods: [
+                                ...prev.customMethods,
+                                {
+                                  id: `cm-${Date.now()}`,
+                                  label: 'NayaPay / SadaPay',
+                                  accountTitle: 'Rido Technologies',
+                                  accountNumber: '',
+                                  instructions: 'Transfer and upload screenshot',
+                                  isActive: true,
+                                },
+                              ],
+                            }))
+                          }
+                          className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer"
+                        >
+                          + Add Custom Payment Method
+                        </button>
+                      </div>
+
+                      {paymentMethodsForm.customMethods.length > 0 && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                          {paymentMethodsForm.customMethods.map((cm, idx) => (
+                            <div key={cm.id} className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <input
+                                  type="text"
+                                  value={cm.label}
+                                  onChange={(e) => {
+                                    const next = [...paymentMethodsForm.customMethods];
+                                    next[idx] = { ...cm, label: e.target.value };
+                                    setPaymentMethodsForm({ ...paymentMethodsForm, customMethods: next });
+                                  }}
+                                  placeholder="Method Name (e.g. SadaPay)"
+                                  className="flex-1 p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white font-bold"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const next = paymentMethodsForm.customMethods.filter((x) => x.id !== cm.id);
+                                    setPaymentMethodsForm({ ...paymentMethodsForm, customMethods: next });
+                                  }}
+                                  className="px-2 py-1 rounded-lg bg-rose-950 text-rose-300 border border-rose-800 text-[10px] font-bold cursor-pointer"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                              <input
+                                type="text"
+                                value={cm.accountTitle}
+                                onChange={(e) => {
+                                  const next = [...paymentMethodsForm.customMethods];
+                                  next[idx] = { ...cm, accountTitle: e.target.value };
+                                  setPaymentMethodsForm({ ...paymentMethodsForm, customMethods: next });
+                                }}
+                                placeholder="Account Title"
+                                className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
+                              />
+                              <input
+                                type="text"
+                                value={cm.accountNumber}
+                                onChange={(e) => {
+                                  const next = [...paymentMethodsForm.customMethods];
+                                  next[idx] = { ...cm, accountNumber: e.target.value };
+                                  setPaymentMethodsForm({ ...paymentMethodsForm, customMethods: next });
+                                }}
+                                placeholder="Account / IBAN / Mobile #"
+                                className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg font-mono text-emerald-300"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Future-Ready Online Payment Gateways (EasyPaisa / JazzCash / Online Cards) */}
+                    <div className="pt-4 border-t border-slate-800 space-y-3">
+                      <div>
+                        <h5 className="font-extrabold text-xs text-white">Online Payment Gateways (EasyPaisa, JazzCash &amp; Visa/Mastercard)</h5>
+                        <p className="text-[11px] text-slate-400">
+                          Not integrated yet. Do not enter credentials here; a future integration must use server-side secrets.
+                        </p>
+                      </div>
+                      <fieldset disabled className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs opacity-50">
+                        <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-emerald-300">EasyPaisa Online API</span>
+                            <input
+                              type="checkbox"
+                              checked={paymentMethodsForm.onlineGateways.easypaisaDirect.enabled}
+                              onChange={(e) =>
+                                setPaymentMethodsForm({
+                                  ...paymentMethodsForm,
+                                  onlineGateways: {
+                                    ...paymentMethodsForm.onlineGateways,
+                                    easypaisaDirect: { ...paymentMethodsForm.onlineGateways.easypaisaDirect, enabled: e.target.checked },
+                                  },
+                                })
+                              }
+                              className="w-4 h-4 cursor-pointer"
+                            />
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="Store / Merchant ID"
+                            value={paymentMethodsForm.onlineGateways.easypaisaDirect.merchantId}
+                            onChange={(e) =>
+                              setPaymentMethodsForm({
+                                ...paymentMethodsForm,
+                                onlineGateways: {
+                                  ...paymentMethodsForm.onlineGateways,
+                                  easypaisaDirect: { ...paymentMethodsForm.onlineGateways.easypaisaDirect, merchantId: e.target.value },
+                                },
+                              })
+                            }
+                            className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
+                          />
+                          <input
+                            type="password"
+                            placeholder="Hash / Secret Key"
+                            value={paymentMethodsForm.onlineGateways.easypaisaDirect.secretKey}
+                            onChange={(e) =>
+                              setPaymentMethodsForm({
+                                ...paymentMethodsForm,
+                                onlineGateways: {
+                                  ...paymentMethodsForm.onlineGateways,
+                                  easypaisaDirect: { ...paymentMethodsForm.onlineGateways.easypaisaDirect, secretKey: e.target.value },
+                                },
+                              })
+                            }
+                            className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Checkout Script / API URL"
+                            value={paymentMethodsForm.onlineGateways.easypaisaDirect.scriptUrl}
+                            onChange={(e) =>
+                              setPaymentMethodsForm({
+                                ...paymentMethodsForm,
+                                onlineGateways: {
+                                  ...paymentMethodsForm.onlineGateways,
+                                  easypaisaDirect: { ...paymentMethodsForm.onlineGateways.easypaisaDirect, scriptUrl: e.target.value },
+                                },
+                              })
+                            }
+                            className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-sky-300 font-mono"
+                          />
+                        </div>
+
+                        <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-amber-300">JazzCash Merchant API</span>
+                            <input
+                              type="checkbox"
+                              checked={paymentMethodsForm.onlineGateways.jazzcashDirect.enabled}
+                              onChange={(e) =>
+                                setPaymentMethodsForm({
+                                  ...paymentMethodsForm,
+                                  onlineGateways: {
+                                    ...paymentMethodsForm.onlineGateways,
+                                    jazzcashDirect: { ...paymentMethodsForm.onlineGateways.jazzcashDirect, enabled: e.target.checked },
+                                  },
+                                })
+                              }
+                              className="w-4 h-4 cursor-pointer"
+                            />
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="Merchant ID"
+                            value={paymentMethodsForm.onlineGateways.jazzcashDirect.merchantId}
+                            onChange={(e) =>
+                              setPaymentMethodsForm({
+                                ...paymentMethodsForm,
+                                onlineGateways: {
+                                  ...paymentMethodsForm.onlineGateways,
+                                  jazzcashDirect: { ...paymentMethodsForm.onlineGateways.jazzcashDirect, merchantId: e.target.value },
+                                },
+                              })
+                            }
+                            className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
+                          />
+                          <input
+                            type="password"
+                            placeholder="Integrity Salt / Password"
+                            value={paymentMethodsForm.onlineGateways.jazzcashDirect.secretKey}
+                            onChange={(e) =>
+                              setPaymentMethodsForm({
+                                ...paymentMethodsForm,
+                                onlineGateways: {
+                                  ...paymentMethodsForm.onlineGateways,
+                                  jazzcashDirect: { ...paymentMethodsForm.onlineGateways.jazzcashDirect, secretKey: e.target.value },
+                                },
+                              })
+                            }
+                            className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Checkout Script / API URL"
+                            value={paymentMethodsForm.onlineGateways.jazzcashDirect.scriptUrl}
+                            onChange={(e) =>
+                              setPaymentMethodsForm({
+                                ...paymentMethodsForm,
+                                onlineGateways: {
+                                  ...paymentMethodsForm.onlineGateways,
+                                  jazzcashDirect: { ...paymentMethodsForm.onlineGateways.jazzcashDirect, scriptUrl: e.target.value },
+                                },
+                              })
+                            }
+                            className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-sky-300 font-mono"
+                          />
+                        </div>
+
+                        <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-sky-300">Online Cards (Visa / MC)</span>
+                            <input
+                              type="checkbox"
+                              checked={paymentMethodsForm.onlineGateways.onlineCards.enabled}
+                              onChange={(e) =>
+                                setPaymentMethodsForm({
+                                  ...paymentMethodsForm,
+                                  onlineGateways: {
+                                    ...paymentMethodsForm.onlineGateways,
+                                    onlineCards: { ...paymentMethodsForm.onlineGateways.onlineCards, enabled: e.target.checked },
+                                  },
+                                })
+                              }
+                              className="w-4 h-4 cursor-pointer"
+                            />
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="Gateway (e.g. PayFast / Stripe)"
+                            value={paymentMethodsForm.onlineGateways.onlineCards.providerName}
+                            onChange={(e) =>
+                              setPaymentMethodsForm({
+                                ...paymentMethodsForm,
+                                onlineGateways: {
+                                  ...paymentMethodsForm.onlineGateways,
+                                  onlineCards: { ...paymentMethodsForm.onlineGateways.onlineCards, providerName: e.target.value },
+                                },
+                              })
+                            }
+                            className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Public Key / Client ID"
+                            value={paymentMethodsForm.onlineGateways.onlineCards.publicKey}
+                            onChange={(e) =>
+                              setPaymentMethodsForm({
+                                ...paymentMethodsForm,
+                                onlineGateways: {
+                                  ...paymentMethodsForm.onlineGateways,
+                                  onlineCards: { ...paymentMethodsForm.onlineGateways.onlineCards, publicKey: e.target.value },
+                                },
+                              })
+                            }
+                            className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Checkout Script / Redirect URL"
+                            value={paymentMethodsForm.onlineGateways.onlineCards.scriptUrl}
+                            onChange={(e) =>
+                              setPaymentMethodsForm({
+                                ...paymentMethodsForm,
+                                onlineGateways: {
+                                  ...paymentMethodsForm.onlineGateways,
+                                  onlineCards: { ...paymentMethodsForm.onlineGateways.onlineCards, scriptUrl: e.target.value },
+                                },
+                              })
+                            }
+                            className="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-sky-300 font-mono"
+                          />
+                        </div>
+                      </fieldset>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* TAB 3B: SUBSCRIPTION PROMO CODES & COUNTRY-RESTRICTED DISCOUNTS            */}
+            {/* ========================================================================= */}
+            {activeTab === 'promocodes' && (
+              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-extrabold text-base text-white">Subscription Promo Codes & Regional Whitelisting</h3>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        {promoCodes.filter((p) => p.isActive).length} ACTIVE
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Percentage (%) or Fixed Currency discounts for subscribers. Whitelist specific countries (e.g. PK only, DE only) or GLOBAL.
+                      Subscribers from non-whitelisted countries will never see or be able to apply restricted codes.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddPromoModal(true)}
+                    className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-lg shadow-emerald-950/40"
+                  >
+                    <Gift className="w-4 h-4" />
+                    <span>➕ Create Promo Code</span>
+                  </button>
+                </div>
+
+                {/* Promo Cards Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {promoCodes.map((promo) => {
+                    const isGlobal = promo.targetCountries.includes('GLOBAL');
+                    return (
+                      <div
+                        key={promo.id}
+                        className={`p-5 rounded-2xl border flex flex-col justify-between space-y-4 transition ${promo.isActive
+                          ? 'bg-slate-950/90 border-slate-800 hover:border-slate-700 shadow-md'
+                          : 'bg-slate-950/40 border-slate-900 opacity-60'
+                          }`}
+                      >
+                        <div className="space-y-3">
+                          {/* Header Badges */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono text-xs font-black text-amber-300 bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-800/60 uppercase tracking-wider flex items-center gap-1">
+                                <Tag className="w-3 h-3 text-amber-400" />
+                                {promo.code}
+                              </span>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${promo.isActive
+                                ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                                : 'bg-slate-800 text-slate-400'
+                                }`}
+                            >
+                              {promo.isActive ? 'ACTIVE' : 'DISABLED'}
+                            </span>
+                          </div>
+
+                          {/* Discount Banner */}
+                          <div className="p-3 bg-slate-900/90 rounded-xl border border-slate-800/80">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold text-slate-400 uppercase">Discount Rate:</span>
+                              <span className="text-base font-black text-emerald-400">
+                                {promo.discountType === 'PERCENTAGE'
+                                  ? `${promo.discountValue}% OFF`
+                                  : `Flat ${promo.currency || 'PKR'} ${promo.discountValue} OFF`}
+                              </span>
+                            </div>
+                            {promo.description && (
+                              <p className="text-[11px] text-slate-300 mt-1 italic">
+                                &ldquo;{promo.description}&rdquo;
+                              </p>
+                            )}
+                          </div>
+
+                          {/* Country Targeting Whitelist */}
+                          <div className="space-y-1.5 text-xs">
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-400 text-[11px]">Region Whitelist:</span>
+                              {isGlobal ? (
+                                <span className="inline-flex items-center gap-1 font-bold text-blue-400 text-[11px] bg-blue-950/50 px-2 py-0.5 rounded border border-blue-900">
+                                  <Globe className="w-3 h-3" /> Worldwide (All Countries)
+                                </span>
+                              ) : (
+                                <div className="flex flex-wrap gap-1 justify-end">
+                                  {promo.targetCountries.map((c) => (
+                                    <span
+                                      key={c}
+                                      className="inline-flex items-center gap-1 font-extrabold text-amber-300 text-[11px] bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800"
+                                    >
+                                      <Lock className="w-2.5 h-2.5 text-amber-400" />
+                                      {c === 'PK' ? '🇵🇰 Pakistan' : c === 'DE' ? '🇩🇪 Germany' : c === 'US' ? '🇺🇸 United States' : c === 'AE' ? '🇦🇪 UAE' : c === 'GB' ? '🇬🇧 UK' : c === 'SA' ? '🇸🇦 Saudi Arabia' : c === 'CA' ? '🇨🇦 Canada' : c}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+
+                            {!isGlobal && (
+                              <div className="text-[10px] text-amber-400/90 bg-amber-950/20 p-1.5 rounded border border-amber-900/30">
+                                🔒 100% hidden and blocked for visitors outside {promo.targetCountries.join(', ')}
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between text-[11px] pt-1">
+                              <span className="text-slate-400">Target Role:</span>
+                              <span className="font-semibold text-slate-200">
+                                {promo.targetRoles?.includes('ALL') ? 'All Subscribers' : promo.targetRoles?.join(', ')}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="text-slate-400">Redemptions:</span>
+                              <span className="font-semibold text-slate-200">
+                                {promo.currentUses} / {promo.maxUses ? `${promo.maxUses} max` : 'Unlimited'}
+                              </span>
+                            </div>
+
+                            {promo.expiryDate && (
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="text-slate-400">Valid Until:</span>
+                                <span className="font-mono text-slate-300">{promo.expiryDate}</span>
+                              </div>
+                            )}
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                          {user.subscriptionStatus === 'PENDING_APPROVAL' && (
+                        {/* Actions */}
+                        <div className="pt-3 border-t border-slate-900 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => handleApproveUserSubscription(user.id)}
-                              className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-extrabold flex items-center gap-1 transition cursor-pointer text-xs"
+                              onClick={() => setEditingPromo({ ...promo })}
+                              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1 transition cursor-pointer"
                             >
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Verify Payment</span>
+                              <Edit3 className="w-3 h-3 text-emerald-400" />
+                              <span>Edit</span>
                             </button>
-                          )}
-
-                          {isPartner && (
                             <button
                               type="button"
-                              onClick={() => openConciergeForPartner(user.id, 'package')}
-                              className="px-3 py-1.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl font-extrabold flex items-center gap-1.5 transition cursor-pointer text-xs shadow-2xs"
+                              onClick={() => handleTogglePromoStatus(promo.id)}
+                              className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-xl text-[11px] font-semibold border border-slate-800 cursor-pointer"
                             >
-                              <Sparkles className="w-3.5 h-3.5" />
-                              <span>Manage Partner (Plan · Featured · Ads)</span>
+                              {promo.isActive ? 'Disable' : 'Enable'}
                             </button>
-                          )}
-
-                          {user.role === 'CUSTOMER' && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openCustomerHistoryModal({
-                                    id: user.id,
-                                    full_name: user.contactPerson || user.name,
-                                    phone: user.phone,
-                                    email: user.email,
-                                    city: user.city,
-                                  })
-                                }
-                                className="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl font-bold flex items-center gap-1 transition cursor-pointer"
-                              >
-                                <Clock className="w-3.5 h-3.5" />
-                                <span>History</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setIssueAssignTarget({
-                                    id: user.id,
-                                    full_name: user.contactPerson || user.name,
-                                    phone: user.phone,
-                                    email: user.email,
-                                    city: user.city,
-                                  });
-                                  setIssueSubject('');
-                                  setIssueDescription('');
-                                  setIssueAgentId('');
-                                }}
-                                className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-xl font-bold flex items-center gap-1 transition cursor-pointer"
-                              >
-                                <AlertCircle className="w-3.5 h-3.5" />
-                                <span>Log Issue</span>
-                              </button>
-                            </>
-                          )}
-
-                          <a
-                            href={`https://wa.me/${normalizeWhatsAppPhone(user.phone)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl font-bold flex items-center gap-1 transition"
-                          >
-                            <Phone className="w-3.5 h-3.5" />
-                            <span>WhatsApp</span>
-                          </a>
+                          </div>
 
                           <button
                             type="button"
-                            onClick={() => setInspectingUser(user)}
-                            className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition flex items-center gap-1 cursor-pointer"
+                            onClick={() => handleDeletePromoCode(promo.id, promo.code)}
+                            className="p-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 rounded-xl border border-rose-800 transition cursor-pointer"
+                            title="Delete Promo"
                           >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Inspect</span>
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
                     );
                   })}
                 </div>
+              </div>
+            )}
 
-                {/* Pagination Controls */}
-                {totalDirPages > 1 && (
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-                    <span>
-                      Showing {(safeDirPage - 1) * DIR_PAGE_SIZE + 1}–
-                      {Math.min(safeDirPage * DIR_PAGE_SIZE, filteredDirectory.length)} of{' '}
-                      {filteredDirectory.length} accounts
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={safeDirPage <= 1}
-                        onClick={() => setDirectoryPage((p) => Math.max(1, p - 1))}
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold disabled:opacity-40 cursor-pointer"
-                      >
-                        ← Prev
-                      </button>
-                      <span className="px-2 font-bold text-[#101828]">
-                        Page {safeDirPage} / {totalDirPages}
+            {/* ========================================================================= */}
+            {/* TAB 4: SITE-WIDE PROMOTIONAL MARQUEE ANNOUNCEMENT                          */}
+            {/* ========================================================================= */}
+            {activeTab === 'promotions' && (
+              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                  <div>
+                    <h3 className="font-extrabold text-base text-white">Site-wide Promotional Announcement & Marquee</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Broadcast platform announcements, seasonal service updates, or travel notices across the public website.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPromoEnabled(!promoEnabled)}
+                    className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center gap-2 ${promoEnabled ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-800 text-slate-400'
+                      }`}
+                  >
+                    <Radio className={`w-3.5 h-3.5 ${promoEnabled ? 'animate-pulse text-white' : 'text-slate-500'}`} />
+                    <span>{promoEnabled ? 'BROADCAST ACTIVE' : 'DISABLED'}</span>
+                  </button>
+                </div>
+
+                {/* Live Preview of the Announcement */}
+                <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-2">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                    Live Public Banner Preview (As seen by customers):
+                  </span>
+                  <div className="p-3 bg-gradient-to-r from-emerald-950 via-slate-900 to-emerald-950 border border-emerald-800/80 rounded-xl text-xs flex items-center justify-between gap-3 shadow-md">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-600/60 shrink-0">
+                        {promoBadge}
                       </span>
+                      <strong className="text-white truncate">{promoHeading}</strong>
+                      <span className="text-slate-300 truncate hidden sm:inline">— {promoMessage}</span>
+                    </div>
+                    <span className="text-xs text-slate-400 shrink-0">✕</span>
+                  </div>
+                </div>
+
+                {/* Configuration Inputs */}
+                <div className="space-y-4 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-300 block mb-1">Promo Badge Tag</label>
+                      <input
+                        type="text"
+                        value={promoBadge}
+                        onChange={(e) => setPromoBadge(e.target.value)}
+                        className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-300 block mb-1">Display Presentation Format</label>
+                      <select
+                        value={promoStyle}
+                        onChange={(e) => setPromoStyle(e.target.value as any)}
+                        className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold"
+                      >
+                        <option value="MARQUEE_TICKER">Marquee Ticker (Top Non-Intrusive Bar)</option>
+                        <option value="BANNER_STRIP">Static Header Banner Strip</option>
+                        <option value="POPUP_MODAL">Welcome Modal Popup</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-300 block mb-1">Announcement Heading *</label>
+                    <input
+                      type="text"
+                      value={promoHeading}
+                      onChange={(e) => setPromoHeading(e.target.value)}
+                      className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-300 block mb-1">Full Detailed Message *</label>
+                    <textarea
+                      rows={3}
+                      value={promoMessage}
+                      onChange={(e) => setPromoMessage(e.target.value)}
+                      className="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="flex justify-end pt-2">
+                    <button
+                      type="button"
+                      onClick={handleSaveAndBroadcastPromo}
+                      className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>Save & Broadcast Announcement Platform-wide</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* TAB 5: USER & VENDOR DIRECTORY (CLEAN PAGINATED LIGHT THEME + CONCIERGE)  */}
+            {/* ========================================================================= */}
+            {activeTab === 'directory' && (() => {
+              const DIR_PAGE_SIZE = 15;
+              const totalDirPages = Math.max(1, Math.ceil(filteredDirectory.length / DIR_PAGE_SIZE));
+              const safeDirPage = Math.min(directoryPage, totalDirPages);
+              const pagedDirectory = filteredDirectory.slice(
+                (safeDirPage - 1) * DIR_PAGE_SIZE,
+                safeDirPage * DIR_PAGE_SIZE
+              );
+
+              return (
+                <div className="bg-white rounded-2xl border border-[#EEF0F2] p-5 sm:p-6 space-y-5 shadow-xs text-[#101828]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-extrabold text-lg text-[#101828]">
+                        Partners &amp; Users Directory ({filteredDirectory.length})
+                      </h3>
+                      <p className="text-xs text-[#475467] mt-0.5">
+                        Live Neon DB accounts across Rent-a-Car, Drivers, City-to-City, Pick &amp; Drop, Movers, and Customers. Click <strong>Manage Partner</strong> to assign packages, grant Featured &amp; Verified, or post listings.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 flex-wrap">
                       <button
                         type="button"
-                        disabled={safeDirPage >= totalDirPages}
-                        onClick={() => setDirectoryPage((p) => Math.min(totalDirPages, p + 1))}
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold disabled:opacity-40 cursor-pointer"
+                        disabled={isRefreshingDirectory}
+                        onClick={loadDbDirectoryUsers}
+                        className="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
                       >
-                        Next →
+                        {isRefreshingDirectory ? '↻ Syncing...' : '↻ Refresh DB'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowManualVendorModal(true)}
+                        className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        <PlusCircle className="w-3.5 h-3.5" />
+                        <span>+ Register Partner</span>
                       </button>
                     </div>
                   </div>
-                )}
-              </div>
-            );
-          })()}
 
-          {/* ========================================================================= */}
-          {/* TAB 5A: MASTER ANALYTICS & INTELLIGENCE HUB (VISUAL BARS, ACTIONS, EXPORT) */}
-          {/* ========================================================================= */}
-          {activeTab === 'analytics' && (
-            <div className="space-y-6">
-              <AnalyticsReportHub
-                role="SUPER_ADMIN"
-                viewerName="Super Administrator"
-                allowExport={true}
-                allowClaim={true}
-                accentColor="#E11D48"
-              />
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* TAB 5B: MARKETPLACE LEADS & CLICK ANALYTICS (SUPER ADMIN + AGENT ANALYSIS) */}
-          {/* ========================================================================= */}
-          {activeTab === 'leads' && (
-            <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-extrabold text-base text-white">Marketplace Leads, Direct Calls & Clicks</h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-black">
-                      {leadsList.length} Total Leads
-                    </span>
+                  {/* Dynamic Service Category Tabs */}
+                  <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 pb-3">
+                    {[
+                      { key: 'ALL', label: 'All Accounts', count: allMergedDirectoryUsers.length },
+                      { key: 'CAR_RENTAL', label: '🚗 Car Rental', count: allMergedDirectoryUsers.filter((u) => u.role === 'CAR_RENTAL').length },
+                      { key: 'DRIVER', label: '👨‍✈️ Drivers', count: allMergedDirectoryUsers.filter((u) => u.role === 'DRIVER').length },
+                      { key: 'CITY_TO_CITY', label: '🛣️ City to City', count: allMergedDirectoryUsers.filter((u) => u.role === 'CITY_TO_CITY').length },
+                      { key: 'PICK_AND_DROP', label: '🚌 Pick & Drop', count: allMergedDirectoryUsers.filter((u) => u.role === 'PICK_AND_DROP').length },
+                      { key: 'SHIFTING', label: '📦 Movers', count: allMergedDirectoryUsers.filter((u) => u.role === 'SHIFTING').length },
+                      { key: 'CUSTOMER', label: '👤 Customers', count: allMergedDirectoryUsers.filter((u) => u.role === 'CUSTOMER').length },
+                      { key: 'PENDING_VERIFICATION', label: '⏳ Pending Sub', count: allMergedDirectoryUsers.filter((u) => u.subscriptionStatus === 'PENDING_APPROVAL').length },
+                    ].map((t) => (
+                      <button
+                        key={t.key}
+                        type="button"
+                        onClick={() => {
+                          setDirectoryCategoryFilter(t.key);
+                          setDirectoryPage(1);
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${directoryCategoryFilter === t.key
+                          ? 'bg-[#0B6B4F] text-white shadow-2xs'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          }`}
+                      >
+                        {t.label} ({t.count})
+                      </button>
+                    ))}
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Live capture of every customer WhatsApp inquiry, direct phone call, and shifting quote request. Delegate leads directly to staff agents for follow-up.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    loadDbLeadsList();
-                    fetch(`/api/analytics?range=ALL&t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
-                      .then((r) => (r.ok ? r.json() : null))
-                      .then((d) => {
-                        if (d?.success && d.totals) {
-                          setDbAnalyticsTotals(d.totals);
-                          setDbAnalyticsClicks(Number(d.totals.totalEvents ?? d.totals.totalActions ?? 0));
-                        }
-                      })
-                      .catch(() => {});
-                    setAdminNotice('✓ Leads and click streams refreshed from Neon DB!');
-                    setTimeout(() => setAdminNotice(null), 2500);
-                  }}
-                  className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer self-start sm:self-auto"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Refresh Leads</span>
-                </button>
-              </div>
 
-              {/* KPI Header Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-1">
-                  <span className="text-[11px] font-bold text-slate-400 block uppercase">Total Leads</span>
-                  <div className="text-2xl font-black text-white">{leadsList.length}</div>
-                  <span className="text-[10px] text-emerald-400 font-semibold">100% Verified Direct Contacts</span>
-                </div>
-                <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-1">
-                  <span className="text-[11px] font-bold text-slate-400 block uppercase">New / Pending</span>
-                  <div className="text-2xl font-black text-amber-400">
-                    {leadsList.filter((l) => l.status === 'NEW').length}
+                  {/* Search Bar */}
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                    <input
+                      type="search"
+                      placeholder="Search by partner/customer name, business, mobile (+92...), CNIC, or city..."
+                      value={directorySearchTerm}
+                      onChange={(e) => {
+                        setDirectorySearchTerm(e.target.value);
+                        setDirectoryPage(1);
+                      }}
+                      className="w-full pl-10 pr-4 py-2.5 bg-[#F7F8FA] focus:bg-white border border-slate-200 focus:border-[#0B6B4F] rounded-xl text-xs text-[#101828] font-semibold outline-none"
+                    />
                   </div>
-                  <span className="text-[10px] text-amber-300 font-semibold">Awaiting Agent Follow-up</span>
-                </div>
-                <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-1">
-                  <span className="text-[11px] font-bold text-slate-400 block uppercase">Total Click Events</span>
-                  <div className="text-2xl font-black text-sky-400">
-                    {Number(dbAnalyticsTotals?.totalEvents ?? dbAnalyticsClicks ?? 0)}
-                  </div>
-                  <span className="text-[10px] text-sky-300 font-semibold">Live Neon DB Analytics Events</span>
-                </div>
-                <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-1">
-                  <span className="text-[11px] font-bold text-slate-400 block uppercase">Gross Inquired Value</span>
-                  <div className="text-2xl font-black text-emerald-400">
-                    PKR {formatPKR(leadsList.reduce((acc, l) => acc + (l.amount || 0), 0))}
-                  </div>
-                  <span className="text-[10px] text-emerald-300 font-semibold">Rental & Captain Total</span>
-                </div>
-              </div>
 
-              {/* Lead Filter Tabs */}
-              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-950 rounded-2xl border border-slate-800 text-xs font-bold">
-                {[
-                  { id: 'ALL', label: `All Inquiries (${leadsList.length})` },
-                  { id: 'WHATSAPP', label: `WhatsApp Leads (${leadsList.filter((l) => l.leadType === 'WHATSAPP').length})` },
-                  { id: 'DIRECT_CALL', label: `Phone Calls (${leadsList.filter((l) => l.leadType === 'DIRECT_CALL').length})` },
-                  { id: 'CARGO_QUOTE', label: `Shifting Quotes (${leadsList.filter((l) => l.leadType === 'CARGO_QUOTE').length})` },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setLeadFilterType(t.id)}
-                    className={`px-3 py-1.5 rounded-xl transition cursor-pointer ${leadFilterType === t.id
-                      ? 'bg-rose-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
-                      }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+                  {/* Paginated Directory Cards */}
+                  <div className="space-y-2.5">
+                    {pagedDirectory.map((user: any) => {
+                      const isPartner =
+                        user.role !== 'CUSTOMER' && user.role !== 'AGENT' && user.role !== 'SUPER_ADMIN';
+                      return (
+                        <div
+                          key={user.id}
+                          className="p-4 bg-white rounded-2xl border border-slate-200/90 hover:border-[#0B6B4F]/50 transition flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs shadow-2xs"
+                        >
+                          <div className="flex items-start gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-lg shrink-0">
+                              {user.role === 'CAR_RENTAL' && '🚗'}
+                              {user.role === 'DRIVER' && '👨‍✈️'}
+                              {user.role === 'PICK_AND_DROP' && '🚌'}
+                              {user.role === 'SHIFTING' && '📦'}
+                              {user.role === 'CITY_TO_CITY' && '🛣️'}
+                              {user.role === 'CUSTOMER' && '👤'}
+                              {user.role === 'AGENT' && '👮'}
+                              {user.role === 'SUPER_ADMIN' && '⚡'}
+                            </div>
 
-              {/* Leads List */}
-              <div className="space-y-3">
-                {leadsList
-                  .filter((l) => leadFilterType === 'ALL' || l.leadType === leadFilterType)
-                  .map((lead) => (
-                    <div
-                      key={lead.id}
-                      className="p-4 bg-slate-950/80 rounded-2xl border border-slate-800 hover:border-slate-700 transition flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
-                    >
-                      <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${lead.leadType === 'WHATSAPP'
-                              ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                              : lead.leadType === 'DIRECT_CALL'
-                                ? 'bg-sky-950 text-sky-300 border border-sky-800'
-                                : 'bg-purple-950 text-purple-300 border border-purple-800'
-                              }`}
-                          >
-                            {lead.leadType}
-                          </span>
-                          <span className="font-black text-sm text-white">{lead.customerName}</span>
-                          <span className="font-mono text-slate-300 font-bold">{lead.customerPhone}</span>
-                          {lead.customerCity && (
-                            <span className="text-[10px] text-slate-400 font-semibold">📍 {lead.customerCity}</span>
-                          )}
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${lead.status === 'CONVERTED'
-                              ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                              : lead.status === 'CONTACTED'
-                                ? 'bg-sky-950 text-sky-300 border border-sky-800'
-                                : lead.status === 'CANCELLED'
-                                  ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                                  : 'bg-amber-950 text-amber-300 border border-amber-800 animate-pulse'
-                              }`}
-                          >
-                            {lead.status}
-                          </span>
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectingUser(user)}
+                                  className="font-extrabold text-sm text-[#101828] hover:text-[#0B6B4F] text-left cursor-pointer transition"
+                                >
+                                  {user.name}
+                                </button>
+                                {user.isVerifiedPartner && <BlueVerifiedBadge verified size={14} />}
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">
+                                  {user.role}
+                                </span>
+                                {isPartner && (
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${user.subscriptionStatus === 'ACTIVE'
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                      : user.subscriptionStatus === 'PENDING_APPROVAL'
+                                        ? 'bg-amber-50 text-amber-800 border border-amber-200 animate-pulse'
+                                        : 'bg-slate-100 text-slate-600'
+                                      }`}
+                                  >
+                                    {user.plan}
+                                    {user.subscriptionExpiresAt
+                                      ? ` · Ends ${new Date(user.subscriptionExpiresAt).toLocaleDateString('en-GB', {
+                                        day: 'numeric',
+                                        month: 'short',
+                                      })}`
+                                      : ''}
+                                  </span>
+                                )}
+                                {user.rawUser?.isDeactivated && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
+                                    DEACTIVATED
+                                  </span>
+                                )}
+                              </div>
+
+                              <p className="text-[11px] text-[#475467]">
+                                Contact: <strong className="text-[#101828]">{user.contactPerson}</strong> · Phone:{' '}
+                                <strong className="font-mono text-[#101828]">{user.phone}</strong> · City:{' '}
+                                <strong>{user.city}</strong>
+                                {user.cnic ? (
+                                  <>
+                                    {' '}· CNIC: <strong className="font-mono">{maskCnic(user.cnic)}</strong>
+                                  </>
+                                ) : null}
+                              </p>
+
+                              <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+                                {isPartner && (
+                                  <>
+                                    <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold">
+                                      📋 {user.activeListingsCount || 0} Listings
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 font-bold">
+                                      🎯 {user.leadsCount || 0} Leads
+                                    </span>
+                                    {user.featuredQuota > 0 && (
+                                      <span className="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-bold">
+                                        ★ {user.featuredQuota} Featured Slots
+                                      </span>
+                                    )}
+                                  </>
+                                )}
+                                {user.accountHolderAgentName &&
+                                  (!user.accountHolderUntil || new Date(user.accountHolderUntil) > new Date()) && (
+                                    <span className="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold">
+                                      🏅 Holder: {user.accountHolderAgentName}
+                                    </span>
+                                  )}
+                                <div className="flex items-center gap-1">
+                                  <span className="text-slate-500 font-semibold">Agent:</span>
+                                  <select
+                                    value={user.assignedAgentId || ''}
+                                    onChange={(e) => handleAssignUserToAgent(user.id, e.target.value)}
+                                    className="bg-slate-50 border border-slate-200 text-slate-800 text-[11px] font-bold rounded-lg px-2 py-0.5 cursor-pointer"
+                                  >
+                                    <option value="">Unassigned</option>
+                                    {dbAgents.filter((ag: any) => ag.is_active !== false).map((ag: any) => (
+                                      <option key={ag.id} value={ag.id}>
+                                        {ag.full_name || ag.username} ({ag.employee_id || 'Agent'})
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            {user.subscriptionStatus === 'PENDING_APPROVAL' && (
+                              <button
+                                type="button"
+                                onClick={() => handleApproveUserSubscription(user.id)}
+                                className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-extrabold flex items-center gap-1 transition cursor-pointer text-xs"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Verify Payment</span>
+                              </button>
+                            )}
+
+                            {isPartner && (
+                              <button
+                                type="button"
+                                onClick={() => openConciergeForPartner(user.id, 'package')}
+                                className="px-3 py-1.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl font-extrabold flex items-center gap-1.5 transition cursor-pointer text-xs shadow-2xs"
+                              >
+                                <Sparkles className="w-3.5 h-3.5" />
+                                <span>Manage Partner (Plan · Featured · Ads)</span>
+                              </button>
+                            )}
+
+                            {user.role === 'CUSTOMER' && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openCustomerHistoryModal({
+                                      id: user.id,
+                                      full_name: user.contactPerson || user.name,
+                                      phone: user.phone,
+                                      email: user.email,
+                                      city: user.city,
+                                    })
+                                  }
+                                  className="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl font-bold flex items-center gap-1 transition cursor-pointer"
+                                >
+                                  <Clock className="w-3.5 h-3.5" />
+                                  <span>History</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIssueAssignTarget({
+                                      id: user.id,
+                                      full_name: user.contactPerson || user.name,
+                                      phone: user.phone,
+                                      email: user.email,
+                                      city: user.city,
+                                    });
+                                    setIssueSubject('');
+                                    setIssueDescription('');
+                                    setIssueAgentId('');
+                                  }}
+                                  className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-xl font-bold flex items-center gap-1 transition cursor-pointer"
+                                >
+                                  <AlertCircle className="w-3.5 h-3.5" />
+                                  <span>Log Issue</span>
+                                </button>
+                              </>
+                            )}
+
+                            <a
+                              href={`https://wa.me/${normalizeWhatsAppPhone(user.phone)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl font-bold flex items-center gap-1 transition"
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                              <span>WhatsApp</span>
+                            </a>
+
+                            <button
+                              type="button"
+                              onClick={() => setInspectingUser(user)}
+                              className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition flex items-center gap-1 cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Inspect</span>
+                            </button>
+                          </div>
                         </div>
+                      );
+                    })}
+                  </div>
 
-                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
-                          <span>
-                            Target: <strong className="text-white">{lead.targetTitle || 'Listing'}</strong>
-                          </span>
-                          <span>
-                            Owner: <strong className="text-slate-300">{lead.targetOwnerName || 'Partner'}</strong>
-                            {lead.targetOwnerPhone ? ` (${lead.targetOwnerPhone})` : ''}
-                          </span>
-                          {lead.amount ? (
-                            <span>
-                              Value: <strong className="text-emerald-400">PKR {formatPKR(lead.amount)}</strong>
+                  {/* Pagination Controls */}
+                  {totalDirPages > 1 && (
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                      <span>
+                        Showing {(safeDirPage - 1) * DIR_PAGE_SIZE + 1}–
+                        {Math.min(safeDirPage * DIR_PAGE_SIZE, filteredDirectory.length)} of{' '}
+                        {filteredDirectory.length} accounts
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={safeDirPage <= 1}
+                          onClick={() => setDirectoryPage((p) => Math.max(1, p - 1))}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold disabled:opacity-40 cursor-pointer"
+                        >
+                          ← Prev
+                        </button>
+                        <span className="px-2 font-bold text-[#101828]">
+                          Page {safeDirPage} / {totalDirPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeDirPage >= totalDirPages}
+                          onClick={() => setDirectoryPage((p) => Math.min(totalDirPages, p + 1))}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold disabled:opacity-40 cursor-pointer"
+                        >
+                          Next →
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* ========================================================================= */}
+            {/* TAB 5A: MASTER ANALYTICS & INTELLIGENCE HUB (VISUAL BARS, ACTIONS, EXPORT) */}
+            {/* ========================================================================= */}
+            {activeTab === 'analytics' && (
+              <div className="space-y-6">
+                <AnalyticsReportHub
+                  role="SUPER_ADMIN"
+                  viewerName="Super Administrator"
+                  allowExport={true}
+                  allowClaim={true}
+                  accentColor="#E11D48"
+                />
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* TAB 5B: MARKETPLACE LEADS & CLICK ANALYTICS (SUPER ADMIN + AGENT ANALYSIS) */}
+            {/* ========================================================================= */}
+            {activeTab === 'leads' && (
+              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-extrabold text-base text-white">Marketplace Leads, Direct Calls & Clicks</h3>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-black">
+                        {leadsList.length} Total Leads
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Live capture of every customer WhatsApp inquiry, direct phone call, and shifting quote request. Delegate leads directly to staff agents for follow-up.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      loadDbLeadsList();
+                      fetch(`/api/analytics?range=ALL&t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
+                        .then((r) => (r.ok ? r.json() : null))
+                        .then((d) => {
+                          if (d?.success && d.totals) {
+                            setDbAnalyticsTotals(d.totals);
+                            setDbAnalyticsClicks(Number(d.totals.totalEvents ?? d.totals.totalActions ?? 0));
+                          }
+                        })
+                        .catch(() => { });
+                      setAdminNotice('✓ Leads and click streams refreshed from Neon DB!');
+                      setTimeout(() => setAdminNotice(null), 2500);
+                    }}
+                    className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer self-start sm:self-auto"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Refresh Leads</span>
+                  </button>
+                </div>
+
+                {/* KPI Header Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-1">
+                    <span className="text-[11px] font-bold text-slate-400 block uppercase">Total Leads</span>
+                    <div className="text-2xl font-black text-white">{leadsList.length}</div>
+                    <span className="text-[10px] text-emerald-400 font-semibold">100% Verified Direct Contacts</span>
+                  </div>
+                  <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-1">
+                    <span className="text-[11px] font-bold text-slate-400 block uppercase">New / Pending</span>
+                    <div className="text-2xl font-black text-amber-400">
+                      {leadsList.filter((l) => l.status === 'NEW').length}
+                    </div>
+                    <span className="text-[10px] text-amber-300 font-semibold">Awaiting Agent Follow-up</span>
+                  </div>
+                  <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-1">
+                    <span className="text-[11px] font-bold text-slate-400 block uppercase">Total Click Events</span>
+                    <div className="text-2xl font-black text-sky-400">
+                      {Number(dbAnalyticsTotals?.totalEvents ?? dbAnalyticsClicks ?? 0)}
+                    </div>
+                    <span className="text-[10px] text-sky-300 font-semibold">Live Neon DB Analytics Events</span>
+                  </div>
+                  <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-1">
+                    <span className="text-[11px] font-bold text-slate-400 block uppercase">Gross Inquired Value</span>
+                    <div className="text-2xl font-black text-emerald-400">
+                      PKR {formatPKR(leadsList.reduce((acc, l) => acc + (l.amount || 0), 0))}
+                    </div>
+                    <span className="text-[10px] text-emerald-300 font-semibold">Rental & Captain Total</span>
+                  </div>
+                </div>
+
+                {/* Lead Filter Tabs */}
+                <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-950 rounded-2xl border border-slate-800 text-xs font-bold">
+                  {[
+                    { id: 'ALL', label: `All Inquiries (${leadsList.length})` },
+                    { id: 'WHATSAPP', label: `WhatsApp Leads (${leadsList.filter((l) => l.leadType === 'WHATSAPP').length})` },
+                    { id: 'DIRECT_CALL', label: `Phone Calls (${leadsList.filter((l) => l.leadType === 'DIRECT_CALL').length})` },
+                    { id: 'CARGO_QUOTE', label: `Shifting Quotes (${leadsList.filter((l) => l.leadType === 'CARGO_QUOTE').length})` },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setLeadFilterType(t.id)}
+                      className={`px-3 py-1.5 rounded-xl transition cursor-pointer ${leadFilterType === t.id
+                        ? 'bg-rose-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                        }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Leads List */}
+                <div className="space-y-3">
+                  {leadsList
+                    .filter((l) => leadFilterType === 'ALL' || l.leadType === leadFilterType)
+                    .map((lead) => (
+                      <div
+                        key={lead.id}
+                        className="p-4 bg-slate-950/80 rounded-2xl border border-slate-800 hover:border-slate-700 transition flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${lead.leadType === 'WHATSAPP'
+                                ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                                : lead.leadType === 'DIRECT_CALL'
+                                  ? 'bg-sky-950 text-sky-300 border border-sky-800'
+                                  : 'bg-purple-950 text-purple-300 border border-purple-800'
+                                }`}
+                            >
+                              {lead.leadType}
                             </span>
-                          ) : null}
-                          <span className="text-slate-500">
-                            {(() => {
-                              const dt = new Date(lead.createdAt || (lead as any).timestamp || Date.now());
-                              return Number.isNaN(dt.getTime())
-                                ? 'Recent'
-                                : dt.toLocaleDateString('en-GB', {
+                            <span className="font-black text-sm text-white">{lead.customerName}</span>
+                            <span className="font-mono text-slate-300 font-bold">{lead.customerPhone}</span>
+                            {lead.customerCity && (
+                              <span className="text-[10px] text-slate-400 font-semibold">📍 {lead.customerCity}</span>
+                            )}
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold ${lead.status === 'CONVERTED'
+                                ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                                : lead.status === 'CONTACTED'
+                                  ? 'bg-sky-950 text-sky-300 border border-sky-800'
+                                  : lead.status === 'CANCELLED'
+                                    ? 'bg-rose-950 text-rose-300 border border-rose-800'
+                                    : 'bg-amber-950 text-amber-300 border border-amber-800 animate-pulse'
+                                }`}
+                            >
+                              {lead.status}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+                            <span>
+                              Target: <strong className="text-white">{lead.targetTitle || 'Listing'}</strong>
+                            </span>
+                            <span>
+                              Owner: <strong className="text-slate-300">{lead.targetOwnerName || 'Partner'}</strong>
+                              {lead.targetOwnerPhone ? ` (${lead.targetOwnerPhone})` : ''}
+                            </span>
+                            {lead.amount ? (
+                              <span>
+                                Value: <strong className="text-emerald-400">PKR {formatPKR(lead.amount)}</strong>
+                              </span>
+                            ) : null}
+                            <span className="text-slate-500">
+                              {(() => {
+                                const dt = new Date(lead.createdAt || (lead as any).timestamp || Date.now());
+                                return Number.isNaN(dt.getTime())
+                                  ? 'Recent'
+                                  : dt.toLocaleDateString('en-GB', {
                                     day: 'numeric',
                                     month: 'short',
                                     hour: '2-digit',
                                     minute: '2-digit',
                                   });
-                            })()}
-                          </span>
+                              })()}
+                            </span>
+                          </div>
+
+                          {lead.notes && (
+                            <p className="text-[11px] text-slate-400 italic bg-slate-900/60 p-2 rounded-xl border border-slate-800/60">
+                              &ldquo;{lead.notes}&rdquo;
+                            </p>
+                          )}
                         </div>
 
-                        {lead.notes && (
-                          <p className="text-[11px] text-slate-400 italic bg-slate-900/60 p-2 rounded-xl border border-slate-800/60">
-                            &ldquo;{lead.notes}&rdquo;
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Delegation & Actions */}
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 shrink-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] text-slate-400">Assign Agent:</span>
-                          <select
-                            value={lead.assignedAgentId || ''}
-                            onChange={(e) => handleAssignLeadToAgent(lead.id, e.target.value)}
-                            className="bg-slate-900 border border-slate-700 text-slate-300 text-[11px] font-bold rounded-lg px-2 py-1 cursor-pointer"
-                          >
-                            <option value="">Unassigned</option>
-                            {(dbAgents.length > 0
-                              ? dbAgents
+                        {/* Delegation & Actions */}
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] text-slate-400">Assign Agent:</span>
+                            <select
+                              value={lead.assignedAgentId || ''}
+                              onChange={(e) => handleAssignLeadToAgent(lead.id, e.target.value)}
+                              className="bg-slate-900 border border-slate-700 text-slate-300 text-[11px] font-bold rounded-lg px-2 py-1 cursor-pointer"
+                            >
+                              <option value="">Unassigned</option>
+                              {(dbAgents.length > 0
+                                ? dbAgents
                                   .filter((ag: any) => ag.is_active !== false && ag.role !== 'SUPER_ADMIN')
                                   .map((ag: any) => ({
                                     id: String(ag.id),
                                     name: ag.full_name || ag.username || 'Agent',
                                     staffId: ag.employee_id || ag.username || 'Agent',
                                   }))
-                              : agents
-                            ).map((ag: any) => (
-                              <option key={ag.id} value={ag.id}>
-                                {ag.name} ({ag.staffId})
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          {lead.status !== 'CONVERTED' && (
-                            <button
-                              type="button"
-                              onClick={() => handleUpdateLeadStatus(lead.id, 'CONVERTED')}
-                              className="px-2.5 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 rounded-lg text-[10px] font-bold transition cursor-pointer"
-                            >
-                              ✓ Won / Converted
-                            </button>
-                          )}
-                          <a
-                            href={`https://wa.me/${normalizeWhatsAppPhone(lead.customerPhone || '')}?text=${encodeURIComponent(
-                              `Hello ${lead.customerName}, this is Rido Support following up on your inquiry for "${lead.targetTitle}". How may we assist you?`
-                            )}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1"
-                          >
-                            <Phone className="w-3.5 h-3.5" />
-                            <span>WhatsApp Customer</span>
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* TAB: BOOKING REQUESTS (LIVE NEON DB)                                      */}
-          {/* ========================================================================= */}
-          {
-            activeTab === 'bookings' && (
-              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-                  <div>
-                    <h3 className="font-extrabold text-base text-white">Booking Requests ({dbBookings.length})</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Real-time rental &amp; service booking requests stored in Neon DB.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={loadingBookings}
-                    onClick={loadDbBookings}
-                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 cursor-pointer disabled:opacity-50"
-                  >
-                    {loadingBookings ? '↻ Refreshing...' : '↻ Refresh Bookings'}
-                  </button>
-                </div>
-
-                {dbBookings.length === 0 ? (
-                  <div className="p-8 text-center bg-slate-950 border border-slate-800 rounded-2xl text-xs text-slate-400">
-                    No booking requests recorded in Neon DB yet.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {dbBookings.map((b: any) => {
-                      const meta = (b.metadata && typeof b.metadata === 'object') ? b.metadata : {};
-                      const vehicleTitle = b.vehicle_title || meta.vehicleTitle || meta.listingTitle || b.service_type || 'Vehicle / Service';
-                      const partnerDisplay = b.lister_business_name || b.lister_name || meta.partnerName || meta.listerName || 'Unassigned Partner';
-                      const partnerPhone = b.lister_phone || meta.partnerPhone || '';
-                      const customerDisplay = b.customer_name || meta.customerName || 'Guest / Customer';
-                      const customerPhone = b.customer_phone || meta.customerPhone || 'N/A';
-                      return (
-                        <div key={b.id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5 text-xs">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono font-bold text-amber-300">{b.booking_reference || b.id?.slice(0, 8)}</span>
-                              <span className="font-extrabold text-sm text-white">{vehicleTitle}</span>
-                              {b.vehicle_reg && (
-                                <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-mono text-[10px] font-bold">
-                                  {b.vehicle_reg}
-                                </span>
-                              )}
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">
-                                {b.service_type || 'RENT_A_CAR'}
-                              </span>
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${b.booking_status === 'CONFIRMED' || b.booking_status === 'COMPLETED'
-                                ? 'bg-emerald-500/20 text-emerald-300'
-                                : b.booking_status === 'CANCELLED'
-                                  ? 'bg-rose-500/20 text-rose-300'
-                                  : 'bg-amber-500/20 text-amber-300'
-                                }`}>
-                                {b.booking_status || 'PENDING'}
-                              </span>
-                            </div>
-                            <span className="text-sm font-black text-emerald-400">
-                              PKR {Number(b.total_amount_pkr || 0).toLocaleString()}
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
-                            <div className="p-2 rounded-xl bg-slate-900/70 border border-slate-800/80">
-                              <span className="text-slate-400 block">Customer:</span>
-                              <strong className="text-white">{customerDisplay}</strong>
-                              <span className="text-slate-300 block font-mono">{customerPhone}</span>
-                            </div>
-                            <div className="p-2 rounded-xl bg-slate-900/70 border border-slate-800/80">
-                              <span className="text-slate-400 block">Partner / Lister:</span>
-                              <strong className="text-emerald-300">{partnerDisplay}</strong>
-                              {partnerPhone && <span className="text-slate-300 block font-mono">{partnerPhone}</span>}
-                            </div>
-                            <div className="p-2 rounded-xl bg-slate-900/70 border border-slate-800/80">
-                              <span className="text-slate-400 block">Route &amp; Dates:</span>
-                              <strong className="text-white">
-                                {b.pickup_location || 'N/A'}{b.dropoff_location ? ` → ${b.dropoff_location}` : ''}
-                              </strong>
-                              <span className="text-slate-300 block">
-                                {b.start_date ? String(b.start_date).slice(0, 10) : 'N/A'}
-                                {b.end_date ? ` to ${String(b.end_date).slice(0, 10)}` : ''}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                            <span>
-                              Created: {b.created_at ? new Date(b.created_at).toLocaleString() : 'N/A'}
-                              {b.payment_method ? ` · Payment: ${b.payment_method}` : ''}
-                              {meta.notes || b.notes ? ` · Note: ${meta.notes || b.notes}` : ''}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )
-          }
-
-          {/* ========================================================================= */}
-          {/* TAB: COMPLAINTS & SUPPORT TICKETS (LIVE NEON DB)                          */}
-          {/* ========================================================================= */}
-          {
-            activeTab === 'tickets' && (
-              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-                  <div>
-                    <h3 className="font-extrabold text-base text-white">Support, Fraud, Guidance &amp; Feedback Tickets ({dbTickets.length})</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Rido technical/profile issues, subscription payments, fraud reports, missing-info mediation, feature guidance &amp; user feedback (no cash/damage claims).
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={loadingTickets}
-                    onClick={loadDbTickets}
-                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 cursor-pointer disabled:opacity-50"
-                  >
-                    {loadingTickets ? '↻ Refreshing...' : '↻ Refresh Tickets'}
-                  </button>
-                </div>
-
-                {dbTickets.length === 0 ? (
-                  <div className="p-8 text-center bg-slate-950 border border-slate-800 rounded-2xl text-xs text-slate-400">
-                    No support tickets or complaints in Neon DB right now.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {dbTickets.map((t: any) => (
-                      <div key={t.id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-extrabold text-sm text-white">{t.subject || 'Support Ticket'}</span>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${t.status === 'RESOLVED' || t.status === 'CLOSED'
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : t.status === 'IN_PROGRESS'
-                                ? 'bg-sky-500/20 text-sky-300'
-                                : 'bg-amber-500/20 text-amber-300'
-                              }`}>
-                              {t.status || 'OPEN'}
-                            </span>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${String(t.category || '').includes('FRAUD')
-                              ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                              : String(t.category || '') === 'FEEDBACK_SUGGESTION'
-                                ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                                : String(t.category || '') === 'HOW_TO_USE_GUIDE'
-                                  ? 'bg-sky-950 text-sky-300 border border-sky-800'
-                                  : 'bg-slate-800 text-slate-300'
-                              }`}>
-                              {t.priority || 'MEDIUM'} · {String(t.category || 'GENERAL').replace(/_/g, ' ')}
-                            </span>
-                            {t.user_role && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-800">
-                                {t.user_role}
-                              </span>
-                            )}
-                            {t.booking_ref && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
-                                Ref: {t.booking_ref}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-slate-300">
-                            From: <strong className="text-white">{t.user_business_name || t.user_name || t.reporter_name || 'User'}</strong>
-                            {' · '}Phone: <strong className="text-emerald-300 font-mono">{t.user_phone || t.reporter_phone || 'N/A'}</strong>
-                            {(t.user_email || t.reporter_email) && (
-                              <span> · Email: <strong className="text-sky-300">{t.user_email || t.reporter_email}</strong></span>
-                            )}
-                          </p>
-                          {t.description && <p className="text-slate-400">{t.description}</p>}
-                          {t.assigned_agent_name && (
-                            <p className="text-sky-300 text-[11px] font-semibold">
-                              Assigned Agent: <strong>{t.assigned_agent_name}</strong>
-                            </p>
-                          )}
-                          {t.resolution_notes && (
-                            <p className="text-emerald-300 text-[11px] bg-emerald-950/50 border border-emerald-800/60 px-2.5 py-1.5 rounded-lg">
-                              Remarks: {t.resolution_notes}
-                            </p>
-                          )}
-                          <p className="text-[11px] text-slate-500">
-                            Created: {t.created_at ? new Date(t.created_at).toLocaleString() : 'N/A'}
-                          </p>
-                          <StaffTicketThreadDrawer
-                            ticketId={t.id}
-                            attachmentUrl={t.attachment_url}
-                            ticket={t}
-                            onTicketUpdated={loadDbTickets}
-                            dark={true}
-                          />
-                        </div>
-                        <div className="flex flex-col gap-2 shrink-0 min-w-[260px]">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <select
-                              aria-label="Assign agent to ticket"
-                              value={t.assigned_agent_id || ''}
-                              onChange={async (e) => {
-                                const agId = e.target.value;
-                                const agObj = dbAgents.find((a: any) => String(a.id) === String(agId));
-                                const res = await fetch('/api/tickets', {
-                                  method: 'PATCH',
-                                  credentials: 'include',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({
-                                    id: t.id,
-                                    assignedAgentId: agId || undefined,
-                                    assignedAgentName: agObj ? (agObj.full_name || agObj.username) : undefined,
-                                  }),
-                                });
-                                if (res.ok) {
-                                  await loadDbTickets();
-                                  setAdminNotice(`✅ Assigned ticket ${t.ticket_ref || ''} to ${agObj ? (agObj.full_name || agObj.username) : 'Agent'}.`);
-                                  setTimeout(() => setAdminNotice(null), 3000);
-                                }
-                              }}
-                              className="h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs font-semibold"
-                            >
-                              <option value="">Assign Agent...</option>
-                              {dbAgents.filter((ag: any) => ag.is_active !== false).map((ag: any) => (
+                                : agents
+                              ).map((ag: any) => (
                                 <option key={ag.id} value={ag.id}>
-                                  {ag.full_name || ag.username}
+                                  {ag.name} ({ag.staffId})
                                 </option>
                               ))}
                             </select>
-
-                            <select
-                              aria-label="Customer issue status"
-                              value={t.customer_status || t.status || 'OPEN'}
-                              onChange={async (e) => {
-                                const nextCustStatus = e.target.value;
-                                if (nextCustStatus === 'CLOSED') {
-                                  const reason = prompt(
-                                    'Enter mandatory Close Reason before closing this ticket:',
-                                    t.close_reason || t.resolution_notes || 'Issue resolved & verified on phone call.'
-                                  );
-                                  if (!reason || reason.trim().length < 3) return;
-                                  const res = await fetch('/api/tickets', {
-                                    method: 'PATCH',
-                                    credentials: 'include',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({
-                                      id: t.id,
-                                      status: 'CLOSED',
-                                      customerStatus: 'CLOSED',
-                                      closeReason: reason.trim(),
-                                      resolutionNotes: reason.trim(),
-                                    }),
-                                  });
-                                  if (res.ok) {
-                                    await loadDbTickets();
-                                    setAdminNotice(`✅ Ticket closed with reason. User notified!`);
-                                    setTimeout(() => setAdminNotice(null), 3500);
-                                  }
-                                  return;
-                                }
-                                const remarks = nextCustStatus === 'RESOLVED'
-                                  ? (prompt('Enter resolution remarks for customer (sent in notification):', t.resolution_notes || 'Issue resolved by support team.') ?? '')
-                                  : undefined;
-                                const res = await fetch('/api/tickets', {
-                                  method: 'PATCH',
-                                  credentials: 'include',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({
-                                    id: t.id,
-                                    customerStatus: nextCustStatus,
-                                    ...(remarks !== undefined ? { resolutionNotes: remarks } : {}),
-                                  }),
-                                });
-                                if (res.ok) {
-                                  await loadDbTickets();
-                                  setAdminNotice(`✅ Issue updated to ${nextCustStatus.replace(/_/g, ' ')}. Customer notified!`);
-                                  setTimeout(() => setAdminNotice(null), 3500);
-                                }
-                              }}
-                              className="h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs font-semibold"
-                            >
-                              <option value="OPEN">Open</option>
-                              <option value="INVESTIGATING">Investigating</option>
-                              <option value="CONTACTED_CUSTOMER">Contacted Customer</option>
-                              <option value="AWAITING_PARTNER">Awaiting Partner</option>
-                              <option value="ESCALATED">Escalated</option>
-                              <option value="RESOLVED">Resolved / Solved</option>
-                              <option value="CLOSED">Closed</option>
-                            </select>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2">
-                            {t.user_id && (
+                          <div className="flex items-center gap-1.5">
+                            {lead.status !== 'CONVERTED' && (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  openCustomerHistoryModal({
-                                    id: t.user_id,
-                                    full_name: t.user_name || t.reporter_name || 'Customer',
-                                    phone: t.user_phone || t.reporter_phone,
-                                    email: t.user_email || t.reporter_email,
-                                    city: t.user_city,
-                                  })
-                                }
-                                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold cursor-pointer"
+                                onClick={() => handleUpdateLeadStatus(lead.id, 'CONVERTED')}
+                                className="px-2.5 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 rounded-lg text-[10px] font-bold transition cursor-pointer"
                               >
-                                Customer History
+                                ✓ Won / Converted
                               </button>
                             )}
-                            {t.status !== 'RESOLVED' && (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const remarks = prompt('Write resolution remarks (customer will see this in notifications):', t.resolution_notes || 'Your issue has been resolved.');
-                                  if (remarks === null) return;
-                                  const res = await fetch('/api/tickets', {
-                                    method: 'PATCH',
-                                    credentials: 'include',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({
-                                      id: t.id,
-                                      customerStatus: 'RESOLVED',
-                                      status: 'RESOLVED',
-                                      resolutionNotes: remarks.trim() || 'Resolved by Super Admin',
-                                    }),
-                                  });
-                                  if (res.ok) {
-                                    await loadDbTickets();
-                                    setAdminNotice('✅ Issue marked Resolved with remarks & customer notified!');
-                                    setTimeout(() => setAdminNotice(null), 3500);
-                                  }
-                                }}
-                                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer"
-                              >
-                                ✓ Solve with Remarks
-                              </button>
-                            )}
+                            <a
+                              href={`https://wa.me/${normalizeWhatsAppPhone(lead.customerPhone || '')}?text=${encodeURIComponent(
+                                `Hello ${lead.customerName}, this is Rido Support following up on your inquiry for "${lead.targetTitle}". How may we assist you?`
+                              )}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1"
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                              <span>WhatsApp Customer</span>
+                            </a>
                           </div>
                         </div>
                       </div>
                     ))}
-                  </div>
-                )}
-              </div>
-            )
-          }
-
-          {/* ========================================================================= */}
-          {/* TAB: SUBSCRIPTION FOLLOW-UP LEADS (SUPER ADMIN & AGENT SALES DESK)       */}
-          {/* ========================================================================= */}
-          {
-            activeTab === 'subscription_leads' && (
-              <SubscriptionFollowUpDesk
-                currentRole="SUPER_ADMIN"
-                agentName="Super Admin"
-              />
-            )
-          }
-
-          {/* ========================================================================= */}
-          {/* TAB 6: STAFF / AGENT MANAGEMENT (CLEAN LIGHT THEME + CONCIERGE RBAC)       */}
-          {/* ========================================================================= */}
-          {
-            activeTab === 'agents' && (
-              <div className="bg-white rounded-2xl border border-[#EEF0F2] p-5 sm:p-6 space-y-5 shadow-xs text-[#101828]">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                  <div>
-                    <h3 className="font-extrabold text-lg text-[#101828]">Rido Staff &amp; Verification Agents ({agents.length})</h3>
-                    <p className="text-xs text-[#475467] mt-0.5">
-                      Create official employee accounts and assign granular RBAC permissions — including Concierge Partner Package Activation, Paid Featured &amp; Verified Badge Activation, and Posting/Managing Listings on Behalf of Partners.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowCreateAgentModal(true)}
-                    className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-xs"
-                  >
-                    <PlusCircle className="w-3.5 h-3.5" />
-                    <span>+ Create Rido Agent / Staff</span>
-                  </button>
-                </div>
-
-                <div className="space-y-3">
-                  {agents.map((ag) => {
-                    const rawPerms: string[] = Array.isArray(ag.rawPermissions) ? ag.rawPermissions : [];
-                    const canFeatured = rawPerms.includes('platform.featured');
-                    const canConciergeListings = rawPerms.includes('listing.create') || rawPerms.includes('listing.edit');
-                    const canConciergeBilling = rawPerms.includes('payment.approve') || rawPerms.includes('subscription.approve');
-
-                    const toggleQuickAgentPerm = async (permKeys: string[], label: string) => {
-                      const hasAll = permKeys.every((k) => rawPerms.includes(k));
-                      const nextList = hasAll
-                        ? rawPerms.filter((k) => !permKeys.includes(k))
-                        : Array.from(new Set([...rawPerms, ...permKeys]));
-                      await fetch(`/api/admin/agents/${encodeURIComponent(ag.id)}/permissions`, {
-                        method: 'PATCH',
-                        credentials: 'include',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ permissions: nextList }),
-                      }).catch(() => { });
-                      await loadDbAgentsList();
-                      setAdminNotice(`✓ ${label} for ${ag.name} saved to Neon DB (${!hasAll ? 'ALLOWED' : 'RESTRICTED'}).`);
-                      setTimeout(() => setAdminNotice(null), 3000);
-                    };
-
-                    return (
-                      <div key={ag.id} className="p-4 bg-slate-50/70 rounded-2xl border border-slate-200 space-y-3">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shadow-2xs">
-                              👨‍💼
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <h4 className="font-extrabold text-[#101828] text-sm">{ag.name}</h4>
-                                <span className="font-mono text-[10px] font-bold text-[#0B6B4F] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                  {ag.staffId}
-                                </span>
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${ag.status === 'ACTIVE'
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-rose-100 text-rose-800'
-                                    }`}
-                                >
-                                  {ag.status}
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-[#475467] mt-0.5">
-                                {ag.role} · {ag.branch} · <span className="font-mono">{ag.phone}</span> · Last Active: {ag.lastActive}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setEditingAgent({ ...ag })}
-                              className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
-                            >
-                              <Edit3 className="w-3.5 h-3.5 text-[#0B6B4F]" />
-                              <span>Full RBAC Matrix</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleAgentStatus(ag.id)}
-                              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${ag.status === 'ACTIVE'
-                                ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'
-                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
-                                }`}
-                            >
-                              {ag.status === 'ACTIVE' ? 'Suspend Access' : 'Activate'}
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* 1-Click Quick RBAC Authority Toggles */}
-                        <div className="pt-2.5 border-t border-slate-200/80">
-                          <span className="text-[10px] uppercase font-extrabold text-slate-500 block mb-2">
-                            Quick Concierge &amp; Desk Authorities (Click any pill to toggle in Neon DB):
-                          </span>
-                          <div className="flex flex-wrap gap-1.5 text-[11px]">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                toggleQuickAgentPerm(
-                                  ['payment.view', 'payment.view_proof', 'payment.approve'],
-                                  'Partner Package & Payment Activation'
-                                )
-                              }
-                              className={`px-2.5 py-1 rounded-lg font-bold border transition cursor-pointer ${canConciergeBilling
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
-                                }`}
-                            >
-                              {canConciergeBilling ? '✓ Package & Payment Activation' : '✕ Package Activation Restricted'}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                toggleQuickAgentPerm(['platform.featured'], 'Featured Ads & Blue Verified Badge')
-                              }
-                              className={`px-2.5 py-1 rounded-lg font-bold border transition cursor-pointer ${canFeatured
-                                ? 'bg-amber-50 text-amber-900 border-amber-300'
-                                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
-                                }`}
-                            >
-                              {canFeatured ? '★ Grant Featured & Verified Allowed' : '✕ Featured & Verified Restricted'}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                toggleQuickAgentPerm(
-                                  ['listing.view', 'listing.create', 'listing.edit', 'listing.approve'],
-                                  'Post & Manage Listings for Partners'
-                                )
-                              }
-                              className={`px-2.5 py-1 rounded-lg font-bold border transition cursor-pointer ${canConciergeListings
-                                ? 'bg-sky-50 text-sky-900 border-sky-300'
-                                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
-                                }`}
-                            >
-                              {canConciergeListings ? '✓ Post & Manage Partner Listings' : '✕ Post Listings Restricted'}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                toggleQuickAgentPerm(
-                                  ['reports.view_dashboard', 'partner.intelligence', 'reports.export'],
-                                  'Analytics & Sales Log Coaching'
-                                )
-                              }
-                              className={`px-2.5 py-1 rounded-lg font-bold border transition cursor-pointer ${ag.permissions?.canViewAnalytics
-                                ? 'bg-indigo-50 text-indigo-900 border-indigo-300'
-                                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
-                                }`}
-                            >
-                              {ag.permissions?.canViewAnalytics ? '✓ Analytics & Coaching Allowed' : '✕ Analytics Restricted'}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
                 </div>
               </div>
-            )
-          }
+            )}
 
-          {/* ========================================================================= */}
-          {/* TAB 7: STEALTH ANTI-FRAUD SURVEILLANCE LOG (SUPER ADMIN ONLY)              */}
-          {/* ========================================================================= */}
-          {
-            activeTab === 'stealthAudit' && (
-              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
-                <div className="p-4 bg-rose-950/40 border border-rose-800/80 rounded-2xl text-xs space-y-1">
-                  <div className="flex items-center gap-2 text-rose-300 font-extrabold text-sm">
-                    <ShieldCheck className="w-4 h-4 text-rose-400" />
-                    <span>CONFIDENTIAL SURVEILLANCE: SUPER ADMIN EYES ONLY</span>
-                  </div>
-                  <p className="text-slate-300 text-[11px] leading-relaxed">
-                    Verification agents and desk staff have <strong>zero knowledge</strong> of this monitoring system. Every action taken by any agent is logged here, including fee collection amounts vs standard tariffs and mandatory payment slip uploads.
-                  </p>
-                </div>
-
-                {/* Filters */}
-                <div className="flex items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2">
-                    <Filter className="w-3.5 h-3.5 text-slate-400" />
-                    <span className="text-slate-400 font-bold">Filter By Agent:</span>
-                    <select
-                      value={stealthFilterAgent}
-                      onChange={(e) => setStealthFilterAgent(e.target.value)}
-                      className="p-1.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold text-xs"
-                    >
-                      <option value="ALL">All Agents ({stealthAuditLogs.length} actions)</option>
-                      {agents.map((ag) => (
-                        <option key={ag.staffId} value={ag.staffId}>
-                          {ag.name} ({ag.staffId})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="text-[11px] text-amber-400 font-bold">
-                    ⚠️ {stealthAuditLogs.filter(l => l.isSuspicious).length} Flagged Irregularities
-                  </div>
-                </div>
-
-                {/* Audit Feed */}
-                <div className="space-y-3">
-                  {filteredAuditLogs.map((log) => (
-                    <div
-                      key={log.id}
-                      className={`p-4 rounded-2xl border text-xs space-y-3 ${log.isSuspicious
-                        ? 'bg-rose-950/20 border-rose-700/80'
-                        : 'bg-slate-950/60 border-slate-800'
-                        }`}
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <span className="font-mono text-[10px] font-bold text-rose-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
-                            {log.staffId}
-                          </span>
-                          <div>
-                            <strong className="text-white text-sm">{log.agentName}</strong>
-                            <span className="text-[11px] text-slate-400 ml-2">({log.branch}) · {log.timestamp}</span>
-                          </div>
-                        </div>
-
-                        <span className="font-mono text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
-                          IP: {log.ipAddress}
-                        </span>
-                      </div>
-
-                      <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-slate-200">{log.actionDesc}</span>
-                          <span className="text-[11px] font-mono text-slate-400">{log.targetEntity}</span>
-                        </div>
-
-                        {log.officialTariff > 0 && (
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-[11px]">
-                            <div>
-                              <span className="text-slate-400 block">Scheduled Official Tariff:</span>
-                              <span className="font-black text-slate-200">PKR {formatPKR(log.officialTariff)}</span>
-                            </div>
-                            <div>
-                              <span className="text-slate-400 block">Fee Reported by Agent:</span>
-                              <span className={`font-black ${log.feeReported < log.officialTariff ? 'text-rose-400' : 'text-emerald-400'}`}>
-                                PKR {formatPKR(log.feeReported)}
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-slate-400 block">Transaction Reference:</span>
-                              <span className="font-mono font-bold text-cyan-300">{log.trnRef}</span>
-                            </div>
-                          </div>
-                        )}
-
-                        {log.isSuspicious ? (
-                          <div className="p-2.5 bg-rose-950/80 border border-rose-700 rounded-xl text-rose-300 text-[11px] font-semibold flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-                              <span>{log.suspicionReason}</span>
-                            </div>
-                            {log.paymentProofUrl && (
-                              <button
-                                type="button"
-                                onClick={() => setViewingProofModal(log)}
-                                className="px-2.5 py-1 bg-rose-900 hover:bg-rose-800 text-white rounded-lg text-[10px] font-bold transition cursor-pointer shrink-0"
-                              >
-                                Inspect Payment Slip
-                              </button>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="p-2 bg-emerald-950/50 border border-emerald-800/80 rounded-xl text-emerald-300 text-[11px] flex items-center justify-between">
-                            <div className="flex items-center gap-1.5">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                              <span>{log.suspicionReason}</span>
-                            </div>
-                            {log.paymentProofUrl && (
-                              <button
-                                type="button"
-                                onClick={() => setViewingProofModal(log)}
-                                className="px-2 py-0.5 bg-emerald-900/60 hover:bg-emerald-800 text-emerald-200 rounded text-[10px] font-bold transition cursor-pointer"
-                              >
-                                View Slip
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
+            {/* ========================================================================= */}
+            {/* TAB: BOOKING REQUESTS (LIVE NEON DB)                                      */}
+            {/* ========================================================================= */}
+            {
+              activeTab === 'bookings' && (
+                <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                    <div>
+                      <h3 className="font-extrabold text-base text-white">Booking Requests ({dbBookings.length})</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Real-time rental &amp; service booking requests stored in Neon DB.
+                      </p>
                     </div>
-                  ))}
-                </div>
-              </div>
-            )
-          }
-
-          {/* ========================================================================= */}
-          {/* TAB 8: LEGAL TERMS & MULTI-POLICY DEPLOYMENT (GOV PECA / ETO 2002)        */}
-          {/* ========================================================================= */}
-          {
-            activeTab === 'legal' && (
-              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
-                <div>
-                  <h3 className="font-extrabold text-base text-white">Platform Legal Terms & Multi-Policy Editor</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Edits made here reflect immediately in customer self-drive booking modals, mutual credential disclosure disclaimers, and lister onboarding contracts.
-                  </p>
-                </div>
-
-                {/* Sub-tabs */}
-                <div className="flex items-center gap-2 border-b border-slate-800 pb-2 text-xs">
-                  {[
-                    { id: 'mutualPrivacy', label: 'Mutual Identity Privacy (PECA / ETO)' },
-                    { id: 'zeroLiability', label: 'Zero-Liability & Cash Disclaimer' },
-                    { id: 'generalTerms', label: 'General Terms of Service' },
-                    { id: 'providerRules', label: 'Provider Legal Code of Conduct' },
-                  ].map((item) => (
                     <button
-                      key={item.id}
                       type="button"
-                      onClick={() => setActivePolicyTab(item.id as any)}
-                      className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${activePolicyTab === item.id
-                        ? 'bg-rose-600 text-white shadow-xs'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                        }`}
+                      disabled={loadingBookings}
+                      onClick={loadDbBookings}
+                      className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 cursor-pointer disabled:opacity-50"
                     >
-                      {item.label}
+                      {loadingBookings ? '↻ Refreshing...' : '↻ Refresh Bookings'}
                     </button>
-                  ))}
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-300 block mb-1.5">
-                    Policy Text Editor ({activePolicyTab})
-                  </label>
-                  <textarea
-                    rows={6}
-                    value={(policies as any)[activePolicyTab]}
-                    onChange={(e) => setPolicies({ ...policies, [activePolicyTab]: e.target.value })}
-                    className="w-full p-3.5 bg-slate-950 border border-slate-700 rounded-2xl text-xs font-mono text-slate-200 leading-relaxed"
-                  />
-                </div>
-
-                <div className="flex justify-end pt-1">
-                  <button
-                    type="button"
-                    onClick={handleSavePolicies}
-                    className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <FileCheck className="w-4 h-4" />
-                    <span>Deploy Updated Policy Live Platform-Wide</span>
-                  </button>
-                </div>
-              </div>
-            )
-          }
-
-          {/* ========================================================================= */}
-          {/* TAB 9: OPERATING SCOPE & COUNTRY VERIFICATION RULES */}
-          {/* ========================================================================= */}
-          {
-            activeTab === 'countries' && (
-              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-6 shadow-xl text-xs">
-                {/* International Inquiries Table */}
-                <div className="p-5 bg-slate-950 rounded-2xl border border-slate-800 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
-                    <div className="flex items-center gap-2.5">
-                      <Globe className="w-5 h-5 text-emerald-400" />
-                      <div>
-                        <h4 className="font-extrabold text-sm text-white">
-                          Global Partner Pre-Registrations & Inquiries ({intlInquiries.length})
-                        </h4>
-                        <p className="text-[11px] text-slate-400">
-                          Latest 200 international inquiries. Reopen this tab to refresh.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-950 text-amber-400 border border-amber-800">
-                        {intlInquiries.filter((i) => i.status === 'NEW').length} New Pending
-                      </span>
-                    </div>
                   </div>
 
-                  {intlError && <p role="alert" className="text-red-400">{intlError}</p>}
-                  {intlLoading ? (
-                    <div className="py-8 text-center text-slate-500">Loading inquiries…</div>
-                  ) : intlInquiries.length === 0 && !intlError ? (
-                    <div className="py-8 text-center text-slate-500">
-                      No international inquiries yet.
+                  {dbBookings.length === 0 ? (
+                    <div className="p-8 text-center bg-slate-950 border border-slate-800 rounded-2xl text-xs text-slate-400">
+                      No booking requests recorded in Neon DB yet.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead>
-                          <tr className="border-b border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                            <th className="py-2.5 px-3">Partner / Host</th>
-                            <th className="py-2.5 px-3">Country & City</th>
-                            <th className="py-2.5 px-3">Service & Fleet Details</th>
-                            <th className="py-2.5 px-3">Contact</th>
-                            <th className="py-2.5 px-3">Status</th>
-                            <th className="py-2.5 px-3 text-right">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-800/60 font-medium">
-                          {intlInquiries.map((inq) => {
-                            const cleanPhone = normalizeWhatsAppPhone(inq.phone || '');
-                            return (
-                              <tr key={inq.id} className="hover:bg-slate-900/50 transition">
-                                <td className="py-3 px-3">
-                                  <p className="font-bold text-white text-xs">{inq.name}</p>
-                                  <p className="text-[10px] text-slate-400 font-mono">{new Date(inq.createdAt).toLocaleDateString()}</p>
-                                </td>
-                                <td className="py-3 px-3">
-                                  <p className="text-white font-semibold">{inq.countryName}</p>
-                                  <p className="text-[10px] text-emerald-400">{inq.city}</p>
-                                </td>
-                                <td className="py-3 px-3 max-w-xs">
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 block w-fit mb-1">
-                                    {inq.serviceType}
+                    <div className="space-y-3">
+                      {dbBookings.map((b: any) => {
+                        const meta = (b.metadata && typeof b.metadata === 'object') ? b.metadata : {};
+                        const vehicleTitle = b.vehicle_title || meta.vehicleTitle || meta.listingTitle || b.service_type || 'Vehicle / Service';
+                        const partnerDisplay = b.lister_business_name || b.lister_name || meta.partnerName || meta.listerName || 'Unassigned Partner';
+                        const partnerPhone = b.lister_phone || meta.partnerPhone || '';
+                        const customerDisplay = b.customer_name || meta.customerName || 'Guest / Customer';
+                        const customerPhone = b.customer_phone || meta.customerPhone || 'N/A';
+                        return (
+                          <div key={b.id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5 text-xs">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono font-bold text-amber-300">{b.booking_reference || b.id?.slice(0, 8)}</span>
+                                <span className="font-extrabold text-sm text-white">{vehicleTitle}</span>
+                                {b.vehicle_reg && (
+                                  <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-mono text-[10px] font-bold">
+                                    {b.vehicle_reg}
                                   </span>
-                                  <p className="text-slate-300 text-[11px] whitespace-pre-wrap break-words">{inq.fleetDetails}</p>
-                                  {inq.notes && <p className="text-slate-500 text-[10px] whitespace-pre-wrap break-words mt-0.5">{inq.notes}</p>}
-                                </td>
-                                <td className="py-3 px-3 font-mono text-[11px]">
-                                  <p className="text-emerald-400 font-bold">{inq.phone}</p>
-                                  <p className="text-slate-400 text-[10px]">{inq.email}</p>
-                                </td>
-                                <td className="py-3 px-3">
-                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${inq.status === 'NEW'
-                                    ? 'bg-amber-950 text-amber-400 border border-amber-800'
-                                    : inq.status === 'CONTACTED'
-                                      ? 'bg-blue-950 text-blue-400 border border-blue-800'
-                                      : 'bg-emerald-950 text-emerald-400 border border-emerald-800'
-                                    }`}>
-                                    {inq.status}
-                                  </span>
-                                </td>
-                                <td className="py-3 px-3 text-right">
-                                  <div className="flex items-center justify-end gap-1.5">
-                                    {cleanPhone && <a
-                                      href={`https://wa.me/${cleanPhone}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-2.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 font-bold text-[10px] border border-emerald-800 transition"
-                                      title="Direct WhatsApp"
-                                    >
-                                      WhatsApp
-                                    </a>}
-                                    {inq.email && <a
-                                      href={`mailto:${inq.email}?subject=${encodeURIComponent(`Rido Partnership - ${inq.countryName} Launch`)}`}
-                                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px] border border-slate-700 transition"
-                                      title="Email Partner"
-                                    >
-                                      Email
-                                    </a>}
-                                    {(inq.status === 'NEW' || inq.status === 'CONTACTED') && (
-                                      <button
-                                        type="button"
-                                        disabled={intlUpdating !== null}
-                                        onClick={() => handleUpdateInquiryStatus(inq.id, inq.status === 'NEW' ? 'CONTACTED' : 'PARTNERED')}
-                                        className="px-2 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 font-bold text-[10px] border border-rose-800 transition cursor-pointer"
-                                      >
-                                        {intlUpdating === inq.id ? 'Saving…' : inq.status === 'NEW' ? 'Mark Contacted' : 'Mark Partnered'}
-                                      </button>
-                                    )}
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
+                                )}
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">
+                                  {b.service_type || 'RENT_A_CAR'}
+                                </span>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${b.booking_status === 'CONFIRMED' || b.booking_status === 'COMPLETED'
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : b.booking_status === 'CANCELLED'
+                                    ? 'bg-rose-500/20 text-rose-300'
+                                    : 'bg-amber-500/20 text-amber-300'
+                                  }`}>
+                                  {b.booking_status || 'PENDING'}
+                                </span>
+                              </div>
+                              <span className="text-sm font-black text-emerald-400">
+                                PKR {Number(b.total_amount_pkr || 0).toLocaleString()}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
+                              <div className="p-2 rounded-xl bg-slate-900/70 border border-slate-800/80">
+                                <span className="text-slate-400 block">Customer:</span>
+                                <strong className="text-white">{customerDisplay}</strong>
+                                <span className="text-slate-300 block font-mono">{customerPhone}</span>
+                              </div>
+                              <div className="p-2 rounded-xl bg-slate-900/70 border border-slate-800/80">
+                                <span className="text-slate-400 block">Partner / Lister:</span>
+                                <strong className="text-emerald-300">{partnerDisplay}</strong>
+                                {partnerPhone && <span className="text-slate-300 block font-mono">{partnerPhone}</span>}
+                              </div>
+                              <div className="p-2 rounded-xl bg-slate-900/70 border border-slate-800/80">
+                                <span className="text-slate-400 block">Route &amp; Dates:</span>
+                                <strong className="text-white">
+                                  {b.pickup_location || 'N/A'}{b.dropoff_location ? ` → ${b.dropoff_location}` : ''}
+                                </strong>
+                                <span className="text-slate-300 block">
+                                  {b.start_date ? String(b.start_date).slice(0, 10) : 'N/A'}
+                                  {b.end_date ? ` to ${String(b.end_date).slice(0, 10)}` : ''}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                              <span>
+                                Created: {b.created_at ? new Date(b.created_at).toLocaleString() : 'N/A'}
+                                {b.payment_method ? ` · Payment: ${b.payment_method}` : ''}
+                                {meta.notes || b.notes ? ` · Note: ${meta.notes || b.notes}` : ''}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
+              )
+            }
 
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800 pt-4">
-                  <div>
-                    <h3 className="font-extrabold text-base text-white">Country Verification Rules & Service Scopes</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Configure Driving License / ID Card upload requirements per country (Required, Optional, or completely Hidden).
-                    </p>
+            {/* ========================================================================= */}
+            {/* TAB: COMPLAINTS & SUPPORT TICKETS (LIVE NEON DB)                          */}
+            {/* ========================================================================= */}
+            {
+              activeTab === 'tickets' && (
+                <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                    <div>
+                      <h3 className="font-extrabold text-base text-white">Support, Fraud, Guidance &amp; Feedback Tickets ({dbTickets.length})</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Rido technical/profile issues, subscription payments, fraud reports, missing-info mediation, feature guidance &amp; user feedback (no cash/damage claims).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={loadingTickets}
+                      onClick={loadDbTickets}
+                      className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 cursor-pointer disabled:opacity-50"
+                    >
+                      {loadingTickets ? '↻ Refreshing...' : '↻ Refresh Tickets'}
+                    </button>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">
-                      Live Client Sync Active
-                    </span>
-                  </div>
+
+                  {dbTickets.length === 0 ? (
+                    <div className="p-8 text-center bg-slate-950 border border-slate-800 rounded-2xl text-xs text-slate-400">
+                      No support tickets or complaints in Neon DB right now.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {dbTickets.map((t: any) => (
+                        <div key={t.id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-extrabold text-sm text-white">{t.subject || 'Support Ticket'}</span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${t.status === 'RESOLVED' || t.status === 'CLOSED'
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : t.status === 'IN_PROGRESS'
+                                  ? 'bg-sky-500/20 text-sky-300'
+                                  : 'bg-amber-500/20 text-amber-300'
+                                }`}>
+                                {t.status || 'OPEN'}
+                              </span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${String(t.category || '').includes('FRAUD')
+                                ? 'bg-rose-950 text-rose-300 border border-rose-800'
+                                : String(t.category || '') === 'FEEDBACK_SUGGESTION'
+                                  ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                                  : String(t.category || '') === 'HOW_TO_USE_GUIDE'
+                                    ? 'bg-sky-950 text-sky-300 border border-sky-800'
+                                    : 'bg-slate-800 text-slate-300'
+                                }`}>
+                                {t.priority || 'MEDIUM'} · {String(t.category || 'GENERAL').replace(/_/g, ' ')}
+                              </span>
+                              {t.user_role && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-800">
+                                  {t.user_role}
+                                </span>
+                              )}
+                              {t.booking_ref && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
+                                  Ref: {t.booking_ref}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-slate-300">
+                              From: <strong className="text-white">{t.user_business_name || t.user_name || t.reporter_name || 'User'}</strong>
+                              {' · '}Phone: <strong className="text-emerald-300 font-mono">{t.user_phone || t.reporter_phone || 'N/A'}</strong>
+                              {(t.user_email || t.reporter_email) && (
+                                <span> · Email: <strong className="text-sky-300">{t.user_email || t.reporter_email}</strong></span>
+                              )}
+                            </p>
+                            {t.description && <p className="text-slate-400">{t.description}</p>}
+                            {t.assigned_agent_name && (
+                              <p className="text-sky-300 text-[11px] font-semibold">
+                                Assigned Agent: <strong>{t.assigned_agent_name}</strong>
+                              </p>
+                            )}
+                            {t.resolution_notes && (
+                              <p className="text-emerald-300 text-[11px] bg-emerald-950/50 border border-emerald-800/60 px-2.5 py-1.5 rounded-lg">
+                                Remarks: {t.resolution_notes}
+                              </p>
+                            )}
+                            <p className="text-[11px] text-slate-500">
+                              Created: {t.created_at ? new Date(t.created_at).toLocaleString() : 'N/A'}
+                            </p>
+                            <StaffTicketThreadDrawer
+                              ticketId={t.id}
+                              attachmentUrl={t.attachment_url}
+                              ticket={t}
+                              onTicketUpdated={loadDbTickets}
+                              dark={true}
+                            />
+                          </div>
+                          <div className="flex flex-col gap-2 shrink-0 min-w-[260px]">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <select
+                                aria-label="Assign agent to ticket"
+                                value={t.assigned_agent_id || ''}
+                                onChange={async (e) => {
+                                  const agId = e.target.value;
+                                  const agObj = dbAgents.find((a: any) => String(a.id) === String(agId));
+                                  const res = await fetch('/api/tickets', {
+                                    method: 'PATCH',
+                                    credentials: 'include',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                      id: t.id,
+                                      assignedAgentId: agId || undefined,
+                                      assignedAgentName: agObj ? (agObj.full_name || agObj.username) : undefined,
+                                    }),
+                                  });
+                                  if (res.ok) {
+                                    await loadDbTickets();
+                                    setAdminNotice(`✅ Assigned ticket ${t.ticket_ref || ''} to ${agObj ? (agObj.full_name || agObj.username) : 'Agent'}.`);
+                                    setTimeout(() => setAdminNotice(null), 3000);
+                                  }
+                                }}
+                                className="h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs font-semibold"
+                              >
+                                <option value="">Assign Agent...</option>
+                                {dbAgents.filter((ag: any) => ag.is_active !== false).map((ag: any) => (
+                                  <option key={ag.id} value={ag.id}>
+                                    {ag.full_name || ag.username}
+                                  </option>
+                                ))}
+                              </select>
+
+                              <select
+                                aria-label="Customer issue status"
+                                value={t.customer_status || t.status || 'OPEN'}
+                                onChange={async (e) => {
+                                  const nextCustStatus = e.target.value;
+                                  if (nextCustStatus === 'CLOSED') {
+                                    const reason = prompt(
+                                      'Enter mandatory Close Reason before closing this ticket:',
+                                      t.close_reason || t.resolution_notes || 'Issue resolved & verified on phone call.'
+                                    );
+                                    if (!reason || reason.trim().length < 3) return;
+                                    const res = await fetch('/api/tickets', {
+                                      method: 'PATCH',
+                                      credentials: 'include',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({
+                                        id: t.id,
+                                        status: 'CLOSED',
+                                        customerStatus: 'CLOSED',
+                                        closeReason: reason.trim(),
+                                        resolutionNotes: reason.trim(),
+                                      }),
+                                    });
+                                    if (res.ok) {
+                                      await loadDbTickets();
+                                      setAdminNotice(`✅ Ticket closed with reason. User notified!`);
+                                      setTimeout(() => setAdminNotice(null), 3500);
+                                    }
+                                    return;
+                                  }
+                                  const remarks = nextCustStatus === 'RESOLVED'
+                                    ? (prompt('Enter resolution remarks for customer (sent in notification):', t.resolution_notes || 'Issue resolved by support team.') ?? '')
+                                    : undefined;
+                                  const res = await fetch('/api/tickets', {
+                                    method: 'PATCH',
+                                    credentials: 'include',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                      id: t.id,
+                                      customerStatus: nextCustStatus,
+                                      ...(remarks !== undefined ? { resolutionNotes: remarks } : {}),
+                                    }),
+                                  });
+                                  if (res.ok) {
+                                    await loadDbTickets();
+                                    setAdminNotice(`✅ Issue updated to ${nextCustStatus.replace(/_/g, ' ')}. Customer notified!`);
+                                    setTimeout(() => setAdminNotice(null), 3500);
+                                  }
+                                }}
+                                className="h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs font-semibold"
+                              >
+                                <option value="OPEN">Open</option>
+                                <option value="INVESTIGATING">Investigating</option>
+                                <option value="CONTACTED_CUSTOMER">Contacted Customer</option>
+                                <option value="AWAITING_PARTNER">Awaiting Partner</option>
+                                <option value="ESCALATED">Escalated</option>
+                                <option value="RESOLVED">Resolved / Solved</option>
+                                <option value="CLOSED">Closed</option>
+                              </select>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              {t.user_id && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openCustomerHistoryModal({
+                                      id: t.user_id,
+                                      full_name: t.user_name || t.reporter_name || 'Customer',
+                                      phone: t.user_phone || t.reporter_phone,
+                                      email: t.user_email || t.reporter_email,
+                                      city: t.user_city,
+                                    })
+                                  }
+                                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold cursor-pointer"
+                                >
+                                  Customer History
+                                </button>
+                              )}
+                              {t.status !== 'RESOLVED' && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const remarks = prompt('Write resolution remarks (customer will see this in notifications):', t.resolution_notes || 'Your issue has been resolved.');
+                                    if (remarks === null) return;
+                                    const res = await fetch('/api/tickets', {
+                                      method: 'PATCH',
+                                      credentials: 'include',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({
+                                        id: t.id,
+                                        customerStatus: 'RESOLVED',
+                                        status: 'RESOLVED',
+                                        resolutionNotes: remarks.trim() || 'Resolved by Super Admin',
+                                      }),
+                                    });
+                                    if (res.ok) {
+                                      await loadDbTickets();
+                                      setAdminNotice('✅ Issue marked Resolved with remarks & customer notified!');
+                                      setTimeout(() => setAdminNotice(null), 3500);
+                                    }
+                                  }}
+                                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer"
+                                >
+                                  ✓ Solve with Remarks
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
+              )
+            }
 
-                {/* Country Pill Selector */}
-                <div className="space-y-2">
-                  <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Select Country to Configure:
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      { code: 'GLOBAL', label: 'All Countries (Global Default)', flag: '🌐' },
-                      { code: 'PK', label: 'Pakistan', flag: '🇵🇰' },
-                      { code: 'DE', label: 'Germany', flag: '🇩🇪' },
-                      { code: 'AE', label: 'United Arab Emirates', flag: '🇦🇪' },
-                      { code: 'GB', label: 'United Kingdom', flag: '🇬🇧' },
-                      { code: 'SA', label: 'Saudi Arabia', flag: '🇸🇦' },
-                      { code: 'US', label: 'United States', flag: '🇺🇸' },
-                      { code: 'CA', label: 'Canada', flag: '🇨🇦' },
-                    ].map((c) => {
-                      const active = selectedAdminCountry === c.code;
+            {/* ========================================================================= */}
+            {/* TAB: SUBSCRIPTION FOLLOW-UP LEADS (SUPER ADMIN & AGENT SALES DESK)       */}
+            {/* ========================================================================= */}
+            {
+              activeTab === 'subscription_leads' && (
+                <SubscriptionFollowUpDesk
+                  currentRole="SUPER_ADMIN"
+                  agentName="Super Admin"
+                />
+              )
+            }
+
+            {/* ========================================================================= */}
+            {/* TAB 6: STAFF / AGENT MANAGEMENT (CLEAN LIGHT THEME + CONCIERGE RBAC)       */}
+            {/* ========================================================================= */}
+            {
+              activeTab === 'agents' && (
+                <div className="bg-white rounded-2xl border border-[#EEF0F2] p-5 sm:p-6 space-y-5 shadow-xs text-[#101828]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div>
+                      <h3 className="font-extrabold text-lg text-[#101828]">Rido Staff &amp; Verification Agents ({agents.length})</h3>
+                      <p className="text-xs text-[#475467] mt-0.5">
+                        Create official employee accounts and assign granular RBAC permissions — including Concierge Partner Package Activation, Paid Featured &amp; Verified Badge Activation, and Posting/Managing Listings on Behalf of Partners.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateAgentModal(true)}
+                      className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-xs"
+                    >
+                      <PlusCircle className="w-3.5 h-3.5" />
+                      <span>+ Create Rido Agent / Staff</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {agents.map((ag) => {
+                      const rawPerms: string[] = Array.isArray(ag.rawPermissions) ? ag.rawPermissions : [];
+                      const canFeatured = rawPerms.includes('platform.featured');
+                      const canConciergeListings = rawPerms.includes('listing.create') || rawPerms.includes('listing.edit');
+                      const canConciergeBilling = rawPerms.includes('payment.approve') || rawPerms.includes('subscription.approve');
+
+                      const toggleQuickAgentPerm = async (permKeys: string[], label: string) => {
+                        const hasAll = permKeys.every((k) => rawPerms.includes(k));
+                        const nextList = hasAll
+                          ? rawPerms.filter((k) => !permKeys.includes(k))
+                          : Array.from(new Set([...rawPerms, ...permKeys]));
+                        await fetch(`/api/admin/agents/${encodeURIComponent(ag.id)}/permissions`, {
+                          method: 'PATCH',
+                          credentials: 'include',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ permissions: nextList }),
+                        }).catch(() => { });
+                        await loadDbAgentsList();
+                        setAdminNotice(`✓ ${label} for ${ag.name} saved to Neon DB (${!hasAll ? 'ALLOWED' : 'RESTRICTED'}).`);
+                        setTimeout(() => setAdminNotice(null), 3000);
+                      };
+
                       return (
-                        <button
-                          key={c.code}
-                          type="button"
-                          onClick={() => setSelectedAdminCountry(c.code)}
-                          className={`px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer ${active
-                            ? 'bg-rose-600 text-white shadow-md shadow-rose-900/40 border border-rose-500'
-                            : 'bg-slate-950 text-slate-300 border border-slate-800 hover:border-slate-700'
-                            }`}
-                        >
-                          <span className="text-sm">{c.flag}</span>
-                          <span>{c.label}</span>
-                        </button>
+                        <div key={ag.id} className="p-4 bg-slate-50/70 rounded-2xl border border-slate-200 space-y-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shadow-2xs">
+                                👨‍💼
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h4 className="font-extrabold text-[#101828] text-sm">{ag.name}</h4>
+                                  <span className="font-mono text-[10px] font-bold text-[#0B6B4F] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                    {ag.staffId}
+                                  </span>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${ag.status === 'ACTIVE'
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-rose-100 text-rose-800'
+                                      }`}
+                                  >
+                                    {ag.status}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-[#475467] mt-0.5">
+                                  {ag.role} · {ag.branch} · <span className="font-mono">{ag.phone}</span> · Last Active: {ag.lastActive}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingAgent({ ...ag })}
+                                className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                              >
+                                <Edit3 className="w-3.5 h-3.5 text-[#0B6B4F]" />
+                                <span>Full RBAC Matrix</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleAgentStatus(ag.id)}
+                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${ag.status === 'ACTIVE'
+                                  ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'
+                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                                  }`}
+                              >
+                                {ag.status === 'ACTIVE' ? 'Suspend Access' : 'Activate'}
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* 1-Click Quick RBAC Authority Toggles */}
+                          <div className="pt-2.5 border-t border-slate-200/80">
+                            <span className="text-[10px] uppercase font-extrabold text-slate-500 block mb-2">
+                              Quick Concierge &amp; Desk Authorities (Click any pill to toggle in Neon DB):
+                            </span>
+                            <div className="flex flex-wrap gap-1.5 text-[11px]">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleQuickAgentPerm(
+                                    ['payment.view', 'payment.view_proof', 'payment.approve'],
+                                    'Partner Package & Payment Activation'
+                                  )
+                                }
+                                className={`px-2.5 py-1 rounded-lg font-bold border transition cursor-pointer ${canConciergeBilling
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                                  }`}
+                              >
+                                {canConciergeBilling ? '✓ Package & Payment Activation' : '✕ Package Activation Restricted'}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleQuickAgentPerm(['platform.featured'], 'Featured Ads & Blue Verified Badge')
+                                }
+                                className={`px-2.5 py-1 rounded-lg font-bold border transition cursor-pointer ${canFeatured
+                                  ? 'bg-amber-50 text-amber-900 border-amber-300'
+                                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                                  }`}
+                              >
+                                {canFeatured ? '★ Grant Featured & Verified Allowed' : '✕ Featured & Verified Restricted'}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleQuickAgentPerm(
+                                    ['listing.view', 'listing.create', 'listing.edit', 'listing.approve'],
+                                    'Post & Manage Listings for Partners'
+                                  )
+                                }
+                                className={`px-2.5 py-1 rounded-lg font-bold border transition cursor-pointer ${canConciergeListings
+                                  ? 'bg-sky-50 text-sky-900 border-sky-300'
+                                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                                  }`}
+                              >
+                                {canConciergeListings ? '✓ Post & Manage Partner Listings' : '✕ Post Listings Restricted'}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleQuickAgentPerm(
+                                    ['reports.view_dashboard', 'partner.intelligence', 'reports.export'],
+                                    'Analytics & Sales Log Coaching'
+                                  )
+                                }
+                                className={`px-2.5 py-1 rounded-lg font-bold border transition cursor-pointer ${ag.permissions?.canViewAnalytics
+                                  ? 'bg-indigo-50 text-indigo-900 border-indigo-300'
+                                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                                  }`}
+                              >
+                                {ag.permissions?.canViewAnalytics ? '✓ Analytics & Coaching Allowed' : '✕ Analytics Restricted'}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
                 </div>
+              )
+            }
 
-                {/* Current Country Policy Card */}
-                {(() => {
-                  const currentRule = countryRules[selectedAdminCountry] || countryRules.GLOBAL;
-                  const currentPolicy = currentRule.cardUploadPolicy;
-                  return (
-                    <div className="p-5 bg-slate-950 rounded-2xl border border-slate-800 space-y-5">
-                      {/* Policy Radio Cards */}
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="font-extrabold text-sm text-white">
-                            Driving License & ID Card Upload Setting for {selectedAdminCountry}
-                          </span>
-                          <span className="text-[10px] font-mono text-slate-400">
-                            Applied to Booking & Signup Modals
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                          {/* REQUIRED */}
-                          <div
-                            onClick={() => handleUpdateCountryPolicy(selectedAdminCountry, 'REQUIRED')}
-                            className={`p-4 rounded-2xl border cursor-pointer transition space-y-1.5 ${currentPolicy === 'REQUIRED'
-                              ? 'bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/30 text-rose-200'
-                              : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 text-slate-300'
-                              }`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="font-black text-xs">MANDATORY / REQUIRED</span>
-                              {currentPolicy === 'REQUIRED' && <span className="text-rose-400 font-bold">✓ Active</span>}
-                            </div>
-                            <p className="text-[11px] text-slate-400 leading-tight">
-                              Customer must upload a valid photograph of their official driving license and enter National ID. Validated by system before booking confirmation.
-                            </p>
-                          </div>
-
-                          {/* OPTIONAL */}
-                          <div
-                            onClick={() => handleUpdateCountryPolicy(selectedAdminCountry, 'OPTIONAL')}
-                            className={`p-4 rounded-2xl border cursor-pointer transition space-y-1.5 ${currentPolicy === 'OPTIONAL'
-                              ? 'bg-amber-950/40 border-amber-500 ring-2 ring-amber-500/30 text-amber-200'
-                              : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 text-slate-300'
-                              }`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="font-black text-xs">OPTIONAL / FLEXIBLE</span>
-                              {currentPolicy === 'OPTIONAL' && <span className="text-amber-400 font-bold">✓ Active</span>}
-                            </div>
-                            <p className="text-[11px] text-slate-400 leading-tight">
-                              Card upload is optional. Customers can choose to upload photo or skip and show their physical license/ID to the car owner during key handover.
-                            </p>
-                          </div>
-
-                          {/* HIDDEN */}
-                          <div
-                            onClick={() => handleUpdateCountryPolicy(selectedAdminCountry, 'HIDDEN')}
-                            className={`p-4 rounded-2xl border cursor-pointer transition space-y-1.5 ${currentPolicy === 'HIDDEN'
-                              ? 'bg-blue-950/40 border-blue-500 ring-2 ring-blue-500/30 text-blue-200'
-                              : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 text-slate-300'
-                              }`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="font-black text-xs">HIDDEN / DISABLED</span>
-                              {currentPolicy === 'HIDDEN' && <span className="text-blue-400 font-bold">✓ Active</span>}
-                            </div>
-                            <p className="text-[11px] text-slate-400 leading-tight">
-                              Completely hides document upload boxes from customers in this country. Allows 100% frictionless instant booking via direct phone/chat.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Category Switches for this Country */}
-                      <div className="pt-4 border-t border-slate-900 space-y-3">
-                        <span className="font-extrabold text-sm text-white block">
-                          Enabled Categories in {selectedAdminCountry}
-                        </span>
-                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-                          {[
-                            { id: 'carRental', label: '🚗 Car Rental' },
-                            { id: 'pickAndDrop', label: '🚌 Pick & Drop' },
-                            { id: 'hireDriver', label: '👨‍✈️ Hire Driver' },
-                            { id: 'cityToCity', label: '🛣️ City to City' },
-                            { id: 'homeShifting', label: '📦 Cargo Shifting' },
-                          ].map((cat) => {
-                            const isEnabled = currentRule.enabledCategories[cat.id as keyof typeof currentRule.enabledCategories] ?? true;
-                            return (
-                              <button
-                                key={cat.id}
-                                type="button"
-                                onClick={() => handleToggleCountryCategory(selectedAdminCountry, cat.id as any)}
-                                className={`p-2.5 rounded-xl border text-center font-bold transition cursor-pointer ${isEnabled
-                                  ? 'bg-emerald-950/60 border-emerald-600 text-emerald-300'
-                                  : 'bg-slate-900 border-slate-800 text-slate-500'
-                                  }`}
-                              >
-                                <span className="block truncate">{cat.label}</span>
-                                <span className="text-[10px] block mt-0.5 opacity-80">
-                                  {isEnabled ? '🟢 Active' : '⚪ Disabled'}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
+            {/* ========================================================================= */}
+            {/* TAB 7: STEALTH ANTI-FRAUD SURVEILLANCE LOG (SUPER ADMIN ONLY)              */}
+            {/* ========================================================================= */}
+            {
+              activeTab === 'stealthAudit' && (
+                <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
+                  <div className="p-4 bg-rose-950/40 border border-rose-800/80 rounded-2xl text-xs space-y-1">
+                    <div className="flex items-center gap-2 text-rose-300 font-extrabold text-sm">
+                      <ShieldCheck className="w-4 h-4 text-rose-400" />
+                      <span>CONFIDENTIAL SURVEILLANCE: SUPER ADMIN EYES ONLY</span>
                     </div>
-                  );
-                })()}
-              </div>
-            )
-          }
-
-          {/* ========================================================================= */}
-          {/* TAB: PORTAL BRANDING & CUSTOM LOGOS (DESKTOP & MOBILE)                    */}
-          {/* ========================================================================= */}
-          {activeTab === 'system' && <AdminSystemControlTab />}
-
-          {activeTab === 'branding' && <AdminBrandingTab />}
-
-          {activeTab === 'help_cms' && <AdminHelpCenterTab />}
-
-
-          {/* ========================================================================= */}
-          {/* TAB: FEATURED ADS & #1 TOP TRUSTED PARTNER PINNING (100% LIVE NEON DB)    */}
-          {/* ========================================================================= */}
-          {
-            activeTab === 'featured' && (
-              <div className="space-y-5">
-                <AdminTopTrustedPinningPanel
-                  partners={dbDirectoryUsers.filter((u: any) => u.role !== 'CUSTOMER' && u.role !== 'AGENT' && u.role !== 'SUPER_ADMIN')}
-                  onOpenConcierge={(pid, tab) => openConciergeForPartner(pid, tab)}
-                  onNotice={(msg) => {
-                    setAdminNotice(msg);
-                    setTimeout(() => setAdminNotice(null), 4000);
-                  }}
-                />
-                <AdminMultiCategoryListingsPanel
-                  mode="FEATURED_ONLY"
-                  partners={dbDirectoryUsers.filter((u: any) => u.role !== 'CUSTOMER' && u.role !== 'AGENT' && u.role !== 'SUPER_ADMIN')}
-                  isSuperAdmin={true}
-                  canManageListings={true}
-                  canGrantFeatured={true}
-                  canDeleteListings={true}
-                  onOpenConcierge={(pid, tab) => openConciergeForPartner(pid, tab)}
-                  onNotice={(msg) => {
-                    setAdminNotice(msg);
-                    setTimeout(() => setAdminNotice(null), 4000);
-                  }}
-                />
-              </div>
-            )
-          }
-
-          {/* ========================================================================= */}
-          {/* TAB: DOCUMENT RULES MATRIX (MULTI-COUNTRY & WORKFLOW RULES)                */}
-          {/* ========================================================================= */}
-          {
-            activeTab === 'doc_rules' && (
-              <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-                  <div>
-                    <h3 className="font-extrabold text-base text-white">Central Document Verification Control</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Control the exact 4 documents per role: <strong>Driving License, CNIC, Business FBR NTN, and Car Owner Card</strong>. When set to <strong>Off</strong>, documents are completely hidden from the user's checklist, settings vault, and dashboard.
+                    <p className="text-slate-300 text-[11px] leading-relaxed">
+                      Verification agents and desk staff have <strong>zero knowledge</strong> of this monitoring system. Every action taken by any agent is logged here, including fee collection amounts vs standard tariffs and mandatory payment slip uploads.
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setMasterDocAsk(!masterDocAsk)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${masterDocAsk ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'
-                        }`}
-                    >
-                      <span>Master Ask: {masterDocAsk ? 'ENABLED' : 'PAUSED'}</span>
-                    </button>
+
+                  {/* Filters */}
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2">
+                      <Filter className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="text-slate-400 font-bold">Filter By Agent:</span>
+                      <select
+                        value={stealthFilterAgent}
+                        onChange={(e) => setStealthFilterAgent(e.target.value)}
+                        className="p-1.5 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold text-xs"
+                      >
+                        <option value="ALL">All Agents ({stealthAuditLogs.length} actions)</option>
+                        {agents.map((ag) => (
+                          <option key={ag.staffId} value={ag.staffId}>
+                            {ag.name} ({ag.staffId})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="text-[11px] text-amber-400 font-bold">
+                      ⚠️ {stealthAuditLogs.filter(l => l.isSuspicious).length} Flagged Irregularities
+                    </div>
                   </div>
-                </div>
 
-                {/* Quick Action Presets */}
-                <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="text-xs">
-                    <span className="font-bold text-slate-200 block">Quick Policy Presets</span>
-                    <span className="text-slate-400 text-[11px]">
-                      Switch whole platform between instant frictionless listings or strict identity verification with 1 click.
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleSetAllDocsOff}
-                      className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95"
-                      title="Allow users to list vehicles and book without any document roadblock"
-                    >
-                      <span>⚡ Turn OFF All Docs (Instant Listings)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSetStandardMandatory}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-md active:scale-95"
-                      title="Enforce CNIC + License + Owner Card verification"
-                    >
-                      <span>🛡️ Enforce Standard Mandatory Verification</span>
-                    </button>
-                  </div>
-                </div>
+                  {/* Audit Feed */}
+                  <div className="space-y-3">
+                    {filteredAuditLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className={`p-4 rounded-2xl border text-xs space-y-3 ${log.isSuspicious
+                          ? 'bg-rose-950/20 border-rose-700/80'
+                          : 'bg-slate-950/60 border-slate-800'
+                          }`}
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-mono text-[10px] font-bold text-rose-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                              {log.staffId}
+                            </span>
+                            <div>
+                              <strong className="text-white text-sm">{log.agentName}</strong>
+                              <span className="text-[11px] text-slate-400 ml-2">({log.branch}) · {log.timestamp}</span>
+                            </div>
+                          </div>
 
-                {/* Country Selection Pills */}
-                <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                  {[
-                    { code: 'PK', name: 'Pakistan (PK)' },
-                    { code: 'AE', name: 'United Arab Emirates (AE)' },
-                    { code: 'SA', name: 'Saudi Arabia (SA)' },
-                    { code: 'GB', name: 'United Kingdom (GB)' },
-                    { code: 'DE', name: 'Germany (DE)' },
-                  ].map((c) => (
-                    <button
-                      key={c.code}
-                      type="button"
-                      onClick={() => setDocCountry(c.code)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${docCountry === c.code
-                        ? 'bg-rose-600 text-white shadow-md'
-                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                        }`}
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-                </div>
+                          <span className="font-mono text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                            IP: {log.ipAddress}
+                          </span>
+                        </div>
 
-                {/* Matrix Table */}
-                <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-800 text-slate-400 font-bold bg-slate-900/60">
-                        <th className="p-3.5">Standard Document (Exact 4)</th>
-                        <th className="p-3.5">Car Rental Host</th>
-                        <th className="p-3.5">Driver</th>
-                        <th className="p-3.5">Shuttle Operator</th>
-                        <th className="p-3.5">Mover</th>
-                        <th className="p-3.5">Renter / Customer</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/60">
-                      {docRulesList.map((rule, idx) => {
-                        const getBadgeClass = (req: DocRequirement) => {
-                          switch (req) {
-                            case 'Upload':
-                              return 'bg-emerald-950 text-emerald-300 border border-emerald-800 shadow-xs';
-                            case 'Type it':
-                              return 'bg-blue-950 text-blue-300 border border-blue-800';
-                            case 'Optional':
-                              return 'bg-amber-950 text-amber-300 border border-amber-800';
-                            case 'Off':
-                            default:
-                              return 'bg-slate-900 text-slate-500 border border-slate-800 hover:text-slate-300';
-                          }
-                        };
+                        <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-slate-200">{log.actionDesc}</span>
+                            <span className="text-[11px] font-mono text-slate-400">{log.targetEntity}</span>
+                          </div>
 
-                        return (
-                          <tr key={rule.docName} className="hover:bg-slate-900/40 transition">
-                            <td className="p-3.5 font-bold text-white">{rule.docName}</td>
-                            {(['owner', 'driver', 'shuttle', 'mover', 'renter'] as const).map((role) => (
-                              <td key={role} className="p-3.5">
+                          {log.officialTariff > 0 && (
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-[11px]">
+                              <div>
+                                <span className="text-slate-400 block">Scheduled Official Tariff:</span>
+                                <span className="font-black text-slate-200">PKR {formatPKR(log.officialTariff)}</span>
+                              </div>
+                              <div>
+                                <span className="text-slate-400 block">Fee Reported by Agent:</span>
+                                <span className={`font-black ${log.feeReported < log.officialTariff ? 'text-rose-400' : 'text-emerald-400'}`}>
+                                  PKR {formatPKR(log.feeReported)}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-400 block">Transaction Reference:</span>
+                                <span className="font-mono font-bold text-cyan-300">{log.trnRef}</span>
+                              </div>
+                            </div>
+                          )}
+
+                          {log.isSuspicious ? (
+                            <div className="p-2.5 bg-rose-950/80 border border-rose-700 rounded-xl text-rose-300 text-[11px] font-semibold flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                                <span>{log.suspicionReason}</span>
+                              </div>
+                              {log.paymentProofUrl && (
                                 <button
                                   type="button"
-                                  onClick={() => handleToggleDocRuleCell(idx, role)}
-                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition hover:opacity-80 ${getBadgeClass(
-                                    rule[role]
-                                  )}`}
-                                  title="Click to cycle: Off → Upload (Mandatory) → Optional → Off"
+                                  onClick={() => setViewingProofModal(log)}
+                                  className="px-2.5 py-1 bg-rose-900 hover:bg-rose-800 text-white rounded-lg text-[10px] font-bold transition cursor-pointer shrink-0"
                                 >
-                                  {rule[role] === 'Upload' ? 'Mandatory' : rule[role]}
+                                  Inspect Payment Slip
                                 </button>
-                              </td>
-                            ))}
-                          </tr>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="p-2 bg-emerald-950/50 border border-emerald-800/80 rounded-xl text-emerald-300 text-[11px] flex items-center justify-between">
+                              <div className="flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                                <span>{log.suspicionReason}</span>
+                              </div>
+                              {log.paymentProofUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => setViewingProofModal(log)}
+                                  className="px-2 py-0.5 bg-emerald-900/60 hover:bg-emerald-800 text-emerald-200 rounded text-[10px] font-bold transition cursor-pointer"
+                                >
+                                  View Slip
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )
+            }
+
+            {/* ========================================================================= */}
+            {/* TAB 8: LEGAL TERMS & MULTI-POLICY DEPLOYMENT (GOV PECA / ETO 2002)        */}
+            {/* ========================================================================= */}
+            {
+              activeTab === 'legal' && (
+                <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
+                  <div>
+                    <h3 className="font-extrabold text-base text-white">Platform Legal Terms & Multi-Policy Editor</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Edits made here reflect immediately in customer self-drive booking modals, mutual credential disclosure disclaimers, and lister onboarding contracts.
+                    </p>
+                  </div>
+
+                  {/* Sub-tabs */}
+                  <div className="flex items-center gap-2 border-b border-slate-800 pb-2 text-xs">
+                    {[
+                      { id: 'mutualPrivacy', label: 'Mutual Identity Privacy (PECA / ETO)' },
+                      { id: 'zeroLiability', label: 'Zero-Liability & Cash Disclaimer' },
+                      { id: 'generalTerms', label: 'General Terms of Service' },
+                      { id: 'providerRules', label: 'Provider Legal Code of Conduct' },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActivePolicyTab(item.id as any)}
+                        className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${activePolicyTab === item.id
+                          ? 'bg-rose-600 text-white shadow-xs'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                          }`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-300 block mb-1.5">
+                      Policy Text Editor ({activePolicyTab})
+                    </label>
+                    <textarea
+                      rows={6}
+                      value={(policies as any)[activePolicyTab]}
+                      onChange={(e) => setPolicies({ ...policies, [activePolicyTab]: e.target.value })}
+                      className="w-full p-3.5 bg-slate-950 border border-slate-700 rounded-2xl text-xs font-mono text-slate-200 leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="button"
+                      onClick={handleSavePolicies}
+                      className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <FileCheck className="w-4 h-4" />
+                      <span>Deploy Updated Policy Live Platform-Wide</span>
+                    </button>
+                  </div>
+                </div>
+              )
+            }
+
+            {/* ========================================================================= */}
+            {/* TAB 9: OPERATING SCOPE & COUNTRY VERIFICATION RULES */}
+            {/* ========================================================================= */}
+            {
+              activeTab === 'countries' && (
+                <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-6 shadow-xl text-xs">
+                  {/* International Inquiries Table */}
+                  <div className="p-5 bg-slate-950 rounded-2xl border border-slate-800 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                      <div className="flex items-center gap-2.5">
+                        <Globe className="w-5 h-5 text-emerald-400" />
+                        <div>
+                          <h4 className="font-extrabold text-sm text-white">
+                            Global Partner Pre-Registrations & Inquiries ({intlInquiries.length})
+                          </h4>
+                          <p className="text-[11px] text-slate-400">
+                            Latest 200 international inquiries. Reopen this tab to refresh.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-950 text-amber-400 border border-amber-800">
+                          {intlInquiries.filter((i) => i.status === 'NEW').length} New Pending
+                        </span>
+                      </div>
+                    </div>
+
+                    {intlError && <p role="alert" className="text-red-400">{intlError}</p>}
+                    {intlLoading ? (
+                      <div className="py-8 text-center text-slate-500">Loading inquiries…</div>
+                    ) : intlInquiries.length === 0 && !intlError ? (
+                      <div className="py-8 text-center text-slate-500">
+                        No international inquiries yet.
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="border-b border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                              <th className="py-2.5 px-3">Partner / Host</th>
+                              <th className="py-2.5 px-3">Country & City</th>
+                              <th className="py-2.5 px-3">Service & Fleet Details</th>
+                              <th className="py-2.5 px-3">Contact</th>
+                              <th className="py-2.5 px-3">Status</th>
+                              <th className="py-2.5 px-3 text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-800/60 font-medium">
+                            {intlInquiries.map((inq) => {
+                              const cleanPhone = normalizeWhatsAppPhone(inq.phone || '');
+                              return (
+                                <tr key={inq.id} className="hover:bg-slate-900/50 transition">
+                                  <td className="py-3 px-3">
+                                    <p className="font-bold text-white text-xs">{inq.name}</p>
+                                    <p className="text-[10px] text-slate-400 font-mono">{new Date(inq.createdAt).toLocaleDateString()}</p>
+                                  </td>
+                                  <td className="py-3 px-3">
+                                    <p className="text-white font-semibold">{inq.countryName}</p>
+                                    <p className="text-[10px] text-emerald-400">{inq.city}</p>
+                                  </td>
+                                  <td className="py-3 px-3 max-w-xs">
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 block w-fit mb-1">
+                                      {inq.serviceType}
+                                    </span>
+                                    <p className="text-slate-300 text-[11px] whitespace-pre-wrap break-words">{inq.fleetDetails}</p>
+                                    {inq.notes && <p className="text-slate-500 text-[10px] whitespace-pre-wrap break-words mt-0.5">{inq.notes}</p>}
+                                  </td>
+                                  <td className="py-3 px-3 font-mono text-[11px]">
+                                    <p className="text-emerald-400 font-bold">{inq.phone}</p>
+                                    <p className="text-slate-400 text-[10px]">{inq.email}</p>
+                                  </td>
+                                  <td className="py-3 px-3">
+                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${inq.status === 'NEW'
+                                      ? 'bg-amber-950 text-amber-400 border border-amber-800'
+                                      : inq.status === 'CONTACTED'
+                                        ? 'bg-blue-950 text-blue-400 border border-blue-800'
+                                        : 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                                      }`}>
+                                      {inq.status}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-3 text-right">
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      {cleanPhone && <a
+                                        href={`https://wa.me/${cleanPhone}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="px-2.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 font-bold text-[10px] border border-emerald-800 transition"
+                                        title="Direct WhatsApp"
+                                      >
+                                        WhatsApp
+                                      </a>}
+                                      {inq.email && <a
+                                        href={`mailto:${inq.email}?subject=${encodeURIComponent(`Rido Partnership - ${inq.countryName} Launch`)}`}
+                                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px] border border-slate-700 transition"
+                                        title="Email Partner"
+                                      >
+                                        Email
+                                      </a>}
+                                      {(inq.status === 'NEW' || inq.status === 'CONTACTED') && (
+                                        <button
+                                          type="button"
+                                          disabled={intlUpdating !== null}
+                                          onClick={() => handleUpdateInquiryStatus(inq.id, inq.status === 'NEW' ? 'CONTACTED' : 'PARTNERED')}
+                                          className="px-2 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 font-bold text-[10px] border border-rose-800 transition cursor-pointer"
+                                        >
+                                          {intlUpdating === inq.id ? 'Saving…' : inq.status === 'NEW' ? 'Mark Contacted' : 'Mark Partnered'}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800 pt-4">
+                    <div>
+                      <h3 className="font-extrabold text-base text-white">Country Verification Rules & Service Scopes</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Configure Driving License / ID Card upload requirements per country (Required, Optional, or completely Hidden).
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">
+                        Live Client Sync Active
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Country Pill Selector */}
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                      Select Country to Configure:
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { code: 'GLOBAL', label: 'All Countries (Global Default)', flag: '🌐' },
+                        { code: 'PK', label: 'Pakistan', flag: '🇵🇰' },
+                        { code: 'DE', label: 'Germany', flag: '🇩🇪' },
+                        { code: 'AE', label: 'United Arab Emirates', flag: '🇦🇪' },
+                        { code: 'GB', label: 'United Kingdom', flag: '🇬🇧' },
+                        { code: 'SA', label: 'Saudi Arabia', flag: '🇸🇦' },
+                        { code: 'US', label: 'United States', flag: '🇺🇸' },
+                        { code: 'CA', label: 'Canada', flag: '🇨🇦' },
+                      ].map((c) => {
+                        const active = selectedAdminCountry === c.code;
+                        return (
+                          <button
+                            key={c.code}
+                            type="button"
+                            onClick={() => setSelectedAdminCountry(c.code)}
+                            className={`px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer ${active
+                              ? 'bg-rose-600 text-white shadow-md shadow-rose-900/40 border border-rose-500'
+                              : 'bg-slate-950 text-slate-300 border border-slate-800 hover:border-slate-700'
+                              }`}
+                          >
+                            <span className="text-sm">{c.flag}</span>
+                            <span>{c.label}</span>
+                          </button>
                         );
                       })}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Status Explanation Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
-                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
-                      <span className="font-bold text-slate-300">Off (Default / Unblocked)</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Completely hidden from user checklist, dashboard vault, and add car forms. User can list or book instantly with zero document blockers.
-                    </p>
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                      <span className="font-bold text-amber-300">Optional</span>
+
+                  {/* Current Country Policy Card */}
+                  {(() => {
+                    const currentRule = countryRules[selectedAdminCountry] || countryRules.GLOBAL;
+                    const currentPolicy = currentRule.cardUploadPolicy;
+                    return (
+                      <div className="p-5 bg-slate-950 rounded-2xl border border-slate-800 space-y-5">
+                        {/* Policy Radio Cards */}
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="font-extrabold text-sm text-white">
+                              Driving License & ID Card Upload Setting for {selectedAdminCountry}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-400">
+                              Applied to Booking & Signup Modals
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            {/* REQUIRED */}
+                            <div
+                              onClick={() => handleUpdateCountryPolicy(selectedAdminCountry, 'REQUIRED')}
+                              className={`p-4 rounded-2xl border cursor-pointer transition space-y-1.5 ${currentPolicy === 'REQUIRED'
+                                ? 'bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/30 text-rose-200'
+                                : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 text-slate-300'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="font-black text-xs">MANDATORY / REQUIRED</span>
+                                {currentPolicy === 'REQUIRED' && <span className="text-rose-400 font-bold">✓ Active</span>}
+                              </div>
+                              <p className="text-[11px] text-slate-400 leading-tight">
+                                Customer must upload a valid photograph of their official driving license and enter National ID. Validated by system before booking confirmation.
+                              </p>
+                            </div>
+
+                            {/* OPTIONAL */}
+                            <div
+                              onClick={() => handleUpdateCountryPolicy(selectedAdminCountry, 'OPTIONAL')}
+                              className={`p-4 rounded-2xl border cursor-pointer transition space-y-1.5 ${currentPolicy === 'OPTIONAL'
+                                ? 'bg-amber-950/40 border-amber-500 ring-2 ring-amber-500/30 text-amber-200'
+                                : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 text-slate-300'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="font-black text-xs">OPTIONAL / FLEXIBLE</span>
+                                {currentPolicy === 'OPTIONAL' && <span className="text-amber-400 font-bold">✓ Active</span>}
+                              </div>
+                              <p className="text-[11px] text-slate-400 leading-tight">
+                                Card upload is optional. Customers can choose to upload photo or skip and show their physical license/ID to the car owner during key handover.
+                              </p>
+                            </div>
+
+                            {/* HIDDEN */}
+                            <div
+                              onClick={() => handleUpdateCountryPolicy(selectedAdminCountry, 'HIDDEN')}
+                              className={`p-4 rounded-2xl border cursor-pointer transition space-y-1.5 ${currentPolicy === 'HIDDEN'
+                                ? 'bg-blue-950/40 border-blue-500 ring-2 ring-blue-500/30 text-blue-200'
+                                : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 text-slate-300'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="font-black text-xs">HIDDEN / DISABLED</span>
+                                {currentPolicy === 'HIDDEN' && <span className="text-blue-400 font-bold">✓ Active</span>}
+                              </div>
+                              <p className="text-[11px] text-slate-400 leading-tight">
+                                Completely hides document upload boxes from customers in this country. Allows 100% frictionless instant booking via direct phone/chat.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Category Switches for this Country */}
+                        <div className="pt-4 border-t border-slate-900 space-y-3">
+                          <span className="font-extrabold text-sm text-white block">
+                            Enabled Categories in {selectedAdminCountry}
+                          </span>
+                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                            {[
+                              { id: 'carRental', label: '🚗 Car Rental' },
+                              { id: 'pickAndDrop', label: '🚌 Pick & Drop' },
+                              { id: 'hireDriver', label: '👨‍✈️ Hire Driver' },
+                              { id: 'cityToCity', label: '🛣️ City to City' },
+                              { id: 'homeShifting', label: '📦 Cargo Shifting' },
+                            ].map((cat) => {
+                              const isEnabled = currentRule.enabledCategories[cat.id as keyof typeof currentRule.enabledCategories] ?? true;
+                              return (
+                                <button
+                                  key={cat.id}
+                                  type="button"
+                                  onClick={() => handleToggleCountryCategory(selectedAdminCountry, cat.id as any)}
+                                  className={`p-2.5 rounded-xl border text-center font-bold transition cursor-pointer ${isEnabled
+                                    ? 'bg-emerald-950/60 border-emerald-600 text-emerald-300'
+                                    : 'bg-slate-900 border-slate-800 text-slate-500'
+                                    }`}
+                                >
+                                  <span className="block truncate">{cat.label}</span>
+                                  <span className="text-[10px] block mt-0.5 opacity-80">
+                                    {isEnabled ? '🟢 Active' : '⚪ Disabled'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )
+            }
+
+            {/* ========================================================================= */}
+            {/* TAB: PORTAL BRANDING & CUSTOM LOGOS (DESKTOP & MOBILE)                    */}
+            {/* ========================================================================= */}
+            {activeTab === 'system' && <AdminSystemControlTab />}
+
+            {activeTab === 'branding' && <AdminBrandingTab />}
+
+            {activeTab === 'help_cms' && <AdminHelpCenterTab />}
+
+
+            {/* ========================================================================= */}
+            {/* TAB: FEATURED ADS & #1 TOP TRUSTED PARTNER PINNING (100% LIVE NEON DB)    */}
+            {/* ========================================================================= */}
+            {
+              activeTab === 'featured' && (
+                <div className="space-y-5">
+                  <AdminTopTrustedPinningPanel
+                    partners={dbDirectoryUsers.filter((u: any) => u.role !== 'CUSTOMER' && u.role !== 'AGENT' && u.role !== 'SUPER_ADMIN')}
+                    onOpenConcierge={(pid, tab) => openConciergeForPartner(pid, tab)}
+                    onNotice={(msg) => {
+                      setAdminNotice(msg);
+                      setTimeout(() => setAdminNotice(null), 4000);
+                    }}
+                  />
+                  <AdminMultiCategoryListingsPanel
+                    mode="FEATURED_ONLY"
+                    partners={dbDirectoryUsers.filter((u: any) => u.role !== 'CUSTOMER' && u.role !== 'AGENT' && u.role !== 'SUPER_ADMIN')}
+                    isSuperAdmin={true}
+                    canManageListings={true}
+                    canGrantFeatured={true}
+                    canDeleteListings={true}
+                    onOpenConcierge={(pid, tab) => openConciergeForPartner(pid, tab)}
+                    onNotice={(msg) => {
+                      setAdminNotice(msg);
+                      setTimeout(() => setAdminNotice(null), 4000);
+                    }}
+                  />
+                </div>
+              )
+            }
+
+            {/* ========================================================================= */}
+            {/* TAB: DOCUMENT RULES MATRIX (MULTI-COUNTRY & WORKFLOW RULES)                */}
+            {/* ========================================================================= */}
+            {
+              activeTab === 'doc_rules' && (
+                <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-5 shadow-xl">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                    <div>
+                      <h3 className="font-extrabold text-base text-white">Central Document Verification Control</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Control the exact 4 documents per role: <strong>Driving License, CNIC, Business FBR NTN, and Car Owner Card</strong>. When set to <strong>Off</strong>, documents are completely hidden from the user's checklist, settings vault, and dashboard.
+                      </p>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Visible in Settings Vault for trust badge. Does NOT block publishing listings or completing customer bookings.
-                    </p>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setMasterDocAsk(!masterDocAsk)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${masterDocAsk ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'
+                          }`}
+                      >
+                        <span>Master Ask: {masterDocAsk ? 'ENABLED' : 'PAUSED'}</span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                      <span className="font-bold text-emerald-300">Mandatory (Upload)</span>
+
+                  {/* Quick Action Presets */}
+                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="text-xs">
+                      <span className="font-bold text-slate-200 block">Quick Policy Presets</span>
+                      <span className="text-slate-400 text-[11px]">
+                        Switch whole platform between instant frictionless listings or strict identity verification with 1 click.
+                      </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Strictly required in Onboarding Checklist and forms. User cannot publish listings or complete bookings until uploaded.
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSetAllDocsOff}
+                        className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+                        title="Allow users to list vehicles and book without any document roadblock"
+                      >
+                        <span>⚡ Turn OFF All Docs (Instant Listings)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSetStandardMandatory}
+                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-md active:scale-95"
+                        title="Enforce CNIC + License + Owner Card verification"
+                      >
+                        <span>🛡️ Enforce Standard Mandatory Verification</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Country Selection Pills */}
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                    {[
+                      { code: 'PK', name: 'Pakistan (PK)' },
+                      { code: 'AE', name: 'United Arab Emirates (AE)' },
+                      { code: 'SA', name: 'Saudi Arabia (SA)' },
+                      { code: 'GB', name: 'United Kingdom (GB)' },
+                      { code: 'DE', name: 'Germany (DE)' },
+                    ].map((c) => (
+                      <button
+                        key={c.code}
+                        type="button"
+                        onClick={() => setDocCountry(c.code)}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${docCountry === c.code
+                          ? 'bg-rose-600 text-white shadow-md'
+                          : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                          }`}
+                      >
+                        {c.name}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Matrix Table */}
+                  <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-800 text-slate-400 font-bold bg-slate-900/60">
+                          <th className="p-3.5">Standard Document (Exact 4)</th>
+                          <th className="p-3.5">Car Rental Host</th>
+                          <th className="p-3.5">Driver</th>
+                          <th className="p-3.5">Shuttle Operator</th>
+                          <th className="p-3.5">Mover</th>
+                          <th className="p-3.5">Renter / Customer</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/60">
+                        {docRulesList.map((rule, idx) => {
+                          const getBadgeClass = (req: DocRequirement) => {
+                            switch (req) {
+                              case 'Upload':
+                                return 'bg-emerald-950 text-emerald-300 border border-emerald-800 shadow-xs';
+                              case 'Type it':
+                                return 'bg-blue-950 text-blue-300 border border-blue-800';
+                              case 'Optional':
+                                return 'bg-amber-950 text-amber-300 border border-amber-800';
+                              case 'Off':
+                              default:
+                                return 'bg-slate-900 text-slate-500 border border-slate-800 hover:text-slate-300';
+                            }
+                          };
+
+                          return (
+                            <tr key={rule.docName} className="hover:bg-slate-900/40 transition">
+                              <td className="p-3.5 font-bold text-white">{rule.docName}</td>
+                              {(['owner', 'driver', 'shuttle', 'mover', 'renter'] as const).map((role) => (
+                                <td key={role} className="p-3.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleDocRuleCell(idx, role)}
+                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition hover:opacity-80 ${getBadgeClass(
+                                      rule[role]
+                                    )}`}
+                                    title="Click to cycle: Off → Upload (Mandatory) → Optional → Off"
+                                  >
+                                    {rule[role] === 'Upload' ? 'Mandatory' : rule[role]}
+                                  </button>
+                                </td>
+                              ))}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Status Explanation Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
+                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                        <span className="font-bold text-slate-300">Off (Default / Unblocked)</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        Completely hidden from user checklist, dashboard vault, and add car forms. User can list or book instantly with zero document blockers.
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <span className="font-bold text-amber-300">Optional</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        Visible in Settings Vault for trust badge. Does NOT block publishing listings or completing customer bookings.
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                        <span className="font-bold text-emerald-300">Mandatory (Upload)</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        Strictly required in Onboarding Checklist and forms. User cannot publish listings or complete bookings until uploaded.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end pt-2">
+                    <button
+                      type="button"
+                      onClick={handleSaveDocRules}
+                      className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <FileCheck className="w-4 h-4" />
+                      <span>Save Document Matrix Platform-wide</span>
+                    </button>
                   </div>
                 </div>
+              )
+            }
 
-                <div className="flex justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={handleSaveDocRules}
-                    className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <FileCheck className="w-4 h-4" />
-                    <span>Save Document Matrix Platform-wide</span>
-                  </button>
-                </div>
-              </div>
-            )
-          }
+            {
+              activeTab === 'partner_intel' && (
+                <PartnerIntelligenceHub darkTheme={false} />
+              )
+            }
 
-          {
-            activeTab === 'partner_intel' && (
-              <PartnerIntelligenceHub darkTheme={false} />
-            )
-          }
-
-          <InAppUserGuide role="SUPER_ADMIN" />
-        </main >
-      </div >
+            <InAppUserGuide role="SUPER_ADMIN" />
+          </main>
+        </div>
+      </div>
 
       {/* ========================================================================= */}
       {/* MODAL 1: ADD SUBSCRIPTION PLAN                                            */}

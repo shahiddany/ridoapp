@@ -677,29 +677,90 @@ export function BillingHistoryManager({
           </button>
         </div>
       ) : isSubscriptionActive ? (
-        <div className="bg-amber-50/80 border border-amber-200/90 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center shrink-0 mt-0.5">
-              <Calendar className="w-4 h-4 text-amber-800" />
-            </div>
-            <div>
-              <h3 className="font-heading font-extrabold text-sm sm:text-base text-amber-950">
-                Upcoming Renewal Cycle · Due on {nextRenewalDate}
-              </h3>
-              <p className="text-xs text-amber-800/90 mt-0.5">
-                Ensure uninterrupted marketplace presence. You can submit early payment via Raast, Meezan Bank, or JazzCash at any time.
-              </p>
-            </div>
-          </div>
+        (() => {
+          const activeDbRow = dbSubs.find(
+            (s: any) => s.status === 'ACTIVE' && (!s.expires_at || new Date(s.expires_at).getTime() > Date.now())
+          );
+          const rawExpiry = activeDbRow?.expires_at || currentUser?.subscription?.validUntil || null;
+          const daysRemaining = rawExpiry
+            ? Math.max(0, Math.ceil((new Date(rawExpiry).getTime() - Date.now()) / 86_400_000))
+            : null;
+          const hasQueuedPendingRenewal = dbSubs.some(
+            (s: any) =>
+              s.status === 'PENDING_APPROVAL' &&
+              String(s.purchase_type || 'SUBSCRIPTION') !== 'FEATURED_ADDON'
+          );
+          const isExpiringSoon = daysRemaining !== null && daysRemaining <= 5;
 
-          <button
-            type="button"
-            onClick={openPaymentModal}
-            className="px-4 py-2 bg-amber-800 hover:bg-amber-900 text-white rounded-xl text-xs font-bold transition shadow-xs self-start sm:self-auto shrink-0 cursor-pointer"
-          >
-            Pay Pending Renewal
-          </button>
-        </div>
+          return (
+            <div
+              className={`rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border ${
+                isExpiringSoon
+                  ? 'bg-amber-50/90 border-amber-300'
+                  : `${theme.softBg} ${theme.softBorder}`
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                    isExpiringSoon ? 'bg-amber-100 border border-amber-300 text-amber-800' : theme.iconBox
+                  }`}
+                >
+                  <Sparkles className="w-4.5 h-4.5" />
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3
+                      className={`font-heading font-extrabold text-sm sm:text-base ${
+                        isExpiringSoon ? 'text-amber-950' : 'text-slate-900'
+                      }`}
+                    >
+                      {hasQueuedPendingRenewal
+                        ? `Advance Renewal Submitted · Active Pass Valid Until ${nextRenewalDate}`
+                        : isExpiringSoon
+                        ? `Pass Expiring in ${daysRemaining} ${daysRemaining === 1 ? 'Day' : 'Days'} (${nextRenewalDate}) — Extend Early to Stay Live`
+                        : `Stay 100% Hassle-Free · Pass Active Until ${nextRenewalDate}${
+                            daysRemaining !== null ? ` (${daysRemaining} days left)` : ''
+                          }`}
+                    </h3>
+                    {!hasQueuedPendingRenewal && !isExpiringSoon && (
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${theme.badgePill}`}>
+                        Zero-Downtime Stacking
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    className={`text-xs leading-relaxed ${
+                      isExpiringSoon ? 'text-amber-900/90' : 'text-slate-600'
+                    }`}
+                  >
+                    {hasQueuedPendingRenewal
+                      ? `Your live listings & Digital Showroom remain 100% online with zero interruption while your next package is verified — extra days stack automatically after ${nextRenewalDate}.`
+                      : `Want uninterrupted leads & showroom visibility without last-minute rush? Book your next subscription cycle anytime — extra days add right on top of ${nextRenewalDate}, so you never lose a single day.`}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={openPaymentModal}
+                className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition shadow-xs self-start sm:self-auto shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
+                  isExpiringSoon
+                    ? 'bg-amber-700 hover:bg-amber-800 text-white'
+                    : `${theme.btnBg} text-white`
+                }`}
+              >
+                <span>
+                  {hasQueuedPendingRenewal
+                    ? 'View Queued Renewal'
+                    : isExpiringSoon
+                    ? 'Renew Early & Stay Live'
+                    : 'Extend Pass Early →'}
+                </span>
+              </button>
+            </div>
+          );
+        })()
       ) : null}
 
       {/* PENDING SUBSCRIPTION REQUESTS (EDIT / DELETE ONLY WHILE PENDING) */}

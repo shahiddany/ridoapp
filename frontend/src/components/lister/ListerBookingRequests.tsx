@@ -16,6 +16,7 @@ export interface ListerBookingRow {
   customer_name: string | null;
   customer_phone: string | null;
   vehicle_title: string | null;
+  listing_title?: string | null;
   vehicle_city: string | null;
   start_date: string;
   end_date: string;
@@ -73,7 +74,7 @@ function formatServiceType(value: string | null | undefined): string {
 function buildBookingSummary(b: ListerBookingRow): string {
   const lines = [
     `Booking ${b.booking_reference}`,
-    `Vehicle: ${b.vehicle_title || '-'}`,
+    `Vehicle: ${b.vehicle_title || b.listing_title || '-'}`,
     `Dates: ${formatDate(b.start_date)} to ${formatDate(b.end_date)} (${b.days} day${b.days === 1 ? '' : 's'})`,
     `Service: ${formatServiceType(b.service_type)}`,
     `Total: PKR ${formatPKR(Number(b.total_amount_pkr))}`,
@@ -92,7 +93,7 @@ export function ListerBookingRequests({ limit, showFilters = true, onChanged }: 
   const router = useRouter();
   const [rows, setRows] = useState<ListerBookingRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<FilterKey>('PENDING');
+  const [filter, setFilter] = useState<FilterKey>('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -171,7 +172,7 @@ export function ListerBookingRequests({ limit, showFilters = true, onChanged }: 
       partnerName: row.customer_name || 'Customer',
       partnerRole: 'CUSTOMER',
       partnerPhone: row.customer_phone || '',
-      about: row.vehicle_title || 'Booking',
+      about: row.vehicle_title || row.listing_title || 'Booking',
       bookingRef: row.booking_reference,
     });
     router.push(`/inbox?conv=${encodeURIComponent(convId)}`);
@@ -238,7 +239,7 @@ export function ListerBookingRequests({ limit, showFilters = true, onChanged }: 
                         {STATUS_LABEL[status] || status}
                       </span>
                     </div>
-                    <h4 className="font-bold text-sm text-slate-900 mt-1 truncate">{r.vehicle_title || 'Vehicle'}</h4>
+                    <h4 className="font-bold text-sm text-slate-900 mt-1 truncate">{r.vehicle_title || r.listing_title || 'Vehicle'}</h4>
                     <p className="text-[11px] text-slate-500">
                       {formatDate(r.start_date)} to {formatDate(r.end_date)} · {r.days} day{r.days === 1 ? '' : 's'} ·{' '}
                       {formatServiceType(r.service_type)}

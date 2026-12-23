@@ -413,23 +413,140 @@ export async function POST(req: NextRequest) {
         `;
       }
 
-      // Sync matching booking row in Neon DB `bookings` table if present
-      if (bookingRef && isValidUuid(customerId)) {
-        const matchedBookings = await sql`
+      // Infer canonical serviceType, dates, locations & amount from conversation metadata so chat-accepted bookings ALWAYS exist in `bookings`!
+      const rawCat = String(
+        conv.booking_metadata?.category ||
+          conv.about ||
+          bookingRef ||
+          ''
+      ).toLowerCase();
+      const inferredServiceType =
+        rawCat.includes('city_to_city') || rawCat.includes('city to city') || rawCat.includes('intercity') || bookingRef.toUpperCase().startsWith('C2C-') || bookingRef.toUpperCase().startsWith('SAFAR-IC-')
+          ? 'CITY_TO_CITY'
+          : rawCat.includes('shuttle') || rawCat.includes('pick_and_drop') || rawCat.includes('pick & drop') || bookingRef.toUpperCase().startsWith('SHT-')
+          ? 'PICK_AND_DROP'
+          : rawCat.includes('driver') || rawCat.includes('captain') || rawCat.includes('chauffeur') || bookingRef.toUpperCase().startsWith('DRV-')
+          ? 'HIRE_A_DRIVER'
+          : rawCat.includes('mover') || rawCat.includes('shifting') || rawCat.includes('cargo') || bookingRef.toUpperCase().startsWith('MOV-')
+          ? 'HOME_SHIFTING'
+          : 'RENT_A_CAR';
+
+      const parseMetaDate = (val: unknown): string => {
+        if (typeof val === 'string') {
+          const trimmed = val.trim();
+          if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return trimmed.slice(0, 10);
+          const parsed = new Date(trimmed);
+          if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+        }
+        return new Date().toISOString().slice(0, 10);
+      };
+      const parseMetaAmount = (val: unknown): number => {
+        if (typeof val === 'number' && Number.isFinite(val)) return Math.max(0, val);
+        if (typeof val === 'string') {
+          const cleaned = val.replace(/,/g, '');
+          const m = cleaned.match(/(\d+(?:\.\d+)?)/);
+          if (m) return Math.max(0, Number(m[1]));
+        }
+        return 0;
+      };
+
+      const startDateIso = parseMetaDate(conv.booking_metadata?.pickupDate);
+      const endDateIso = conv.booking_metadata?.returnDate
+        ? parseMetaDate(conv.booking_metadata.returnDate)
+        : startDateIso;
+      const daysDiff = Math.max(
+        1,
+        Math.round((new Date(endDateIso).getTime() - new Date(startDateIso).getTime()) / 86_400_000) || 1
+      );
+      const baseEst = parseMetaAmount(conv.booking_metadata?.totalEstimate);
+      const isPerDayEst = /\/\s*day/i.test(String(conv.booking_metadata?.totalEstimate || ''));
+      const computedTotalPkr = isPerDayEst ? baseEst * daysDiff : baseEst;
+
+      let pickupLoc = sanitizePlainText(conv.booking_metadata?.customerCity || 'Pakistan', 200) || 'Pakistan';
+      let dropoffLoc = pickupLoc;
+      const routeArrowMatch = itemLabel.match(/^(.+?)\s*(?:➔|->|to)\s*(.+?)(?:\s*\(|$)/i);
+      if (routeArrowMatch) {
+        pickupLoc = sanitizePlainText(routeArrowMatch[1], 120) || pickupLoc;
+        dropoffLoc = sanitizePlainText(routeArrowMatch[2], 120) || pickupLoc;
+      }
+
+      const participantPhones =
+        conv.participant_phones && typeof conv.participant_phones === 'object'
+          ? conv.participant_phones
+          : {};
+      const resolvedCustPhone =
+        (customerId && participantPhones[customerId]) ||
+        conv.booking_metadata?.customerPhone ||
+        null;
+      const isDriverSession = String(session.role || '').toUpperCase() === 'DRIVER' || inferredServiceType === 'HIRE_A_DRIVER';
+
+      // Sync or materialize authoritative booking row in Neon DB `bookings` table + Partner Permanent Sales Ledger!
+      let syncedServiceType = inferredServiceType;
+      if (bookingRef && isValidUuid(customerId) && isValidUuid(session.id)) {
+        let matchedBookings = await sql`
           UPDATE bookings
           SET
             booking_status = 'CONFIRMED'::booking_status_enum,
             confirmed_at = COALESCE(confirmed_at, NOW()),
             updated_at = NOW()
-          WHERE booking_status = 'PENDING'::booking_status_enum
-            AND (
-              booking_reference = ${bookingRef}
-              OR (customer_id = ${customerId}::uuid AND (lister_id = ${session.id}::uuid OR driver_id = ${session.id}::uuid))
+          WHERE (
+            booking_reference = ${bookingRef}
+            OR (
+              booking_status = 'PENDING'::booking_status_enum
+              AND customer_id = ${customerId}::uuid
+              AND (lister_id = ${session.id}::uuid OR driver_id = ${session.id}::uuid)
             )
-          RETURNING id;
+          )
+          RETURNING id, service_type;
         `.catch(() => []);
 
+        if (matchedBookings.length === 0) {
+          const safeRef = bookingRef.slice(0, 30);
+          const insertedFromChat = await sql`
+            INSERT INTO bookings (
+              booking_reference, customer_id, lister_id, driver_id, service_type,
+              listing_id, listing_title, start_date, end_date, days,
+              pickup_location, dropoff_location, total_amount_pkr,
+              payment_status, booking_status, confirmed_at,
+              customer_name, customer_phone, special_requests, metadata
+            ) VALUES (
+              ${safeRef},
+              ${customerId}::uuid,
+              ${session.id}::uuid,
+              ${isDriverSession ? session.id : null}::uuid,
+              ${inferredServiceType},
+              ${conv.booking_metadata?.listingId ? sanitizePlainText(conv.booking_metadata.listingId, 100) : null},
+              ${itemLabel},
+              ${startDateIso},
+              ${endDateIso},
+              ${daysDiff},
+              ${pickupLoc},
+              ${dropoffLoc},
+              ${computedTotalPkr},
+              'PAY_ON_PICKUP',
+              'CONFIRMED'::booking_status_enum,
+              NOW(),
+              ${sanitizePlainText(customerName, 100) || 'Customer'},
+              ${resolvedCustPhone ? sanitizePlainText(resolvedCustPhone, 20) : null},
+              ${conv.booking_metadata?.serviceMode ? sanitizePlainText(conv.booking_metadata.serviceMode, 250) : null},
+              ${JSON.stringify({ ...(conv.booking_metadata || {}), createdFromChatConfirmation: true, conversationId: convId })}::jsonb
+            )
+            ON CONFLICT (booking_reference) DO UPDATE SET
+              booking_status = 'CONFIRMED'::booking_status_enum,
+              confirmed_at = COALESCE(bookings.confirmed_at, NOW()),
+              updated_at = NOW()
+            RETURNING id, service_type;
+          `.catch((err: unknown) => {
+            console.error('Failed to materialize confirmed booking from chat:', err);
+            return [];
+          });
+          matchedBookings = insertedFromChat;
+        }
+
         if (matchedBookings.length > 0) {
+          if (matchedBookings[0]?.service_type) {
+            syncedServiceType = String(matchedBookings[0].service_type);
+          }
           const { syncConfirmedBookingToPartnerLedger } = await import('@/lib/partnerLedgerSync');
           for (const mb of matchedBookings) {
             if (mb?.id) {
@@ -439,16 +556,19 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      // Dispatch instant BOOKING_CONFIRMED notification to the Customer in Neon DB!
+      // Dispatch instant BOOKING_CONFIRMED notification pointing directly to the exact Customer Booking Tab!
       if (isValidUuid(customerId) && customerId !== session.id) {
+        const { resolveCustomerBookingTabUrl, formatServiceBadgeName } = await import('@/lib/bookingNotificationHelper');
+        const targetTabUrl = resolveCustomerBookingTabUrl(syncedServiceType);
+        const serviceLabel = formatServiceBadgeName(syncedServiceType);
         await sql`
           INSERT INTO notifications (user_id, type, title, message, link_url, is_read)
           VALUES (
             ${customerId}::uuid,
             'BOOKING_CONFIRMED',
-            ${`✅ Booking Confirmed (${bookingRef})`},
-            ${`${session.name} accepted and confirmed your booking for "${itemLabel}" (Ref: ${bookingRef}). Tap to view confirmed details in chat.`},
-            ${`/inbox?conv=${encodeURIComponent(convId)}`},
+            ${`✅ ${serviceLabel} Confirmed (${bookingRef})`},
+            ${`${session.name} accepted and confirmed your booking for "${itemLabel}" (Ref: ${bookingRef}). Tap to view your confirmed booking & history.`},
+            ${targetTabUrl},
             FALSE
           );
         `.catch((err: unknown) => {

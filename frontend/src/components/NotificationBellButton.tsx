@@ -178,6 +178,27 @@ function resolveNotificationTargetUrl(n: AppNotification, user: RegisteredUser |
     if (raw === '/inbox' && n.type === 'MESSAGE') {
       return buildMessageInboxUrl();
     }
+    // Route customer BOOKING_CONFIRMED / BOOKING_UPDATE notifications directly to their exact category booking tab!
+    if (
+      role === 'CUSTOMER' &&
+      (n.type === 'BOOKING_CONFIRMED' || n.type === 'BOOKING_UPDATE') &&
+      raw.startsWith('/inbox')
+    ) {
+      const hay = `${n.title || ''} ${n.message || ''}`.toUpperCase();
+      if (hay.includes('C2C-') || hay.includes('SAFAR-IC-') || hay.includes('CITY TO CITY') || hay.includes('CITY-TO-CITY') || hay.includes('INTERCITY')) {
+        return '/customer?tab=city_to_city';
+      }
+      if (hay.includes('SHT-') || hay.includes('PICK & DROP') || hay.includes('SHUTTLE')) {
+        return '/customer?tab=shuttles';
+      }
+      if (hay.includes('DRV-') || hay.includes('DRIVER') || hay.includes('CAPTAIN')) {
+        return '/customer?tab=drivers';
+      }
+      if (hay.includes('MOV-') || hay.includes('SHIFTING') || hay.includes('MOVER')) {
+        return '/customer?tab=shifting';
+      }
+      return '/customer?tab=bookings';
+    }
     // Never send a City-to-City operator into /provider from legacy notifications
     if (subtype === 'CITY_TO_CITY' && raw.startsWith('/provider')) {
       return raw.includes('subscription') ? '/intercity?tab=billing' : '/intercity';

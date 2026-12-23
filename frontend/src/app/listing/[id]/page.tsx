@@ -46,6 +46,7 @@ import {
   MessageSquare,
   ArrowRight,
   ChevronLeft,
+  ChevronRight,
   ChevronDown,
   Users,
   Fuel,
@@ -481,6 +482,7 @@ export default function ListingDetailPage() {
   const [isResolving, setIsResolving] = useState<boolean>(() => !resolveCatalogItem(listingId));
   const [showVideo, setShowVideo] = useState(false);
   const [showAllPhotos, setShowAllPhotos] = useState(false);
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
 
   // Dynamically resolve listing from catalog, custom lister fleet, or Neon DB
   useEffect(() => {
@@ -1390,141 +1392,250 @@ export default function ListingDetailPage() {
             </div>
           </div>
         )}
-        {/* Desktop Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="hidden md:flex text-sm text-[#667085] items-center gap-2">
-          <Link href="/" className="hover:text-[#101828]">
-            Home
-          </Link>
-          <span>/</span>
-          <span className="hover:text-[#101828]">{car.city}</span>
-          <span>/</span>
-          <span className="text-[#101828] font-semibold truncate">{car.title}</span>
-        </nav>
+        {/* Desktop Breadcrumb + Quick Actions */}
+        <div className="hidden md:flex items-center justify-between gap-4">
+          <nav aria-label="Breadcrumb" className="flex text-sm text-[#667085] items-center gap-2 min-w-0">
+            <Link href="/" className="hover:text-[#101828] transition">
+              Home
+            </Link>
+            <span>/</span>
+            <Link href={`/cars?city=${encodeURIComponent(car.city)}`} className="hover:text-[#101828] transition">
+              {car.city}
+            </Link>
+            <span>/</span>
+            <span className="text-[#101828] font-semibold truncate max-w-md">{car.title}</span>
+          </nav>
 
-        {/* Gallery Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-2.5 rounded-3xl overflow-hidden h-72 sm:h-96">
-          <div
-            className={`relative bg-slate-100 flex items-center justify-center overflow-hidden ${
-              car.images.length > 1 ? 'md:col-span-2 md:row-span-2' : 'md:col-span-4 md:row-span-2'
-            }`}
-          >
-            {showVideo && getYouTubeCleanLoopEmbedUrl((car as any).youtubeUrl) ? (
-              <iframe
-                src={getYouTubeCleanLoopEmbedUrl((car as any).youtubeUrl)!}
-                title={`${car.title} video`}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                className="w-full h-full border-0"
-              />
-            ) : (
-              <img
-                src={car.images[0]}
-                alt={car.title}
-                className="w-full h-full object-cover"
-              />
-            )}
-
-            {car.images.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setShowAllPhotos(true)}
-                aria-label={`View all ${car.images.length} vehicle photos`}
-                className="absolute right-4 bottom-12 z-20 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white text-slate-900 text-xs font-extrabold shadow-md cursor-pointer transition"
-              >
-                View all {car.images.length} photos
-              </button>
-            )}
-
-            {/* Watch Video / Photos Toggle (Only if Lister provided a YouTube link) */}
-            {getYouTubeCleanLoopEmbedUrl((car as any).youtubeUrl) && (
-              <button
-                type="button"
-                onClick={() => setShowVideo((v) => !v)}
-                className="absolute left-4 bottom-12 z-20 px-3 py-1.5 rounded-full bg-[#101828]/90 hover:bg-[#101828] text-white text-xs font-extrabold shadow-md flex items-center gap-1.5 cursor-pointer transition"
-              >
-                <span>{showVideo ? '📷 Show Photos' : '▶ Watch Video'}</span>
-              </button>
-            )}
-
-            {/* Top action overlay (Back, Share, Save) matching App-Detail.dc.html & Page 8 */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => router.back()}
-              aria-label="Back"
-              className="absolute top-4 left-4 z-20 w-10 h-10 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-md flex items-center justify-center text-slate-800 hover:bg-white active:scale-95 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs"
             >
-              <ChevronLeft className="w-5 h-5 stroke-[2.4]" />
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
             </button>
-
-            <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleShareListing}
-                aria-label="Share"
-                className="w-10 h-10 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-md flex items-center justify-center text-slate-800 hover:bg-white active:scale-95 transition cursor-pointer"
-              >
-                <Share2 className="w-4 h-4 stroke-[2.2]" />
-              </button>
-              <button
-                type="button"
-                onClick={handleToggleSave}
-                aria-label="Save"
-                className="w-10 h-10 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-md flex items-center justify-center hover:bg-white active:scale-95 transition cursor-pointer"
-              >
-                <Heart
-                  className={`w-4.5 h-4.5 transition ${
-                    isSaved ? 'text-rose-500 fill-rose-500 stroke-rose-500' : 'text-slate-800'
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Share / Save Feedback Toast */}
-            {shareNotice && (
-              <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 bg-slate-900/90 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg backdrop-blur-sm animate-in fade-in duration-150">
-                {shareNotice}
-              </div>
-            )}
-
-            <span className="absolute left-4 bottom-4 text-xs font-bold text-[#667085] bg-white/95 px-3 py-1 rounded-md shadow-xs">
-              Photo 1
-            </span>
-
-            <span className="absolute right-4 bottom-4 z-20 bg-black/60 backdrop-blur-sm text-white text-xs font-semibold px-2.5 py-1 rounded-full">
-              1 / {car.images.length}
-            </span>
+            <button
+              type="button"
+              onClick={handleShareListing}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs"
+            >
+              <Share2 className="w-3.5 h-3.5 text-slate-500" />
+              <span>Share</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleSave}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer shadow-2xs ${
+                isSaved
+                  ? 'border-rose-200 bg-rose-50 text-rose-700'
+                  : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+              }`}
+            >
+              <Heart className={`w-3.5 h-3.5 ${isSaved ? 'text-rose-500 fill-rose-500 stroke-rose-500' : 'text-slate-500'}`} />
+              <span>{isSaved ? 'Saved' : 'Save'}</span>
+            </button>
           </div>
-          {car.images.slice(1, 5).map((image, index) => {
-            const tileSizeClass =
-              car.images.length === 2
-                ? 'md:col-span-2 md:row-span-2'
-                : car.images.length === 3
-                  ? 'md:row-span-2'
-                  : car.images.length === 4 && index === 2
-                    ? 'md:row-span-2'
-                    : '';
-
-            return (
-              <button
-                key={`${image}-${index}`}
-                type="button"
-                onClick={() => setShowAllPhotos(true)}
-                aria-label={`View all vehicle photos, starting at photo ${index + 2}`}
-                className={`hidden md:flex relative overflow-hidden bg-slate-100 text-left ${tileSizeClass}`}
-              >
-                <img
-                  src={image}
-                  alt={`${car.title} photo ${index + 2}`}
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
-                <span className="absolute left-2 bottom-2 bg-white/90 text-slate-700 px-2 py-1 rounded-md text-[10px] font-bold">
-                  Photo {index + 2}
-                </span>
-              </button>
-            );
-          })}
         </div>
+
+        {/* Premium Photo Showcase — Crisp uncropped hero on desktop & mobile with ambient studio backdrop */}
+        {(() => {
+          const safePhotoIdx = Math.min(activePhotoIndex, Math.max(0, car.images.length - 1));
+          const activePhotoUrl = car.images[safePhotoIdx] || car.images[0];
+          const hasMultiplePhotos = car.images.length > 1;
+          const cleanEmbedUrl = getYouTubeCleanLoopEmbedUrl((car as any).youtubeUrl);
+
+          return (
+            <div className="rounded-[28px] bg-white border border-[#E6ECE8] p-2 sm:p-3 shadow-[0_8px_28px_rgba(16,24,40,0.06)]">
+              <div
+                className={`grid gap-2.5 ${
+                  hasMultiplePhotos
+                    ? 'grid-cols-1 md:grid-cols-[1fr_220px] lg:grid-cols-[1fr_260px]'
+                    : 'grid-cols-1'
+                }`}
+              >
+                {/* Main Ambient Stage */}
+                <div className="relative h-64 sm:h-80 md:h-[430px] rounded-2xl overflow-hidden bg-slate-950 flex items-center justify-center group">
+                  {showVideo && cleanEmbedUrl ? (
+                    <iframe
+                      src={cleanEmbedUrl}
+                      title={`${car.title} video`}
+                      allow="autoplay; encrypted-media; picture-in-picture"
+                      allowFullScreen
+                      className="relative z-10 w-full h-full border-0"
+                    />
+                  ) : (
+                    <>
+                      {/* Blurred ambient color backdrop so full-width stage feels rich without stretching/cropping the photo */}
+                      <img
+                        src={activePhotoUrl}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45 select-none pointer-events-none"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/15 to-slate-950/35 pointer-events-none" />
+
+                      {/* Crisp, proportional vehicle photo */}
+                      <img
+                        src={activePhotoUrl}
+                        alt={`${car.title} — photo ${safePhotoIdx + 1}`}
+                        onClick={() => setShowAllPhotos(true)}
+                        className="relative z-10 max-h-full max-w-full w-auto h-full object-contain drop-shadow-[0_16px_36px_rgba(0,0,0,0.5)] cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.01]"
+                      />
+                    </>
+                  )}
+
+                  {/* Mobile floating top controls (Back, Share, Save) */}
+                  <button
+                    type="button"
+                    onClick={() => router.back()}
+                    aria-label="Back"
+                    className="md:hidden absolute top-3.5 left-3.5 z-20 w-10 h-10 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-md flex items-center justify-center text-slate-800 hover:bg-white active:scale-95 transition cursor-pointer"
+                  >
+                    <ChevronLeft className="w-5 h-5 stroke-[2.4]" />
+                  </button>
+
+                  <div className="md:hidden absolute top-3.5 right-3.5 z-20 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleShareListing}
+                      aria-label="Share"
+                      className="w-10 h-10 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-md flex items-center justify-center text-slate-800 hover:bg-white active:scale-95 transition cursor-pointer"
+                    >
+                      <Share2 className="w-4 h-4 stroke-[2.2]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleToggleSave}
+                      aria-label="Save"
+                      className="w-10 h-10 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-md flex items-center justify-center hover:bg-white active:scale-95 transition cursor-pointer"
+                    >
+                      <Heart
+                        className={`w-4.5 h-4.5 transition ${
+                          isSaved ? 'text-rose-500 fill-rose-500 stroke-rose-500' : 'text-slate-800'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Desktop Prev/Next arrows when multiple photos exist */}
+                  {hasMultiplePhotos && !showVideo && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActivePhotoIndex((prev) => (prev - 1 + car.images.length) % car.images.length)
+                        }
+                        aria-label="Previous photo"
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/92 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition cursor-pointer"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActivePhotoIndex((prev) => (prev + 1) % car.images.length)}
+                        aria-label="Next photo"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/92 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition cursor-pointer"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
+                    </>
+                  )}
+
+                  {/* Share / Save Feedback Toast */}
+                  {shareNotice && (
+                    <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 bg-slate-900/90 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg backdrop-blur-sm animate-in fade-in duration-150">
+                      {shareNotice}
+                    </div>
+                  )}
+
+                  {/* Bottom Left Controls: Photo label + Watch Video toggle */}
+                  <div className="absolute left-3.5 bottom-3.5 z-20 flex items-center gap-2">
+                    <span className="text-xs font-bold text-white bg-slate-950/75 backdrop-blur-md border border-white/15 px-3 py-1 rounded-full">
+                      Photo {safePhotoIdx + 1} of {car.images.length}
+                    </span>
+
+                    {cleanEmbedUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setShowVideo((v) => !v)}
+                        className="px-3 py-1 rounded-full bg-emerald-600/95 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-md flex items-center gap-1.5 cursor-pointer transition"
+                      >
+                        <span>{showVideo ? '📷 Show Photos' : '▶ Watch Video'}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Bottom Right Controls: Fullscreen / View All */}
+                  <button
+                    type="button"
+                    onClick={() => setShowAllPhotos(true)}
+                    aria-label={
+                      hasMultiplePhotos
+                        ? `View all ${car.images.length} vehicle photos`
+                        : 'Open full size vehicle photo'
+                    }
+                    className="absolute right-3.5 bottom-3.5 z-20 px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-white text-slate-900 text-xs font-extrabold shadow-md cursor-pointer transition"
+                  >
+                    {hasMultiplePhotos ? `View all ${car.images.length} photos` : 'Full size photo'}
+                  </button>
+                </div>
+
+                {/* Thumbnail Rail (Right sidebar on desktop, horizontal strip on mobile) */}
+                {hasMultiplePhotos && (
+                  <div
+                    className={`grid gap-2 ${
+                      car.images.length >= 4
+                        ? 'grid-cols-4 md:grid-cols-2 md:grid-rows-2'
+                        : 'grid-cols-3 md:grid-cols-1 md:auto-rows-fr'
+                    } md:h-[430px]`}
+                  >
+                    {car.images.slice(0, 4).map((image, index) => {
+                      const isSelected = index === safePhotoIdx;
+                      const extraCount = index === 3 && car.images.length > 4 ? car.images.length - 4 : 0;
+                      return (
+                        <button
+                          key={`${image}-${index}`}
+                          type="button"
+                          onClick={() => {
+                            if (extraCount > 0) {
+                              setShowAllPhotos(true);
+                            } else {
+                              setShowVideo(false);
+                              setActivePhotoIndex(index);
+                            }
+                          }}
+                          aria-label={`Select vehicle photo ${index + 1}`}
+                          className={`relative aspect-[4/3] md:aspect-auto md:h-full overflow-hidden rounded-xl bg-slate-900 border-2 transition cursor-pointer ${
+                            isSelected
+                              ? 'border-[#0B6B4F] ring-2 ring-emerald-500/25 opacity-100'
+                              : 'border-slate-200/80 opacity-80 hover:opacity-100'
+                          }`}
+                        >
+                          <img
+                            src={image}
+                            alt={`${car.title} photo ${index + 1}`}
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                          />
+                          {extraCount > 0 ? (
+                            <span className="absolute inset-0 bg-slate-950/65 text-white font-heading font-black text-sm flex items-center justify-center">
+                              +{extraCount} more
+                            </span>
+                          ) : (
+                            <span className="hidden md:inline-block absolute left-2 bottom-2 bg-slate-950/70 text-white px-2 py-0.5 rounded-md text-[10px] font-bold backdrop-blur-xs">
+                              #{index + 1}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {showAllPhotos && (
           <div
@@ -1550,16 +1661,29 @@ export default function ListingDetailPage() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 py-3">
+              <div
+                className={`flex-1 overflow-y-auto py-3 ${
+                  car.images.length === 1
+                    ? 'flex items-center justify-center'
+                    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4'
+                }`}
+              >
                 {car.images.map((image, index) => (
-                  <figure key={`${image}-${index}`} className="overflow-hidden rounded-xl bg-white/5">
+                  <figure
+                    key={`${image}-${index}`}
+                    className={`overflow-hidden rounded-2xl bg-black/40 border border-white/10 ${
+                      car.images.length === 1 ? 'max-w-4xl w-full p-2 sm:p-4' : 'p-2'
+                    }`}
+                  >
                     <img
                       src={image}
                       alt={`${car.title} photo ${index + 1}`}
                       loading={index > 2 ? 'lazy' : 'eager'}
-                      className="w-full aspect-[4/3] object-cover"
+                      className={`w-full object-contain rounded-xl ${
+                        car.images.length === 1 ? 'max-h-[75vh]' : 'aspect-[4/3] bg-slate-900/80'
+                      }`}
                     />
-                    <figcaption className="px-3 py-2 text-xs font-semibold text-white">
+                    <figcaption className="px-3 pt-2 pb-1 text-xs font-semibold text-white">
                       Photo {index + 1}
                     </figcaption>
                   </figure>

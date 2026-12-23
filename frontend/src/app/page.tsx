@@ -207,8 +207,8 @@ export default function HomePage() {
   // Active Service Tab (0: Rent a Car, 1: Hire Driver, 2: City to City, 3: Pick & Drop, 4: Movers)
   const [activeService, setActiveService] = useState<number>(0);
 
-  // Search Fields for Cars / Rentals (Default to Karachi on desktop)
-  const [searchWhere, setSearchWhere] = useState('Karachi');
+  // Search Fields for Cars / Rentals (Default to All Cities so all live approved listings show immediately)
+  const [searchWhere, setSearchWhere] = useState('');
   const [searchPickup, setSearchPickup] = useState('');
   const [searchReturn, setSearchReturn] = useState('');
 
@@ -228,8 +228,8 @@ export default function HomePage() {
   const moverTruckRef = useRef<HTMLDivElement>(null);
 
   // City-to-City Intercity Search States (From City, To City, Seat Sharing vs Full Car, Single Date)
-  const [c2cFromCity, setC2cFromCity] = useState<string>('Karachi');
-  const [c2cToCity, setC2cToCity] = useState<string>('Hyderabad');
+  const [c2cFromCity, setC2cFromCity] = useState<string>('');
+  const [c2cToCity, setC2cToCity] = useState<string>('');
   const [c2cDate, setC2cDate] = useState<string>('');
   const [c2cRideType, setC2cRideType] = useState<'ALL' | 'SEAT_SHARING' | 'FULL_CAR'>('ALL');
   const [showC2cFromMenu, setShowC2cFromMenu] = useState(false);
@@ -361,11 +361,32 @@ export default function HomePage() {
   const [loadingDbCars, setLoadingDbCars] = useState<boolean>(() => HOME_FEED_CACHE.cars === null);
   const [carsLoadError, setCarsLoadError] = useState(false);
   const [loadingDbServices, setLoadingDbServices] = useState<boolean>(() => HOME_FEED_CACHE.drivers === null);
+  const [servicesLoadError, setServicesLoadError] = useState<{
+    drivers: boolean;
+    rides: boolean;
+    shuttles: boolean;
+    movers: boolean;
+  }>({ drivers: false, rides: false, shuttles: false, movers: false });
   const [featuredIds, setFeaturedIds] = useState<string[]>([]);
+  const lastFeedFetchAtRef = useRef<number>(0);
+
+  const loadLiveListingsRef = useRef<(manualRetry?: boolean) => void>(() => {});
 
   useEffect(() => {
-    const loadLiveListings = () => {
-      fetch(`/api/listings?t=${Date.now()}`, { cache: 'no-store' })
+    const loadLiveListings = (manualRetry = false) => {
+      const now = Date.now();
+      if (!manualRetry && now - lastFeedFetchAtRef.current < 15000) {
+        return;
+      }
+      lastFeedFetchAtRef.current = now;
+
+      if (manualRetry) {
+        if (!HOME_FEED_CACHE.cars) setLoadingDbCars(true);
+        setCarsLoadError(false);
+        setServicesLoadError({ drivers: false, rides: false, shuttles: false, movers: false });
+      }
+
+      fetch(`/api/listings?t=${now}`, { cache: 'no-store' })
         .then((r) => {
           if (!r.ok) throw new Error(`Listings request failed (${r.status})`);
           return r.json();
@@ -416,12 +437,26 @@ export default function HomePage() {
         .finally(() => setLoadingDbCars(false));
 
       Promise.all([
-        fetch(`/api/drivers?t=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        fetch(`/api/intercity?t=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        fetch(`/api/shuttles?t=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        fetch(`/api/movers?t=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch(`/api/drivers?t=${now}`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : { __error: true }))
+          .catch(() => ({ __error: true })),
+        fetch(`/api/intercity?t=${now}`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : { __error: true }))
+          .catch(() => ({ __error: true })),
+        fetch(`/api/shuttles?t=${now}`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : { __error: true }))
+          .catch(() => ({ __error: true })),
+        fetch(`/api/movers?t=${now}`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : { __error: true }))
+          .catch(() => ({ __error: true })),
       ])
         .then(([dRes, iRes, sRes, mRes]) => {
+          setServicesLoadError({
+            drivers: Boolean(dRes?.__error && !HOME_FEED_CACHE.drivers),
+            rides: Boolean(iRes?.__error && !HOME_FEED_CACHE.rides),
+            shuttles: Boolean(sRes?.__error && !HOME_FEED_CACHE.shuttles),
+            movers: Boolean(mRes?.__error && !HOME_FEED_CACHE.movers),
+          });
           if (dRes?.success && Array.isArray(dRes.drivers)) {
             const mappedDrivers = dRes.drivers.map((d: any) => {
               const nm = String(d.name || d.full_name || 'Chauffeur');
@@ -603,9 +638,11 @@ export default function HomePage() {
         .finally(() => setLoadingDbServices(false));
     };
 
-    loadLiveListings();
-    const timer = setInterval(loadLiveListings, 120000);
-    window.addEventListener('focus', loadLiveListings);
+    loadLiveListingsRef.current = loadLiveListings;
+    loadLiveListings(false);
+    const timer = setInterval(() => loadLiveListings(false), 180000);
+    const handleWindowFocus = () => loadLiveListings(false);
+    window.addEventListener('focus', handleWindowFocus);
 
     setFeaturedIds(getFeaturedAdIds());
     const handleFeaturedUpdate = () => {
@@ -614,7 +651,7 @@ export default function HomePage() {
     window.addEventListener('safarpk_featured_updated', handleFeaturedUpdate);
     return () => {
       clearInterval(timer);
-      window.removeEventListener('focus', loadLiveListings);
+      window.removeEventListener('focus', handleWindowFocus);
       window.removeEventListener('safarpk_featured_updated', handleFeaturedUpdate);
     };
   }, []);
@@ -864,8 +901,8 @@ export default function HomePage() {
   // Saved Wishlist Items
   const [savedIds, setSavedIds] = useState<string[]>([]);
 
-  // Animated Rotating Hero Highlight (Dynamically adapted for Pakistan vs International)
-  const HERO_ROTATING_SERVICES = useMemo(() => {
+  // Hero Highlight strictly synced to the currently selected Service Tab (no auto-repeating loop)
+  const HERO_SERVICE_HIGHLIGHTS = useMemo(() => {
     if (isPakistan) {
       return [
         { text: 'Rent a Car Directly Across Cities', icon: '🚗', badge: 'Self-Drive & With Driver' },
@@ -883,14 +920,7 @@ export default function HomePage() {
       { text: 'Home & Office Moving Logistics', icon: '📦', badge: 'Moving Trucks with Helpers' },
     ];
   }, [isPakistan, country?.name]);
-  const [heroIdx, setHeroIdx] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setHeroIdx((prev) => (prev + 1) % HERO_ROTATING_SERVICES.length);
-    }, 3200);
-    return () => clearInterval(timer);
-  }, []);
+  const currentHeroHighlight = HERO_SERVICE_HIGHLIGHTS[activeService] || HERO_SERVICE_HIGHLIGHTS[0];
 
   useEffect(() => {
     const syncSaved = () => {
@@ -1333,6 +1363,22 @@ export default function HomePage() {
   const currentMeta = serviceMeta[activeService] || serviceMeta[0];
   const currentCategories = SERVICE_CATEGORIES[activeService] || SERVICE_CATEGORIES[0];
 
+  const currentServiceError = useMemo(() => {
+    switch (activeService) {
+      case 1:
+        return servicesLoadError.drivers;
+      case 2:
+        return servicesLoadError.rides;
+      case 3:
+        return servicesLoadError.shuttles;
+      case 4:
+        return servicesLoadError.movers;
+      case 0:
+      default:
+        return carsLoadError;
+    }
+  }, [activeService, carsLoadError, servicesLoadError]);
+
   return (
     <div className="min-h-screen bg-white font-sans text-[#101828] flex flex-col antialiased">
       {/* Mobile App View: Authentic Native iOS/Android experience as requested */}
@@ -1345,6 +1391,9 @@ export default function HomePage() {
           liveMovers={dbMovers}
           liveLoading={loadingDbCars}
           liveServicesLoading={loadingDbServices}
+          liveError={carsLoadError}
+          liveServicesError={servicesLoadError}
+          onRetry={() => loadLiveListingsRef.current(true)}
         />
       </div>
 
@@ -1358,20 +1407,20 @@ export default function HomePage() {
         <div className="max-w-[1240px] mx-auto px-3 sm:px-8 pt-2 sm:pt-4 md:pt-6 pb-2 sm:pb-5 flex flex-col gap-2 sm:gap-3.5">
           {/* Minimal Animated Header Copy */}
           <div className="flex flex-col gap-1 sm:gap-2 max-w-[820px]">
-            {/* Animated Pill Badge */}
+            {/* Pill Badge synced to selected tab */}
             <div className="self-start inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-slate-200/90 text-[10px] sm:text-xs font-bold text-slate-800 shadow-2xs">
-              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#0B6B4F] animate-pulse shrink-0" />
+              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#0B6B4F] shrink-0" />
               <span className="text-[#0B6B4F] font-extrabold uppercase tracking-wider text-[9px] sm:text-[10px]">Direct Mobility</span>
               <span className="text-slate-300">·</span>
-              <span className="text-slate-600 font-semibold truncate">{HERO_ROTATING_SERVICES[heroIdx].badge}</span>
+              <span className="text-slate-600 font-semibold truncate">{currentHeroHighlight.badge}</span>
             </div>
 
-            {/* Punchy, Minimal Headline with Animated Rotating Tag */}
+            {/* Punchy, Minimal Headline synced to selected tab */}
             <div className="space-y-0.5">
               <h1 className="font-heading font-black text-sm sm:text-2xl md:text-3xl lg:text-4xl tracking-tight text-[#101828] leading-tight">
                 Move freely across {country?.name || 'Pakistan'} —{' '}
-                <span className="text-[#0B6B4F] inline-block transition-all duration-300 ease-in-out">
-                  {HERO_ROTATING_SERVICES[heroIdx]?.text}
+                <span className="text-[#0B6B4F] inline-block">
+                  {currentHeroHighlight.text}
                 </span>
               </h1>
               <p className="text-xs sm:text-sm text-[#475467] leading-relaxed max-w-[620px] font-medium hidden sm:block">
@@ -2497,8 +2546,12 @@ export default function HomePage() {
             ) : carsLoadError ? (
               <div role="alert" className="p-8 text-center bg-white rounded-3xl border border-rose-200 space-y-3">
                 <h3 className="font-bold text-slate-900">Vehicle listings are temporarily unavailable</h3>
-                <p className="text-sm text-slate-600">We could not load listings. Please try again shortly.</p>
-                <button type="button" onClick={() => window.location.reload()} className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-sm">
+                <p className="text-sm text-slate-600">We could not load live listings right now. Please try again.</p>
+                <button
+                  type="button"
+                  onClick={() => loadLiveListingsRef.current(true)}
+                  className="px-4 py-2 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-sm cursor-pointer transition"
+                >
                   Try again
                 </button>
               </div>
@@ -3488,8 +3541,23 @@ export default function HomePage() {
             ) : null
           )}
 
-          {/* Empty State when no results match filter (never shown while loading) */}
-          {!(activeService === 0 ? loadingDbCars : loadingDbServices) && currentTotal === 0 && (
+          {/* Service Error State for Services 1-4 */}
+          {activeService !== 0 && !loadingDbServices && currentServiceError && (
+            <div role="alert" className="p-8 text-center bg-white rounded-3xl border border-rose-200 space-y-3">
+              <h3 className="font-bold text-slate-900">Listings are temporarily unavailable</h3>
+              <p className="text-sm text-slate-600">We could not load live {currentMeta.emptyLabel} right now. Please try again.</p>
+              <button
+                type="button"
+                onClick={() => loadLiveListingsRef.current(true)}
+                className="px-4 py-2 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-sm cursor-pointer transition"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {/* Empty State when no results match filter (never shown while loading or when API errored) */}
+          {!(activeService === 0 ? loadingDbCars : loadingDbServices) && !currentServiceError && currentTotal === 0 && (
             <div className="py-14 text-center bg-[#F7F8FA] rounded-3xl border border-[#EEF0F2] p-8 space-y-3">
               {React.createElement(currentMeta.emptyIcon, { className: 'w-10 h-10 text-slate-400 mx-auto' })}
               <h3 className="text-base font-bold text-slate-800">

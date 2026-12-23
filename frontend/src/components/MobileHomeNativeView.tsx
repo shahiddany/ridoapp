@@ -134,9 +134,20 @@ export function MobileHomeNativeView({
   liveMovers = [],
   liveLoading = false,
   liveServicesLoading = false,
+  liveError = false,
+  liveServicesError = { drivers: false, rides: false, shuttles: false, movers: false },
+  onRetry,
 }: {
   liveLoading?: boolean;
   liveServicesLoading?: boolean;
+  liveError?: boolean;
+  liveServicesError?: {
+    drivers: boolean;
+    rides: boolean;
+    shuttles: boolean;
+    movers: boolean;
+  };
+  onRetry?: () => void;
   liveCars?: LiveItems;
   liveDrivers?: LiveItems;
   liveRides?: LiveItems;
@@ -1148,6 +1159,22 @@ export function MobileHomeNativeView({
             {activeServiceIdx === 0 &&
               (liveLoading ? (
                 <MobileListingSkeletonList />
+              ) : liveError ? (
+                <div role="alert" className="p-6 rounded-2xl bg-white border border-rose-200 text-center flex flex-col items-center gap-3 shadow-2xs">
+                  <h3 className="font-heading font-extrabold text-base text-[#101828]">
+                    Vehicle listings are temporarily unavailable
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-[260px]">
+                    We could not load live listings right now. Please try again.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onRetry?.()}
+                    className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : filteredCars.length > 0 ? (
                 filteredCars.slice(0, 12).map((car) => {
                 const isSaved = savedCarIds.includes(car.id);
@@ -1300,6 +1327,22 @@ export function MobileHomeNativeView({
             {activeServiceIdx === 1 &&
               (liveServicesLoading ? (
                 <MobileListingSkeletonList />
+              ) : liveServicesError.drivers ? (
+                <div role="alert" className="p-6 rounded-2xl bg-white border border-rose-200 text-center flex flex-col items-center gap-3 shadow-2xs">
+                  <h3 className="font-heading font-extrabold text-base text-[#101828]">
+                    Driver listings are temporarily unavailable
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-[260px]">
+                    We could not load live driver listings right now. Please try again.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onRetry?.()}
+                    className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : filteredDrivers.length > 0 ? (
                 filteredDrivers.map((driver) => {
                 const cleanPhone = (driver.phone || '').replace(/[^0-9]/g, '');
@@ -1438,6 +1481,22 @@ export function MobileHomeNativeView({
             {activeServiceIdx === 2 &&
               (liveServicesLoading ? (
                 <MobileListingSkeletonList />
+              ) : liveServicesError.rides ? (
+                <div role="alert" className="p-6 rounded-2xl bg-white border border-rose-200 text-center flex flex-col items-center gap-3 shadow-2xs">
+                  <h3 className="font-heading font-extrabold text-base text-[#101828]">
+                    Intercity rides are temporarily unavailable
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-[260px]">
+                    We could not load live intercity routes right now. Please try again.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onRetry?.()}
+                    className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : filteredRides.length > 0 ? (
                 filteredRides.map((ride) => {
                 const isRideSaved = savedCarIds.includes(ride.id);
@@ -1640,6 +1699,22 @@ export function MobileHomeNativeView({
             {activeServiceIdx === 3 &&
               (liveServicesLoading ? (
                 <MobileListingSkeletonList />
+              ) : liveServicesError.shuttles ? (
+                <div role="alert" className="p-6 rounded-2xl bg-white border border-rose-200 text-center flex flex-col items-center gap-3 shadow-2xs">
+                  <h3 className="font-heading font-extrabold text-base text-[#101828]">
+                    Shuttle routes are temporarily unavailable
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-[260px]">
+                    We could not load live shuttle routes right now. Please try again.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onRetry?.()}
+                    className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : filteredShuttles.length > 0 ? (
                 filteredShuttles.map((shuttle) => {
                 const cleanPhone = (shuttle.phone || '').replace(/[^0-9]/g, '');
@@ -1787,6 +1862,22 @@ export function MobileHomeNativeView({
             {activeServiceIdx === 4 &&
               (liveServicesLoading ? (
                 <MobileListingSkeletonList />
+              ) : liveServicesError.movers ? (
+                <div role="alert" className="p-6 rounded-2xl bg-white border border-rose-200 text-center flex flex-col items-center gap-3 shadow-2xs">
+                  <h3 className="font-heading font-extrabold text-base text-[#101828]">
+                    Mover listings are temporarily unavailable
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-[260px]">
+                    We could not load live movers right now. Please try again.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onRetry?.()}
+                    className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : filteredMovers.length > 0 ? (
                 filteredMovers.map((mover) => {
                 const cleanPhone = (mover.phone || '').replace(/[^0-9]/g, '');

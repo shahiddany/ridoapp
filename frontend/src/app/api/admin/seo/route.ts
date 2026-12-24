@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getNeonSqlClient } from '@/lib/db';
 import {
   NO_STORE_HEADERS,
@@ -167,6 +168,9 @@ export async function POST(req: NextRequest) {
           updated_at = NOW();
     `;
     invalidateServerSeoConfigCache();
+    try {
+      revalidatePath('/', 'layout');
+    } catch {}
 
     void logAuditEvent({
       actorId: auth.session.id,

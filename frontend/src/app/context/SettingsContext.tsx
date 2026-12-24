@@ -237,7 +237,10 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         appleLink.href = fav;
       }
       if (brandingData?.portalName && document.title) {
-        document.title = document.title.replace(/\bRido\b/g, brandingData.portalName);
+        const targetName = brandingData.portalName.trim();
+        if (targetName && !document.title.toLowerCase().includes(targetName.toLowerCase())) {
+          document.title = document.title.replace(/\bRido\b/g, targetName);
+        }
       }
     };
     applyFaviconAndTitle(getSiteBranding());

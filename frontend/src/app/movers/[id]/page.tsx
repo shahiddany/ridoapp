@@ -27,6 +27,7 @@ import {
   primeInstantEntity,
   readInstantEntity,
 } from '@/lib/instantTransitCache';
+import { useSsrInstantSeed } from '@/lib/ssrInstantSeedContext';
 import {
   MapPin,
   Truck,
@@ -45,14 +46,14 @@ import {
   Calendar,
 } from 'lucide-react';
 
-function hydrateInstantMoverSnapshot(id: string): MoverItem | undefined {
+function hydrateInstantMoverSnapshot(id: string, explicitSeed?: any): MoverItem | undefined {
   if (!id) return undefined;
   const staticMatch =
     MOVERS_DATA.find((m) => m.id === id) ||
     MOVERS_DATA.find((m) => m.id.toLowerCase() === id.toLowerCase());
   if (staticMatch) return staticMatch;
 
-  const snap = readInstantEntity<any>('mover', id);
+  const snap = explicitSeed || readInstantEntity<any>('mover', id);
   if (!snap) return undefined;
 
   const base = Number(snap.base_rate_pkr || snap.baseFareNum || snap.baseNum || 4500);
@@ -101,16 +102,21 @@ export default function MoverDetailPage() {
   const id = (params?.id as string) || '';
   const { formatPrice } = useCountry();
 
-  const [dbMover, setDbMover] = useState<MoverItem | undefined>(undefined);
-  const [isResolving, setIsResolving] = useState<boolean>(true);
+  const ssrSeed = useSsrInstantSeed('mover', id);
+  const [dbMover, setDbMover] = useState<MoverItem | undefined>(() =>
+    hydrateInstantMoverSnapshot(id, ssrSeed)
+  );
+  const [isResolving, setIsResolving] = useState<boolean>(
+    () => !hydrateInstantMoverSnapshot(id, ssrSeed)
+  );
 
   React.useLayoutEffect(() => {
-    const snap = hydrateInstantMoverSnapshot(id);
+    const snap = hydrateInstantMoverSnapshot(id, ssrSeed);
     if (snap) {
       setDbMover(snap);
       setIsResolving(false);
     }
-  }, [id]);
+  }, [id, ssrSeed]);
   const mover: MoverItem | undefined = useMemo(() => {
     return (
       MOVERS_DATA.find((m) => m.id === id) ||

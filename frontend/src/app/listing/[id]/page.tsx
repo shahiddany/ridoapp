@@ -10,6 +10,7 @@ import {
   primeInstantEntity,
   readInstantEntity,
 } from '@/lib/instantTransitCache';
+import { useSsrInstantSeed } from '@/lib/ssrInstantSeedContext';
 import { useUiPreferences } from '@/app/context/UiPreferencesContext';
 import { formatShortHumanDate } from '@/data/uiCopy';
 import { AppHeader } from '@/components/AppHeader';
@@ -482,11 +483,11 @@ function resolveCatalogItem(id: string): VehicleDetail | null {
   return null;
 }
 
-function hydrateInstantCarSnapshot(listingId: string): VehicleDetail | null {
+function hydrateInstantCarSnapshot(listingId: string, explicitSeed?: any): VehicleDetail | null {
   const staticMatch = resolveCatalogItem(listingId);
   if (staticMatch) return staticMatch;
 
-  const snap = readInstantEntity<any>('car', listingId);
+  const snap = explicitSeed || readInstantEntity<any>('car', listingId);
   if (!snap) return null;
 
   const daily = Number(snap.daily_rate_pkr || snap.dailyRate || snap.priceNum || 5000);
@@ -556,27 +557,25 @@ export default function ListingDetailPage() {
   const { t, lang } = useUiPreferences();
   const listingId = (params?.id as string) || '';
 
-  // Synchronously hydrate on client navigation from in-memory cache so click-through from any feed is 0ms without SSR mismatch!
+  const ssrCarSeed = useSsrInstantSeed('car', listingId);
+
+  // SSR + Client frame-0 hydration: if SSR seed is present, server HTML & client hydrate FULL listing on frame 0!
   const [car, setCar] = useState<VehicleDetail | null>(() =>
-    typeof window !== 'undefined' && !(window as any).__GORIDO_SSR_SEED__
-      ? hydrateInstantCarSnapshot(listingId)
-      : resolveCatalogItem(listingId)
+    hydrateInstantCarSnapshot(listingId, ssrCarSeed)
   );
-  const [isResolving, setIsResolving] = useState<boolean>(() =>
-    typeof window !== 'undefined' && !(window as any).__GORIDO_SSR_SEED__
-      ? !hydrateInstantCarSnapshot(listingId)
-      : !resolveCatalogItem(listingId)
+  const [isResolving, setIsResolving] = useState<boolean>(
+    () => !hydrateInstantCarSnapshot(listingId, ssrCarSeed)
   );
-  const [mounted, setMounted] = useState(false);
+  const [mounted, setMounted] = useState<boolean>(() => Boolean(ssrCarSeed));
 
   React.useLayoutEffect(() => {
     setMounted(true);
-    const snap = hydrateInstantCarSnapshot(listingId);
+    const snap = hydrateInstantCarSnapshot(listingId, ssrCarSeed);
     if (snap) {
       setCar(snap);
       setIsResolving(false);
     }
-  }, [listingId]);
+  }, [listingId, ssrCarSeed]);
   const [showVideo, setShowVideo] = useState(false);
   const [showAllPhotos, setShowAllPhotos] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
@@ -685,6 +684,13 @@ export default function ListingDetailPage() {
         }
       }
     } catch (e) {}
+
+    // If SSR already delivered the authoritative DB row on this request, skip duplicate fetch!
+    if (ssrCarSeed && ssrCarSeed.id && String(ssrCarSeed.id).toLowerCase() === listingId.toLowerCase()) {
+      primeInstantEntity('car', String(ssrCarSeed.id), ssrCarSeed);
+      setIsResolving(false);
+      return;
+    }
 
     // 3. Dynamic lookup from Neon DB endpoint if UUID or custom DB listing
     fetch(`/api/listings/${listingId}`, { cache: 'no-store' })
@@ -1637,15 +1643,7 @@ export default function ListingDetailPage() {
                     ) : (
                       <>
                         {!isFallbackStudio && (
-                          <>
-                            <img
-                              src={activePhotoUrl}
-                              alt=""
-                              aria-hidden="true"
-                              className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45 select-none pointer-events-none"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-black/35 pointer-events-none" />
-                          </>
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-black/35 pointer-events-none" />
                         )}
                         {isFallbackStudio && (
                           <span className="absolute top-4 left-0 right-0 text-center text-xs font-medium text-[#CFE9DF] pointer-events-none">

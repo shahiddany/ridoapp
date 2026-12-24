@@ -27,6 +27,7 @@ import {
   primeInstantEntity,
   readInstantEntity,
 } from '@/lib/instantTransitCache';
+import { useSsrInstantSeed } from '@/lib/ssrInstantSeedContext';
 import {
   MapPin,
   Calendar,
@@ -44,14 +45,14 @@ import {
   Heart,
 } from 'lucide-react';
 
-function hydrateInstantShuttleSnapshot(id: string): ShuttleItem | undefined {
+function hydrateInstantShuttleSnapshot(id: string, explicitSeed?: any): ShuttleItem | undefined {
   if (!id) return undefined;
   const staticMatch =
     SHUTTLES_DATA.find((s) => s.id === id) ||
     SHUTTLES_DATA.find((s) => s.id.toLowerCase() === id.toLowerCase());
   if (staticMatch) return staticMatch;
 
-  const snap = readInstantEntity<any>('shuttle', id);
+  const snap = explicitSeed || readInstantEntity<any>('shuttle', id);
   if (!snap) return undefined;
 
   const fare = Number(snap.monthly_fare_pkr || snap.fareNum || snap.mon || 14000);
@@ -125,16 +126,21 @@ export default function ShuttleDetailPage() {
   const { country, formatPrice } = useCountry();
   const isPakistan = !country || country.code === 'PK';
 
-  const [dbShuttle, setDbShuttle] = useState<ShuttleItem | undefined>(undefined);
-  const [isResolving, setIsResolving] = useState<boolean>(true);
+  const ssrSeed = useSsrInstantSeed('shuttle', id);
+  const [dbShuttle, setDbShuttle] = useState<ShuttleItem | undefined>(() =>
+    hydrateInstantShuttleSnapshot(id, ssrSeed)
+  );
+  const [isResolving, setIsResolving] = useState<boolean>(
+    () => !hydrateInstantShuttleSnapshot(id, ssrSeed)
+  );
 
   React.useLayoutEffect(() => {
-    const snap = hydrateInstantShuttleSnapshot(id);
+    const snap = hydrateInstantShuttleSnapshot(id, ssrSeed);
     if (snap) {
       setDbShuttle(snap);
       setIsResolving(false);
     }
-  }, [id]);
+  }, [id, ssrSeed]);
   const shuttle: ShuttleItem | undefined = useMemo(() => {
     return (
       SHUTTLES_DATA.find((s) => s.id === id) ||

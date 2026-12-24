@@ -1,6 +1,7 @@
 import React from 'react';
 import { getNeonSqlClient } from '@/lib/db';
 import { isValidUuid } from '@/lib/apiSecurity';
+import { SsrInstantSeedProvider, SsrSeedPayload } from '@/lib/ssrInstantSeedContext';
 
 export default async function MoverDetailLayout({
   children,
@@ -9,7 +10,7 @@ export default async function MoverDetailLayout({
   children: React.ReactNode;
   params: Promise<{ id: string }> | { id: string };
 }) {
-  let seedJson: string | null = null;
+  let seed: SsrSeedPayload | null = null;
   let preloadImg: string | null = null;
   try {
     const resolved = await Promise.resolve(params);
@@ -24,22 +25,16 @@ export default async function MoverDetailLayout({
         LIMIT 1;
       `;
       if (rows[0]) {
-        seedJson = JSON.stringify({ kind: 'mover', id: String(rows[0].id), payload: rows[0] }).replace(/</g, '\\u003c');
+        seed = { kind: 'mover', id: String(rows[0].id), payload: rows[0] };
         if (Array.isArray(rows[0].image_gallery) && rows[0].image_gallery[0]) preloadImg = String(rows[0].image_gallery[0]);
       }
     }
   } catch {}
 
   return (
-    <>
+    <SsrInstantSeedProvider seed={seed}>
       {preloadImg && <link rel="preload" as="image" href={preloadImg} fetchPriority="high" />}
-      {seedJson && (
-        <script
-          id="gorido-ssr-instant-seed"
-          dangerouslySetInnerHTML={{ __html: `window.__GORIDO_SSR_SEED__=${seedJson};` }}
-        />
-      )}
       {children}
-    </>
+    </SsrInstantSeedProvider>
   );
 }

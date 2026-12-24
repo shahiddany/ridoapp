@@ -30,6 +30,7 @@ import {
   primeInstantEntity,
   readInstantEntity,
 } from '@/lib/instantTransitCache';
+import { useSsrInstantSeed } from '@/lib/ssrInstantSeedContext';
 import {
   MapPin,
   Calendar,
@@ -51,9 +52,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-function hydrateInstantIntercitySnapshot(id: string): CityRideItem | null {
+function hydrateInstantIntercitySnapshot(id: string, explicitSeed?: any): CityRideItem | null {
   if (!id) return null;
-  const snap = readInstantEntity<any>('intercity', id);
+  const snap = explicitSeed || readInstantEntity<any>('intercity', id);
   if (!snap) return null;
 
   const seatFare = Number(snap.per_seat_fare_pkr || snap.pricePerSeat || 1500);
@@ -127,16 +128,21 @@ export default function CityRideDetailPage() {
   }, [id]);
 
   const [customRides, setCustomRides] = useState<CityRideItem[]>([]);
-  const [remoteRide, setRemoteRide] = useState<CityRideItem | null>(null);
-  const [dynamicChecked, setDynamicChecked] = useState<boolean>(false);
+  const ssrSeed = useSsrInstantSeed('intercity', id);
+  const [remoteRide, setRemoteRide] = useState<CityRideItem | null>(() =>
+    hydrateInstantIntercitySnapshot(id, ssrSeed)
+  );
+  const [dynamicChecked, setDynamicChecked] = useState<boolean>(() =>
+    Boolean(hydrateInstantIntercitySnapshot(id, ssrSeed))
+  );
 
   React.useLayoutEffect(() => {
-    const snap = hydrateInstantIntercitySnapshot(id);
+    const snap = hydrateInstantIntercitySnapshot(id, ssrSeed);
     if (snap) {
       setRemoteRide(snap);
       setDynamicChecked(true);
     }
-  }, [id]);
+  }, [id, ssrSeed]);
 
   useEffect(() => {
     const syncCustom = () => {

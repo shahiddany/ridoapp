@@ -951,13 +951,28 @@ export async function POST(req: NextRequest) {
       if (promo.max_uses && promo.used_count >= promo.max_uses) {
         return jsonError('This promo code has reached its maximum usage limit.', 400);
       }
-      if (promo.target_role && promo.target_role !== 'ALL' && promo.target_role !== session.role) {
-        return jsonError(`Promo code ${promo.code} is not valid for your role.`, 400);
-      }
-      if (Array.isArray(promo.allowed_plan_ids) && promo.allowed_plan_ids.length > 0 && !promo.allowed_plan_ids.includes(String(plan.id))) {
+      const allowedPlanList: string[] = Array.isArray(promo.allowed_plan_ids)
+        ? promo.allowed_plan_ids.map((x: unknown) => String(x).trim()).filter(Boolean)
+        : [];
+      if (allowedPlanList.length > 0 && !allowedPlanList.includes(String(plan.id))) {
         return jsonError(`Promo code ${promo.code} is not active for ${plan.plan_name}.`, 400);
       }
-      if (Array.isArray(plan.allowed_promo_codes) && plan.allowed_promo_codes.length > 0 && !plan.allowed_promo_codes.includes(promo.code)) {
+      if (allowedPlanList.length === 0 && promo.target_role && promo.target_role !== 'ALL') {
+        const pRole = String(promo.target_role).toUpperCase();
+        const plRole = String(plan.target_role || session.role || '').toUpperCase();
+        const roleMatches =
+          pRole === plRole ||
+          pRole === session.role ||
+          (plRole === 'PROVIDER' && ['CITY_TO_CITY', 'PICK_AND_DROP', 'COMMERCIAL_CARGO'].includes(pRole));
+        if (!roleMatches) {
+          return jsonError(`Promo code ${promo.code} is not valid for ${plan.plan_name}.`, 400);
+        }
+      }
+      if (
+        Array.isArray(plan.allowed_promo_codes) &&
+        plan.allowed_promo_codes.length > 0 &&
+        !plan.allowed_promo_codes.map((c: unknown) => String(c).toUpperCase()).includes(promo.code)
+      ) {
         return jsonError(`Promo code ${promo.code} is not enabled for ${plan.plan_name}.`, 400);
       }
 

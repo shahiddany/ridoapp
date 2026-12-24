@@ -15,15 +15,50 @@ import {
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
+function doesPromoRoleMatch(
+  promoTargetRoleRaw: unknown,
+  effectiveRoleRaw: unknown,
+  selectedCategoryRaw: unknown
+): boolean {
+  const pRole = String(promoTargetRoleRaw || 'ALL').trim().toUpperCase();
+  if (!pRole || pRole === 'ALL') return true;
+
+  const effRole = String(effectiveRoleRaw || '').trim().toUpperCase();
+  const cat = String(selectedCategoryRaw || '').trim().toUpperCase();
+
+  if (pRole === 'LISTER') {
+    return effRole === 'LISTER' || cat === 'CAR_RENTAL' || cat === 'RENT_A_CAR';
+  }
+  if (pRole === 'DRIVER') {
+    return effRole === 'DRIVER' || cat === 'DRIVER';
+  }
+  if (pRole === 'PROVIDER') {
+    return (
+      effRole === 'PROVIDER' ||
+      ['CITY_TO_CITY', 'PICK_AND_DROP', 'SHIFTING', 'COMMERCIAL_CARGO'].includes(cat)
+    );
+  }
+  if (pRole === 'CITY_TO_CITY') {
+    return cat === 'CITY_TO_CITY' || (!cat && effRole === 'PROVIDER');
+  }
+  if (pRole === 'PICK_AND_DROP') {
+    return cat === 'PICK_AND_DROP' || (!cat && effRole === 'PROVIDER');
+  }
+  if (pRole === 'COMMERCIAL_CARGO') {
+    return cat === 'SHIFTING' || cat === 'COMMERCIAL_CARGO' || (!cat && effRole === 'PROVIDER');
+  }
+  return effRole ? pRole === effRole : true;
+}
+
 /**
- * POST /api/admin/promos/validate - Server-side promo code validation & discount calculation
+ * POST /api/admin/promos/validate - Server-side promo code validation & strict package eligibility check
  */
 export async function POST(req: NextRequest) {
   const csrfErr = validateCsrfOrigin(req);
   if (csrfErr) return csrfErr;
 
   const clientIp = getClientIp(req);
-  const rl = checkRateLimit(`promo_val:${clientIp}`, 30, 15 * 60_000);
+  const rl = checkRateLimit(`promo_val:${clientIp}`, 60, 15 * 60_000);
   if (!rl.allowed) {
     return rateLimitExceededResponse(rl.retryAfterSec);
   }
@@ -35,7 +70,7 @@ export async function POST(req: NextRequest) {
       return jsonError('Invalid JSON payload.', 400);
     }
 
-    const { code, planId, amountPkr, targetRole } = body as Record<string, unknown>;
+    const { code, planId, planName, amountPkr, targetRole, serviceCategory } = body as Record<string, unknown>;
     const cleanCode = sanitizePlainText(code, 50).toUpperCase();
     if (!cleanCode) {
       return jsonError('Promo code is required.', 400);
@@ -46,6 +81,7 @@ export async function POST(req: NextRequest) {
       ALTER TABLE promo_codes
       ADD COLUMN IF NOT EXISTS allowed_plan_ids TEXT[] DEFAULT '{}';
     `.catch(() => {});
+
     const promoRows = await sql`
       SELECT id, code, discount_type, discount_value, max_uses, used_count, target_role, expires_at, is_active, extra_duration_days, applies_on, COALESCE(allowed_plan_ids, '{}') as allowed_plan_ids
       FROM promo_codes
@@ -65,15 +101,63 @@ export async function POST(req: NextRequest) {
       return jsonError('This promo code has reached its usage limit.', 400);
     }
 
-    const effectiveRole = session?.role || (typeof targetRole === 'string' ? targetRole.toUpperCase() : null);
-    if (promo.target_role && promo.target_role !== 'ALL' && effectiveRole && promo.target_role !== effectiveRole) {
-      return jsonError(`This promo code is restricted to ${promo.target_role} accounts.`, 400);
+    const allowedPlanIds: string[] = Array.isArray(promo.allowed_plan_ids)
+      ? promo.allowed_plan_ids.map((x: unknown) => String(x).trim()).filter(Boolean)
+      : [];
+
+    // Resolve eligible plan names when coupon is package-scoped so user gets a clear message
+    let eligiblePlanNames: string[] = [];
+    if (allowedPlanIds.length > 0) {
+      const uuidIds = allowedPlanIds.filter((id) => isValidUuid(id));
+      if (uuidIds.length > 0) {
+        const eligibleRows = await sql`
+          SELECT id, plan_name FROM subscription_plans WHERE id::text = ANY(${uuidIds});
+        `.catch(() => []);
+        eligiblePlanNames = eligibleRows.map((r: any) => String(r.plan_name || '').trim()).filter(Boolean);
+      }
     }
 
-    if (Array.isArray(promo.allowed_plan_ids) && promo.allowed_plan_ids.length > 0 && planId) {
-      if (!promo.allowed_plan_ids.includes(String(planId))) {
-        return jsonError(`Promo code ${promo.code} is not active for this selected package.`, 400);
+    // Strict Package-Scoped Validation: if coupon is bound to specific packages, it MUST match the selected package!
+    if (allowedPlanIds.length > 0) {
+      const incomingPlanId = typeof planId === 'string' ? planId.trim() : '';
+      const incomingPlanName = typeof planName === 'string' ? planName.trim().toLowerCase() : '';
+      const matchesId = Boolean(incomingPlanId && allowedPlanIds.includes(incomingPlanId));
+      const matchesName =
+        Boolean(incomingPlanName) &&
+        eligiblePlanNames.some((n) => n.toLowerCase() === incomingPlanName);
+
+      if (!matchesId && !matchesName) {
+        const pkgHint =
+          eligiblePlanNames.length > 0
+            ? `only valid for: ${eligiblePlanNames.join(', ')}`
+            : 'only valid for its designated subscription package';
+        return jsonError(
+          `Coupon "${promo.code}" is ${pkgHint} and cannot be applied to this package.`,
+          400,
+          {
+            code: 'PACKAGE_MISMATCH',
+            allowedPlanIds,
+            eligiblePlanNames,
+          }
+        );
       }
+    }
+
+    const effectiveRole =
+      typeof targetRole === 'string' && targetRole.trim()
+        ? targetRole.trim().toUpperCase()
+        : session?.role || null;
+
+    // Only enforce role restriction if coupon isn't already explicitly matched by allowedPlanIds
+    if (
+      allowedPlanIds.length === 0 &&
+      !doesPromoRoleMatch(promo.target_role, effectiveRole, serviceCategory)
+    ) {
+      return jsonError(
+        `Promo code "${promo.code}" is only valid for ${promo.target_role} partner packages.`,
+        400,
+        { code: 'ROLE_MISMATCH' }
+      );
     }
 
     let baseAmount = parseNonNegativeNumber(amountPkr, 10_000_000) ?? 0;
@@ -86,8 +170,14 @@ export async function POST(req: NextRequest) {
       `;
       if (planRows.length > 0) {
         const pl = planRows[0];
-        if (Array.isArray(pl.allowed_promo_codes) && pl.allowed_promo_codes.length > 0 && !pl.allowed_promo_codes.includes(promo.code)) {
-          return jsonError(`Promo code ${promo.code} is not enabled for ${pl.plan_name}.`, 400);
+        if (
+          Array.isArray(pl.allowed_promo_codes) &&
+          pl.allowed_promo_codes.length > 0 &&
+          !pl.allowed_promo_codes.map((c: unknown) => String(c).toUpperCase()).includes(promo.code)
+        ) {
+          return jsonError(`Promo code ${promo.code} is not enabled for ${pl.plan_name}.`, 400, {
+            code: 'PACKAGE_MISMATCH',
+          });
         }
         baseAmount = Number(pl.price_pkr || 0);
       }
@@ -109,6 +199,9 @@ export async function POST(req: NextRequest) {
           discountValue: Number(promo.discount_value),
           extraDurationDays: Number(promo.extra_duration_days || 0),
           appliesOn: promo.applies_on,
+          allowedPlanIds,
+          eligiblePlanNames,
+          targetRole: promo.target_role || 'ALL',
           originalAmount: baseAmount,
           discountAmount,
           finalAmount,

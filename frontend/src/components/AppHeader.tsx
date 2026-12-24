@@ -32,7 +32,10 @@ import {
   Sun,
   CalendarCheck,
   Heart,
+  FileText,
+  ExternalLink,
 } from 'lucide-react';
+import { HeaderIconKey } from '@/data/websiteCmsConfig';
 import { COUNTRIES, CountryInfo, SUPPORTED_CURRENCIES } from '@/data/countries';
 import { getActiveUser, RegisteredUser, logoutActiveUser, getUserDashboardPath } from '@/data/userAuth';
 import { getUserUnreadMessageCount } from '@/data/chatEngine';
@@ -106,7 +109,8 @@ export function AppHeader({
     currency: ctxCurrency,
     setCurrency: ctxSetCurrency,
   } = useCountry();
-  const { isCategoryActive } = useSettings();
+  const { isCategoryActive, websiteCms } = useSettings();
+  const headerCfg = websiteCms.header;
   const { isDark, toggleTheme, lang, toggleLang, t } = useUiPreferences();
 
   const [activeUser, setActiveUserState] = useState<RegisteredUser | null>(null);
@@ -275,10 +279,19 @@ export function AppHeader({
   ].filter((link) => isCategoryActive(link.category));
 
   const getListingButtonConfig = () => {
+    if (!headerCfg.ctaButton.visible) {
+      return { label: '', href: '', icon: PlusCircle, visible: false };
+    }
+    const cmsCtaLabel = t(
+      headerCfg.ctaButton.labelEn || 'Earn with GoRido',
+      headerCfg.ctaButton.labelUr || 'GoRido se kamayein'
+    );
+    const cmsCtaHref = headerCfg.ctaButton.href || '/register';
+
     if (!activeUser) {
       return {
-        label: t('Earn with GoRido', 'GoRido se kamayein'),
-        href: '/register',
+        label: cmsCtaLabel,
+        href: cmsCtaHref,
         icon: PlusCircle,
         visible: true,
       };
@@ -287,8 +300,8 @@ export function AppHeader({
     const role = (activeUser.role || '').toUpperCase();
     if (role === 'CUSTOMER') {
       return {
-        label: t('Earn with GoRido', 'GoRido se kamayein'),
-        href: '/register',
+        label: cmsCtaLabel,
+        href: cmsCtaHref,
         icon: PlusCircle,
         visible: true,
       };
@@ -346,8 +359,14 @@ export function AppHeader({
   return (
     <>
       <header
-        style={{ zIndex: 1000, position: 'sticky', top: 0 }}
-        className="sticky top-0 z-[1000] bg-[var(--card)]/95 backdrop-blur-md border-b border-[var(--line)] font-sans transition-colors"
+        style={{
+          zIndex: 1000,
+          position: headerCfg.sticky !== false ? 'sticky' : 'relative',
+          top: 0,
+        }}
+        className={`${
+          headerCfg.sticky !== false ? 'sticky top-0' : 'relative'
+        } z-[1000] bg-[var(--card)]/95 backdrop-blur-md border-b border-[var(--line)] font-sans transition-colors`}
       >
         {/* ===================================================================== */}
         {/* 1. DESKTOP HEADER (v4 Clean 74px Bar: Book, Trips, Saved, Inbox)      */}
@@ -359,85 +378,152 @@ export function AppHeader({
               <RidoBrandLogo variant="desktop" />
             </Link>
 
-            <nav aria-label="Main" className="flex items-center gap-1 min-w-0">
-              {(() => {
-                const isBookActive =
-                  pathname === '/' ||
-                  pathname.startsWith('/cars') ||
-                  pathname.startsWith('/drivers') ||
-                  pathname.startsWith('/city-to-city') ||
-                  pathname.startsWith('/shuttles') ||
-                  pathname.startsWith('/movers') ||
-                  pathname.startsWith('/listing/');
-                return (
-                  <Link
-                    href="/"
-                    aria-current={isBookActive ? 'page' : undefined}
-                    className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition ${
-                      isBookActive
-                        ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
-                        : 'text-[var(--ink)] hover:bg-[var(--bg)]'
-                    }`}
-                  >
-                    <Compass className="w-[19px] h-[19px]" />
-                    <span>{t('Book', 'Book')}</span>
-                  </Link>
-                );
-              })()}
+            <nav aria-label="Main" className="flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar">
+              {headerCfg.desktopNavItems
+                .filter((item) => item.visible)
+                .map((item) => {
+                  const iconMap: Record<HeaderIconKey, React.ComponentType<{ className?: string }>> = {
+                    compass: Compass,
+                    calendar: CalendarCheck,
+                    heart: Heart,
+                    message: MessageSquare,
+                    car: Car,
+                    driver: UserCheck,
+                    bus: Bus,
+                    truck: Truck,
+                    help: HelpCircle,
+                    shield: ShieldCheck,
+                    file: FileText,
+                    sparkles: Sparkles,
+                    globe: Globe,
+                    phone: Phone,
+                    link: ExternalLink,
+                  };
+                  const NavIcon = iconMap[item.iconKey] || Compass;
 
-              <Link
-                href={activeUser ? getDashboardHref(activeUser) : '/login?returnUrl=/customer'}
-                aria-current={pathname === '/customer' ? 'page' : undefined}
-                className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition ${
-                  pathname === '/customer'
-                    ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
-                    : 'text-[var(--ink)] hover:bg-[var(--bg)]'
-                }`}
-              >
-                <CalendarCheck className="w-[19px] h-[19px]" />
-                <span>
-                  {activeUser && activeUser.role !== 'CUSTOMER'
-                    ? t('Workspace', 'Workspace')
-                    : t('Trips', 'Rides')}
-                </span>
-              </Link>
+                  if (item.systemKey === 'book') {
+                    const isBookActive =
+                      pathname === '/' ||
+                      pathname.startsWith('/cars') ||
+                      pathname.startsWith('/drivers') ||
+                      pathname.startsWith('/city-to-city') ||
+                      pathname.startsWith('/shuttles') ||
+                      pathname.startsWith('/movers') ||
+                      pathname.startsWith('/listing/');
+                    return (
+                      <Link
+                        key={item.id}
+                        href={item.href || '/'}
+                        aria-current={isBookActive ? 'page' : undefined}
+                        className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition ${
+                          isBookActive
+                            ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
+                            : 'text-[var(--ink)] hover:bg-[var(--bg)]'
+                        }`}
+                      >
+                        <NavIcon className="w-[19px] h-[19px]" />
+                        <span>{t(item.labelEn, item.labelUr || item.labelEn)}</span>
+                      </Link>
+                    );
+                  }
 
-              <Link
-                href="/saved"
-                aria-current={pathname === '/saved' ? 'page' : undefined}
-                className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition ${
-                  pathname === '/saved'
-                    ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
-                    : 'text-[var(--ink)] hover:bg-[var(--bg)]'
-                }`}
-              >
-                <Heart className="w-[19px] h-[19px]" />
-                <span>{t('Saved', 'Pasand')}</span>
-              </Link>
+                  if (item.systemKey === 'trips') {
+                    const targetHref = activeUser
+                      ? getDashboardHref(activeUser)
+                      : `/login?returnUrl=${encodeURIComponent(item.href || '/customer')}`;
+                    const isTripsActive = pathname === '/customer';
+                    return (
+                      <Link
+                        key={item.id}
+                        href={targetHref}
+                        aria-current={isTripsActive ? 'page' : undefined}
+                        className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition ${
+                          isTripsActive
+                            ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
+                            : 'text-[var(--ink)] hover:bg-[var(--bg)]'
+                        }`}
+                      >
+                        <NavIcon className="w-[19px] h-[19px]" />
+                        <span>
+                          {activeUser && activeUser.role !== 'CUSTOMER'
+                            ? t('Workspace', 'Workspace')
+                            : t(item.labelEn, item.labelUr || item.labelEn)}
+                        </span>
+                      </Link>
+                    );
+                  }
 
-              <Link
-                href={activeUser ? '/inbox' : '/login?returnUrl=/inbox'}
-                aria-current={pathname === '/inbox' ? 'page' : undefined}
-                className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition relative ${
-                  pathname === '/inbox'
-                    ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
-                    : 'text-[var(--ink)] hover:bg-[var(--bg)]'
-                }`}
-              >
-                <MessageSquare className="w-[19px] h-[19px]" />
-                <span>{t('Inbox', 'Inbox')}</span>
-                {unreadCount > 0 && (
-                  <span className="ml-0.5 min-w-[20px] h-[20px] px-1.5 rounded-[9px] bg-[#C62F3B] text-white text-[12px] font-bold inline-flex items-center justify-center">
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-              </Link>
+                  if (item.systemKey === 'inbox') {
+                    const targetHref = activeUser ? item.href || '/inbox' : '/login?returnUrl=/inbox';
+                    const isInboxActive = pathname === '/inbox';
+                    return (
+                      <Link
+                        key={item.id}
+                        href={targetHref}
+                        aria-current={isInboxActive ? 'page' : undefined}
+                        className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition relative ${
+                          isInboxActive
+                            ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
+                            : 'text-[var(--ink)] hover:bg-[var(--bg)]'
+                        }`}
+                      >
+                        <NavIcon className="w-[19px] h-[19px]" />
+                        <span>{t(item.labelEn, item.labelUr || item.labelEn)}</span>
+                        {unreadCount > 0 && (
+                          <span className="ml-0.5 min-w-[20px] h-[20px] px-1.5 rounded-[9px] bg-[#C62F3B] text-white text-[12px] font-bold inline-flex items-center justify-center">
+                            {unreadCount > 9 ? '9+' : unreadCount}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  }
+
+                  const resolvedHref =
+                    item.requiresAuth && !activeUser
+                      ? `/login?returnUrl=${encodeURIComponent(item.href)}`
+                      : item.href;
+                  const isCustomActive =
+                    item.href !== '/' && pathname?.startsWith(item.href.split('?')[0]);
+                  const isExternal = /^https?:\/\//i.test(resolvedHref);
+
+                  if (isExternal || item.openInNewTab) {
+                    return (
+                      <a
+                        key={item.id}
+                        href={resolvedHref}
+                        target={item.openInNewTab || isExternal ? '_blank' : undefined}
+                        rel={item.openInNewTab || isExternal ? 'noopener noreferrer' : undefined}
+                        className="whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition text-[var(--ink)] hover:bg-[var(--bg)]"
+                      >
+                        <NavIcon className="w-[19px] h-[19px]" />
+                        <span>{t(item.labelEn, item.labelUr || item.labelEn)}</span>
+                      </a>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={item.id}
+                      href={resolvedHref}
+                      aria-current={isCustomActive ? 'page' : undefined}
+                      className={`whitespace-nowrap h-[46px] px-4 rounded-[14px] text-[15px] font-semibold inline-flex items-center gap-2 transition ${
+                        isCustomActive
+                          ? 'bg-[var(--mint)] text-[var(--a)] font-bold'
+                          : 'text-[var(--ink)] hover:bg-[var(--bg)]'
+                      }`}
+                    >
+                      <NavIcon className="w-[19px] h-[19px]" />
+                      <span>{t(item.labelEn, item.labelUr || item.labelEn)}</span>
+                    </Link>
+                  );
+                })}
             </nav>
           </div>
 
           {/* Right Controls: Country/Currency, Language, Dark Mode, Earn with GoRido CTA, Bell, Avatar */}
           <div className="flex items-center gap-1.5 shrink-0">
             {/* Country Selector */}
+            {headerCfg.controls.showCountrySelector && (
             <div className="relative" ref={countryMenuRef}>
               <button
                 type="button"
@@ -494,8 +580,10 @@ export function AppHeader({
                 </div>
               )}
             </div>
+            )}
 
             {/* Currency Selector */}
+            {headerCfg.controls.showCurrencySelector && (
             <div className="relative" ref={currencyMenuRef}>
               <button
                 type="button"
@@ -546,8 +634,10 @@ export function AppHeader({
                 </div>
               )}
             </div>
+            )}
 
             {/* Bilingual Toggle (English / Roman Urdu) */}
+            {headerCfg.controls.showLanguageToggle && (
             <button
               type="button"
               onClick={toggleLang}
@@ -557,8 +647,10 @@ export function AppHeader({
               <Globe className="w-3.5 h-3.5 text-[var(--a)]" />
               <span>{lang === 'en' ? 'Urdu' : 'English'}</span>
             </button>
+            )}
 
             {/* Dark / Light Mode Toggle */}
+            {headerCfg.controls.showThemeToggle && (
             <button
               type="button"
               onClick={toggleTheme}
@@ -568,6 +660,7 @@ export function AppHeader({
             >
               {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4 text-[var(--a)]" />}
             </button>
+            )}
 
             {/* Earn with GoRido / Partner Post CTA */}
             {listingBtn.visible && (
@@ -720,23 +813,27 @@ export function AppHeader({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={toggleLang}
-              className="h-9 px-2.5 rounded-[12px] bg-[var(--bg)] border border-[var(--line)] text-[12px] font-heading font-bold text-[var(--ink)] cursor-pointer"
-              aria-label="Switch language"
-            >
-              {lang === 'en' ? 'Urdu' : 'EN'}
-            </button>
+            {headerCfg.controls.showLanguageToggle && (
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="h-9 px-2.5 rounded-[12px] bg-[var(--bg)] border border-[var(--line)] text-[12px] font-heading font-bold text-[var(--ink)] cursor-pointer"
+                aria-label="Switch language"
+              >
+                {lang === 'en' ? 'Urdu' : 'EN'}
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="w-9 h-9 rounded-[12px] bg-[var(--bg)] border border-[var(--line)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
-            >
-              {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4 text-[var(--a)]" />}
-            </button>
+            {headerCfg.controls.showThemeToggle && (
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="w-9 h-9 rounded-[12px] bg-[var(--bg)] border border-[var(--line)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
+              >
+                {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4 text-[var(--a)]" />}
+              </button>
+            )}
 
             <NotificationBellButton activeUser={activeUser} />
 
@@ -908,7 +1005,8 @@ export function MobileNavigationDrawer({
     currency: ctxCurrency,
     setCurrency: ctxSetCurrency,
   } = useCountry();
-  const { isCategoryActive } = useSettings();
+  const { isCategoryActive, websiteCms } = useSettings();
+  const drawerHeaderCfg = websiteCms.header;
   const { isDark, toggleTheme, lang, toggleLang, t } = useUiPreferences();
 
   const [mounted, setMounted] = useState(false);
@@ -1202,11 +1300,28 @@ export function MobileNavigationDrawer({
                     </Link>
                   );
                 })}
+                {drawerHeaderCfg.mobileCustomLinks
+                  .filter((item) => item.visible)
+                  .map((item) => (
+                    <Link
+                      key={item.id}
+                      href={item.href}
+                      onClick={onClose}
+                      className="min-h-[44px] flex items-center justify-between px-3 rounded-xl font-semibold text-[var(--ink)] hover:bg-[var(--card)] transition"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <ExternalLink className="w-4 h-4 text-[var(--a)]" />
+                        <span>{t(item.labelEn, item.labelUr || item.labelEn)}</span>
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 text-[var(--mut)]" />
+                    </Link>
+                  ))}
               </div>
             )}
           </div>
 
           {/* PARTNER & HOST PORTALS */}
+          {drawerHeaderCfg.controls.showMobilePortalsSection && (
           <div className="border border-[var(--line)] rounded-2xl overflow-hidden bg-[var(--bg)]">
             <button
               type="button"
@@ -1256,6 +1371,7 @@ export function MobileNavigationDrawer({
               </div>
             )}
           </div>
+          )}
 
           {/* PREFERENCES (Country & Currency) */}
           <div className="border border-[var(--line)] rounded-2xl overflow-hidden bg-[var(--bg)]">
@@ -1321,6 +1437,7 @@ export function MobileNavigationDrawer({
           </div>
 
           {/* SUPPORT & LEGAL */}
+          {drawerHeaderCfg.controls.showMobileSupportSection && (
           <div className="border border-[var(--line)] rounded-2xl overflow-hidden bg-[var(--bg)]">
             <button
               type="button"
@@ -1362,8 +1479,9 @@ export function MobileNavigationDrawer({
               </div>
             )}
           </div>
+          )}
 
-          {!isStandalone && (
+          {!isStandalone && drawerHeaderCfg.controls.showInstallAppPrompt && (
             <button
               type="button"
               onClick={() => {

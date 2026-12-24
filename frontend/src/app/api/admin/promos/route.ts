@@ -62,7 +62,15 @@ export async function GET(req: NextRequest) {
 
   try {
     const sql = getNeonSqlClient();
-    const permitted = await hasStaffPermission(sql, session, ['billing.manage', 'promo.manage', 'reports.view_dashboard']);
+    const permitted = await hasStaffPermission(sql, session, [
+      'billing.manage',
+      'promo.manage',
+      'website.promos.view',
+      'website.promos.edit',
+      'website.announcement.view',
+      'website.announcement.edit',
+      'reports.view_dashboard',
+    ]);
     if (!permitted) {
       return jsonError('Forbidden: Staff account lacks promo viewing permission.', 403);
     }
@@ -85,7 +93,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const sql = getNeonSqlClient();
-    const permitted = await hasStaffPermission(sql, session, ['promo.manage', 'promo.create']);
+    const permitted = await hasStaffPermission(sql, session, ['promo.manage', 'promo.create', 'website.promos.edit']);
     if (!permitted) {
       return jsonError('Forbidden: Staff account lacks promo management permission.', 403);
     }
@@ -192,7 +200,7 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const sql = getNeonSqlClient();
-    const permitted = await hasStaffPermission(sql, session, ['promo.manage', 'promo.create']);
+    const permitted = await hasStaffPermission(sql, session, ['promo.manage', 'promo.create', 'website.promos.edit']);
     if (!permitted) {
       return jsonError('Forbidden: Staff account lacks promo management permission.', 403);
     }
@@ -283,7 +291,7 @@ export async function DELETE(req: NextRequest) {
 
   try {
     const sql = getNeonSqlClient();
-    const permitted = await hasStaffPermission(sql, session, ['promo.manage', 'promo.create']);
+    const permitted = await hasStaffPermission(sql, session, ['promo.manage', 'promo.create', 'website.promos.edit']);
     if (!permitted) {
       return jsonError('Forbidden: Staff account lacks promo management permission.', 403);
     }

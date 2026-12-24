@@ -108,7 +108,7 @@ export async function getLegacySessionUser(id: string, role: SessionRole): Promi
   const tables = await getLegacyTables();
   if (tables.hasStaff && (role === 'SUPER_ADMIN' || role === 'AGENT')) {
     const staffRows = await sql`
-      SELECT id, phone, email, full_name, role, city, permissions, ui_permissions, is_active
+      SELECT id, phone, email, full_name, role, city, desk, employee_id, permissions, ui_permissions, is_active
       FROM platform_staff WHERE id = ${id}::uuid LIMIT 1;
     `;
     if (staffRows.length) {
@@ -120,6 +120,7 @@ export async function getLegacySessionUser(id: string, role: SessionRole): Promi
           id: staff.id, phone: staff.phone, email: staff.email || undefined, name: staff.full_name,
           role, city: staff.city || undefined, permissions: staff.permissions,
           uiPermissions: staff.ui_permissions, isStaff: true,
+          ...({ desk: staff.desk || undefined, staffId: staff.employee_id || undefined } as any),
         },
       };
     }

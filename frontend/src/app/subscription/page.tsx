@@ -6,6 +6,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
 import { validatePromoCode, PromoCode } from '@/data/promoCodes';
+import { PENDING_PROMO_STORAGE_KEY } from '@/data/websiteCmsConfig';
 import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
   getActiveUser,
@@ -845,7 +846,7 @@ export default function SubscriptionPage() {
     return false;
   })();
 
-  const handleApplyPromo = async (codeToApply?: string) => {
+  const handleApplyPromo = async (codeToApply?: string, options?: { silentIfMismatch?: boolean }) => {
     const raw = (codeToApply || promoCodeInput).trim().toUpperCase();
     if (!raw) return;
 
@@ -857,41 +858,93 @@ export default function SubscriptionPage() {
         body: JSON.stringify({
           code: raw,
           planId: currentPlan?.id,
+          planName: currentPlan?.name,
           amountPkr: nowPrice,
           targetRole: roleMeta.targetRole,
+          serviceCategory: selectedCategory,
         }),
       });
       const apiData = await apiRes.json().catch(() => null);
       if (apiRes.ok && apiData?.valid && apiData?.promo) {
         const dbP = apiData.promo;
+        setPromoCodeInput(dbP.code);
         setAppliedPromo({
           id: raw,
           code: dbP.code,
           discountType: dbP.discountType === 'PERCENT' ? 'PERCENTAGE' : 'FIXED_AMOUNT',
           discountValue: Number(dbP.discountValue || 0),
           extraDurationDays: Number(dbP.extraDurationDays || 0) || undefined,
+          allowedPlanIds: Array.isArray(dbP.allowedPlanIds) ? dbP.allowedPlanIds : [],
           targetCountries: ['GLOBAL'],
           targetRoles: ['ALL'],
           isActive: true,
           currentUses: 0,
-        } as PromoCode);
+        } as PromoCode & { allowedPlanIds?: string[] });
         setPromoError(false);
         setPromoMessage(
           dbP.extraDurationDays
-            ? `✓ ${raw} applied — Save Rs. ${Number(dbP.discountAmount || 0).toLocaleString()} + ${dbP.extraDurationDays} bonus days`
-            : `✓ ${raw} applied — Save Rs. ${Number(dbP.discountAmount || 0).toLocaleString()}`
+            ? `✓ ${dbP.code} applied to ${currentPlan?.name || 'selected package'} — Save Rs. ${Number(dbP.discountAmount || 0).toLocaleString()} + ${dbP.extraDurationDays} bonus days`
+            : `✓ ${dbP.code} applied to ${currentPlan?.name || 'selected package'} — Save Rs. ${Number(dbP.discountAmount || 0).toLocaleString()}`
         );
         return;
       }
       setAppliedPromo(null);
-      setPromoError(true);
-      setPromoMessage(apiData?.error || 'Invalid or expired promo code for this pass.');
+      if (!options?.silentIfMismatch) {
+        setPromoError(true);
+        setPromoMessage(apiData?.error || 'Invalid or ineligible promo code for this selected package.');
+      } else {
+        setPromoError(false);
+        setPromoMessage('');
+      }
     } catch {
       setAppliedPromo(null);
-      setPromoError(true);
-      setPromoMessage('Could not verify promo code right now. Please check your connection and try again.');
+      if (!options?.silentIfMismatch) {
+        setPromoError(true);
+        setPromoMessage('Could not verify promo code right now. Please check your connection and try again.');
+      }
     }
   };
+
+  // Smart Announcement-Bar Copied Coupon Auto-Apply & Strict Package Eligibility Re-check
+  useEffect(() => {
+    if (isStandaloneFeatured || !currentPlan?.id) return;
+
+    let pendingCode = '';
+    if (typeof window !== 'undefined') {
+      try {
+        const rawPending = localStorage.getItem(PENDING_PROMO_STORAGE_KEY);
+        if (rawPending) {
+          const parsed = JSON.parse(rawPending);
+          // Pending copied coupon remains active for 24 hours
+          if (parsed?.code && Date.now() - Number(parsed.copiedAt || 0) < 24 * 3600 * 1000) {
+            pendingCode = String(parsed.code).trim().toUpperCase();
+          }
+        }
+      } catch {}
+    }
+
+    const candidateCode = appliedPromo?.code || pendingCode;
+    if (!candidateCode) return;
+
+    // Re-validate against the currently selected package:
+    // - Auto-applies if eligible for currentPlan.id!
+    // - Detaches silently without applying if restricted to a different package!
+    void handleApplyPromo(candidateCode, { silentIfMismatch: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPlan?.id, selectedCategory, isStandaloneFeatured]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onCopiedFromBanner = (e: Event) => {
+      const code = String((e as CustomEvent)?.detail?.code || '').trim().toUpperCase();
+      if (code && currentPlan?.id && !isStandaloneFeatured) {
+        void handleApplyPromo(code, { silentIfMismatch: true });
+      }
+    };
+    window.addEventListener('gorido_pending_promo_copied', onCopiedFromBanner);
+    return () => window.removeEventListener('gorido_pending_promo_copied', onCopiedFromBanner);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPlan?.id, selectedCategory, isStandaloneFeatured]);
 
   const handleDeletePendingSub = async (id: string) => {
     setSubBusyId(id);

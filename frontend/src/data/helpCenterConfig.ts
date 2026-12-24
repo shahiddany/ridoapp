@@ -52,7 +52,7 @@ export const DEFAULT_HELP_CENTER_CONFIG: HelpCenterConfig = {
   legalLinkHref: '/legal',
   footerDescription:
     'GoRido is a direct marketplace connecting registered vehicle owners, independent drivers & captains, commuter van operators, and home movers with customers across Pakistan and worldwide.',
-  footerModelTitle: 'Direct Connector Model:',
+  footerModelTitle: 'Zero commission · Direct host-to-customer marketplace',
   footerModelText:
     'Direct transport marketplace. Renters and hosts connect directly and settle at vehicle handover.',
   topics: [
@@ -173,9 +173,9 @@ export function normalizeHelpCenterConfig(raw: unknown): HelpCenterConfig {
     footerDescription:
       String(obj.footerDescription ?? DEFAULT_HELP_CENTER_CONFIG.footerDescription).trim() ||
       DEFAULT_HELP_CENTER_CONFIG.footerDescription,
-    footerModelTitle:
-      String(obj.footerModelTitle ?? DEFAULT_HELP_CENTER_CONFIG.footerModelTitle).trim() ||
-      DEFAULT_HELP_CENTER_CONFIG.footerModelTitle,
+    footerModelTitle: /^direct\s+connector\s+model\s*:?$/i.test(String(obj.footerModelTitle ?? '').trim())
+      ? ''
+      : String(obj.footerModelTitle ?? DEFAULT_HELP_CENTER_CONFIG.footerModelTitle).trim(),
     footerModelText:
       String(obj.footerModelText ?? DEFAULT_HELP_CENTER_CONFIG.footerModelText).trim() ||
       DEFAULT_HELP_CENTER_CONFIG.footerModelText,

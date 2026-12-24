@@ -42,7 +42,10 @@ import {
   Lock,
   BarChart2,
   BookOpen,
+  Globe,
 } from 'lucide-react';
+import { WebsiteManagementStudio } from '@/components/WebsiteManagementStudio';
+import { resolveStaffAccess } from '@/data/staffPermissionsMatrix';
 import { AnalyticsReportHub } from '@/components/AnalyticsReportHub';
 import { PartnerIntelligenceHub } from '@/components/PartnerIntelligenceHub';
 import { StaffTicketThreadDrawer } from '@/components/StaffTicketThreadDrawer';
@@ -210,6 +213,7 @@ export default function AgentDashboardPage() {
   };
 
   const [activeTab, setActiveTab] = useState<
+    | 'website_management'
     | 'assigned_leads'
     | 'subscription_leads'
     | 'listings'
@@ -695,8 +699,23 @@ export default function AgentDashboardPage() {
     setCallerNotice(`✓ Issue marked resolved & KYC clearance saved to Neon DB for ${callerName || 'caller'} by ${agentName}.`);
   };
 
+  const staffAccess = useMemo(() => resolveStaffAccess(currentUser), [currentUser]);
+
+  // Enforce strict Website-Only workspace isolation: redirect away from any operational tab automatically!
+  useEffect(() => {
+    if (!currentUser) return;
+    if (staffAccess.isWebsiteOnly && activeTab !== 'website_management' && activeTab !== 'profile') {
+      setActiveTab('website_management');
+    } else if (!staffAccess.hasAnyWebsiteAccess && activeTab === 'website_management') {
+      setActiveTab('assigned_leads');
+    }
+  }, [currentUser, staffAccess.isWebsiteOnly, staffAccess.hasAnyWebsiteAccess, activeTab]);
+
   // Agent Granular Permissions (derived dynamically from Super Admin RBAC in Neon DB: permissions + uiPermissions)
   const agentPermsList: string[] = useMemo(() => {
+    if (staffAccess.isWebsiteOnly) {
+      return Array.from(staffAccess.permissionsSet);
+    }
     const rawPerms = (currentAgent as any)?.permissions;
     const rawUiPerms = (currentAgent as any)?.uiPermissions;
     const pList: string[] = Array.isArray(rawPerms)
@@ -707,13 +726,16 @@ export default function AgentDashboardPage() {
     const uList: string[] = Array.isArray(rawUiPerms)
       ? rawUiPerms.map(String)
       : rawUiPerms && typeof rawUiPerms === 'object'
-      ? Object.keys(rawUiPerms).filter((k) => Boolean(rawUiPerms[k]))
+      ? Object.keys(rawUiPerms).filter((k) => k !== 'workspaceMode' && k !== 'tiers' && Boolean(rawUiPerms[k]))
       : [];
     return Array.from(new Set([...pList, ...uList]));
-  }, [currentAgent]);
+  }, [currentAgent, staffAccess]);
 
   const hasPerm = (key: string): boolean => {
     if (currentUser?.role === 'SUPER_ADMIN') return true;
+    if (staffAccess.isWebsiteOnly && !key.startsWith('website.') && key !== 'promo.manage' && key !== 'platform.promos') {
+      return false;
+    }
     if (hasAgentPermission(agentPermsList, key)) return true;
     if (agentPermsList.includes('all')) return true;
     const syns = AGENT_PERM_SYNONYMS[key] || [];
@@ -1507,121 +1529,156 @@ export default function AgentDashboardPage() {
     (t: any) => t.status !== 'RESOLVED' && t.status !== 'CLOSED' && t.customer_status !== 'RESOLVED'
   ).length;
 
-  const staffSections: WorkNavSection[] = [
-    {
-      items: [
+  const staffSections: WorkNavSection[] = staffAccess.isWebsiteOnly
+    ? [
         {
-          id: 'assigned_leads',
-          label: 'Leads',
-          icon: Target,
-          badgeCount: myAssignedLeadsCount + myAssignedUsersCount || undefined,
+          title: 'Website CMS',
+          items: [{ id: 'website_management', label: 'Website Management', icon: Globe }],
         },
-        ...(hasPerm('customer.view') || hasPerm('booking.view')
-          ? [{ id: 'lookup', label: 'Lookup', icon: Search }]
-          : []),
-        ...(hasPerm('complaint.view')
+        {
+          items: [{ id: 'profile', label: 'My Account', icon: ShieldCheck }],
+        },
+      ]
+    : [
+        ...(staffAccess.hasAnyWebsiteAccess
           ? [
               {
-                id: 'complaints',
-                label: 'Complaints',
-                icon: AlertCircle,
-                badgeCount: openStaffTicketsCount > 0 ? openStaffTicketsCount : undefined,
+                title: 'Website CMS',
+                items: [{ id: 'website_management', label: 'Website Management', icon: Globe }],
               },
             ]
           : []),
-        { id: 'inbox_link', label: 'Inbox', icon: MessageCircle, href: '/inbox' },
-      ],
-    },
-    {
-      title: 'Checking',
-      items: [
-        ...(hasPerm('listing.view') || hasPerm('listing.approve')
-          ? [
-              {
-                id: 'listings',
-                label: 'Approve ads',
-                icon: Car,
-                badgeCount: dbPendingListings.length || undefined,
-              },
-            ]
-          : []),
-        ...(hasPerm('payment.view') || hasPerm('payment.approve')
-          ? [
-              {
-                id: 'payments',
-                label: 'Check payments',
-                icon: CreditCard,
-                badgeCount: pendingPayments.length || undefined,
-              },
-            ]
-          : []),
-        ...(hasPerm('driver.view') || hasPerm('driver.verify_docs')
-          ? [
-              {
-                id: 'drivers',
-                label: 'Driver licences',
-                icon: User,
-                badgeCount: pendingDriverDocsCount > 0 ? pendingDriverDocsCount : undefined,
-              },
-            ]
-          : []),
-      ],
-    },
-    {
-      title: 'Partners',
-      items: [
-        ...(hasPerm('listing.create')
-          ? [{ id: 'manual_lister', label: 'Register a partner', icon: PlusCircle }]
-          : []),
-        ...(subscriptionFollowupEnabled
-          ? [
-              {
-                id: 'subscription_leads',
-                label: 'Renewal follow-ups',
-                icon: PhoneCall,
-                badgeCount: unsubscribedPartnersCount || undefined,
-              },
-            ]
-          : []),
-        ...(hasPerm('platform.featured') || hasPerm('listing.create') || hasPerm('listing.edit')
-          ? [{ id: 'featured_ads', label: 'Featured ads', icon: Sparkles }]
-          : []),
-        ...(hasPerm('partner.intelligence') || hasPerm('reports.view_dashboard')
-          ? [{ id: 'partner_intel', label: 'Partner sales logs', icon: BookOpen }]
-          : []),
-        ...(hasPerm('reports.view_dashboard')
-          ? [{ id: 'analytics', label: 'Views and clicks', icon: BarChart2 }]
-          : []),
-      ],
-    },
-    {
-      items: [{ id: 'profile', label: 'Settings', icon: ShieldCheck }],
-    },
-  ].filter((sec) => sec.items.length > 0);
+        {
+          items: [
+            ...(staffAccess.canViewOpsSection('leads') || !currentUser?.uiPermissions
+              ? [
+                  {
+                    id: 'assigned_leads',
+                    label: 'Leads',
+                    icon: Target,
+                    badgeCount: myAssignedLeadsCount + myAssignedUsersCount || undefined,
+                  },
+                ]
+              : []),
+            ...(hasPerm('customer.view') || hasPerm('booking.view')
+              ? [{ id: 'lookup', label: 'Lookup', icon: Search }]
+              : []),
+            ...(hasPerm('complaint.view')
+              ? [
+                  {
+                    id: 'complaints',
+                    label: 'Complaints',
+                    icon: AlertCircle,
+                    badgeCount: openStaffTicketsCount > 0 ? openStaffTicketsCount : undefined,
+                  },
+                ]
+              : []),
+            { id: 'inbox_link', label: 'Inbox', icon: MessageCircle, href: '/inbox' },
+          ],
+        },
+        {
+          title: 'Checking',
+          items: [
+            ...(hasPerm('listing.view') || hasPerm('listing.approve')
+              ? [
+                  {
+                    id: 'listings',
+                    label: 'Approve ads',
+                    icon: Car,
+                    badgeCount: dbPendingListings.length || undefined,
+                  },
+                ]
+              : []),
+            ...(hasPerm('payment.view') || hasPerm('payment.approve')
+              ? [
+                  {
+                    id: 'payments',
+                    label: 'Check payments',
+                    icon: CreditCard,
+                    badgeCount: pendingPayments.length || undefined,
+                  },
+                ]
+              : []),
+            ...(hasPerm('driver.view') || hasPerm('driver.verify_docs')
+              ? [
+                  {
+                    id: 'drivers',
+                    label: 'Driver licences',
+                    icon: User,
+                    badgeCount: pendingDriverDocsCount > 0 ? pendingDriverDocsCount : undefined,
+                  },
+                ]
+              : []),
+          ],
+        },
+        {
+          title: 'Partners',
+          items: [
+            ...(hasPerm('listing.create')
+              ? [{ id: 'manual_lister', label: 'Register a partner', icon: PlusCircle }]
+              : []),
+            ...(subscriptionFollowupEnabled && (staffAccess.canViewOpsSection('leads') || !currentUser?.uiPermissions)
+              ? [
+                  {
+                    id: 'subscription_leads',
+                    label: 'Renewal follow-ups',
+                    icon: PhoneCall,
+                    badgeCount: unsubscribedPartnersCount || undefined,
+                  },
+                ]
+              : []),
+            ...(hasPerm('platform.featured') || hasPerm('listing.create') || hasPerm('listing.edit')
+              ? [{ id: 'featured_ads', label: 'Featured ads', icon: Sparkles }]
+              : []),
+            ...(hasPerm('partner.intelligence') || hasPerm('reports.view_dashboard')
+              ? [{ id: 'partner_intel', label: 'Partner sales logs', icon: BookOpen }]
+              : []),
+            ...(hasPerm('reports.view_dashboard')
+              ? [{ id: 'analytics', label: 'Views and clicks', icon: BarChart2 }]
+              : []),
+          ],
+        },
+        {
+          items: [{ id: 'profile', label: 'Settings', icon: ShieldCheck }],
+        },
+      ].filter((sec) => sec.items.length > 0);
 
-  const staffMobileTabs: MobileTabSpec[] = [
-    {
-      id: 'assigned_leads',
-      label: 'Leads',
-      icon: Target,
-      badgeCount: myAssignedLeadsCount + myAssignedUsersCount || undefined,
-    },
-    hasPerm('customer.view') || hasPerm('booking.view')
-      ? { id: 'lookup', label: 'Lookup', icon: Search }
-      : { id: 'listings', label: 'Approve', icon: Car, badgeCount: dbPendingListings.length || undefined },
-    hasPerm('complaint.view')
-      ? {
-          id: 'complaints',
-          label: 'Complaints',
-          icon: AlertCircle,
-          badgeCount: openStaffTicketsCount > 0 ? openStaffTicketsCount : undefined,
-        }
-      : { id: 'payments', label: 'Payments', icon: CreditCard, badgeCount: pendingPayments.length || undefined },
-    { id: 'inbox_link', label: 'Inbox', icon: MessageCircle, href: '/inbox' },
-    { id: 'more_hub', label: 'More', icon: ShieldCheck, isMoreHub: true },
-  ];
+  const staffMobileTabs: MobileTabSpec[] = staffAccess.isWebsiteOnly
+    ? [
+        { id: 'website_management', label: 'Website', icon: Globe },
+        { id: 'profile', label: 'Account', icon: ShieldCheck },
+      ]
+    : [
+        ...(staffAccess.hasAnyWebsiteAccess
+          ? [{ id: 'website_management', label: 'Website', icon: Globe }]
+          : [
+              {
+                id: 'assigned_leads',
+                label: 'Leads',
+                icon: Target,
+                badgeCount: myAssignedLeadsCount + myAssignedUsersCount || undefined,
+              },
+            ]),
+        hasPerm('customer.view') || hasPerm('booking.view')
+          ? { id: 'lookup', label: 'Lookup', icon: Search }
+          : { id: 'listings', label: 'Approve', icon: Car, badgeCount: dbPendingListings.length || undefined },
+        hasPerm('complaint.view')
+          ? {
+              id: 'complaints',
+              label: 'Complaints',
+              icon: AlertCircle,
+              badgeCount: openStaffTicketsCount > 0 ? openStaffTicketsCount : undefined,
+            }
+          : { id: 'payments', label: 'Payments', icon: CreditCard, badgeCount: pendingPayments.length || undefined },
+        { id: 'inbox_link', label: 'Inbox', icon: MessageCircle, href: '/inbox' },
+        { id: 'more_hub', label: 'More', icon: ShieldCheck, isMoreHub: true },
+      ];
 
   const agentTabTitles: Record<string, { title: string; subtitle?: string }> = {
+    website_management: {
+      title: 'Website Management',
+      subtitle: 'Manage Website Branding, Header, Footer, Socials, Payment Icons, Announcements, Coupons & Pages',
+    },
     assigned_leads: { title: 'Leads', subtitle: `${currentAgent.desk || 'Operations Desk'} · Assigned leads & partner onboarding` },
     lookup: { title: 'Lookup', subtitle: 'Search any user, phone, CNIC, booking ref or vehicle plate' },
     complaints: { title: 'Complaints', subtitle: 'Support tickets, fraud reports & direct call details' },
@@ -1677,7 +1734,7 @@ export default function AgentDashboardPage() {
       >
         <div className="space-y-6">
           <DashboardTabScrollAnchor activeTab={activeTab} />
-          {(dbPendingSubs.length > 0 || dbPendingListings.length > 0) && (
+          {!staffAccess.isWebsiteOnly && (dbPendingSubs.length > 0 || dbPendingListings.length > 0) && (
             <section className="rounded-[24px] border-2 border-amber-300 bg-amber-50/95 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#D92D20] text-white animate-pulse">
@@ -3745,6 +3802,17 @@ export default function AgentDashboardPage() {
                 </div>
               )}
             </div>
+          )}
+
+          {/* TAB: WEBSITE MANAGEMENT STUDIO (DELEGATED STAFF CMS) */}
+          {activeTab === 'website_management' && staffAccess.hasAnyWebsiteAccess && (
+            <WebsiteManagementStudio
+              currentUser={currentUser}
+              onNotice={(msg) => {
+                setActionNotice(msg);
+                setTimeout(() => setActionNotice(null), 4500);
+              }}
+            />
           )}
 
           {/* TAB: AGENT PROFILE - MY ACCOUNT (PRIVATE SELF-DETAILS ONLY) */}

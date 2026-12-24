@@ -19,8 +19,10 @@ import {
   Navigation,
   BookOpen,
   ChevronRight,
+  Globe,
 } from 'lucide-react';
 import { getActiveUser, RegisteredUser, getUserDashboardPath } from '@/data/userAuth';
+import { resolveStaffAccess } from '@/data/staffPermissionsMatrix';
 import { getUserUnreadMessageCount } from '@/data/chatEngine';
 import { useUiPreferences } from '@/app/context/UiPreferencesContext';
 import { resolveFallbackVehicleWebp } from '@/components/ui/VehicleShowcaseVisual';
@@ -148,6 +150,27 @@ function MobileNavBarContent() {
 
     // 2. STAFF AGENT
     if (pathname.startsWith('/agent') || (activeUser?.role === 'AGENT' && isPartnerUtilityRoute)) {
+      const staffAccess = resolveStaffAccess(activeUser);
+      if (staffAccess.isWebsiteOnly) {
+        const isWeb = pathname === '/agent' && currentTab !== 'profile';
+        const isProf = pathname === '/settings' || (pathname === '/agent' && currentTab === 'profile');
+        return [
+          {
+            label: t('Website', 'Website'),
+            href: '/agent?tab=website_management',
+            icon: Globe,
+            isActive: isWeb,
+            tabKey: 'website_management',
+          },
+          {
+            label: t('Account', 'Account'),
+            href: '/agent?tab=profile',
+            icon: User,
+            isActive: isProf,
+            tabKey: 'profile',
+          },
+        ];
+      }
       const isLeads = pathname === '/agent' && (currentTab === 'assigned_leads' || (!searchParams.get('tab') && !runtimeTab));
       const isLookup = pathname === '/agent' && currentTab === 'lookup';
       const isComplaints = pathname === '/agent' && currentTab === 'complaints';

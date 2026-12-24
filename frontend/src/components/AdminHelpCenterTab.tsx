@@ -23,7 +23,7 @@ import {
   normalizeHelpCenterConfig,
 } from '@/data/helpCenterConfig';
 
-export function AdminHelpCenterTab() {
+export function AdminHelpCenterTab({ readOnly = false }: { readOnly?: boolean } = {}) {
   const [config, setConfig] = useState<HelpCenterConfig>(DEFAULT_HELP_CENTER_CONFIG);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -69,6 +69,10 @@ export function AdminHelpCenterTab() {
   };
 
   const persistConfig = async (nextCfg: HelpCenterConfig, customMessage?: string) => {
+    if (readOnly) {
+      flashNotice('🔒 View-Only Access: You cannot modify Help Centre content.');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch('/api/settings', {
@@ -215,15 +219,21 @@ export function AdminHelpCenterTab() {
             <ExternalLink className="w-3.5 h-3.5" />
             <span>Preview /help</span>
           </Link>
-          <button
-            type="button"
-            disabled={saving || loading}
-            onClick={() => persistConfig(config)}
-            className="px-4 py-2.5 rounded-xl bg-[#0B6B4F] hover:bg-emerald-700 text-white font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm transition disabled:opacity-50"
-          >
-            {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>{saving ? 'Saving...' : 'Save All Changes'}</span>
-          </button>
+          {!readOnly ? (
+            <button
+              type="button"
+              disabled={saving || loading}
+              onClick={() => persistConfig(config)}
+              className="px-4 py-2.5 rounded-xl bg-[#0B6B4F] hover:bg-emerald-700 text-white font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm transition disabled:opacity-50"
+            >
+              {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              <span>{saving ? 'Saving...' : 'Save All Changes'}</span>
+            </button>
+          ) : (
+            <span className="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold text-xs">
+              🔒 View Only
+            </span>
+          )}
         </div>
       </div>
 

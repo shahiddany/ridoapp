@@ -145,6 +145,7 @@ export interface RegisteredUser {
   desk?: string;
   branch?: string;
   permissions?: string[];
+  uiPermissions?: unknown;
   approvedServices?: SafarServiceType[];
   // Authentic Extracted & Immutable Document Credentials
   cnicNumber?: string;

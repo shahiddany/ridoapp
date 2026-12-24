@@ -30,7 +30,7 @@ type LogoFieldKey =
   | 'splashDarkLogoUrl'
   | 'faviconUrl';
 
-export function AdminBrandingTab() {
+export function AdminBrandingTab({ readOnly = false }: { readOnly?: boolean } = {}) {
   const [brandingState, setBrandingState] = useState<SiteBranding>(DEFAULT_BRANDING);
   const [brandingSaveMsg, setBrandingSaveMsg] = useState<string | null>(null);
   const [savingDb, setSavingDb] = useState(false);
@@ -408,26 +408,32 @@ export function AdminBrandingTab() {
       </div>
 
       {/* Save / Reset Footer */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[var(--line)]">
-        <button
-          type="button"
-          onClick={handleReset}
-          className="min-h-[48px] px-4 rounded-2xl bg-[var(--mint)] text-[var(--gd)] font-bold text-sm transition cursor-pointer flex items-center gap-2"
-        >
-          <RefreshCw className="w-4 h-4" />
-          <span>Restore Defaults</span>
-        </button>
+      {readOnly ? (
+        <div className="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-500/30 text-xs font-bold text-amber-800">
+          🔒 View-Only Access: You can inspect Brand Name, Theme Colors, and Logos, but only users with Branding Edit permission can publish changes.
+        </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[var(--line)]">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="min-h-[48px] px-4 rounded-2xl bg-[var(--mint)] text-[var(--gd)] font-bold text-sm transition cursor-pointer flex items-center gap-2"
+          >
+            <RefreshCw className="w-4 h-4" />
+            <span>Restore Defaults</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={savingDb}
-          className="w-full sm:w-auto min-h-[48px] px-6 rounded-2xl bg-[var(--g)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
-        >
-          <Save className="w-4 h-4" />
-          <span>{savingDb ? 'Saving to Database...' : 'Save & Apply Logos Live'}</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={savingDb}
+            className="w-full sm:w-auto min-h-[48px] px-6 rounded-2xl bg-[var(--g)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition"
+          >
+            <Save className="w-4 h-4" />
+            <span>{savingDb ? 'Saving to Database...' : 'Save & Apply Logos Live'}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

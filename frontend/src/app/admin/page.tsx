@@ -76,6 +76,8 @@ import { PortalQuickControls } from '@/components/ui/PortalQuickControls';
 import { RidoWorkShell, WorkNavSection, MobileTabSpec } from '@/components/v4/RidoWorkShell';
 import { AdminSystemControlTab } from '@/components/AdminSystemControlTab';
 import { AdminHelpCenterTab } from '@/components/AdminHelpCenterTab';
+import { WebsiteManagementStudio } from '@/components/WebsiteManagementStudio';
+import { StaffUserAccessManager } from '@/components/StaffUserAccessManager';
 import { PartnerIntelligenceHub } from '@/components/PartnerIntelligenceHub';
 import { StaffTicketThreadDrawer } from '@/components/StaffTicketThreadDrawer';
 import { InAppUserGuide, DashboardTabScrollAnchor } from '@/components/InAppUserGuide';
@@ -169,7 +171,7 @@ import { fetchPartnerInquiries, setPartnerInquiryStatus } from '@/lib/partnerInq
 
 export default function SuperAdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'approvals' | 'partner_intel' | 'system' | 'services' | 'listings' | 'plans' | 'promocodes' | 'promotions' | 'featured' | 'doc_rules' | 'directory' | 'analytics' | 'leads' | 'bookings' | 'tickets' | 'subscription_leads' | 'agents' | 'stealthAudit' | 'legal' | 'help_cms' | 'countries' | 'branding'
+    'overview' | 'website_management' | 'approvals' | 'partner_intel' | 'system' | 'services' | 'listings' | 'plans' | 'promocodes' | 'promotions' | 'featured' | 'doc_rules' | 'directory' | 'analytics' | 'leads' | 'bookings' | 'tickets' | 'subscription_leads' | 'agents' | 'stealthAudit' | 'legal' | 'help_cms' | 'countries' | 'branding'
   >('overview');
 
   const hasSyncedAdminTabRef = useRef(false);
@@ -3302,6 +3304,7 @@ export default function SuperAdminDashboardPage() {
           icon: AlertTriangle,
           badgeCount: totalPendingApprovals || undefined,
         },
+        { id: 'website_management', label: 'Website Management', icon: Globe },
       ],
     },
     {
@@ -3315,7 +3318,7 @@ export default function SuperAdminDashboardPage() {
         },
         {
           id: 'agents',
-          label: 'Staff and access',
+          label: 'User Create & Access',
           icon: Headphones,
           badgeCount: dbAgents.length || agents.length || undefined,
         },
@@ -3364,6 +3367,7 @@ export default function SuperAdminDashboardPage() {
     {
       title: 'Site',
       items: [
+        { id: 'website_management', label: 'Website Management (CMS)', icon: Globe },
         { id: 'services', label: 'Services', icon: SlidersHorizontal },
         { id: 'doc_rules', label: 'Document rules', icon: FileCheck },
         { id: 'countries', label: 'Countries', icon: Globe },
@@ -3392,9 +3396,13 @@ export default function SuperAdminDashboardPage() {
 
   const adminTabMetaMap: Record<string, { title: string; subtitle?: string }> = {
     overview: { title: 'Home', subtitle: 'Live sales pulse, approvals queue & marketplace health' },
+    website_management: {
+      title: 'Website Management',
+      subtitle: 'Shopify-style studio: Brand & Logos, Header, Footer, Socials, Payment Icons, Announcement & Coupons, Pages & User Access',
+    },
     approvals: { title: 'Approvals', subtitle: 'Verify subscription payment slips & inspect new listings' },
     directory: { title: 'Users', subtitle: 'All customers & partners — concierge packages, extensions & listings' },
-    agents: { title: 'Staff and access', subtitle: 'Create agents, assign granular RBAC permissions & audit tasks' },
+    agents: { title: 'User Create & Access Control', subtitle: 'Create Website-Only or Operations team users with Hidden / View Only / View & Edit permissions' },
     subscription_leads: { title: 'Renewal follow-ups', subtitle: 'Expiring subscriptions, unsubscribed partners & agent conversions' },
     partner_intel: { title: 'Partner sales logs', subtitle: 'Partner coaching analytics & Customer Finder logs' },
     leads: { title: 'Leads', subtitle: 'Marketplace booking inquiries & contact clicks' },
@@ -8029,7 +8037,28 @@ export default function SuperAdminDashboardPage() {
             {/* TAB 6: STAFF / AGENT MANAGEMENT (CLEAN LIGHT THEME + CONCIERGE RBAC)       */}
             {/* ========================================================================= */}
             {
+              activeTab === 'website_management' && (
+                <WebsiteManagementStudio
+                  currentUser={activeAdminUser}
+                  onNotice={(msg) => {
+                    setAdminNotice(msg);
+                    setTimeout(() => setAdminNotice(null), 4500);
+                  }}
+                  onStaffChanged={loadDbAgentsList}
+                />
+              )
+            }
+
+            {
               activeTab === 'agents' && (
+                <div className="space-y-6">
+                  <StaffUserAccessManager
+                    onNotice={(msg) => {
+                      setAdminNotice(msg);
+                      setTimeout(() => setAdminNotice(null), 4500);
+                    }}
+                    onStaffChanged={loadDbAgentsList}
+                  />
                 <div className="bg-white rounded-2xl border border-[#EEF0F2] p-5 sm:p-6 space-y-5 shadow-xs text-[#101828]">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                     <div>
@@ -8193,6 +8222,7 @@ export default function SuperAdminDashboardPage() {
                       );
                     })}
                   </div>
+                </div>
                 </div>
               )
             }

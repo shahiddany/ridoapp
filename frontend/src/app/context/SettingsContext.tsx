@@ -1,7 +1,12 @@
 'use client';
 
-import React, { createContext, useContext, ReactNode, useEffect, useState } from 'react';
+import React, { createContext, useContext, ReactNode, useEffect, useState, useCallback } from 'react';
 import { saveSiteBranding, getSiteBranding } from '@/data/branding';
+import {
+  DEFAULT_WEBSITE_CMS_CONFIG,
+  normalizeWebsiteCmsConfig,
+  WebsiteCmsConfig,
+} from '@/data/websiteCmsConfig';
 
 export type CardUploadPolicy = 'REQUIRED' | 'OPTIONAL' | 'HIDDEN';
 
@@ -132,6 +137,8 @@ const DEFAULT_SETTINGS: PlatformSettings = {
 
 interface SettingsContextValue {
   settings: PlatformSettings;
+  websiteCms: WebsiteCmsConfig;
+  refreshWebsiteCms: () => Promise<void>;
   getCardPolicy: (countryCode?: string) => CardUploadPolicy;
   setCardPolicy: (countryCode: string, policy: CardUploadPolicy) => void;
   isCategoryActive: (category: keyof PlatformSettings['categorySwitches'], countryCode?: string) => boolean;
@@ -142,6 +149,8 @@ interface SettingsContextValue {
 
 const SettingsContext = createContext<SettingsContextValue>({
   settings: DEFAULT_SETTINGS,
+  websiteCms: DEFAULT_WEBSITE_CMS_CONFIG,
+  refreshWebsiteCms: async () => {},
   getCardPolicy: () => 'REQUIRED',
   setCardPolicy: () => {},
   isCategoryActive: () => true,
@@ -152,6 +161,31 @@ const SettingsContext = createContext<SettingsContextValue>({
 
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {
   const [settings, setSettingsState] = useState<PlatformSettings>(DEFAULT_SETTINGS);
+  const [websiteCms, setWebsiteCmsState] = useState<WebsiteCmsConfig>(DEFAULT_WEBSITE_CMS_CONFIG);
+
+  const refreshWebsiteCms = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/settings?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const data = await r.json().catch(() => null);
+      const s = data?.settings;
+      if (!s) return;
+      if (s.siteBranding && typeof s.siteBranding === 'object') {
+        saveSiteBranding(s.siteBranding);
+      }
+      const nextCms = normalizeWebsiteCmsConfig(s.websiteCmsConfig ?? null, s.promoAnnouncement ?? null);
+      setWebsiteCmsState(nextCms);
+      setSettingsState((prev) => ({
+        ...prev,
+        globalCardUploadPolicy: s.countryRules?.GLOBAL?.cardUploadPolicy ?? prev.globalCardUploadPolicy,
+        countryRules: s.countryRules ? { ...prev.countryRules, ...s.countryRules } : prev.countryRules,
+        categorySwitches: s.moduleSwitches ? { ...prev.categorySwitches, ...s.moduleSwitches } : prev.categorySwitches,
+        announcement: s.promoAnnouncement
+          ? { ...prev.announcement, ...s.promoAnnouncement }
+          : { ...prev.announcement, enabled: false },
+      }));
+    } catch {}
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -164,6 +198,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         if (s.siteBranding && typeof s.siteBranding === 'object') {
           saveSiteBranding(s.siteBranding);
         }
+        setWebsiteCmsState(normalizeWebsiteCmsConfig(s.websiteCmsConfig ?? null, s.promoAnnouncement ?? null));
         setSettingsState((prev) => ({
           ...prev,
           globalCardUploadPolicy: s.countryRules?.GLOBAL?.cardUploadPolicy ?? prev.globalCardUploadPolicy,
@@ -207,12 +242,21 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     };
     applyFaviconAndTitle(getSiteBranding());
     const onBrandChange = (e: any) => applyFaviconAndTitle(e?.detail || getSiteBranding());
+    const onCmsUpdated = (e: any) => {
+      if (e?.detail && typeof e.detail === 'object') {
+        setWebsiteCmsState(normalizeWebsiteCmsConfig(e.detail, null));
+      } else {
+        void refreshWebsiteCms();
+      }
+    };
     window.addEventListener('safarpk_branding_changed', onBrandChange);
+    window.addEventListener('gorido_website_cms_updated', onCmsUpdated);
     return () => {
       cancelled = true;
       window.removeEventListener('safarpk_branding_changed', onBrandChange);
+      window.removeEventListener('gorido_website_cms_updated', onCmsUpdated);
     };
-  }, []);
+  }, [refreshWebsiteCms]);
 
   const persistSettings = (newSettings: PlatformSettings, payload: Record<string, unknown>) => {
     setSettingsState(newSettings);
@@ -302,6 +346,8 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     <SettingsContext.Provider
       value={{
         settings,
+        websiteCms,
+        refreshWebsiteCms,
         getCardPolicy,
         setCardPolicy,
         isCategoryActive,

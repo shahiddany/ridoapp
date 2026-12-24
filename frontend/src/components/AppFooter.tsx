@@ -3,22 +3,137 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useCountry } from '@/app/context/CountryContext';
+import { useSettings } from '@/app/context/SettingsContext';
 import { useUiPreferences } from '@/app/context/UiPreferencesContext';
 import { getSiteBranding, DEFAULT_BRANDING, SiteBranding } from '@/data/branding';
-import { DEFAULT_HELP_CENTER_CONFIG } from '@/data/helpCenterConfig';
 import { getActiveUser, RegisteredUser } from '@/data/userAuth';
 import { RidoBrandLogo } from '@/components/RidoBrandLogo';
+import {
+  CmsPaymentBadge,
+  CmsSocialHandle,
+  PaymentBadgeCode,
+  SocialPlatformCode,
+} from '@/data/websiteCmsConfig';
+
+function SocialPlatformIcon({ platform }: { platform: SocialPlatformCode }) {
+  const cls = 'w-4 h-4 shrink-0';
+  switch (platform) {
+    case 'instagram':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className={cls}>
+          <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" />
+          <circle cx="12" cy="12" r="4.2" />
+          <circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'facebook':
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className={cls}>
+          <path d="M13.5 21v-7.8h2.6l.4-3h-3V8.3c0-.9.3-1.5 1.6-1.5h1.6V4.1c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.1H7.7v3h2.6V21h3.2z" />
+        </svg>
+      );
+    case 'tiktok':
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className={cls}>
+          <path d="M16.6 5.8A4.3 4.3 0 0 1 15.3 3h-3.1v12.2a2.6 2.6 0 1 1-1.9-2.5V9.5a5.7 5.7 0 1 0 5 5.7V9a7.4 7.4 0 0 0 4.3 1.4V7.3c-1.1 0-2.2-.5-3-1.5z" />
+        </svg>
+      );
+    case 'youtube':
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className={cls}>
+          <path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9C2 8.9 2 12 2 12s0 3.1.4 4.8a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9c.4-1.7.4-4.8.4-4.8s0-3.1-.4-4.8zM10 15.3V8.7l5.7 3.3-5.7 3.3z" />
+        </svg>
+      );
+    case 'x':
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className={cls}>
+          <path d="M18.2 3h2.9l-6.4 7.3L22.2 21h-5.9l-4.6-6-5.3 6H3.5l6.8-7.8L3.1 3h6l4.2 5.5L18.2 3zm-1 16.2h1.6L8.4 4.7H6.7l10.5 14.5z" />
+        </svg>
+      );
+    case 'linkedin':
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className={cls}>
+          <path d="M6.9 8.5H3.8V20h3.1V8.5zM5.3 3.6a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM20.2 13.4c0-3.2-1.7-4.7-4-4.7-1.8 0-2.7 1-3.1 1.7V8.5H10V20h3.1v-6.1c0-1.6.3-3.1 2.2-3.1s1.9 1.8 1.9 3.2V20h3.1v-6.6z" />
+        </svg>
+      );
+    case 'whatsapp':
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className={cls}>
+          <path d="M12 2a9.9 9.9 0 0 0-8.5 15l-1.3 4.8 5-1.3A9.9 9.9 0 1 0 12 2zm5.5 14c-.2.7-1.3 1.2-1.9 1.3-.5.1-1.1.2-3.5-.8-2.9-1.2-4.8-4.2-4.9-4.4-.2-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .5 0 .7.6.3.6.9 2.2 1 2.4.1.2.1.4 0 .6l-.5.6c-.2.2-.3.4-.1.7.2.3.8 1.4 1.8 2.2 1.3 1.1 2.3 1.5 2.6 1.6.3.2.5.1.7-.1.2-.2.8-.9 1-1.2.2-.3.4-.2.7-.1.3.1 1.9.9 2.2 1 .3.2.5.3.6.4.1.2.1.9-.1 1.6z" />
+        </svg>
+      );
+    case 'threads':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className={cls}>
+          <path d="M16.5 12c0-2.6-1.8-4.3-4.4-4.3-2.5 0-4.3 1.8-4.3 4.3s1.8 4.3 4.4 4.3c2.1 0 3.7-1.1 4.1-2.6" />
+          <path d="M16.5 12v1.6c0 1.4.9 2.3 2.1 2.3 1.4 0 2.4-1.3 2.4-3.9 0-5-3.8-9-9-9s-9 4-9 9 4 9 9 9c2.8 0 5.3-1.1 6.9-3" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className={cls}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18" />
+        </svg>
+      );
+  }
+}
+
+function PaymentBadgePill({ item }: { item: CmsPaymentBadge }) {
+  const accentMap: Record<PaymentBadgeCode, { dot: string; bg: string; text: string }> = {
+    visa: { dot: '#1A1F71', bg: 'bg-white text-[#1A1F71]', text: 'VISA' },
+    mastercard: { dot: '#EB001B', bg: 'bg-white text-[#191919]', text: 'Mastercard' },
+    jazzcash: { dot: '#D71920', bg: 'bg-white/12 text-white border-white/20', text: 'JazzCash' },
+    easypaisa: { dot: '#00A859', bg: 'bg-white/12 text-white border-white/20', text: 'easypaisa' },
+    raast: { dot: '#16A34A', bg: 'bg-white/12 text-white border-white/20', text: 'Raast' },
+    sadapay: { dot: '#FF6B4A', bg: 'bg-white/12 text-white border-white/20', text: 'SadaPay' },
+    nayapay: { dot: '#F97316', bg: 'bg-white/12 text-white border-white/20', text: 'NayaPay' },
+    bank_transfer: { dot: '#38BDF8', bg: 'bg-white/12 text-white border-white/20', text: 'Bank IBFT' },
+    stripe: { dot: '#635BFF', bg: 'bg-white text-[#635BFF]', text: 'Stripe' },
+    apple_pay: { dot: '#111827', bg: 'bg-white text-[#111827]', text: 'Apple Pay' },
+    google_pay: { dot: '#4285F4', bg: 'bg-white text-[#111827]', text: 'G Pay' },
+    paypak: { dot: '#0E7490', bg: 'bg-white/12 text-white border-white/20', text: 'PayPak' },
+    unionpay: { dot: '#007B84', bg: 'bg-white/12 text-white border-white/20', text: 'UnionPay' },
+    custom: { dot: '#10B981', bg: 'bg-white/12 text-white border-white/20', text: item.label },
+  };
+  const style = accentMap[item.code] || accentMap.custom;
+
+  if (item.customIconUrl) {
+    return (
+      <span
+        title={item.label}
+        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-white/12 border border-white/15 text-xs font-bold text-white"
+      >
+        <img src={item.customIconUrl} alt={item.label} className="h-4 w-auto max-w-[56px] object-contain" />
+        <span>{item.label}</span>
+      </span>
+    );
+  }
+
+  return (
+    <span
+      title={item.label}
+      className={`keep-light inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-white/15 text-[11px] font-heading font-extrabold tracking-tight ${style.bg}`}
+    >
+      {item.code === 'mastercard' ? (
+        <span className="inline-flex items-center -space-x-1">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#EB001B]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#F79E1B] opacity-90" />
+        </span>
+      ) : (
+        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: style.dot }} />
+      )}
+      <span>{item.label || style.text}</span>
+    </span>
+  );
+}
 
 export function AppFooter() {
   const { country, ipCountry, detectedCity } = useCountry();
-  const { t } = useUiPreferences();
+  const { websiteCms } = useSettings();
+  const { t, lang } = useUiPreferences();
   const [branding, setBranding] = useState<SiteBranding>(DEFAULT_BRANDING);
   const [activeUser, setActiveUser] = useState<RegisteredUser | null>(null);
-  const [footerCopy, setFooterCopy] = useState({
-    description: DEFAULT_HELP_CENTER_CONFIG.footerDescription,
-    modelTitle: DEFAULT_HELP_CENTER_CONFIG.footerModelTitle,
-    modelText: DEFAULT_HELP_CENTER_CONFIG.footerModelText,
-  });
 
   useEffect(() => {
     setBranding(getSiteBranding());
@@ -28,34 +143,17 @@ export function AppFooter() {
     window.addEventListener('rido_branding_updated', onBrandUpdate);
     window.addEventListener('safarpk_branding_changed', onBrandUpdate);
     window.addEventListener('safarpk_auth_state_changed', onAuthUpdate);
-
-    fetch('/api/settings', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.settings?.siteBranding) {
-          const sb = { ...d.settings.siteBranding };
-          if (!sb.portalName || /^(safar(pk)?|rido)$/i.test(String(sb.portalName).trim())) {
-            sb.portalName = 'GoRido';
-          }
-          setBranding((prev) => ({ ...prev, ...sb }));
-        }
-        if (d?.settings?.helpCenterConfig) {
-          const hc = d.settings.helpCenterConfig;
-          setFooterCopy({
-            description: hc.footerDescription || DEFAULT_HELP_CENTER_CONFIG.footerDescription,
-            modelTitle: hc.footerModelTitle || DEFAULT_HELP_CENTER_CONFIG.footerModelTitle,
-            modelText: hc.footerModelText || DEFAULT_HELP_CENTER_CONFIG.footerModelText,
-          });
-        }
-      })
-      .catch(() => {});
-
     return () => {
       window.removeEventListener('rido_branding_updated', onBrandUpdate);
       window.removeEventListener('safarpk_branding_changed', onBrandUpdate);
       window.removeEventListener('safarpk_auth_state_changed', onAuthUpdate);
     };
   }, []);
+
+  const footerCfg = websiteCms.footer;
+  if (!footerCfg.visibleOnDesktop && !footerCfg.showCompactOnMobile) {
+    return null;
+  }
 
   const rawBrandTitle = branding.portalName || 'GoRido';
   const brandTitle = /^(safar(pk)?|rido)$/i.test(rawBrandTitle.trim()) ? 'GoRido' : rawBrandTitle;
@@ -65,176 +163,233 @@ export function AppFooter() {
     detectedCity && detectedCity.toLowerCase() !== footerCountryName.toLowerCase()
       ? `${detectedCity}, ${footerCountryName}`
       : footerCountryName;
-  const dynamicDescription = footerCopy.description
-    .replace(/\bSafarPK\b|\bSafar\s*PK\b|\bRido\b/gi, brandTitle)
-    .replace(/\bPakistan\b/g, footerCountryName);
+
+  const interpolate = (template: string) =>
+    String(template || '')
+      .replace(/\{year\}/gi, String(new Date().getFullYear()))
+      .replace(/\{brand\}/gi, brandTitle)
+      .replace(/\{location\}/gi, footerLocationLabel)
+      .replace(/\{country\}/gi, footerCountryName)
+      .replace(/\bSafar\s*PK\b|\bSafarPK\b/gi, brandTitle)
+      .replace(/(?<![A-Za-z])Rido(?![A-Za-z])/g, brandTitle)
+      .replace(/\bPakistan\b/g, footerCountryName);
+
+  const leadText = interpolate(lang === 'ur' ? footerCfg.taglineLeadUr : footerCfg.taglineLeadEn);
+  const descText = interpolate(lang === 'ur' ? footerCfg.descriptionUr : footerCfg.descriptionEn);
+  const visibleColumns = footerCfg.columns.filter((col) => col.visible);
+  const visibleSocials: CmsSocialHandle[] = footerCfg.showSocialSection
+    ? footerCfg.socialLinks.filter((s) => s.visible && Boolean(s.url && s.url.trim()))
+    : [];
+  const visiblePayments: CmsPaymentBadge[] = footerCfg.showPaymentIcons
+    ? footerCfg.paymentMethods.filter((p) => p.visible)
+    : [];
+
+  const bottomLeft = interpolate(footerCfg.bottomLeftCopyright || '© {year} {brand} · {location}');
+  const bottomRight = /^direct\s+connector\s+model\s*:?$/i.test((footerCfg.bottomRightNote || '').trim())
+    ? ''
+    : interpolate(footerCfg.bottomRightNote || '');
+
+  const gridColsClass =
+    visibleColumns.length >= 4
+      ? 'md:grid-cols-[1.45fr_1fr_1fr_1fr_1fr]'
+      : visibleColumns.length === 3
+      ? 'md:grid-cols-[1.5fr_1fr_1fr_1fr]'
+      : visibleColumns.length === 2
+      ? 'md:grid-cols-[1.6fr_1fr_1fr]'
+      : 'md:grid-cols-[1.6fr_1fr]';
 
   return (
-    <footer className="hidden md:block bg-[var(--st2)] text-[#CFE9DF] font-sans pt-12 pb-10 mt-14 border-t border-white/10">
-      <div className="max-w-[1240px] mx-auto px-6">
-        <div className="grid grid-cols-1 md:grid-cols-[1.45fr_1fr_1fr_1fr_1fr] gap-8 pb-10">
-          {/* Column 1: Brand & Direct Dealing Note */}
-          <div className="space-y-3.5">
+    <footer
+      className={`${
+        footerCfg.visibleOnDesktop
+          ? footerCfg.showCompactOnMobile
+            ? 'block'
+            : 'hidden md:block'
+          : 'md:hidden'
+      } bg-[var(--st2)] text-[#CFE9DF] font-sans pt-10 md:pt-12 pb-24 md:pb-10 mt-10 md:mt-14 border-t border-white/10`}
+    >
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
+        {/* Desktop Full Columns + Brand Bio */}
+        <div className={`hidden md:grid grid-cols-1 ${gridColsClass} gap-8 pb-9`}>
+          {/* Column 1: Brand, Direct Dealing Note & Social Handles */}
+          <div className="space-y-4">
             <Link href="/" className="inline-block">
               <RidoBrandLogo variant="desktop" onDarkSurface />
             </Link>
-            <p className="text-sm leading-relaxed text-[#CFE9DF]/90 max-w-sm">
-              {t(
-                'You deal with the owner directly and pay in hand.',
-                'Aap malik se direct baat karte hain aur haath mein paise dete hain.'
-              )}{' '}
-              {dynamicDescription}
-            </p>
+            {(leadText || descText) && (
+              <p className="text-sm leading-relaxed text-[#CFE9DF]/90 max-w-sm">
+                {leadText ? <span className="font-semibold text-white">{leadText} </span> : null}
+                {descText}
+              </p>
+            )}
+
+            {/* Social Media Handles Strip */}
+            {visibleSocials.length > 0 && (
+              <div className="pt-1 space-y-2">
+                <p className="text-[11px] uppercase tracking-wider font-bold text-[#CFE9DF]/70">
+                  {t(footerCfg.socialHeadingEn || 'Follow us', footerCfg.socialHeadingUr || 'Follow karein')}
+                </p>
+                <div className="flex items-center flex-wrap gap-2">
+                  {visibleSocials.map((soc) => (
+                    <a
+                      key={soc.id}
+                      href={soc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={soc.label}
+                      title={soc.label}
+                      className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/12 text-white flex items-center justify-center transition hover:-translate-y-0.5"
+                    >
+                      {soc.customIconUrl ? (
+                        <img src={soc.customIconUrl} alt={soc.label} className="w-4 h-4 object-contain" />
+                      ) : (
+                        <SocialPlatformIcon platform={soc.platform} />
+                      )}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Column 2: Book */}
-          <div>
-            <h4 className="font-heading font-bold text-white text-base mb-3">
-              {t('Book', 'Book')}
-            </h4>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <Link href="/cars" className="hover:text-white transition inline-block py-0.5">
-                  {t('Rent car', 'Rent car')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/drivers" className="hover:text-white transition inline-block py-0.5">
-                  {t('Hire a driver', 'Driver lein')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/city-to-city" className="hover:text-white transition inline-block py-0.5">
-                  {t('City to city', 'Sheher se sheher')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/shuttles" className="hover:text-white transition inline-block py-0.5">
-                  {t('Pick & drop', 'Pick & drop')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/movers" className="hover:text-white transition inline-block py-0.5">
-                  {t('Movers', 'Ghar shifting')}
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {/* Dynamic Shopify-Style Footer Menu Columns */}
+          {visibleColumns.map((col, colIdx) => {
+            const colTitle = col.useDynamicBrandTitle
+              ? brandTitle
+              : interpolate(t(col.titleEn, col.titleUr || col.titleEn));
+            const colLinks = col.links.filter((l) => l.visible);
+            const isLastCol = colIdx === visibleColumns.length - 1;
 
-          {/* Column 3: Earn */}
-          <div>
-            <h4 className="font-heading font-bold text-white text-base mb-3">
-              {t('Earn', 'Kamayein')}
-            </h4>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <Link href="/lister" className="hover:text-white transition inline-block py-0.5">
-                  {t('Post a car', 'Gaari lagayein')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/driver" className="hover:text-white transition inline-block py-0.5">
-                  {t('Driver portal', 'Driving')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/intercity" className="hover:text-white transition inline-block py-0.5">
-                  {t('City to city operator', 'City to city')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/provider" className="hover:text-white transition inline-block py-0.5">
-                  {t('Shuttle & Movers', 'Van aur Movers')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/subscription" className="hover:text-white transition inline-block py-0.5">
-                  {t('Plans and prices', 'Plans aur rates')}
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 4: Help */}
-          <div>
-            <h4 className="font-heading font-bold text-white text-base mb-3">
-              {t('Help', 'Madad')}
-            </h4>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <Link href="/help" className="hover:text-white transition inline-block py-0.5">
-                  {t('Help centre', 'Help centre')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/report" className="hover:text-white transition inline-block py-0.5">
-                  {t('Report a problem', 'Masla batayein')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/verify" className="hover:text-white transition inline-block py-0.5">
-                  {t('ID Verification', 'Kaghzat tasdeeq')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/leads" className="hover:text-white transition inline-block py-0.5">
-                  {t('Leads & Analytics', 'Leads aur Views')}
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 5: Company & Legal */}
-          <div>
-            <h4 className="font-heading font-bold text-white text-base mb-3">{brandTitle}</h4>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <Link href="/legal" className="hover:text-white transition inline-block py-0.5">
-                  {t('Terms', 'Shartein')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/legal#privacy" className="hover:text-white transition inline-block py-0.5">
-                  {t('Privacy', 'Privacy')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/legal#safety" className="hover:text-white transition inline-block py-0.5">
-                  {t('Safety', 'Hifazat')}
-                </Link>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      window.dispatchEvent(new Event('safarpk_trigger_pwa_install'));
+            return (
+              <div key={col.id}>
+                <h4 className="font-heading font-bold text-white text-base mb-3">{colTitle}</h4>
+                <ul className="space-y-2 text-sm">
+                  {colLinks.map((lnk) => {
+                    const label = interpolate(t(lnk.labelEn, lnk.labelUr || lnk.labelEn));
+                    if (lnk.isPwaInstallAction || lnk.href === '#install-app') {
+                      return (
+                        <li key={lnk.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (typeof window !== 'undefined') {
+                                window.dispatchEvent(new Event('safarpk_trigger_pwa_install'));
+                              }
+                            }}
+                            className="hover:text-white transition inline-block py-0.5 cursor-pointer text-left"
+                          >
+                            {label}
+                          </button>
+                        </li>
+                      );
                     }
-                  }}
-                  className="hover:text-white transition inline-block py-0.5 cursor-pointer text-left"
-                >
-                  {t('Install the app', 'App install karein')}
-                </button>
-              </li>
-              {isStaffUser && (
-                <li className="pt-1">
-                  <Link
-                    href={activeUser?.role === 'SUPER_ADMIN' ? '/admin' : '/agent'}
-                    className="text-xs px-2.5 py-1 rounded-lg bg-white/15 text-white hover:bg-white/25 transition font-semibold inline-block"
-                  >
-                    {activeUser?.role === 'SUPER_ADMIN' ? `${brandTitle} Console` : `${brandTitle} Desk`}
-                  </Link>
-                </li>
-              )}
-            </ul>
-          </div>
+                    const isExternal = /^https?:\/\//i.test(lnk.href);
+                    return (
+                      <li key={lnk.id}>
+                        {isExternal || lnk.openInNewTab ? (
+                          <a
+                            href={lnk.href}
+                            target={lnk.openInNewTab || isExternal ? '_blank' : undefined}
+                            rel={lnk.openInNewTab || isExternal ? 'noopener noreferrer' : undefined}
+                            className="hover:text-white transition inline-block py-0.5"
+                          >
+                            {label}
+                          </a>
+                        ) : (
+                          <Link href={lnk.href} className="hover:text-white transition inline-block py-0.5">
+                            {label}
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
+
+                  {isLastCol && isStaffUser && (
+                    <li className="pt-1">
+                      <Link
+                        href={activeUser?.role === 'SUPER_ADMIN' ? '/admin' : '/agent'}
+                        className="text-xs px-2.5 py-1 rounded-lg bg-white/15 text-white hover:bg-white/25 transition font-semibold inline-block"
+                      >
+                        {activeUser?.role === 'SUPER_ADMIN' ? `${brandTitle} Console` : `${brandTitle} Desk`}
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            );
+          })}
         </div>
 
-        <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#CFE9DF]/75">
-          <p>
-            © {new Date().getFullYear()} {brandTitle} · {footerLocationLabel}
-          </p>
-          <p>{footerCopy.modelTitle}</p>
+        {/* Mobile Compact App-Style Footer Strip (Socials, Quick Policy Links & Payment Icons) */}
+        {footerCfg.showCompactOnMobile && (
+          <div className="md:hidden space-y-4 pb-5">
+            <div className="flex items-center justify-between gap-3">
+              <Link href="/" className="inline-block">
+                <RidoBrandLogo variant="mobile" onDarkSurface />
+              </Link>
+              {visibleSocials.length > 0 && (
+                <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                  {visibleSocials.map((soc) => (
+                    <a
+                      key={soc.id}
+                      href={soc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={soc.label}
+                      className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center"
+                    >
+                      {soc.customIconUrl ? (
+                        <img src={soc.customIconUrl} alt={soc.label} className="w-4 h-4 object-contain" />
+                      ) : (
+                        <SocialPlatformIcon platform={soc.platform} />
+                      )}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#CFE9DF]/85">
+              <Link href="/help" className="hover:text-white font-medium">
+                {t('Help centre', 'Help centre')}
+              </Link>
+              <Link href="/p/about-us" className="hover:text-white font-medium">
+                {t('About', 'Taaruf')}
+              </Link>
+              <Link href="/legal?doc=terms" className="hover:text-white font-medium">
+                {t('Terms', 'Shartein')}
+              </Link>
+              <Link href="/legal?doc=privacy" className="hover:text-white font-medium">
+                {t('Privacy', 'Privacy')}
+              </Link>
+              <Link href="/report" className="hover:text-white font-medium">
+                {t('Support', 'Support')}
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Payment Integration Icons Row (Shown whenever enabled in Website Management) */}
+        {visiblePayments.length > 0 && (
+          <div className="py-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-[11px] uppercase tracking-wider font-bold text-[#CFE9DF]/75">
+              {t(
+                footerCfg.paymentHeadingEn || 'Accepted Payment Channels',
+                footerCfg.paymentHeadingUr || 'Payment Channels'
+              )}
+            </span>
+            <div className="flex items-center flex-wrap gap-2">
+              {visiblePayments.map((pm) => (
+                <PaymentBadgePill key={pm.id} item={pm} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Clean Bottom Copyright & Optional Editable Note (Zero "Direct Connector Model:") */}
+        <div className="pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#CFE9DF]/75">
+          <p>{bottomLeft}</p>
+          {bottomRight ? <p>{bottomRight}</p> : null}
         </div>
       </div>
     </footer>

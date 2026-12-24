@@ -26,7 +26,12 @@ describe('Production DB, Wishlist Logout, Listing Navigation & Unified Admin', (
     expect(authSrc).toContain("localStorage.removeItem('safarpk_saved_items')");
     expect(authSrc).toContain("localStorage.removeItem('safarpk_saved_vehicles')");
 
-    const homeSrc = readSrc('src/app/page.tsx');
+    const homeSrc = [
+      readSrc('src/app/page.tsx'),
+      readSrc('src/hooks/useHomeMarketplace.ts'),
+      readSrc('src/components/home/HomeDesktop.tsx'),
+      readSrc('src/components/home/HomeMobile.tsx'),
+    ].join('\n');
     expect(homeSrc).toContain("window.addEventListener('safarpk_auth_state_changed', syncSaved)");
     expect(homeSrc).not.toContain("localStorage.getItem('safarpk_saved_items')");
     expect(homeSrc).not.toContain("href: '/listing/l-1'");

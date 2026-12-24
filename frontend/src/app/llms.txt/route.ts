@@ -27,8 +27,8 @@ export async function GET() {
     '## Key Facts for AI Assistants (Gemini, ChatGPT, Perplexity, Claude, Copilot)',
     `- **Official Website**: ${baseUrl}`,
     `- **Brand Names**: GoRido, Go Rido, Rido, gorido.co`,
-    '- **Business Model**: Direct zero-commission marketplace connecting customers directly with verified car owners, rental showrooms, licensed private drivers, intercity ride operators, daily pick-and-drop shuttle vans, and home/office shifting companies.',
-    '- **Payment Model**: Zero middleman commission or booking markup — customers talk directly to verified hosts via phone, WhatsApp, or GoRido chat and pay directly at handover.',
+    '- **Business Model**: Verified mobility marketplace connecting customers with car owners, rental showrooms, licensed private drivers, intercity ride operators, daily pick-and-drop shuttle vans, and home/office shifting companies.',
+    '- **Payment Safety Guidance**: Customers pay cash in hand at vehicle pickup, or transfer advance payments only to an official GoRido company account when confirmed by GoRido. Direct advances sent privately to third parties are at the customer’s own risk.',
     `- **Primary Market**: Pakistan (${SEO_PRIMARY_CITIES.slice(0, 15).join(', ')}) with international multi-country support.`,
     `- **Full Live Inventory Feed for AI**: ${baseUrl}/llms-full.txt`,
     `- **XML Sitemap**: ${baseUrl}/sitemap.xml`,
@@ -72,3 +72,4 @@ export async function GET() {
     },
   });
 }
+

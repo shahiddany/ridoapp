@@ -96,9 +96,10 @@ const EXTRA_ROMAN_URDU_MAP: Record<string, string> = {
   'Choose': 'Chunein',
   'See the real price and the plate before you message.': 'Message se pehle asli kiraya aur number plate dekhein.',
   'Talk': 'Baat karein',
-  'Call or WhatsApp the owner. No middleman.': 'Malik ko call ya WhatsApp karein. Koi beech mein nahi.',
-  'Go and pay': 'Jayein aur dein',
-  'Check the car or truck when it comes, then pay in hand.': 'Gaari ya truck dekh kar haath mein paise dein.',
+  'Call or WhatsApp the host directly.': 'Host se call ya WhatsApp par rabta karein.',
+  'Go and pay': 'Pickup par cash dein',
+  'Check the car or truck when it comes, then pay in hand.': 'Pickup par cash dein, ya advance sirf GoRido ke official account mein tasdeeq par bhejein.',
+  'Pay cash at pickup, or transfer advance only to an official GoRido account when confirmed by GoRido.': 'Pickup par cash dein, ya advance sirf GoRido ke official account mein GoRido ki tasdeeq par bhejein.',
 
   // Cards, Detail & Booking
   'Call': 'Call',
@@ -154,7 +155,7 @@ const EXTRA_ROMAN_URDU_MAP: Record<string, string> = {
 
 const COPY_DICTIONARY: Map<string, string> = (() => {
   const map = new Map<string, string>();
-  const data = rawCopy as RawCopySchema;
+  const data = rawCopy as RawCopySchema & Record<string, unknown>;
   for (const list of [data.strings, data.fields, data.tableActions]) {
     if (!Array.isArray(list)) continue;
     for (const item of list) {
@@ -162,6 +163,12 @@ const COPY_DICTIONARY: Map<string, string> = (() => {
         map.set(item.en.trim(), item.ur.trim());
         map.set(item.en.trim().toLowerCase(), item.ur.trim());
       }
+    }
+  }
+  for (const [en, ur] of Object.entries(data)) {
+    if (typeof ur === 'string' && en.trim()) {
+      map.set(en.trim(), ur.trim());
+      map.set(en.trim().toLowerCase(), ur.trim());
     }
   }
   for (const [en, ur] of Object.entries(EXTRA_ROMAN_URDU_MAP)) {
@@ -174,17 +181,28 @@ const COPY_DICTIONARY: Map<string, string> = (() => {
 export function translateUi(
   enText: string,
   lang: UiLanguage,
-  urOverride?: string
+  urOverride?: string,
+  vars?: Record<string, string | number>
 ): string {
   if (!enText) return '';
-  if (lang === 'en') return enText;
-  if (urOverride) return urOverride;
-  const trimmed = enText.trim();
-  return (
-    COPY_DICTIONARY.get(trimmed) ||
-    COPY_DICTIONARY.get(trimmed.toLowerCase()) ||
-    enText
-  );
+  let out = enText;
+  if (lang !== 'en') {
+    if (urOverride) {
+      out = urOverride;
+    } else {
+      const trimmed = enText.trim();
+      out =
+        COPY_DICTIONARY.get(trimmed) ||
+        COPY_DICTIONARY.get(trimmed.toLowerCase()) ||
+        enText;
+    }
+  }
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      out = out.split(`{${k}}`).join(String(v));
+    }
+  }
+  return out;
 }
 
 export function formatShortHumanDate(isoOrDate: string | Date | null | undefined, lang: UiLanguage = 'en'): string {

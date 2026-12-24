@@ -170,7 +170,7 @@ export function AdminWorkflowConsole() {
               type="button"
               onClick={() => setTab(t.id as ConsoleTab)}
               className={`px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                tab === t.id ? 'bg-[#0B6B4F] text-white' : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
+                tab === t.id ? 'bg-gr-fill text-white' : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />

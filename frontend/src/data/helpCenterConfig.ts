@@ -52,9 +52,9 @@ export const DEFAULT_HELP_CENTER_CONFIG: HelpCenterConfig = {
   legalLinkHref: '/legal',
   footerDescription:
     'GoRido is a direct marketplace connecting registered vehicle owners, independent drivers & captains, commuter van operators, and home movers with customers across Pakistan and worldwide.',
-  footerModelTitle: 'Zero commission · Direct host-to-customer marketplace',
+  footerModelTitle: 'Pay cash at pickup · Official advances via GoRido account only',
   footerModelText:
-    'Direct transport marketplace. Renters and hosts connect directly and settle at vehicle handover.',
+    'Pay cash at pickup, or transfer advance only to an official GoRido account when confirmed by GoRido. Direct advances sent privately are at your own risk.',
   topics: [
     { id: 'booking', label: 'Booking & Requests', iconKey: 'calendar', sortOrder: 1 },
     { id: 'listing', label: 'Listing Your Vehicle', iconKey: 'car', sortOrder: 2 },
@@ -66,13 +66,13 @@ export const DEFAULT_HELP_CENTER_CONFIG: HelpCenterConfig = {
       id: 'faq-1',
       topic: 'booking',
       q: 'How does booking work on GoRido?',
-      a: 'GoRido connects you directly with the vehicle host or driver. When you find a car or service, submit your booking request with your contact details (and licence for self-drive). The request goes directly to the owner on WhatsApp and into your GoRido inbox. You agree and pay the host directly at vehicle pick-up.',
+      a: 'GoRido connects you with verified vehicle hosts and drivers. When you find a car or service, submit your booking request with your contact details (and licence for self-drive). Pay cash in hand at pickup, or transfer an advance only to an official GoRido account when confirmed by GoRido.',
     },
     {
       id: 'faq-2',
       topic: 'booking',
       q: 'Do I pay online or in cash?',
-      a: 'GoRido is a direct marketplace — zero online rental payments are processed by us. You pay the vehicle owner or driver directly in cash or bank transfer at the time of vehicle handover.',
+      a: 'Pay cash at vehicle pickup, or transfer an advance payment only to an official GoRido company account when confirmed by GoRido. Any direct advance sent privately to a third party is at your own risk.',
     },
     {
       id: 'faq-3',
@@ -90,7 +90,7 @@ export const DEFAULT_HELP_CENTER_CONFIG: HelpCenterConfig = {
       id: 'faq-5',
       topic: 'plans',
       q: 'How do partner subscription packages & Featured boosts work?',
-      a: 'Partners choose a subscription package tailored to their category and fleet quota. Packages with Featured slots unlock the Blue Verified Partner badge and weekly Boost credits so you can push your listing to #1 in fair sequence. You keep 100% of your direct customer earnings with zero commission.',
+      a: 'Partners choose a subscription package tailored to their category and fleet quota. Packages with Featured slots unlock weekly Boost credits so you can push your listing to #1 in fair sequence, and you receive customer inquiries via phone, WhatsApp, and GoRido chat.',
     },
     {
       id: 'faq-6',
@@ -139,7 +139,10 @@ export function normalizeHelpCenterConfig(raw: unknown): HelpCenterConfig {
             id: String(f.id || `faq-${idx + 1}`).trim(),
             topic: validTopicIds.has(String(f.topic || '').trim()) ? String(f.topic).trim() : fallbackTopic,
             q: String(f.q).trim(),
-            a: String(f.a).trim(),
+            a: String(f.a)
+              .replace(/\bwith\s+(?:zero|0%)\s+commission\b/gi, '')
+              .replace(/\b(?:zero|0%)\s+commission\b/gi, '')
+              .trim(),
           }))
       : DEFAULT_HELP_CENTER_CONFIG.faqs;
 
@@ -173,12 +176,15 @@ export function normalizeHelpCenterConfig(raw: unknown): HelpCenterConfig {
     footerDescription:
       String(obj.footerDescription ?? DEFAULT_HELP_CENTER_CONFIG.footerDescription).trim() ||
       DEFAULT_HELP_CENTER_CONFIG.footerDescription,
-    footerModelTitle: /^direct\s+connector\s+model\s*:?$/i.test(String(obj.footerModelTitle ?? '').trim())
-      ? ''
-      : String(obj.footerModelTitle ?? DEFAULT_HELP_CENTER_CONFIG.footerModelTitle).trim(),
+    footerModelTitle:
+      /^(direct\s+connector\s+model\s*:?|.*(?:zero|0%)\s+commission.*)$/i.test(String(obj.footerModelTitle ?? '').trim())
+        ? DEFAULT_HELP_CENTER_CONFIG.footerModelTitle
+        : String(obj.footerModelTitle ?? DEFAULT_HELP_CENTER_CONFIG.footerModelTitle).trim(),
     footerModelText:
-      String(obj.footerModelText ?? DEFAULT_HELP_CENTER_CONFIG.footerModelText).trim() ||
-      DEFAULT_HELP_CENTER_CONFIG.footerModelText,
+      /(?:zero|0%)\s+commission/i.test(String(obj.footerModelText ?? ''))
+        ? DEFAULT_HELP_CENTER_CONFIG.footerModelText
+        : String(obj.footerModelText ?? DEFAULT_HELP_CENTER_CONFIG.footerModelText).trim() ||
+          DEFAULT_HELP_CENTER_CONFIG.footerModelText,
     topics,
     faqs,
     updatedAt: obj.updatedAt,

@@ -515,12 +515,12 @@ function RegisterForm() {
   };
 
   const roleHeroWebp: Record<OperationalRole, string> = {
-    CUSTOMER: '/vehicles/sedan-white-3q.webp',
-    LISTER: '/vehicles/suv-emerald-3q.webp',
-    DRIVER: '/vehicles/sedan-silver-3q.webp',
-    CITY_TO_CITY: '/vehicles/sedan-blue-3q.webp',
-    PICK_DROP: '/vehicles/van-white-3q.webp',
-    SHIFTING: '/vehicles/truck-yellow-3q.webp',
+    CUSTOMER: '/vehicles/sedan-white.webp',
+    LISTER: '/vehicles/suv-navy.webp',
+    DRIVER: '/vehicles/sedan-silver.webp',
+    CITY_TO_CITY: '/vehicles/sedan-blue.webp',
+    PICK_DROP: '/vehicles/van-white.webp',
+    SHIFTING: '/vehicles/truck-yellow.webp',
   };
 
   return (
@@ -553,7 +553,7 @@ function RegisterForm() {
                 aria-label="Toggle theme"
                 className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
               >
-                {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4" />}
+                {isDark ? <Sun className="w-4 h-4 text-[#FFB020]" /> : <Moon className="w-4 h-4" />}
               </button>
 
               <label className="flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer">
@@ -626,10 +626,10 @@ function RegisterForm() {
                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                 }`}
               >
-                <User className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${accountType === 'customer' ? 'text-[#0B6B4F]' : 'text-slate-400'}`} />
+                <User className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${accountType === 'customer' ? 'text-gr-text' : 'text-slate-400'}`} />
                 <span className="whitespace-nowrap font-extrabold">Customer</span>
                 {accountType === 'customer' && (
-                  <span className="w-2 h-2 rounded-full bg-[#0B6B4F] shrink-0 hidden sm:inline-block" />
+                  <span className="w-2 h-2 rounded-full bg-gr-fill shrink-0 hidden sm:inline-block" />
                 )}
               </button>
 
@@ -641,7 +641,7 @@ function RegisterForm() {
                 }}
                 className={`py-2.5 sm:py-3 px-2 sm:px-5 rounded-xl font-heading font-extrabold text-xs sm:text-sm md:text-base flex items-center justify-center gap-1.5 sm:gap-2 transition cursor-pointer ${
                   accountType === 'partner'
-                    ? 'bg-[#0B6B4F] text-white shadow-sm'
+                    ? 'bg-gr-fill text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                 }`}
               >
@@ -650,7 +650,7 @@ function RegisterForm() {
                 <span className="sm:hidden whitespace-nowrap font-extrabold">Partner</span>
                 <span className="hidden sm:inline whitespace-nowrap font-extrabold">Become a Partner</span>
                 {accountType === 'partner' && (
-                  <span className="w-2 h-2 rounded-full bg-emerald-300 shrink-0 hidden sm:inline-block" />
+                  <span className="w-2 h-2 rounded-full bg-[#FFB020] shrink-0 hidden sm:inline-block" />
                 )}
               </button>
             </div>
@@ -673,11 +673,11 @@ function RegisterForm() {
                     }}
                     className={`p-2.5 sm:p-3 rounded-2xl border text-left transition cursor-pointer flex items-center gap-2 sm:gap-2.5 relative ${
                       partnerRole === 'LISTER'
-                        ? 'bg-emerald-50/80 border-[#0B6B4F] ring-2 ring-[#0B6B4F]/20 shadow-xs'
+                        ? 'bg-gr-soft/80 border-gr-text ring-2 ring-gr-text/20 shadow-xs'
                         : 'bg-white border-slate-200 hover:border-slate-300'
                     }`}
                   >
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gr-soft text-gr-soft-text flex items-center justify-center shrink-0">
                       <Car className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -689,7 +689,7 @@ function RegisterForm() {
                       </div>
                     </div>
                     {partnerRole === 'LISTER' && (
-                      <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-[#0B6B4F] text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
+                      <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-gr-fill text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
                         ✓
                       </span>
                     )}
@@ -704,7 +704,7 @@ function RegisterForm() {
                     }}
                     className={`p-2.5 sm:p-3 rounded-2xl border text-left transition cursor-pointer flex items-center gap-2 sm:gap-2.5 relative ${
                       partnerRole === 'DRIVER'
-                        ? 'bg-emerald-50/80 border-[#0B6B4F] ring-2 ring-[#0B6B4F]/20 shadow-xs'
+                        ? 'bg-gr-soft/80 border-gr-text ring-2 ring-gr-text/20 shadow-xs'
                         : 'bg-white border-slate-200 hover:border-slate-300'
                     }`}
                   >
@@ -720,7 +720,7 @@ function RegisterForm() {
                       </div>
                     </div>
                     {partnerRole === 'DRIVER' && (
-                      <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-[#0B6B4F] text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
+                      <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-gr-fill text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
                         ✓
                       </span>
                     )}
@@ -735,7 +735,7 @@ function RegisterForm() {
                     }}
                     className={`p-2.5 sm:p-3 rounded-2xl border text-left transition cursor-pointer flex items-center gap-2 sm:gap-2.5 relative ${
                       partnerRole === 'PICK_DROP'
-                        ? 'bg-emerald-50/80 border-[#0B6B4F] ring-2 ring-[#0B6B4F]/20 shadow-xs'
+                        ? 'bg-gr-soft/80 border-gr-text ring-2 ring-gr-text/20 shadow-xs'
                         : 'bg-white border-slate-200 hover:border-slate-300'
                     }`}
                   >
@@ -751,7 +751,7 @@ function RegisterForm() {
                       </div>
                     </div>
                     {partnerRole === 'PICK_DROP' && (
-                      <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-[#0B6B4F] text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
+                      <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-gr-fill text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
                         ✓
                       </span>
                     )}
@@ -766,7 +766,7 @@ function RegisterForm() {
                     }}
                     className={`p-2.5 sm:p-3 rounded-2xl border text-left transition cursor-pointer flex items-center gap-2 sm:gap-2.5 relative ${
                       partnerRole === 'SHIFTING'
-                        ? 'bg-emerald-50/80 border-[#0B6B4F] ring-2 ring-[#0B6B4F]/20 shadow-xs'
+                        ? 'bg-gr-soft/80 border-gr-text ring-2 ring-gr-text/20 shadow-xs'
                         : 'bg-white border-slate-200 hover:border-slate-300'
                     }`}
                   >
@@ -782,7 +782,7 @@ function RegisterForm() {
                       </div>
                     </div>
                       {partnerRole === 'SHIFTING' && (
-                        <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-[#0B6B4F] text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
+                        <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-gr-fill text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
                           ✓
                         </span>
                       )}
@@ -797,7 +797,7 @@ function RegisterForm() {
                       }}
                       className={`col-span-2 p-2.5 sm:p-3 rounded-2xl border text-left transition cursor-pointer flex items-center gap-2 sm:gap-2.5 relative ${
                         partnerRole === 'CITY_TO_CITY'
-                          ? 'bg-emerald-50/80 border-[#0B6B4F] ring-2 ring-[#0B6B4F]/20 shadow-xs'
+                          ? 'bg-gr-soft/80 border-gr-text ring-2 ring-gr-text/20 shadow-xs'
                           : 'bg-white border-slate-200 hover:border-slate-300'
                       }`}
                     >
@@ -813,7 +813,7 @@ function RegisterForm() {
                         </div>
                       </div>
                       {partnerRole === 'CITY_TO_CITY' && (
-                        <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-[#0B6B4F] text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
+                        <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-4 h-4 rounded-full bg-gr-fill text-white flex items-center justify-center text-[9px] font-black shrink-0 shadow-xs">
                           ✓
                         </span>
                       )}
@@ -838,7 +838,7 @@ function RegisterForm() {
                     </span>
                   )}
                 </h2>
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs">
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-gr-soft text-gr-soft-text border border-gr-soft-line inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs">
                   <span>
                     {selectedRole === 'CUSTOMER'
                       ? 'Customer'
@@ -853,7 +853,7 @@ function RegisterForm() {
                       : 'Cargo Shifting'}
                   </span>
                   {lang !== 'en' && ROLE_BADGES[selectedRole] && (
-                    <span className="text-[10px] font-semibold text-emerald-700">
+                    <span className="text-[10px] font-semibold text-gr-soft-text">
                       · {ROLE_BADGES[selectedRole][lang]}
                     </span>
                   )}
@@ -866,7 +866,7 @@ function RegisterForm() {
                   <span className="text-xs font-bold text-[#344054] flex items-center justify-between">
                     <span>{T.fullName.en}</span>
                     {lang !== 'en' && (
-                      <span className="text-[11px] font-semibold text-emerald-700" dir={lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'}>
+                      <span className="text-[11px] font-semibold text-gr-text" dir={lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'}>
                         {T.fullName[lang]}
                       </span>
                     )}
@@ -877,7 +877,7 @@ function RegisterForm() {
                     placeholder="e.g. Asad Mehmood"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="h-11 border border-[#D0D5DD] rounded-xl px-3 text-sm font-semibold outline-none focus:border-[#0B6B4F]"
+                    className="h-11 border border-[#D0D5DD] rounded-xl px-3 text-sm font-semibold outline-none focus:border-gr-text"
                   />
                 </label>
 
@@ -887,7 +887,7 @@ function RegisterForm() {
                     <span>
                       {selectedRole === 'CUSTOMER' ? T.yourCity.en : T.operatingCity.en}
                     </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E9F3EE] text-[#0B6B4F]">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gr-soft text-gr-text">
                       {selectedRole === 'CUSTOMER'
                         ? 'All Cities Open'
                         : cityPolicy.partnerCityMode === 'ALL'
@@ -909,7 +909,7 @@ function RegisterForm() {
                         setCustomCustomerCity('');
                       }
                     }}
-                    className="h-11 border border-[#D0D5DD] rounded-xl px-3 text-sm font-semibold outline-none focus:border-[#0B6B4F] bg-white"
+                    className="h-11 border border-[#D0D5DD] rounded-xl px-3 text-sm font-semibold outline-none focus:border-gr-text bg-white"
                   >
                     <option value="" disabled>Select a city</option>
                     {availableCitiesForRole.map((cName) => (
@@ -928,7 +928,7 @@ function RegisterForm() {
                       placeholder="Enter your city or town name"
                       value={customCustomerCity}
                       onChange={(e) => setCustomCustomerCity(e.target.value)}
-                      className="h-11 mt-1 border border-[#D0D5DD] rounded-xl px-3 text-sm font-semibold outline-none focus:border-[#0B6B4F]"
+                      className="h-11 mt-1 border border-[#D0D5DD] rounded-xl px-3 text-sm font-semibold outline-none focus:border-gr-text"
                     />
                   )}
                 </label>
@@ -945,7 +945,7 @@ function RegisterForm() {
                           : T.businessProvider.en}
                       </span>
                       {lang !== 'en' && (
-                        <span className="text-[11px] font-semibold text-emerald-700" dir={lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'}>
+                        <span className="text-[11px] font-semibold text-gr-text" dir={lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'}>
                           {selectedRole === 'LISTER'
                             ? T.businessLister[lang]
                             : selectedRole === 'DRIVER'
@@ -966,7 +966,7 @@ function RegisterForm() {
                       }
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
-                      className="h-11 border border-[#D0D5DD] rounded-xl px-3 text-sm font-semibold outline-none focus:border-[#0B6B4F]"
+                      className="h-11 border border-[#D0D5DD] rounded-xl px-3 text-sm font-semibold outline-none focus:border-gr-text"
                     />
                   </label>
                 )}
@@ -987,7 +987,7 @@ function RegisterForm() {
                       ) : null}
                     </span>
                     {lang !== 'en' && (
-                      <span className="text-[11px] font-semibold text-emerald-700" dir={lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'}>
+                      <span className="text-[11px] font-semibold text-gr-text" dir={lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'}>
                         {T.phone[lang]}
                       </span>
                     )}
@@ -995,7 +995,7 @@ function RegisterForm() {
 
                   <div className="flex items-stretch gap-2">
                     <div className={`flex flex-1 items-center h-11 border rounded-xl overflow-hidden bg-white transition ${
-                      phoneLocked ? 'bg-slate-100 border-slate-200' : 'border-[#D0D5DD] focus-within:border-[#0B6B4F] focus-within:ring-2 focus-within:ring-[#0B6B4F]/20'
+                      phoneLocked ? 'bg-slate-100 border-slate-200' : 'border-[#D0D5DD] focus-within:border-gr-text focus-within:ring-2 focus-within:ring-gr-text/20'
                     }`}>
                       {/* Fixed +92 Pakistan prefix */}
                       <div className="h-full px-3 bg-slate-50 border-r border-slate-200 flex items-center gap-1.5 shrink-0 text-slate-700 font-bold text-xs select-none">
@@ -1082,7 +1082,7 @@ function RegisterForm() {
                     placeholder="e.g. name@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-11 border border-[#D0D5DD] rounded-xl px-3 text-sm outline-none focus:border-[#0B6B4F]"
+                    className="h-11 border border-[#D0D5DD] rounded-xl px-3 text-sm outline-none focus:border-gr-text"
                   />
                 </label>
 
@@ -1091,12 +1091,12 @@ function RegisterForm() {
                   <span className="text-xs font-bold text-[#344054] flex items-center justify-between">
                     <span>{T.password.en}</span>
                     {lang !== 'en' && (
-                      <span className="text-[11px] font-semibold text-emerald-700" dir={lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'}>
+                      <span className="text-[11px] font-semibold text-gr-text" dir={lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'}>
                         {T.password[lang]}
                       </span>
                     )}
                   </span>
-                  <div className="flex h-11 border border-[#D0D5DD] rounded-xl overflow-hidden focus-within:border-[#0B6B4F]">
+                  <div className="flex h-11 border border-[#D0D5DD] rounded-xl overflow-hidden focus-within:border-gr-text">
                     <input suppressHydrationWarning
                       type={showPassword ? 'text' : 'password'}
                       required
@@ -1133,7 +1133,7 @@ function RegisterForm() {
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-bold text-[#344054]">{T.confirmPassword.en}</span>
                       {lang !== 'en' && (
-                        <span className="text-[11px] font-semibold text-emerald-700" dir={lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'}>
+                        <span className="text-[11px] font-semibold text-gr-text" dir={lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'}>
                           · {T.confirmPassword[lang]}
                         </span>
                       )}
@@ -1158,7 +1158,7 @@ function RegisterForm() {
                     className={`h-11 border rounded-xl px-3 text-sm font-medium outline-none ${
                       confirmPassword && password !== confirmPassword
                         ? 'border-rose-300 bg-rose-50/20'
-                        : 'border-[#D0D5DD] focus:border-[#0B6B4F]'
+                        : 'border-[#D0D5DD] focus:border-gr-text'
                     }`}
                   />
                 </label>
@@ -1170,15 +1170,15 @@ function RegisterForm() {
                   type="checkbox"
                   checked={agreeTerms}
                   onChange={(e) => setAgreeTerms(e.target.checked)}
-                  className="mt-0.5 accent-[#0B6B4F] w-4 h-4 cursor-pointer"
+                  className="mt-0.5 accent-gr-text w-4 h-4 cursor-pointer"
                 />
                 <span className="leading-snug">
                   I agree to the{' '}
-                  <Link href="/legal" target="_blank" className="font-bold text-[#0B6B4F] underline">
+                  <Link href="/legal" target="_blank" className="font-bold text-gr-text underline">
                     Terms of Service
                   </Link>
                   ,{' '}
-                  <Link href="/legal" target="_blank" className="font-bold text-[#0B6B4F] underline">
+                  <Link href="/legal" target="_blank" className="font-bold text-gr-text underline">
                     Privacy Policy
                   </Link>
                   , and direct marketplace model (direct customer-host connection and payment at handover).
@@ -1203,7 +1203,7 @@ function RegisterForm() {
                   <button
                     type="submit"
                     disabled={loading || Boolean(phoneRegisteredError)}
-                    className="w-full h-12 sm:h-14 px-6 rounded-xl sm:rounded-2xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-black text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full h-12 sm:h-14 px-6 rounded-xl sm:rounded-2xl bg-gr-fill hover:bg-gr-fill-hover text-white font-heading font-black text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <span>
                       {loading
@@ -1237,7 +1237,7 @@ function RegisterForm() {
             {lang !== 'en' && <span className="text-slate-400">({T.haveAcc[lang]})</span>}
             <Link
               href={returnUrl ? `/login?returnUrl=${encodeURIComponent(returnUrl)}` : '/login'}
-              className="font-extrabold text-[#0B6B4F] hover:underline ml-1"
+              className="font-extrabold text-gr-text hover:underline ml-1"
             >
               {T.signIn.en}
               {lang !== 'en' && ` (${T.signIn[lang]})`}
@@ -1250,24 +1250,24 @@ function RegisterForm() {
       {/* Desktop Right Showcase Pane — updates live with chosen role */}
       <aside className="hidden lg:flex sticky top-0 h-screen overflow-hidden rido-hero-gradient text-white p-10 flex-col justify-between">
         <div className="space-y-3 relative z-10">
-          <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-[#FFC93C] text-xs font-heading font-extrabold">
+          <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-[#FFB020] text-xs font-heading font-extrabold">
             {selectedRole === 'CUSTOMER' ? 'Free Customer Account' : 'Direct Partner Workspace'}
           </span>
           <h2 className="font-heading font-extrabold text-3xl leading-tight">
             {selectedRole === 'CUSTOMER'
-              ? 'Book directly. Pay in hand at handover.'
+              ? 'Book verified rides. Pay cash at pickup.'
               : selectedRole === 'LISTER'
               ? 'Turn your cars into a digital showroom & live rental fleet.'
               : selectedRole === 'DRIVER'
               ? 'Get hired directly for 12h city duty, outstation trips & monthly driving.'
               : selectedRole === 'CITY_TO_CITY'
-              ? 'Fill highway seats or private intercity cars with zero commission.'
+              ? 'Fill highway seats or private intercity cars across major routes.'
               : selectedRole === 'PICK_DROP'
               ? 'Fill monthly school, college & office shuttle seats along your corridor.'
-              : 'Receive direct house & office shifting bookings with live distance pricing.'}
+              : 'Receive house & office shifting bookings with live distance pricing.'}
           </h2>
           <p className="text-white/80 text-sm leading-relaxed">
-            100% direct communication via GoRido Inbox, WhatsApp, and phone call — no middleman cuts.
+            Pay cash at pickup, or transfer advance only to an official GoRido account when confirmed by GoRido. Direct advances sent privately are at your own risk.
           </p>
         </div>
 

@@ -81,7 +81,7 @@ export function UnifiedPhotoGalleryViewer({
             }`}
         >
           {/* Ambient Cinema Stage */}
-          <div className="relative h-64 sm:h-80 md:h-[390px] w-full rounded-2xl overflow-hidden bg-[#0A251B] flex items-center justify-center group">
+          <div className="relative h-64 sm:h-80 md:h-[390px] w-full rounded-2xl overflow-hidden bg-[#0B1428] flex items-center justify-center group">
             <img
               src={currentImg}
               alt=""
@@ -98,7 +98,7 @@ export function UnifiedPhotoGalleryViewer({
             />
 
             <span className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/70 text-white text-xs font-bold backdrop-blur-md border border-white/15">
-              <Camera className="w-3.5 h-3.5 text-[#7AE0BD]" />
+              <Camera className="w-3.5 h-3.5 text-[#FFB020]" />
               <span>
                 {safeIdx + 1} / {valid.length}
               </span>
@@ -418,7 +418,7 @@ export function UnifiedMobileStickyBar({
 }) {
   return (
     <div
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-[var(--card)]/96 backdrop-blur-md text-[var(--ink)] px-4 py-3 flex items-center justify-between gap-2 shadow-[0_-12px_32px_rgba(6,40,30,0.18)] border-t border-[var(--line)]"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-[var(--card)]/96 backdrop-blur-md text-[var(--ink)] px-4 py-3 flex items-center justify-between gap-2 shadow-[0_-12px_32px_rgba(9,15,30,0.18)] border-t border-[var(--line)]"
       style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
     >
       <div className="min-w-0 pr-1">
@@ -464,7 +464,7 @@ export function UnifiedMobileStickyBar({
         <button
           type="button"
           onClick={onBook}
-          className="h-10 px-4 rounded-full bg-[var(--a)] hover:opacity-95 text-white font-heading font-extrabold text-xs flex items-center justify-center active:scale-95 transition cursor-pointer shadow-sm"
+          className="h-10 px-4 rounded-full bg-[var(--g)] hover:opacity-95 text-white font-heading font-extrabold text-xs flex items-center justify-center active:scale-95 transition cursor-pointer shadow-sm"
         >
           {bookLabel}
         </button>

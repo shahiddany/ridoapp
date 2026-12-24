@@ -11,6 +11,7 @@ import {
   validateAndSanitizeImageGallery,
 } from '@/lib/featuredHelper';
 import { externalizeInlineBase64Images } from '@/lib/localMediaStorage';
+import { maskPlate } from '@/lib/plate';
 import {
   readPublicFeedCache,
   writePublicFeedCache,
@@ -291,7 +292,17 @@ export async function GET(req: NextRequest) {
 
     const sanitizedRows = isStaff
       ? filtered
-      : filtered.map(({ approved_by_name, approved_by_role, approved_at, ...rest }: any) => rest);
+      : filtered.map(({ approved_by_name, approved_by_role, approved_at, ...rest }: any) => {
+          const isRowOwner = Boolean(session?.id && rest.owner_id === session.id);
+          return {
+            ...rest,
+            registration_number: isRowOwner
+              ? rest.registration_number
+              : rest.registration_number
+              ? maskPlate(String(rest.registration_number))
+              : rest.registration_number,
+          };
+        });
 
     const payload = { success: true, listings: sanitizedRows, count: sanitizedRows.length };
     if (publicCacheKey) {

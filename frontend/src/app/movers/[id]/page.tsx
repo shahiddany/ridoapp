@@ -481,7 +481,7 @@ export default function MoverDetailPage() {
           <div className="pt-2 flex items-center justify-center gap-3">
             <Link
               href="/movers"
-              className="px-6 py-3 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-2xl font-heading font-extrabold text-sm transition shadow-md"
+              className="px-6 py-3 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-2xl font-heading font-extrabold text-sm transition shadow-md"
             >
               Browse All Moving Services
             </Link>
@@ -915,7 +915,7 @@ export default function MoverDetailPage() {
                 <div className="space-y-2 pt-1">
                   <Link
                     href="/movers"
-                    className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer"
+                    className="w-full h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-heading font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer"
                   >
                     Browse Other Active Movers
                   </Link>
@@ -1042,7 +1042,7 @@ export default function MoverDetailPage() {
                   <button
                     type="button"
                     onClick={handleDirectChat}
-                    className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
+                    className="w-full h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
                   >
                     <MessageSquare className="w-4 h-4 text-emerald-200 shrink-0" />
                     <span>Book &amp; Chat with Mover</span>

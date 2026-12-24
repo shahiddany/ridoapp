@@ -826,7 +826,7 @@ export function MobileHomeNativeView({
                 />
               ) : (
                 <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-xl bg-[#0B6B4F] text-white flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0">
+                  <span className="w-7 h-7 rounded-xl bg-gr-fill text-white flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0">
                     {(branding.portalName || 'GoRido').charAt(0).toUpperCase()}
                   </span>
                   <span className="font-heading font-black text-lg tracking-tight text-[#101828] leading-none whitespace-nowrap">
@@ -852,7 +852,7 @@ export function MobileHomeNativeView({
                 <Link
                   href={getUserDashboardPath(activeUser)}
                   aria-label="My account"
-                  className="w-9 h-9 rounded-full bg-[#0B6B4F] text-white font-bold text-xs flex items-center justify-center shadow-xs transition active:scale-95 hover:ring-2 hover:ring-emerald-400 overflow-hidden"
+                  className="w-9 h-9 rounded-full bg-gr-fill text-white font-bold text-xs flex items-center justify-center shadow-xs transition active:scale-95 hover:ring-2 hover:ring-[#FFB020] overflow-hidden"
                   title={activeUser.name || 'Account Dashboard'}
                 >
                   {activeUser.avatarUrl ? (
@@ -883,9 +883,9 @@ export function MobileHomeNativeView({
             <button
               type="button"
               onClick={() => setCitySheetOpen(true)}
-              className="flex items-center gap-1.5 h-10 px-3 rounded-xl bg-[#E9F3EE] hover:bg-emerald-100/70 text-[#08513C] font-bold text-xs shrink-0 transition active:scale-95 cursor-pointer border border-[#D0E5DA]"
+              className="flex items-center gap-1.5 h-10 px-3 rounded-xl bg-gr-soft hover:bg-emerald-100/70 text-gr-soft-text font-bold text-xs shrink-0 transition active:scale-95 cursor-pointer border border-[#DDE3EF]"
             >
-              <MapPin className="w-3.5 h-3.5 text-[#0B6B4F] stroke-[2.2]" />
+              <MapPin className="w-3.5 h-3.5 text-gr-text stroke-[2.2]" />
               <span className="max-w-[75px] truncate">{city}</span>
               <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
             </button>
@@ -897,7 +897,7 @@ export function MobileHomeNativeView({
                   onClick={() => setSearchSheetOpen(true)}
                   className="flex items-center gap-1.5 flex-1 min-w-0 text-left cursor-pointer"
                 >
-                  <Search className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
+                  <Search className="w-3.5 h-3.5 text-gr-text shrink-0" />
                   <span className="truncate font-bold text-emerald-950">
                     &ldquo;{searchQuery}&rdquo; in {searchWhere || city}
                   </span>
@@ -1069,7 +1069,7 @@ export function MobileHomeNativeView({
                 <span
                   className={`w-full max-w-[52px] aspect-square rounded-[18px] flex items-center justify-center transition-all duration-200 ${
                     isSelected
-                      ? 'bg-[#0B6B4F] text-white shadow-[0_6px_14px_rgba(11,107,79,0.28)] scale-105'
+                      ? 'bg-gr-fill text-white shadow-[0_6px_14px_rgba(20,33,61,0.28)] scale-105'
                       : 'bg-white text-[#101828] border border-[#E4E7EC]'
                   }`}
                 >
@@ -1077,7 +1077,7 @@ export function MobileHomeNativeView({
                 </span>
                 <span
                   className={`text-[10px] leading-[1.1] text-center tracking-tight w-full break-words ${
-                    isSelected ? 'font-bold text-[#0B6B4F]' : 'font-semibold text-[#344054]'
+                    isSelected ? 'font-bold text-gr-text' : 'font-semibold text-[#344054]'
                   }`}
                 >
                   {s.label}
@@ -1137,8 +1137,8 @@ export function MobileHomeNativeView({
           {searchQuery && (
             <div className="mx-4 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
               <div className="flex items-center gap-1.5 min-w-0">
-                <Search className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
-                <span className="text-[#08513C] truncate">
+                <Search className="w-3.5 h-3.5 text-gr-text shrink-0" />
+                <span className="text-gr-soft-text truncate">
                   Searching: <strong>&ldquo;{searchQuery}&rdquo;</strong>
                 </span>
               </div>
@@ -1170,7 +1170,7 @@ export function MobileHomeNativeView({
                   <button
                     type="button"
                     onClick={() => onRetry?.()}
-                    className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-gr-fill text-white font-bold text-xs shadow-xs hover:bg-gr-fill-hover transition cursor-pointer"
                   >
                     Try again
                   </button>
@@ -1254,7 +1254,7 @@ export function MobileHomeNativeView({
                             <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                             <span>{car.rating ? car.rating.toFixed(1) : '4.9'}</span>
                           </span>
-                          <span className="text-[#0B6B4F] truncate text-[11px] font-bold">
+                          <span className="text-gr-text truncate text-[11px] font-bold">
                             {car.owner}
                           </span>
                           <BlueVerifiedBadge verified={isVerified} showText size={13} />
@@ -1284,7 +1284,7 @@ export function MobileHomeNativeView({
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-9 h-9 rounded-xl bg-[#E9F3EE] hover:bg-emerald-100 text-[#0B6B4F] flex items-center justify-center transition active:scale-95"
+                            className="w-9 h-9 rounded-xl bg-gr-soft hover:opacity-90 text-gr-text flex items-center justify-center transition active:scale-95"
                             title="WhatsApp Owner"
                           >
                             <MessageCircle className="w-4 h-4 stroke-[2]" />
@@ -1316,7 +1316,7 @@ export function MobileHomeNativeView({
                     setSelectedTransmission('All');
                     setSelectedPriceMax(null);
                   }}
-                  className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-gr-fill text-white font-bold text-xs shadow-xs hover:bg-gr-fill-hover transition cursor-pointer"
                 >
                   Reset Search & View All Cars
                 </button>
@@ -1338,7 +1338,7 @@ export function MobileHomeNativeView({
                   <button
                     type="button"
                     onClick={() => onRetry?.()}
-                    className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-gr-fill text-white font-bold text-xs shadow-xs hover:bg-gr-fill-hover transition cursor-pointer"
                   >
                     Try again
                   </button>
@@ -1365,7 +1365,7 @@ export function MobileHomeNativeView({
                     <Link
                       href={`/drivers/${driver.id}`}
                       className="relative w-24 h-24 shrink-0 rounded-2xl flex flex-col items-center justify-center shadow-xs font-black text-xl text-slate-800 overflow-hidden"
-                      style={{ backgroundColor: driver.tint || '#E9F3EE' }}
+                      style={{ backgroundColor: driver.tint || '#FFF1D6' }}
                     >
                       {driver.image ? (
                         <img
@@ -1443,7 +1443,7 @@ export function MobileHomeNativeView({
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-9 h-9 rounded-xl bg-[#E9F3EE] hover:bg-emerald-100 text-[#0B6B4F] flex items-center justify-center transition active:scale-95"
+                            className="w-9 h-9 rounded-xl bg-gr-soft hover:opacity-90 text-gr-text flex items-center justify-center transition active:scale-95"
                             title="WhatsApp Driver"
                           >
                             <MessageCircle className="w-4 h-4 stroke-[2]" />
@@ -1470,7 +1470,7 @@ export function MobileHomeNativeView({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-gr-fill text-white font-bold text-xs shadow-xs hover:bg-gr-fill-hover transition cursor-pointer"
                 >
                   Reset Search & View All Drivers
                 </button>
@@ -1492,7 +1492,7 @@ export function MobileHomeNativeView({
                   <button
                     type="button"
                     onClick={() => onRetry?.()}
-                    className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-gr-fill text-white font-bold text-xs shadow-xs hover:bg-gr-fill-hover transition cursor-pointer"
                   >
                     Try again
                   </button>
@@ -1553,7 +1553,7 @@ export function MobileHomeNativeView({
                       >
                         <div className="flex items-center gap-1.5 font-heading font-extrabold text-[15px] text-[#101828]">
                           <span>{ride.fromCity}</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#0B6B4F]" />
+                          <ArrowRight className="w-3.5 h-3.5 text-gr-text" />
                           <span>{ride.toCity}</span>
                         </div>
                         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
@@ -1594,7 +1594,7 @@ export function MobileHomeNativeView({
                       <div>
                         {ride.pricePerSeat ? (
                           <>
-                            <span className="font-heading font-extrabold text-[15px] text-[#0B6B4F]">
+                            <span className="font-heading font-extrabold text-[15px] text-gr-text">
                               Rs. {ride.pricePerSeat.toLocaleString()}
                             </span>
                             <span className="text-[11px] text-[#667085]"> /seat</span>
@@ -1662,7 +1662,7 @@ export function MobileHomeNativeView({
                               notes: `Mobile WhatsApp click for ${ride.fromCity} ➔ ${ride.toCity}`,
                             });
                           }}
-                          className="w-9 h-9 rounded-xl bg-[#E9F3EE] hover:bg-emerald-100 text-[#0B6B4F] flex items-center justify-center transition active:scale-95"
+                          className="w-9 h-9 rounded-xl bg-gr-soft hover:opacity-90 text-gr-text flex items-center justify-center transition active:scale-95"
                           title="WhatsApp Operator"
                         >
                           <MessageCircle className="w-4 h-4 stroke-[2]" />
@@ -1688,7 +1688,7 @@ export function MobileHomeNativeView({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-gr-fill text-white font-bold text-xs shadow-xs hover:bg-gr-fill-hover transition cursor-pointer"
                 >
                   Reset Search & View All Rides
                 </button>
@@ -1710,7 +1710,7 @@ export function MobileHomeNativeView({
                   <button
                     type="button"
                     onClick={() => onRetry?.()}
-                    className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-gr-fill text-white font-bold text-xs shadow-xs hover:bg-gr-fill-hover transition cursor-pointer"
                   >
                     Try again
                   </button>
@@ -1769,7 +1769,7 @@ export function MobileHomeNativeView({
                       <Link href={`/shuttles/${shuttle.id}`} className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 font-heading font-extrabold text-[14px] text-[#101828]">
                           <span className="truncate">{shuttle.from}</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
+                          <ArrowRight className="w-3.5 h-3.5 text-gr-text shrink-0" />
                           <span className="truncate">{shuttle.to}</span>
                         </div>
                         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
@@ -1799,7 +1799,7 @@ export function MobileHomeNativeView({
 
                     <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-50">
                       <div>
-                        <span className="font-heading font-extrabold text-[15px] text-[#0B6B4F]">
+                        <span className="font-heading font-extrabold text-[15px] text-gr-text">
                           {shuttle.fare}
                         </span>
                         <span className="text-[11px] text-[#667085]"> /month</span>
@@ -1819,7 +1819,7 @@ export function MobileHomeNativeView({
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-9 h-9 rounded-xl bg-[#E9F3EE] hover:bg-emerald-100 text-[#0B6B4F] flex items-center justify-center transition active:scale-95"
+                          className="w-9 h-9 rounded-xl bg-gr-soft hover:opacity-90 text-gr-text flex items-center justify-center transition active:scale-95"
                           title="WhatsApp Shuttle Service"
                         >
                           <MessageCircle className="w-4 h-4 stroke-[2]" />
@@ -1851,7 +1851,7 @@ export function MobileHomeNativeView({
                     setShuttlePickupArea('');
                     setShuttleDropArea('');
                   }}
-                  className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-gr-fill text-white font-bold text-xs shadow-xs hover:bg-gr-fill-hover transition cursor-pointer"
                 >
                   Reset Route & View All {shuttleCity || searchWhere || city} Shuttles
                 </button>
@@ -1873,7 +1873,7 @@ export function MobileHomeNativeView({
                   <button
                     type="button"
                     onClick={() => onRetry?.()}
-                    className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-gr-fill text-white font-bold text-xs shadow-xs hover:bg-gr-fill-hover transition cursor-pointer"
                   >
                     Try again
                   </button>
@@ -1973,7 +1973,7 @@ export function MobileHomeNativeView({
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-9 h-9 rounded-xl bg-[#E9F3EE] hover:bg-emerald-100 text-[#0B6B4F] flex items-center justify-center transition active:scale-95"
+                          className="w-9 h-9 rounded-xl bg-gr-soft hover:opacity-90 text-gr-text flex items-center justify-center transition active:scale-95"
                           title="WhatsApp Mover"
                         >
                           <MessageCircle className="w-4 h-4 stroke-[2]" />
@@ -1999,7 +1999,7 @@ export function MobileHomeNativeView({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="px-4 py-2 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs shadow-xs hover:bg-[#08513C] transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-gr-fill text-white font-bold text-xs shadow-xs hover:bg-gr-fill-hover transition cursor-pointer"
                 >
                   Reset Search & View All Movers
                 </button>
@@ -2047,7 +2047,7 @@ export function MobileHomeNativeView({
               }}
               className="w-full text-left flex gap-3 items-center p-3.5 border-b border-slate-100 hover:bg-slate-50 transition cursor-pointer"
             >
-              <span className="w-8 h-8 rounded-full bg-[#0B6B4F] text-white font-heading font-black text-xs flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-full bg-gr-fill text-white font-heading font-black text-xs flex items-center justify-center shrink-0">
                 1
               </span>
               <div className="flex flex-col flex-1 min-w-0">
@@ -2063,7 +2063,7 @@ export function MobileHomeNativeView({
               rel="noreferrer"
               className="w-full text-left flex gap-3 items-center p-3.5 border-b border-slate-100 hover:bg-slate-50 transition cursor-pointer"
             >
-              <span className="w-8 h-8 rounded-full bg-[#0B6B4F] text-white font-heading font-black text-xs flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-full bg-gr-fill text-white font-heading font-black text-xs flex items-center justify-center shrink-0">
                 2
               </span>
               <div className="flex flex-col flex-1 min-w-0">
@@ -2074,7 +2074,7 @@ export function MobileHomeNativeView({
             </a>
 
             <div className="flex gap-3 items-center p-3.5">
-              <span className="w-8 h-8 rounded-full bg-[#0B6B4F] text-white font-heading font-black text-xs flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-full bg-gr-fill text-white font-heading font-black text-xs flex items-center justify-center shrink-0">
                 3
               </span>
               <div className="flex flex-col flex-1 min-w-0">
@@ -2092,7 +2092,7 @@ export function MobileHomeNativeView({
             <button
               type="button"
               onClick={() => setCitySheetOpen(true)}
-              className="text-sm font-bold text-[#0B6B4F] hover:underline cursor-pointer"
+              className="text-sm font-bold text-gr-text hover:underline cursor-pointer"
             >
               Explore all hubs
             </button>
@@ -2112,18 +2112,18 @@ export function MobileHomeNativeView({
                   }}
                   className={`shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white text-left cursor-pointer transition shadow-2xs ${
                     active
-                      ? 'border-2 border-[#0B6B4F] bg-emerald-50/40'
+                      ? 'border-2 border-gr-text bg-emerald-50/40'
                       : 'border border-[#EEF0F2] hover:border-slate-300'
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-xl bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0 font-bold text-xs">
+                  <div className="w-8 h-8 rounded-xl bg-gr-soft text-gr-text flex items-center justify-center shrink-0 font-bold text-xs">
                     <Building2 className="w-4 h-4 stroke-[2.2]" />
                   </div>
                   <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-sm text-[#101828] truncate">{c.name}</span>
                       {c.isPartnerCity && (
-                        <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 text-[#08513C] text-[9px] font-bold">
+                        <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 text-gr-soft-text text-[9px] font-bold">
                           Partner
                         </span>
                       )}
@@ -2178,11 +2178,11 @@ export function MobileHomeNativeView({
                     onClick={() => setActiveServiceIdx(idx)}
                     className={`flex flex-col items-center justify-center py-2 px-0.5 rounded-xl transition cursor-pointer select-none ${
                       isSelected
-                        ? 'bg-white text-[#0B6B4F] shadow-xs font-extrabold border border-[#DCE7E1]'
+                        ? 'bg-white text-gr-text shadow-xs font-extrabold border border-[#DDE3EF]'
                         : 'text-[#667085] hover:text-[#101828] font-semibold'
                     }`}
                   >
-                    <Icon className={`w-4 h-4 mb-1 shrink-0 ${isSelected ? 'text-[#0B6B4F]' : 'text-slate-400'}`} />
+                    <Icon className={`w-4 h-4 mb-1 shrink-0 ${isSelected ? 'text-gr-text' : 'text-slate-400'}`} />
                     <span className="text-[10px] leading-[1.15] text-center tracking-tight">
                       {s.label}
                     </span>
@@ -2202,7 +2202,7 @@ export function MobileHomeNativeView({
                   }}
                   className={`h-11 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer select-none ${
                     isSelfDrive
-                      ? 'bg-[#0B6B4F] text-white shadow-xs'
+                      ? 'bg-gr-fill text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 bg-white/40 hover:bg-white'
                   }`}
                 >
@@ -2217,7 +2217,7 @@ export function MobileHomeNativeView({
                   }}
                   className={`h-11 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer select-none ${
                     !isSelfDrive
-                      ? 'bg-[#0B6B4F] text-white shadow-xs'
+                      ? 'bg-gr-fill text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 bg-white/40 hover:bg-white'
                   }`}
                 >
@@ -2229,7 +2229,7 @@ export function MobileHomeNativeView({
 
             {/* Live Search & Model Keyword Input Box (Proper Spacious Height & Centered Icon) */}
             <div className="relative flex items-center">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0B6B4F] stroke-[2.2] pointer-events-none" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gr-text stroke-[2.2] pointer-events-none" />
               <input suppressHydrationWarning
                 ref={searchInputRef}
                 type="text"
@@ -2246,7 +2246,7 @@ export function MobileHomeNativeView({
                     ? 'Search corridor stop (e.g. DHA, Gulberg)'
                     : 'Search truck type or area'
                 }
-                className="w-full h-12 pl-11 pr-10 rounded-xl bg-white border border-[#D0D5DD] text-xs sm:text-sm font-semibold text-[#101828] placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-[#0B6B4F] focus:ring-2 focus:ring-[#0B6B4F]/20 shadow-xs transition"
+                className="w-full h-12 pl-11 pr-10 rounded-xl bg-white border border-[#D0D5DD] text-xs sm:text-sm font-semibold text-[#101828] placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-gr-text focus:ring-2 focus:ring-gr-text/20 shadow-xs transition"
               />
               {searchQuery && (
                 <button
@@ -2265,7 +2265,7 @@ export function MobileHomeNativeView({
               {/* SERVICE 0: CAR RENTAL & SERVICE 1: DRIVERS */}
               {(activeServiceIdx === 0 || activeServiceIdx === 1) && (
                 <div className="flex items-center gap-3 h-[50px] px-3.5 hover:bg-slate-50/70 transition">
-                  <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                     <MapPin className="w-3.5 h-3.5 stroke-[2.2]" />
                   </span>
                   <button
@@ -2290,7 +2290,7 @@ export function MobileHomeNativeView({
               {activeServiceIdx === 2 && (
                 <>
                   <div className="flex items-center gap-3 h-[48px] px-3.5">
-                    <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                       <MapPin className="w-3.5 h-3.5 stroke-[2.2]" />
                     </span>
                     <button
@@ -2320,7 +2320,7 @@ export function MobileHomeNativeView({
                   </div>
 
                   <div className="flex items-center gap-3 h-[50px] px-3.5">
-                    <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                       <Flag className="w-3.5 h-3.5 stroke-[2.2]" />
                     </span>
                     <button
@@ -2341,7 +2341,7 @@ export function MobileHomeNativeView({
                   </div>
 
                   <label className="relative flex items-center gap-3 h-[50px] px-3.5 cursor-pointer hover:bg-slate-50/70 transition">
-                    <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                       <Calendar className="w-3.5 h-3.5 stroke-[2.2]" />
                     </span>
                     <div className="flex-1 min-w-0">
@@ -2352,7 +2352,7 @@ export function MobileHomeNativeView({
                         {formatShortDate(pickupDate || todayDateStr)}
                       </span>
                     </div>
-                    <span className="text-[11px] font-bold text-[#0B6B4F] bg-[#E9F3EE] px-2 py-0.5 rounded-md shrink-0">
+                    <span className="text-[11px] font-bold text-gr-text bg-gr-soft px-2 py-0.5 rounded-md shrink-0">
                       Select Date
                     </span>
                     <input suppressHydrationWarning
@@ -2378,7 +2378,7 @@ export function MobileHomeNativeView({
               {/* SERVICE 3: PICK & DROP SHUTTLES (Simplified: Commute City only - Area searched via top search bar) */}
               {activeServiceIdx === 3 && (
                 <div className="flex items-center gap-3 h-[50px] px-3.5 hover:bg-slate-50/70 transition">
-                  <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                     <MapPin className="w-3.5 h-3.5 stroke-[2.2]" />
                   </span>
                   <button type="button" onClick={() => setCitySheetOpen(true)} className="flex-1 flex items-center justify-between text-left border-0 bg-transparent cursor-pointer p-0">
@@ -2395,7 +2395,7 @@ export function MobileHomeNativeView({
               {activeServiceIdx === 4 && (
                 <>
                   <div className="flex items-center gap-3 h-[48px] px-3.5">
-                    <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                       <MapPin className="w-3.5 h-3.5 stroke-[2.2]" />
                     </span>
                     <button type="button" onClick={() => setCitySheetOpen(true)} className="flex-1 flex items-center justify-between text-left border-0 bg-transparent cursor-pointer p-0">
@@ -2408,7 +2408,7 @@ export function MobileHomeNativeView({
                   </div>
 
                   <div className="flex items-center gap-3 h-[48px] px-3.5">
-                    <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                       <Navigation className="w-3.5 h-3.5 stroke-[2.2]" />
                     </span>
                     <button
@@ -2420,7 +2420,7 @@ export function MobileHomeNativeView({
                         <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wide block leading-none mb-0.5">
                           Pickup Location (کہاں سے)
                         </span>
-                        <span className={`text-xs truncate block ${moverFromArea ? 'text-[#0B6B4F] font-bold' : 'text-slate-400 font-medium'}`}>
+                        <span className={`text-xs truncate block ${moverFromArea ? 'text-gr-text font-bold' : 'text-slate-400 font-medium'}`}>
                           {moverFromArea || 'Select pickup area'}
                         </span>
                       </div>
@@ -2429,7 +2429,7 @@ export function MobileHomeNativeView({
                   </div>
 
                   <div className="flex items-center gap-3 h-[48px] px-3.5">
-                    <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                       <Flag className="w-3.5 h-3.5 stroke-[2.2]" />
                     </span>
                     <button
@@ -2441,7 +2441,7 @@ export function MobileHomeNativeView({
                         <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wide block leading-none mb-0.5">
                           Drop-off Location (کہاں تک)
                         </span>
-                        <span className={`text-xs truncate block ${moverToArea ? 'text-[#0B6B4F] font-bold' : 'text-slate-400 font-medium'}`}>
+                        <span className={`text-xs truncate block ${moverToArea ? 'text-gr-text font-bold' : 'text-slate-400 font-medium'}`}>
                           {moverToArea || 'Select drop area'}
                         </span>
                       </div>
@@ -2450,7 +2450,7 @@ export function MobileHomeNativeView({
                   </div>
 
                   <label className="relative flex items-center gap-3 h-[48px] px-3.5 cursor-pointer hover:bg-slate-50/70 transition">
-                    <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                       <Calendar className="w-3.5 h-3.5 stroke-[2.2]" />
                     </span>
                     <div className="flex-1 min-w-0">
@@ -2461,7 +2461,7 @@ export function MobileHomeNativeView({
                         {moverDate ? formatShortDate(moverDate) : formatShortDate(todayDateStr)}
                       </span>
                     </div>
-                    <span className="text-[11px] font-bold text-[#0B6B4F] bg-[#E9F3EE] px-2 py-0.5 rounded-md shrink-0">
+                    <span className="text-[11px] font-bold text-gr-text bg-gr-soft px-2 py-0.5 rounded-md shrink-0">
                       Select Date
                     </span>
                     <input suppressHydrationWarning
@@ -2486,7 +2486,7 @@ export function MobileHomeNativeView({
               {/* SERVICE 1: DRIVERS - DUTY DATE (Clean single-tap date picker, NO bulky buttons, NO 'Today' text) */}
               {activeServiceIdx === 1 && (
                 <label className="relative flex items-center gap-3 h-[50px] px-3.5 cursor-pointer hover:bg-slate-50/70 transition">
-                  <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                     <Calendar className="w-3.5 h-3.5 stroke-[2.2]" />
                   </span>
                   <div className="flex-1 min-w-0">
@@ -2498,7 +2498,7 @@ export function MobileHomeNativeView({
                       {formatShortDate(pickupDate || todayDateStr)}
                     </span>
                   </div>
-                  <span className="text-[11px] font-bold text-[#0B6B4F] bg-[#E9F3EE] px-2 py-0.5 rounded-md shrink-0">
+                  <span className="text-[11px] font-bold text-gr-text bg-gr-soft px-2 py-0.5 rounded-md shrink-0">
                     Select Date
                   </span>
                   <input suppressHydrationWarning
@@ -2525,7 +2525,7 @@ export function MobileHomeNativeView({
                 <div className="grid grid-cols-2 divide-x divide-[#EEF0F2]">
                   {/* Pick-up date */}
                   <label className="relative flex items-center gap-2.5 h-[50px] px-3 cursor-pointer hover:bg-slate-50/70 transition">
-                    <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                       <Calendar className="w-3.5 h-3.5 stroke-[2.2]" />
                     </span>
                     <div className="flex-1 min-w-0">
@@ -2557,7 +2557,7 @@ export function MobileHomeNativeView({
 
                   {/* Return date */}
                   <label className="relative flex items-center gap-2.5 h-[50px] px-3 cursor-pointer hover:bg-slate-50/70 transition">
-                    <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                       <Calendar className="w-3.5 h-3.5 stroke-[2.2]" />
                     </span>
                     <div className="flex-1 min-w-0">
@@ -2594,14 +2594,14 @@ export function MobileHomeNativeView({
                 <div className="p-3 hover:bg-slate-50/50 transition">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-md bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-md bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                         <SlidersHorizontal className="w-3.5 h-3.5 stroke-[2.2]" />
                       </span>
                       <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wide">
                         Transmission
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-[#0B6B4F]">
+                    <span className="text-xs font-bold text-gr-text">
                       {selectedTransmission === 'All' ? 'Any' : selectedTransmission}
                     </span>
                   </div>
@@ -2618,7 +2618,7 @@ export function MobileHomeNativeView({
                           }}
                           className={`h-9 rounded-lg text-xs font-bold transition flex items-center justify-center cursor-pointer select-none ${
                             isSelected
-                              ? 'bg-[#0B6B4F] text-white shadow-xs'
+                              ? 'bg-gr-fill text-white shadow-xs'
                               : 'text-slate-600 hover:text-slate-900 bg-white/40 hover:bg-white'
                           }`}
                         >
@@ -2638,7 +2638,7 @@ export function MobileHomeNativeView({
                     onClick={() => setCarCategorySheetOpen(true)}
                     className="flex items-center gap-2 h-[50px] px-3 text-left hover:bg-slate-50/70 transition cursor-pointer border-0 bg-transparent"
                   >
-                    <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                       <Car className="w-3.5 h-3.5 stroke-[2.2]" />
                     </span>
                     <div className="flex-1 min-w-0">
@@ -2657,7 +2657,7 @@ export function MobileHomeNativeView({
                     onClick={() => setPriceSheetOpen(true)}
                     className="flex items-center gap-2 h-[50px] px-3 text-left hover:bg-slate-50/70 transition cursor-pointer border-0 bg-transparent"
                   >
-                    <span className="w-7 h-7 rounded-lg bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                       <Clock className="w-3.5 h-3.5 stroke-[2.2]" />
                     </span>
                     <div className="flex-1 min-w-0">
@@ -2720,7 +2720,7 @@ export function MobileHomeNativeView({
                       : `Found ${count} listings in ${searchWhere || city}`
                   );
                 }}
-                className="flex-1 h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-md cursor-pointer"
+                className="flex-1 h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-md cursor-pointer"
               >
                 <Search className="w-4 h-4 stroke-[2.4]" />
                 <span className="truncate">
@@ -2789,7 +2789,7 @@ export function MobileHomeNativeView({
                 value={citySearchQuery}
                 onChange={(e) => setCitySearchQuery(e.target.value)}
                 placeholder="Search city..."
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0B6B4F]"
+                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-gr-text"
               />
               {citySearchQuery && (
                 <button
@@ -2831,14 +2831,14 @@ export function MobileHomeNativeView({
                         showToast(`City set to ${c.name}`);
                       }}
                       className={`w-full flex items-center justify-between py-3 px-3 text-left hover:bg-slate-50 transition cursor-pointer font-semibold text-[15px] rounded-lg ${
-                        isSelected ? 'bg-emerald-50 text-[#0B6B4F] font-bold' : 'text-[#101828]'
+                        isSelected ? 'bg-gr-soft text-gr-text font-bold' : 'text-[#101828]'
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
-                        <MapPin className={`w-4.5 h-4.5 ${isSelected ? 'text-[#0B6B4F]' : 'text-slate-400'}`} />
+                        <MapPin className={`w-4.5 h-4.5 ${isSelected ? 'text-gr-text' : 'text-slate-400'}`} />
                         <span>{c.name}</span>
                       </span>
-                      {isSelected && <Check className="w-5 h-5 text-[#0B6B4F] stroke-[2.6]" />}
+                      {isSelected && <Check className="w-5 h-5 text-gr-text stroke-[2.6]" />}
                     </button>
                   );
                 })}
@@ -2846,7 +2846,7 @@ export function MobileHomeNativeView({
               {/* Dynamic Registered Partner / Lister Cities */}
               {dynamicCities.some(c => !c.isFamous) && (
                 <>
-                  <div className="px-3 py-1.5 text-[11px] font-bold text-[#0B6B4F] uppercase tracking-wider bg-emerald-50/60 rounded-md mt-2 mb-1">
+                  <div className="px-3 py-1.5 text-[11px] font-bold text-gr-soft-text uppercase tracking-wider bg-gr-soft/70 rounded-md mt-2 mb-1">
                     Registered Partner Cities
                   </div>
                   {dynamicCities
@@ -2873,17 +2873,17 @@ export function MobileHomeNativeView({
                             showToast(`City set to ${c.name}`);
                           }}
                           className={`w-full flex items-center justify-between py-3 px-3 text-left hover:bg-slate-50 transition cursor-pointer font-semibold text-[15px] rounded-lg ${
-                            isSelected ? 'bg-emerald-50 text-[#0B6B4F] font-bold' : 'text-[#101828]'
+                            isSelected ? 'bg-gr-soft text-gr-text font-bold' : 'text-[#101828]'
                           }`}
                         >
                           <span className="flex items-center gap-2.5">
-                            <MapPin className={`w-4.5 h-4.5 ${isSelected ? 'text-[#0B6B4F]' : 'text-slate-400'}`} />
+                            <MapPin className={`w-4.5 h-4.5 ${isSelected ? 'text-gr-text' : 'text-slate-400'}`} />
                             <span>{c.name}</span>
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-[#08513C] text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-gr-soft text-gr-soft-text text-[10px] font-bold">
                               Partner City
                             </span>
                           </span>
-                          {isSelected && <Check className="w-5 h-5 text-[#0B6B4F] stroke-[2.6]" />}
+                          {isSelected && <Check className="w-5 h-5 text-gr-text stroke-[2.6]" />}
                         </button>
                       );
                     })}
@@ -2903,9 +2903,9 @@ export function MobileHomeNativeView({
                     setCitySearchQuery('');
                     showToast(`City set to ${cap}`);
                   }}
-                  className="w-full mt-2 py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100/70 border border-emerald-200 text-[#08513C] font-bold text-xs flex items-center justify-center gap-2 transition"
+                  className="w-full mt-2 py-2.5 px-3 rounded-xl bg-gr-soft hover:opacity-90 border border-gr-soft-line text-gr-soft-text font-bold text-xs flex items-center justify-center gap-2 transition"
                 >
-                  <MapPin className="w-4 h-4 text-[#0B6B4F]" />
+                  <MapPin className="w-4 h-4 text-gr-text" />
                   <span>Select &ldquo;{citySearchQuery.trim()}&rdquo;</span>
                 </button>
               )}
@@ -2955,7 +2955,7 @@ export function MobileHomeNativeView({
                 value={c2cSearchQuery}
                 onChange={(e) => setC2cSearchQuery(e.target.value)}
                 placeholder="Search city hub or terminal..."
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0B6B4F]"
+                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-gr-text"
               />
               {c2cSearchQuery && (
                 <button
@@ -2979,14 +2979,14 @@ export function MobileHomeNativeView({
                     showToast('Showing all destination cities');
                   }}
                   className={`w-full flex items-center justify-between py-3 px-2 text-left hover:bg-slate-50 transition cursor-pointer font-semibold text-[15px] rounded-lg ${
-                    !c2cToCity ? 'bg-emerald-50 text-[#0B6B4F] font-bold' : 'text-[#101828]'
+                    !c2cToCity ? 'bg-emerald-50 text-gr-text font-bold' : 'text-[#101828]'
                   }`}
                 >
                   <span className="flex items-center gap-2">
-                    <Flag className={`w-4 h-4 ${!c2cToCity ? 'text-[#0B6B4F]' : 'text-slate-400'}`} />
+                    <Flag className={`w-4 h-4 ${!c2cToCity ? 'text-gr-text' : 'text-slate-400'}`} />
                     <span>All Destinations (Any City)</span>
                   </span>
-                  {!c2cToCity && <Check className="w-5 h-5 text-[#0B6B4F] stroke-[2.6]" />}
+                  {!c2cToCity && <Check className="w-5 h-5 text-gr-text stroke-[2.6]" />}
                 </button>
               )}
               {INTERCITY_CITIES
@@ -3005,14 +3005,14 @@ export function MobileHomeNativeView({
                         showToast(`${c2cPickerSheetOpen === 'from' ? 'Departure' : 'Destination'} set to ${hub}`);
                       }}
                       className={`w-full flex items-center justify-between py-3 px-2 text-left hover:bg-slate-50 transition cursor-pointer font-semibold text-[15px] rounded-lg ${
-                        isSelected ? 'bg-emerald-50 text-[#0B6B4F] font-bold' : 'text-[#101828]'
+                        isSelected ? 'bg-gr-soft text-gr-text font-bold' : 'text-[#101828]'
                       }`}
                     >
                       <span className="flex items-center gap-2">
-                        <MapPin className={`w-4 h-4 ${isSelected ? 'text-[#0B6B4F]' : 'text-slate-400'}`} />
+                        <MapPin className={`w-4 h-4 ${isSelected ? 'text-gr-text' : 'text-slate-400'}`} />
                         <span>{hub}</span>
                       </span>
-                      {isSelected && <Check className="w-5 h-5 text-[#0B6B4F] stroke-[2.6]" />}
+                      {isSelected && <Check className="w-5 h-5 text-gr-text stroke-[2.6]" />}
                     </button>
                   );
                 })}
@@ -3062,7 +3062,7 @@ export function MobileHomeNativeView({
                 value={shuttleAreaSearchQuery}
                 onChange={(e) => setShuttleAreaSearchQuery(e.target.value)}
                 placeholder={`Search corridor stops in ${shuttleCity || city}...`}
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0B6B4F]"
+                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-gr-text"
               />
               {shuttleAreaSearchQuery && (
                 <button
@@ -3092,14 +3092,14 @@ export function MobileHomeNativeView({
                         showToast(`${shuttleAreaSheetOpen === 'pickup' ? 'Pick-up' : 'Drop-off'} stop set to ${area}`);
                       }}
                       className={`w-full flex items-center justify-between py-3 px-2 text-left hover:bg-slate-50 transition cursor-pointer font-semibold text-[15px] rounded-lg ${
-                        isSelected ? 'bg-emerald-50 text-[#0B6B4F] font-bold' : 'text-[#101828]'
+                        isSelected ? 'bg-gr-soft text-gr-text font-bold' : 'text-[#101828]'
                       }`}
                     >
                       <span className="flex items-center gap-2">
-                        <Navigation className={`w-4 h-4 ${isSelected ? 'text-[#0B6B4F]' : 'text-slate-400'}`} />
+                        <Navigation className={`w-4 h-4 ${isSelected ? 'text-gr-text' : 'text-slate-400'}`} />
                         <span>{area}</span>
                       </span>
-                      {isSelected && <Check className="w-5 h-5 text-[#0B6B4F] stroke-[2.6]" />}
+                      {isSelected && <Check className="w-5 h-5 text-gr-text stroke-[2.6]" />}
                     </button>
                   );
                 })}
@@ -3149,7 +3149,7 @@ export function MobileHomeNativeView({
                 value={moverAreaSearchQuery}
                 onChange={(e) => setMoverAreaSearchQuery(e.target.value)}
                 placeholder="Search area, sector, housing scheme..."
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0B6B4F]"
+                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-gr-text"
               />
               {moverAreaSearchQuery && (
                 <button
@@ -3174,13 +3174,13 @@ export function MobileHomeNativeView({
                   setMoverAreaSearchQuery('');
                   showToast(`${moverAreaSheetOpen === 'from' ? 'Pickup' : 'Drop-off'} location set to "${custom}"`);
                 }}
-                className="w-full flex items-center justify-between py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#0B6B4F] text-left transition cursor-pointer font-bold text-xs border border-emerald-200 mt-1"
+                className="w-full flex items-center justify-between py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-gr-text text-left transition cursor-pointer font-bold text-xs border border-emerald-200 mt-1"
               >
                 <span className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#0B6B4F] shrink-0" />
+                  <MapPin className="w-4 h-4 text-gr-text shrink-0" />
                   <span>Use custom address: <strong>&ldquo;{moverAreaSearchQuery.trim()}&rdquo;</strong></span>
                 </span>
-                <span className="text-[11px] font-bold text-[#0B6B4F] bg-white px-2.5 py-0.5 rounded-md shadow-2xs shrink-0">
+                <span className="text-[11px] font-bold text-gr-text bg-white px-2.5 py-0.5 rounded-md shadow-2xs shrink-0">
                   Select
                 </span>
               </button>
@@ -3203,14 +3203,14 @@ export function MobileHomeNativeView({
                         showToast(`${moverAreaSheetOpen === 'from' ? 'Pickup' : 'Drop-off'} location set to ${area}`);
                       }}
                       className={`w-full flex items-center justify-between py-3 px-2 text-left hover:bg-slate-50 transition cursor-pointer font-semibold text-[15px] rounded-lg ${
-                        isSelected ? 'bg-emerald-50 text-[#0B6B4F] font-bold' : 'text-[#101828]'
+                        isSelected ? 'bg-gr-soft text-gr-text font-bold' : 'text-[#101828]'
                       }`}
                     >
                       <span className="flex items-center gap-2">
-                        <Truck className={`w-4 h-4 ${isSelected ? 'text-[#0B6B4F]' : 'text-slate-400'}`} />
+                        <Truck className={`w-4 h-4 ${isSelected ? 'text-gr-text' : 'text-slate-400'}`} />
                         <span>{area}</span>
                       </span>
-                      {isSelected && <Check className="w-5 h-5 text-[#0B6B4F] stroke-[2.6]" />}
+                      {isSelected && <Check className="w-5 h-5 text-gr-text stroke-[2.6]" />}
                     </button>
                   );
                 })}
@@ -3268,11 +3268,11 @@ export function MobileHomeNativeView({
                       showToast(`Transmission set to ${opt.label}`);
                     }}
                     className={`w-full flex items-center justify-between py-3.5 px-3 text-left hover:bg-slate-50 transition cursor-pointer font-semibold text-[15px] rounded-lg ${
-                      isSelected ? 'bg-emerald-50 text-[#0B6B4F] font-bold' : 'text-[#101828]'
+                      isSelected ? 'bg-gr-soft text-gr-text font-bold' : 'text-[#101828]'
                     }`}
                   >
                     <span>{opt.label}</span>
-                    {isSelected && <Check className="w-5 h-5 text-[#0B6B4F] stroke-[2.6]" />}
+                    {isSelected && <Check className="w-5 h-5 text-gr-text stroke-[2.6]" />}
                   </button>
                 );
               })}
@@ -3326,11 +3326,11 @@ export function MobileHomeNativeView({
                       showToast(`Vehicle category set to ${catLabel}`);
                     }}
                     className={`w-full flex items-center justify-between py-3.5 px-3 text-left hover:bg-slate-50 transition cursor-pointer font-semibold text-[15px] rounded-lg ${
-                      isSelected ? 'bg-emerald-50 text-[#0B6B4F] font-bold' : 'text-[#101828]'
+                      isSelected ? 'bg-gr-soft text-gr-text font-bold' : 'text-[#101828]'
                     }`}
                   >
                     <span>{catLabel}</span>
-                    {isSelected && <Check className="w-5 h-5 text-[#0B6B4F] stroke-[2.6]" />}
+                    {isSelected && <Check className="w-5 h-5 text-gr-text stroke-[2.6]" />}
                   </button>
                 );
               })}
@@ -3390,11 +3390,11 @@ export function MobileHomeNativeView({
                       showToast(`Budget set to ${opt.label}`);
                     }}
                     className={`w-full flex items-center justify-between py-3.5 px-3 text-left hover:bg-slate-50 transition cursor-pointer font-semibold text-[15px] rounded-lg ${
-                      isSelected ? 'bg-emerald-50 text-[#0B6B4F] font-bold' : 'text-[#101828]'
+                      isSelected ? 'bg-gr-soft text-gr-text font-bold' : 'text-[#101828]'
                     }`}
                   >
                     <span>{opt.label}</span>
-                    {isSelected && <Check className="w-5 h-5 text-[#0B6B4F] stroke-[2.6]" />}
+                    {isSelected && <Check className="w-5 h-5 text-gr-text stroke-[2.6]" />}
                   </button>
                 );
               })}

@@ -304,7 +304,7 @@ export async function GET(req: NextRequest) {
         whatsapp: waStr,
         image: imgs[0] || '',
         images: imgs,
-        tint: '#E9F3EE',
+        tint: '#FFF1D6',
         rating: 4.9,
         isFeaturedDb: Boolean(l.is_featured || l.ad_tier === 'FEATURED'),
         isTopTrusted: Boolean(l.is_top_trusted),

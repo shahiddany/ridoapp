@@ -46,7 +46,7 @@ export function RidoBrandLogo({
   const useDarkAsset = isDark || onDarkSurface;
   const rawBrandName = branding.portalName || 'GoRido';
   const brandName = /^(safar(pk)?|rido)$/i.test(rawBrandName.trim()) ? 'GoRido' : rawBrandName;
-  const accentHex = branding.primaryColorHex || '#0B6B4F';
+  const accentHex = branding.primaryColorHex || '#14213D';
 
   let resolvedLogoUrl = '';
   if (variant === 'splash') {
@@ -70,12 +70,18 @@ export function RidoBrandLogo({
         : size === 'sm' || variant === 'mobile'
         ? 'h-8 w-auto max-w-[140px]'
         : 'h-9 w-auto max-w-[175px]';
-    const imgNode = (
+    const imgNode = imgClassName ? (
+      <img
+        src={resolvedLogoUrl}
+        alt={brandName}
+        className={`${imgClassName} object-contain`}
+      />
+    ) : (
       <span className={`inline-flex items-center gap-2 ${className}`}>
         <img
           src={resolvedLogoUrl}
           alt={brandName}
-          className={`${imgClassName || defaultSizeClass} object-contain`}
+          className={`${defaultSizeClass} object-contain`}
         />
       </span>
     );
@@ -118,7 +124,7 @@ export function RidoBrandLogo({
               onDarkSurface ? 'text-white' : 'text-[var(--ink)]'
             }`}
           >
-            <span className={onDarkSurface ? 'text-[#7EE8C4]' : 'text-[var(--a)]'}>Go</span>
+            <span className={onDarkSurface ? 'text-[#FFB020]' : 'text-[var(--a)]'}>Go</span>
             <span>Rido</span>
           </span>
         ) : (

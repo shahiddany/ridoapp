@@ -39,11 +39,18 @@ describe('City-to-City Intercity Flow Verification', () => {
 
   it('includes wishlist toggle, click propagation safety, and paused filter on Desktop & Directory City-to-City', () => {
     const desktopPath = path.resolve(__dirname, '../src/app/page.tsx');
+    const hookPath = path.resolve(__dirname, '../src/hooks/useHomeMarketplace.ts');
+    const cardPath = path.resolve(__dirname, '../src/components/home/parts/HomeListingCard.tsx');
     const dirPath = path.resolve(__dirname, '../src/app/city-to-city/page.tsx');
-    const desktopSource = fs.readFileSync(desktopPath, 'utf-8');
+    const desktopSource = [
+      fs.readFileSync(desktopPath, 'utf-8'),
+      fs.readFileSync(hookPath, 'utf-8'),
+      fs.readFileSync(cardPath, 'utf-8'),
+    ].join('\n');
     const dirSource = fs.readFileSync(dirPath, 'utf-8');
 
-    expect(desktopSource).toContain('toggleSaveRide');
+    expect(desktopSource).toContain('handleToggleSaveCard');
+    expect(desktopSource).toContain('e.stopPropagation()');
     expect(desktopSource).toContain('isListingPaused(ride.id, ride.op)');
     expect(dirSource).toContain('/api/intercity');
     expect(dirSource).toContain('isListingPaused(r.id, r.op)');

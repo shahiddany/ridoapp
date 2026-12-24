@@ -33,9 +33,9 @@ const TONE_CLASSES: Record<
     scrollClass: 'rido-scroll-teal',
   },
   emerald: {
-    focusRing: 'border-[#0B6B4F] ring-2 ring-[#0B6B4F]/15',
-    activeItem: 'bg-emerald-50 text-[#0B6B4F] font-extrabold',
-    iconColor: 'text-[#0B6B4F]',
+    focusRing: 'border-gr-text ring-2 ring-gr-text/15',
+    activeItem: 'bg-gr-soft text-gr-text font-extrabold',
+    iconColor: 'text-gr-text',
     scrollClass: 'rido-scroll-emerald',
   },
   sky: {

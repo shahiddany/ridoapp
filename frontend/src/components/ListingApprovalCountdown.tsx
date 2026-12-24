@@ -41,34 +41,34 @@ interface CountdownPalette {
 }
 
 const COUNTDOWN_PALETTES: Record<RoleThemeTone, CountdownPalette> = {
-  // Rent-a-Car Fleet Lister (#0B6B4F Emerald)
+  // Rent-a-Car Fleet Lister (#14213D Emerald)
   emerald: {
     roleBadge: 'Fleet Safety Verification',
     outerCard:
-      'bg-gradient-to-br from-emerald-50/95 via-white to-emerald-100/55 border-emerald-200/90 shadow-[0_8px_24px_-12px_rgba(11,107,79,0.24)]',
-    accentTopStrip: 'from-[#0B6B4F] via-emerald-500 to-emerald-400',
+      'bg-gradient-to-br from-emerald-50/95 via-white to-emerald-100/55 border-emerald-200/90 shadow-[0_8px_24px_-12px_rgba(20,33,61,0.24)]',
+    accentTopStrip: 'from-gr-fill via-emerald-500 to-emerald-400',
     glowPrimary: 'bg-emerald-400/20',
-    glowSecondary: 'bg-[#0B6B4F]/10',
-    statusPill: 'bg-[#0B6B4F]/10 border-[#0B6B4F]/25 text-[#0B6B4F]',
-    pulsePing: 'bg-[#0B6B4F]',
-    pulseDot: 'bg-[#0B6B4F]',
+    glowSecondary: 'bg-gr-fill/10',
+    statusPill: 'bg-gr-fill/10 border-gr-text/25 text-gr-text',
+    pulsePing: 'bg-gr-fill',
+    pulseDot: 'bg-gr-fill',
     titleText: 'text-slate-900',
     timerShell: 'bg-white/95 border-emerald-200/90 shadow-2xs',
-    clockIcon: 'text-[#0B6B4F]',
-    minusSign: 'text-[#0B6B4F]',
+    clockIcon: 'text-gr-text',
+    minusSign: 'text-gr-text',
     digitPod: 'bg-emerald-50/90 border-emerald-200/80',
     digitText: 'text-emerald-950',
-    unitText: 'text-[#0B6B4F]/75',
-    colonText: 'text-[#0B6B4F]/70',
-    secPod: 'bg-[#0B6B4F] border-[#08513C] shadow-2xs',
+    unitText: 'text-gr-text/75',
+    colonText: 'text-gr-text/70',
+    secPod: 'bg-gr-fill border-gr-soft-text shadow-2xs',
     secDigitText: 'text-white',
     secUnitText: 'text-emerald-100',
     railBg: 'bg-emerald-950/10',
-    railFill: 'from-[#0B6B4F] via-emerald-500 to-teal-400',
-    shieldBox: 'bg-[#0B6B4F]/10 text-[#0B6B4F]',
+    railFill: 'from-gr-fill via-emerald-500 to-teal-400',
+    shieldBox: 'bg-gr-fill/10 text-gr-text',
     copyText: 'text-slate-600',
-    copyStrong: 'text-[#0B6B4F]',
-    priorityBadge: 'bg-[#0B6B4F] text-white border-[#08513C]',
+    copyStrong: 'text-gr-text',
+    priorityBadge: 'bg-gr-fill text-white border-gr-soft-text',
   },
 
   // City-to-City Intercity Highway Operator (#0D9488 Teal)
@@ -414,11 +414,11 @@ const LIVE_STRIP_PALETTES: Record<
 > = {
   emerald: {
     shell: 'bg-emerald-50/90 border-emerald-200/90 text-emerald-950',
-    dot: 'bg-[#0B6B4F]',
+    dot: 'bg-gr-fill',
     ping: 'bg-emerald-500',
-    badge: 'text-[#0B6B4F]',
+    badge: 'text-gr-text',
     text: 'text-slate-600',
-    datePill: 'bg-white border-emerald-200 text-[#0B6B4F]',
+    datePill: 'bg-white border-emerald-200 text-gr-text',
   },
   teal: {
     shell: 'bg-teal-50/90 border-teal-200/90 text-teal-950',

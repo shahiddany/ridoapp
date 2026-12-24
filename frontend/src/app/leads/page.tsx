@@ -194,7 +194,7 @@ export default function LeadsReportPage() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="h-10 px-4 rounded-xl bg-[var(--a)] font-heading font-bold text-xs text-white hover:opacity-95 transition cursor-pointer"
+              className="h-10 px-4 rounded-xl bg-[var(--g)] font-heading font-bold text-xs text-white hover:opacity-95 transition cursor-pointer"
             >
               {t('Print / PDF', 'Print / PDF')}
             </button>
@@ -209,7 +209,7 @@ export default function LeadsReportPage() {
               type="button"
               onClick={() => setRangeIdx(idx)}
               className={`h-9 px-3.5 rounded-xl text-xs font-heading font-bold border transition cursor-pointer ${rangeIdx === idx
-                ? 'bg-[var(--a)] text-white border-[var(--a)]'
+                ? 'bg-[var(--g)] text-white border-[var(--a)]'
                 : 'bg-[var(--card)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--a)]'
                 }`}
             >

@@ -44,11 +44,11 @@ export function MobileSplashScreen() {
 
   return (
     <div
-      className={`fixed inset-0 z-[99999] rido-hero-gradient text-white flex flex-col items-center justify-center gap-4 px-6 md:hidden transition-all duration-350 select-none ${
+      className={`fixed inset-0 z-[99999] bg-[#FFF7E8] dark:bg-[#0B1120] flex flex-col items-center justify-center gap-4 px-6 md:hidden transition-all duration-350 select-none ${
         isFading ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
-      <RidoBrandLogo variant="splash" onDarkSurface />
+      <RidoBrandLogo variant="splash" imgClassName="h-40 w-40" />
     </div>
   );
 }

@@ -167,7 +167,7 @@ export default function VerifyPage() {
         {isSubmitted ? (
           <div className="rido-card p-7 sm:p-9 space-y-4 border-[var(--a)]">
             <div className="flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-full bg-[var(--a)] text-white flex items-center justify-center font-bold">
+              <span className="w-9 h-9 rounded-full bg-[var(--g)] text-white flex items-center justify-center font-bold">
                 <Check className="w-5 h-5" />
               </span>
               <h2 className="font-heading font-extrabold text-xl text-[var(--ink)]">
@@ -192,7 +192,7 @@ export default function VerifyPage() {
             </div>
             <Link
               href={dashHref}
-              className="inline-flex min-h-[46px] px-6 rounded-2xl bg-[var(--a)] text-white font-heading font-bold text-sm items-center justify-center hover:opacity-95 transition"
+              className="inline-flex min-h-[46px] px-6 rounded-2xl bg-[var(--g)] text-white font-heading font-bold text-sm items-center justify-center hover:opacity-95 transition"
             >
               {t('Go to my dashboard', 'Apne dashboard par jayein')}
             </Link>
@@ -413,7 +413,7 @@ export default function VerifyPage() {
                 type="button"
                 disabled={submitting || blUploading || cnicUploading}
                 onClick={() => void handleSubmitVerification()}
-                className="w-full h-12 rounded-2xl bg-[var(--a)] text-white font-heading font-extrabold text-sm flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-50 transition cursor-pointer shadow-sm"
+                className="w-full h-12 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-sm flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-50 transition cursor-pointer shadow-sm"
               >
                 <span>
                   {submitting

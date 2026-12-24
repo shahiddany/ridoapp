@@ -224,7 +224,7 @@ export function AdminHelpCenterTab({ readOnly = false }: { readOnly?: boolean } 
               type="button"
               disabled={saving || loading}
               onClick={() => persistConfig(config)}
-              className="px-4 py-2.5 rounded-xl bg-[#0B6B4F] hover:bg-emerald-700 text-white font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm transition disabled:opacity-50"
+              className="px-4 py-2.5 rounded-xl bg-gr-fill hover:bg-emerald-700 text-white font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm transition disabled:opacity-50"
             >
               {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               <span>{saving ? 'Saving...' : 'Save All Changes'}</span>
@@ -519,7 +519,7 @@ export function AdminHelpCenterTab({ readOnly = false }: { readOnly?: boolean } 
             onClick={() => setActiveTopicFilter('ALL')}
             className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer transition ${
               activeTopicFilter === 'ALL'
-                ? 'bg-[#0B6B4F] text-white'
+                ? 'bg-gr-fill text-white'
                 : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
             }`}
           >
@@ -534,7 +534,7 @@ export function AdminHelpCenterTab({ readOnly = false }: { readOnly?: boolean } 
                 onClick={() => setActiveTopicFilter(t.id)}
                 className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer transition ${
                   activeTopicFilter === t.id
-                    ? 'bg-[#0B6B4F] text-white'
+                    ? 'bg-gr-fill text-white'
                     : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
                 }`}
               >
@@ -613,7 +613,7 @@ export function AdminHelpCenterTab({ readOnly = false }: { readOnly?: boolean } 
             type="button"
             disabled={saving}
             onClick={() => persistConfig(config)}
-            className="px-5 py-2.5 rounded-xl bg-[#0B6B4F] hover:bg-emerald-700 text-white font-extrabold flex items-center gap-2 cursor-pointer shadow-md"
+            className="px-5 py-2.5 rounded-xl bg-gr-fill hover:bg-emerald-700 text-white font-extrabold flex items-center gap-2 cursor-pointer shadow-md"
           >
             <Save className="w-4 h-4" />
             <span>Save All Help Centre &amp; FAQ Edits to Neon DB</span>

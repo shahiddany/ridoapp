@@ -116,11 +116,11 @@ export function DashboardStoreWidget({
     emerald: {
       cardBorder: 'border-emerald-200/80',
       headerStrip: 'bg-emerald-50/70 border-b border-emerald-100',
-      badgeActive: 'bg-[#0B6B4F] text-white border-[#0B6B4F]',
+      badgeActive: 'bg-gr-fill text-white border-gr-text',
       urlBox: 'bg-slate-900 border-slate-800',
       urlAccent: 'text-emerald-300',
-      copyBtn: 'bg-[#0B6B4F] hover:bg-[#08513C] text-white',
-      openBtn: 'border-emerald-200 bg-white hover:bg-emerald-50 text-[#0B6B4F]',
+      copyBtn: 'bg-gr-fill hover:bg-gr-fill-hover text-white',
+      openBtn: 'border-emerald-200 bg-white hover:bg-emerald-50 text-gr-text',
     },
     teal: {
       cardBorder: 'border-teal-200/90',

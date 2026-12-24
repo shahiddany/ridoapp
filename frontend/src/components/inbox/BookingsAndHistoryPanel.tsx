@@ -162,7 +162,7 @@ export function BookingsAndHistoryPanel({
             type="button"
             disabled={!who.id || opening === row.id}
             onClick={() => openBooking(row)}
-            className="px-2.5 py-1.5 rounded-lg bg-[#0B6B4F] text-white text-[11px] font-bold flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg bg-gr-fill text-white text-[11px] font-bold flex items-center gap-1 disabled:opacity-40 cursor-pointer"
           >
             <MessagesSquare className="w-3.5 h-3.5" /> Open chat
           </button>

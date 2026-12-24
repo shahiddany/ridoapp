@@ -42,6 +42,7 @@ import {
   Lock,
   BarChart2,
   BookOpen,
+  Calendar,
   Globe,
 } from 'lucide-react';
 import { WebsiteManagementStudio } from '@/components/WebsiteManagementStudio';
@@ -56,6 +57,7 @@ import {
   ConciergeTabMode,
 } from '@/components/ConciergePartnerManagerModal';
 import { AdminMultiCategoryListingsPanel } from '@/components/AdminMultiCategoryListingsPanel';
+import { ConciergeEventRequestsDesk } from '@/components/ConciergeEventRequestsDesk';
 import { ListingInspectionApprovalModal } from '@/components/ListingInspectionApprovalModal';
 import {
   TID_PENDING_MARKER,
@@ -214,6 +216,7 @@ export default function AgentDashboardPage() {
 
   const [activeTab, setActiveTab] = useState<
     | 'website_management'
+    | 'event_requests'
     | 'assigned_leads'
     | 'subscription_leads'
     | 'listings'
@@ -227,6 +230,16 @@ export default function AgentDashboardPage() {
     | 'analytics'
     | 'profile'
   >('assigned_leads');
+  const [assignedEventCount, setAssignedEventCount] = useState(0);
+
+  useEffect(() => {
+    fetch(`/api/concierge-requests?t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success) setAssignedEventCount(Number(d.newCount || 0));
+      })
+      .catch(() => {});
+  }, [activeTab]);
 
   const hasSyncedAgentTabRef = React.useRef(false);
   useEffect(() => {
@@ -1439,7 +1452,7 @@ export default function AgentDashboardPage() {
     return (
       <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
         <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-          <div className="w-12 h-12 rounded-2xl bg-[#0B6B4F] text-white flex items-center justify-center font-black text-2xl mx-auto shadow-lg">
+          <div className="w-12 h-12 rounded-2xl bg-gr-fill text-white flex items-center justify-center font-black text-2xl mx-auto shadow-lg">
             R
           </div>
           <h2 className="mt-4 text-2xl font-heading font-black text-white">
@@ -1508,7 +1521,7 @@ export default function AgentDashboardPage() {
 
               <button
                 type="submit"
-                className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs transition shadow cursor-pointer flex items-center justify-center gap-2"
+                className="w-full h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-heading font-extrabold text-xs transition shadow cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>Authenticate & Access Workspace</span>
               </button>
@@ -1569,6 +1582,12 @@ export default function AgentDashboardPage() {
                     label: 'Leads',
                     icon: Target,
                     badgeCount: myAssignedLeadsCount + myAssignedUsersCount || undefined,
+                  },
+                  {
+                    id: 'event_requests',
+                    label: 'Event Bookings',
+                    icon: Calendar,
+                    badgeCount: assignedEventCount || undefined,
                   },
                 ]
               : []),
@@ -1692,6 +1711,10 @@ export default function AgentDashboardPage() {
       subtitle: 'Manage Website Branding, Header, Footer, Socials, Payment Icons, Announcements, Coupons & Pages',
     },
     assigned_leads: { title: 'Leads', subtitle: `${currentAgent.desk || 'Operations Desk'} · Assigned leads & partner onboarding` },
+    event_requests: {
+      title: 'Assigned Event & Custom Bookings',
+      subtitle: 'Wedding, Airport Pickup, Family Event & Custom requests assigned by Super Admin with customer Date & Time',
+    },
     lookup: { title: 'Lookup', subtitle: 'Search any user, phone, CNIC, booking ref or vehicle plate' },
     complaints: { title: 'Complaints', subtitle: 'Support tickets, fraud reports & direct call details' },
     listings: { title: 'Approve ads', subtitle: 'Inspect photos, documents & partner subscription before live approval' },
@@ -1726,7 +1749,7 @@ export default function AgentDashboardPage() {
             <button
               type="button"
               onClick={() => setActiveTab('manual_lister')}
-              className="h-[44px] px-4 rounded-[15px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="h-[44px] px-4 rounded-[15px] bg-[var(--g)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>+ Register partner</span>
@@ -1761,7 +1784,7 @@ export default function AgentDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('payments')}
-                    className="px-3.5 py-1.5 rounded-[12px] bg-[var(--a)] hover:bg-[var(--a2)] text-white text-xs font-bold cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-[12px] bg-[var(--g)] hover:bg-[var(--a2)] text-white text-xs font-bold cursor-pointer"
                   >
                     Check payments ({dbPendingSubs.length})
                   </button>
@@ -2231,7 +2254,7 @@ export default function AgentDashboardPage() {
                 agentStaffId={currentAgent.staffId}
                 allowExport={hasAnalyticsPerm}
                 allowClaim={true}
-                accentColor="#0B6B4F"
+                accentColor="#14213D"
               />
             </div>
           )}
@@ -2273,7 +2296,7 @@ export default function AgentDashboardPage() {
                           key={l.id}
                           className={`p-4 rounded-2xl border-2 space-y-3 transition ${
                             isRowHighlighted
-                              ? 'border-[#0B6B4F] ring-4 ring-emerald-100 bg-emerald-50/40'
+                              ? 'border-gr-text ring-4 ring-emerald-100 bg-emerald-50/40'
                               : 'border-amber-200 bg-amber-50/40'
                           }`}
                         >
@@ -2301,15 +2324,15 @@ export default function AgentDashboardPage() {
                                     setHighlightedAgentListingId(String(l.id));
                                     setInspectingAgentListing(l);
                                   }}
-                                  className="w-24 h-16 rounded-xl bg-[#E9F3EE] border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
+                                  className="w-24 h-16 rounded-xl bg-gr-soft border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
                                 >
-                                  <Car className="w-6 h-6 text-[#0B6B4F]" />
+                                  <Car className="w-6 h-6 text-gr-text" />
                                 </button>
                               )}
                               <div>
                                 <div className="flex flex-wrap items-center gap-2">
                                   {isRowHighlighted && (
-                                    <span className="px-2 py-0.5 rounded bg-[#0B6B4F] text-white text-[10px] font-black uppercase">
+                                    <span className="px-2 py-0.5 rounded bg-gr-fill text-white text-[10px] font-black uppercase">
                                       ● Last Inspected
                                     </span>
                                   )}
@@ -2322,7 +2345,7 @@ export default function AgentDashboardPage() {
                                       setHighlightedAgentListingId(String(l.id));
                                       setInspectingAgentListing(l);
                                     }}
-                                    className="font-bold text-sm text-slate-900 hover:text-[#0B6B4F] text-left cursor-pointer"
+                                    className="font-bold text-sm text-slate-900 hover:text-gr-text text-left cursor-pointer"
                                   >
                                     {l.title || 'Vehicle Listing'}
                                   </button>
@@ -2351,7 +2374,7 @@ export default function AgentDashboardPage() {
                                   setHighlightedAgentListingId(String(l.id));
                                   setInspectingAgentListing(l);
                                 }}
-                                className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                                className="px-4 py-2 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 <span>Inspect Details &amp; Approve</span>
@@ -2472,7 +2495,7 @@ export default function AgentDashboardPage() {
                             setHighlightedAgentListingId(String(l.id));
                             setInspectingAgentListing(l);
                           }}
-                          className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                          className="px-4 py-2 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Inspect &amp; Re-Approve</span>
@@ -3252,7 +3275,7 @@ export default function AgentDashboardPage() {
                                       : 'listings',
                                   })
                                 }
-                                className="px-2.5 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white font-extrabold text-xs transition cursor-pointer flex items-center gap-1"
+                                className="px-2.5 py-1.5 rounded-lg bg-gr-fill hover:bg-gr-fill-hover text-white font-extrabold text-xs transition cursor-pointer flex items-center gap-1"
                               >
                                 <Sparkles className="w-3 h-3" />
                                 <span>Manage Partner (Plan · Featured · Ads)</span>
@@ -3824,6 +3847,14 @@ export default function AgentDashboardPage() {
                 setActionNotice(msg);
                 setTimeout(() => setActionNotice(null), 4500);
               }}
+            />
+          )}
+
+          {/* TAB: ASSIGNED EVENT & CUSTOM CONCIERGE BOOKINGS */}
+          {activeTab === 'event_requests' && (
+            <ConciergeEventRequestsDesk
+              mode="AGENT"
+              onNewCountChange={setAssignedEventCount}
             />
           )}
 

@@ -289,7 +289,7 @@ export function ListingInspectionApprovalModal({
         <div className="bg-[#101828] text-white px-5 py-4 flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-md bg-[#0B6B4F] text-white text-[10px] font-black uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-md bg-gr-fill text-white text-[10px] font-black uppercase tracking-wider">
                 Listing Verification &amp; Inspection
               </span>
               <span className="px-2 py-0.5 rounded-md bg-white/15 text-white text-[11px] font-bold">
@@ -347,7 +347,7 @@ export function ListingInspectionApprovalModal({
                   1. Listing Owner &amp; Subscription Eligibility
                 </span>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <UserCheck className="w-4 h-4 text-[#0B6B4F]" />
+                  <UserCheck className="w-4 h-4 text-gr-text" />
                   <strong className="text-sm font-extrabold text-[#101828]">{partnerName}</strong>
                   {isVerifiedPartner && <BlueVerifiedBadge verified size={14} />}
                   {partnerContact !== partnerName && (
@@ -379,7 +379,7 @@ export function ListingInspectionApprovalModal({
               <div className="p-2.5 rounded-xl bg-white border border-slate-200">
                 <span className="text-[10px] font-bold text-slate-500 uppercase block">Contact Details</span>
                 <div className="font-bold text-[#101828] mt-0.5 flex items-center gap-1">
-                  <Phone className="w-3 h-3 text-[#0B6B4F]" />
+                  <Phone className="w-3 h-3 text-gr-text" />
                   <span className="font-mono">{partnerPhone || 'N/A'}</span>
                 </div>
                 {partnerEmail && (
@@ -471,7 +471,7 @@ export function ListingInspectionApprovalModal({
                       key={idx}
                       type="button"
                       onClick={() => setActiveImageIdx(idx)}
-                      className={`w-20 h-14 rounded-xl overflow-hidden border-2 shrink-0 cursor-pointer ${idx === activeImageIdx ? 'border-[#0B6B4F] ring-2 ring-emerald-200' : 'border-slate-200 opacity-75'
+                      className={`w-20 h-14 rounded-xl overflow-hidden border-2 shrink-0 cursor-pointer ${idx === activeImageIdx ? 'border-gr-text ring-2 ring-emerald-200' : 'border-slate-200 opacity-75'
                         }`}
                     >
                       <img src={url} alt={`Thumb ${idx + 1}`} className="w-full h-full object-cover" />
@@ -496,13 +496,13 @@ export function ListingInspectionApprovalModal({
               <div className="p-2.5 rounded-xl bg-white border border-slate-200">
                 <span className="text-[10px] text-slate-500 font-bold block">City / Base</span>
                 <strong className="text-[#101828] inline-flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-[#0B6B4F]" />
+                  <MapPin className="w-3 h-3 text-gr-text" />
                   {listing.city || 'Pakistan'}
                 </strong>
               </div>
               <div className="p-2.5 rounded-xl bg-white border border-slate-200">
                 <span className="text-[10px] text-slate-500 font-bold block">Primary Rate</span>
-                <strong className="text-[#0B6B4F] font-mono text-sm">
+                <strong className="text-gr-text font-mono text-sm">
                   PKR {ratePkr.toLocaleString()} / {rateUnit}
                 </strong>
               </div>
@@ -806,7 +806,7 @@ export function ListingInspectionApprovalModal({
                       ? 'Verified details — approve and publish live'
                       : 'Partner subscription is inactive — activate package first'
                 }
-                className="h-10 px-5 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="h-10 px-5 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>

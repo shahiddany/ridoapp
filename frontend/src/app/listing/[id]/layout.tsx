@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { getNeonSqlClient } from '@/lib/db';
 import { isValidUuid } from '@/lib/apiSecurity';
+import { maskPlate } from '@/lib/plate';
 import { readPublicFeedCache, writePublicFeedCache } from '@/lib/publicFeedMicroCache';
 import { SsrInstantSeedProvider, SsrSeedPayload } from '@/lib/ssrInstantSeedContext';
 import { extractVehicleSeoAttributes } from '@/data/seoConfig';
@@ -54,8 +55,14 @@ async function loadPublicVehicleListing(listingId: string): Promise<any | null> 
       LIMIT 1;
     `;
     if (rows[0] && !rows[0].is_paused && !rows[0].owner_blocked && !rows[0].owner_deactivated) {
-      writePublicFeedCache(cacheKey, { success: true, listing: rows[0] });
-      return rows[0];
+      const publicRow = {
+        ...rows[0],
+        registration_number: rows[0].registration_number
+          ? maskPlate(String(rows[0].registration_number))
+          : rows[0].registration_number,
+      };
+      writePublicFeedCache(cacheKey, { success: true, listing: publicRow });
+      return publicRow;
     }
   } catch {}
   return null;

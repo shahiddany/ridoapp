@@ -247,7 +247,7 @@ export function AdminSystemControlTab() {
           className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer shrink-0 ${
             waOtpEnabled
               ? 'bg-rose-600 hover:bg-rose-700 text-white'
-              : 'bg-[#0B6B4F] hover:bg-emerald-700 text-white'
+              : 'bg-gr-fill hover:bg-emerald-700 text-white'
           }`}
         >
           {isTogglingWa ? 'Saving...' : waOtpEnabled ? 'Disable WhatsApp OTP' : 'Enable WhatsApp OTP'}
@@ -323,7 +323,7 @@ export function AdminSystemControlTab() {
               }}
               className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
                 ocrStatus?.enabled === false
-                  ? 'bg-[#0B6B4F] hover:bg-emerald-700 text-white'
+                  ? 'bg-gr-fill hover:bg-emerald-700 text-white'
                   : 'bg-rose-600 hover:bg-rose-700 text-white'
               }`}
             >
@@ -566,7 +566,7 @@ export function AdminSystemControlTab() {
                 setIsSavingOcrKeys(false);
               }
             }}
-            className="px-4 py-2 rounded-xl bg-[#0B6B4F] hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer transition disabled:opacity-50"
+            className="px-4 py-2 rounded-xl bg-gr-fill hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer transition disabled:opacity-50"
           >
             {isSavingOcrKeys ? 'Saving Keys...' : 'Save AI OCR Keys'}
           </button>
@@ -588,7 +588,7 @@ export function AdminSystemControlTab() {
             type="button"
             onClick={() => handleSaveCityPolicy()}
             disabled={isSavingCities}
-            className="px-4 py-2 rounded-xl bg-[#0B6B4F] hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shrink-0 transition"
+            className="px-4 py-2 rounded-xl bg-gr-fill hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shrink-0 transition"
           >
             {isSavingCities ? 'Saving...' : 'Save City Policy'}
           </button>
@@ -626,7 +626,7 @@ export function AdminSystemControlTab() {
                 onClick={() => setCityPolicy((prev) => ({ ...prev, partnerCityMode: 'ALL' }))}
                 className={`py-1.5 rounded-lg transition cursor-pointer ${
                   cityPolicy.partnerCityMode === 'ALL'
-                    ? 'bg-[#0B6B4F] text-white'
+                    ? 'bg-gr-fill text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -637,7 +637,7 @@ export function AdminSystemControlTab() {
                 onClick={() => setCityPolicy((prev) => ({ ...prev, partnerCityMode: 'SELECTED' }))}
                 className={`py-1.5 rounded-lg transition cursor-pointer ${
                   cityPolicy.partnerCityMode === 'SELECTED'
-                    ? 'bg-[#0B6B4F] text-white'
+                    ? 'bg-gr-fill text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -717,7 +717,7 @@ export function AdminSystemControlTab() {
                     onClick={() => toggleAllowedCity(cName)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                       selected
-                        ? 'bg-[#0B6B4F] text-white border border-emerald-400/50'
+                        ? 'bg-gr-fill text-white border border-emerald-400/50'
                         : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
                     }`}
                   >
@@ -763,7 +763,7 @@ export function AdminSystemControlTab() {
                 setIsSavingMod(false);
               }
             }}
-            className="px-4 py-2 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold transition cursor-pointer shrink-0 disabled:opacity-50"
+            className="px-4 py-2 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-extrabold transition cursor-pointer shrink-0 disabled:opacity-50"
           >
             {isSavingMod ? 'Saving...' : 'Save Auto-Approval Policy'}
           </button>
@@ -829,7 +829,7 @@ export function AdminSystemControlTab() {
               onClick={() => setSubTab(t.id as any)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
                 subTab === t.id
-                  ? 'bg-[#0B6B4F] text-white shadow-sm'
+                  ? 'bg-gr-fill text-white shadow-sm'
                   : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'
               }`}
             >
@@ -943,7 +943,7 @@ export function AdminSystemControlTab() {
                     setIsRunningBackup(false);
                   }
                 }}
-                className="px-4 py-2.5 rounded-xl bg-[#0B6B4F] hover:bg-[#095740] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition"
+                className="px-4 py-2.5 rounded-xl bg-gr-fill hover:bg-[#0C1529] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isRunningBackup ? 'animate-spin' : ''}`} />
                 <span>{isRunningBackup ? 'Creating & Syncing Backup...' : 'Run Full Backup Now'}</span>

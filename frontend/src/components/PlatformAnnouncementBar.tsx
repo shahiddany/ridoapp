@@ -16,21 +16,21 @@ const THEME_STYLES: Record<
   { bar: string; badge: string; chip: string; link: string }
 > = {
   EMERALD: {
-    bar: 'bg-gradient-to-r from-[#07503B] via-[#0B6B4F] to-[#0E8360] text-white',
+    bar: 'bg-gradient-to-r from-gr-fill-hover via-gr-fill to-[#22345C] text-white',
     badge: 'bg-white/18 text-white border border-white/25',
-    chip: 'bg-[#FFF0C2] text-[#5C4100] hover:bg-white border border-amber-300',
+    chip: 'bg-[#FFF1D6] text-[#5C4100] hover:bg-white border border-amber-300',
     link: 'bg-white/15 hover:bg-white/25 text-white border border-white/25',
   },
   GOLD: {
     bar: 'bg-gradient-to-r from-[#5C4100] via-[#8A5B00] to-[#B47800] text-white',
-    badge: 'bg-[#FFF0C2] text-[#4E3500] border border-amber-200',
+    badge: 'bg-[#FFF1D6] text-[#4E3500] border border-amber-200',
     chip: 'bg-white text-[#4E3500] hover:bg-[#FFF8E1] border border-amber-200',
     link: 'bg-black/25 hover:bg-black/35 text-white border border-white/25',
   },
   MIDNIGHT: {
-    bar: 'bg-gradient-to-r from-[#0B1220] via-[#131F35] to-[#0F2922] text-white',
-    badge: 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/35',
-    chip: 'bg-emerald-400 text-[#052E20] hover:bg-emerald-300 border border-emerald-300',
+    bar: 'bg-gradient-to-r from-[#0B1220] via-[#14213D] to-[#22345C] text-white',
+    badge: 'bg-[#FFB020]/20 text-[#FFB020] border border-[#FFB020]/35',
+    chip: 'bg-[#FFB020] text-[#14213D] hover:bg-[#FFE2AE] border border-[#FFB020]',
     link: 'bg-white/12 hover:bg-white/20 text-white border border-white/20',
   },
   VIOLET: {
@@ -72,6 +72,7 @@ export function PlatformAnnouncementBar() {
 
   if (
     !bar.enabled ||
+    pathname === '/' ||
     pathname?.startsWith('/inbox') ||
     pathname?.startsWith('/admin') ||
     pathname?.startsWith('/agent') ||
@@ -125,7 +126,7 @@ export function PlatformAnnouncementBar() {
       aria-label="Platform announcement"
       style={
         bar.theme === 'CUSTOM'
-          ? { backgroundColor: bar.customBgHex || '#0B6B4F', color: bar.customTextHex || '#FFFFFF' }
+          ? { backgroundColor: bar.customBgHex || '#14213D', color: bar.customTextHex || '#FFFFFF' }
           : undefined
       }
       className={`relative z-[1001] text-xs sm:text-[13px] border-b border-black/10 ${

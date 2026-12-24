@@ -671,7 +671,7 @@ function DriversDirectoryContent() {
             <button
               type="button"
               onClick={loadDrivers}
-              className="px-4 py-2 rounded-xl bg-[var(--a)] text-white font-heading font-bold text-xs cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[var(--g)] text-white font-heading font-bold text-xs cursor-pointer"
             >
               {t('Try again', 'Dobara koshish karein')}
             </button>
@@ -700,7 +700,7 @@ function DriversDirectoryContent() {
                 }));
                 setAvailOnly(false);
               }}
-              className="px-4 py-2 rounded-xl bg-[var(--a)] text-white font-heading font-bold text-xs cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[var(--g)] text-white font-heading font-bold text-xs cursor-pointer"
             >
               {t('Show all drivers', 'Tamam drivers dikhayein')}
             </button>
@@ -724,7 +724,7 @@ function DriversDirectoryContent() {
                   key={d.id}
                   className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
                     d.isTopTrusted
-                      ? 'ring-2 ring-[#FFC93C]'
+                      ? 'ring-2 ring-[#FFB020]'
                       : d.isFeatured
                       ? 'border-[var(--a)]'
                       : ''
@@ -780,17 +780,17 @@ function DriversDirectoryContent() {
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {d.isTopTrusted && (
-                              <span className="px-2 py-0.5 rounded-md bg-[#0F1B2D] text-[#FFC93C] text-[10px] font-extrabold">
+                              <span className="px-2 py-0.5 rounded-md bg-[#0F1B2D] text-[#FFB020] text-[10px] font-extrabold">
                                 👑 #1 {t('Top Trusted', 'Top Trusted')}
                               </span>
                             )}
                             {d.isFeatured && !d.isTopTrusted && (
-                              <span className="px-2 py-0.5 rounded-md bg-[#FFC93C] text-[#1A1A1A] text-[10px] font-extrabold">
+                              <span className="px-2 py-0.5 rounded-md bg-[#FFB020] text-[#1A1A1A] text-[10px] font-extrabold">
                                 ★ {t('Featured', 'Featured')}
                               </span>
                             )}
                             {d.isBookedOnDates && (
-                              <span className="px-2 py-0.5 rounded-md bg-[#FFF0C2] text-[#5C4100] text-[10px] font-bold">
+                              <span className="px-2 py-0.5 rounded-md bg-[#FFF1D6] text-[#5C4100] text-[10px] font-bold">
                                 {t('Booked on your dates', 'In tareekhon mein book')}
                               </span>
                             )}
@@ -894,7 +894,7 @@ function DriversDirectoryContent() {
                         if (searchState.pickupDate) setRequestDate(searchState.pickupDate);
                         setRequestModalDriver(d);
                       }}
-                      className="min-h-[46px] px-2 border-l border-[var(--line)] bg-[var(--a)] hover:opacity-95 text-white flex items-center justify-center gap-1 text-[13px] font-heading font-bold transition cursor-pointer"
+                      className="min-h-[46px] px-2 border-l border-[var(--line)] bg-[var(--g)] hover:opacity-95 text-white flex items-center justify-center gap-1 text-[13px] font-heading font-bold transition cursor-pointer"
                     >
                       <span>{t('Hire', 'Hire')}</span>
                       <span>→</span>
@@ -1004,7 +1004,7 @@ function DriversDirectoryContent() {
               <button
                 type="button"
                 onClick={() => handleConfirmRequest(requestModalDriver)}
-                className="min-h-[48px] rounded-2xl bg-[var(--a)] hover:opacity-95 text-white font-heading font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                className="min-h-[48px] rounded-2xl bg-[var(--g)] hover:opacity-95 text-white font-heading font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />
                 <span>{t('Send request & open WhatsApp', 'Request bhejein aur WhatsApp kholein')}</span>

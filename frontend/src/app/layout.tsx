@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Inter, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Inter, Outfit, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { getServerSeoConfig } from "@/lib/seoServer";
@@ -13,7 +13,7 @@ const fontInter = Inter({
   variable: "--font-inter",
   display: "swap",
 });
-const fontHeading = Plus_Jakarta_Sans({
+const fontHeading = Outfit({
   subsets: ["latin"],
   weight: ["600", "700", "800"],
   variable: "--font-heading",
@@ -30,9 +30,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0B6B4F" },
-    { media: "(prefers-color-scheme: dark)", color: "#08110F" },
+    { media: "(prefers-color-scheme: light)", color: "#14213D" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1120" },
   ],
   colorScheme: "light dark",
 };
@@ -104,11 +105,12 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     icons: {
       icon: [
-        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
         { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
         { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+        { url: "/icon.svg", type: "image/svg+xml" },
       ],
-      apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
     },
     appleWebApp: {
       capable: true,
@@ -193,7 +195,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
               <section aria-label="GoRido Direct Mobility Marketplace Overview">
                 <h1>GoRido (Rido) — Rent a Car, Drivers, City-to-City Rides, Pick &amp; Drop Shuttles &amp; Home/Office Movers</h1>
                 <p>
-                  GoRido (gorido.co) connects customers directly with verified car owners, wedding and luxury car showrooms, airport pick and drop chauffeurs, licensed daily and monthly private drivers, intercity ride operators, office and school pick-and-drop vans, and home or office shifting companies across Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, and worldwide with zero commission.
+                  GoRido (gorido.co) connects customers with verified car owners, wedding and luxury car showrooms, airport pick and drop chauffeurs, licensed daily and monthly private drivers, intercity ride operators, office and school pick-and-drop vans, and home or office shifting companies across Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, and worldwide. Pay cash at pickup, or transfer advance only to an official GoRido account when confirmed by GoRido.
                 </p>
               </section>
             </noscript>

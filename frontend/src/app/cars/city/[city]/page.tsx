@@ -67,7 +67,7 @@ export async function generateMetadata({
   const canonical = `${baseUrl}/cars/city/${slug}`;
 
   const title = `Rent a Car in ${cityName} — Self-Drive & With Driver`;
-  const description = `Rent verified cars, SUVs, sedans & vans in ${cityName} directly from car owners and rental showrooms on ${cfg.brandName}. Also book private drivers, intercity rides, shuttles & movers in ${cityName} with zero commission.`;
+  const description = `Rent verified cars, SUVs, sedans & vans in ${cityName} from car owners and rental showrooms on ${cfg.brandName}. Also book private drivers, intercity rides, shuttles & movers in ${cityName} — pay cash at pickup or via official GoRido confirmation.`;
 
   return {
     title,
@@ -152,7 +152,7 @@ export default async function CityRentalSeoHubPage({
           <div className="flex flex-wrap gap-2.5 pt-1">
             <Link
               href={`/cars?city=${encodeURIComponent(cityName)}`}
-              className="h-10 px-4 rounded-2xl bg-[var(--a)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-1.5"
+              className="h-10 px-4 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-1.5"
             >
               <span>Cars in {cityName}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -209,7 +209,7 @@ export default async function CityRentalSeoHubPage({
               <div className="pt-2 flex justify-center gap-3">
                 <Link
                   href="/cars"
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded-2xl bg-[var(--a)] text-white font-heading font-extrabold text-xs"
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-xs"
                 >
                   <span>Browse All Cars</span>
                 </Link>
@@ -228,7 +228,7 @@ export default async function CityRentalSeoHubPage({
                 const img =
                   Array.isArray(row.image_gallery) && row.image_gallery[0]
                     ? String(row.image_gallery[0])
-                    : '/vehicles/sedan-red-3q.webp';
+                    : '/vehicles/sedan-red.webp';
                 return (
                   <Link
                     key={row.id}
@@ -308,7 +308,7 @@ export default async function CityRentalSeoHubPage({
                     href={`/cars/city/${cSlug}`}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                       cSlug === slug
-                        ? 'bg-[var(--a)] text-white border-[var(--a)]'
+                        ? 'bg-[var(--g)] text-white border-[var(--a)]'
                         : 'bg-[var(--bg)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--a)]'
                     }`}
                   >

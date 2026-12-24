@@ -864,7 +864,7 @@ export function PartnerIntelligenceHub({ darkTheme = false }: { darkTheme?: bool
                                 setSelectedPartnerForLedger(p);
                                 setSubView('GLOBAL_SALES_LOG');
                               }}
-                              className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg bg-gr-fill hover:bg-gr-fill-hover text-white font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer"
                             >
                               <UserSearch className="w-3 h-3" />
                               <span>Open Partner Sales Log &amp; Uploads</span>

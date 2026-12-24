@@ -106,9 +106,9 @@ export function ListerOverview({
   return (
     <div className="space-y-5">
       {/* High-contrast v4 Showroom Command Card (visible cleanly on Desktop & as crisp top status card) */}
-      <div className="p-5 sm:p-6 rounded-[26px] bg-gradient-to-br from-[#064532] via-[#0B6B4F] to-[#08553E] text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-white/15">
+      <div className="p-5 sm:p-6 rounded-[26px] bg-gradient-to-br from-[#0B1428] via-gr-fill to-[#0C1529] text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-white/15">
         <div className="min-w-0">
-          <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#FFC93C] block">
+          <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#FFB020] block">
             Showroom · {operatingCity}
           </span>
           <h2 className="font-heading text-xl sm:text-2xl font-extrabold mt-0.5 text-white truncate">
@@ -120,9 +120,9 @@ export function ListerOverview({
           <button
             type="button"
             onClick={() => onNavigate('ledger')}
-            className="keep-white-pill h-11 px-4 bg-white text-[#0b1512] hover:bg-emerald-50 rounded-[15px] text-xs font-heading font-extrabold transition shadow-xs whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer"
+            className="keep-white-pill h-11 px-4 bg-white text-[#0D1424] hover:bg-gr-soft rounded-[15px] text-xs font-heading font-extrabold transition shadow-xs whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <BookOpen className="w-4 h-4 text-[#0B6B4F]" />
+            <BookOpen className="w-4 h-4 text-gr-text" />
             <span>+ Log a trip</span>
           </button>
           <button
@@ -169,7 +169,7 @@ export function ListerOverview({
                       Customer requests
                     </h3>
                     {data.bookings.pending > 0 && (
-                      <span className="px-2.5 py-0.5 rounded-lg bg-[#FFC93C] text-[#1A1A1A] text-xs font-extrabold">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-[#FFB020] text-[#1A1A1A] text-xs font-extrabold">
                         {data.bookings.pending} waiting
                       </span>
                     )}

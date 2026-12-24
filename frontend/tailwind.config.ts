@@ -23,6 +23,14 @@ const config: Config = {
     },
     extend: {
       colors: {
+        gr: {
+          fill: "rgb(var(--gr-fill) / <alpha-value>)",
+          "fill-hover": "rgb(var(--gr-fill-hover) / <alpha-value>)",
+          text: "rgb(var(--gr-text) / <alpha-value>)",
+          soft: "rgb(var(--gr-soft) / <alpha-value>)",
+          "soft-text": "rgb(var(--gr-soft-text) / <alpha-value>)",
+          "soft-line": "rgb(var(--gr-soft-line) / <alpha-value>)",
+        },
         background: "var(--bg)",
         foreground: "var(--ink)",
         rido: {
@@ -53,9 +61,9 @@ const config: Config = {
           muted: "var(--mut)",
         },
         accent: {
-          DEFAULT: "#FFC93C",
+          DEFAULT: "#FFB020",
           dark: "#8A4B00",
-          tint: "#FFF0C2",
+          tint: "#FFF1D6",
         },
         error: {
           DEFAULT: "#C62F3B",
@@ -66,8 +74,8 @@ const config: Config = {
           tint: "#DFF1FC",
         },
         role: {
-          customer: "#0B6B4F",
-          owner: "#0B6B4F",
+          customer: "#14213D",
+          owner: "#14213D",
           driver: "#0271A9",
           pickdrop: "#6D32D9",
           movers: "#B53C0B",
@@ -85,7 +93,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
-        heading: ["var(--font-heading)", "Plus Jakarta Sans", "Inter", "sans-serif"],
+        heading: ["var(--font-heading)", "Outfit", "Inter", "sans-serif"],
         mono: ["var(--font-mono)", "JetBrains Mono", "monospace"],
       },
     },

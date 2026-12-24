@@ -146,9 +146,7 @@ export function MobilePWAExperience() {
         <div className="fixed inset-0 z-[999999] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-slate-900 shadow-2xl space-y-4 animate-in slide-in-from-bottom-6">
             <div className="flex items-start justify-between">
-              <div className="w-12 h-12 rounded-2xl bg-[#0B6B4F] text-white flex items-center justify-center text-2xl font-black shadow-md">
-                R
-              </div>
+              <img src="/icon-192.png" alt="GoRido" className="w-12 h-12 rounded-2xl shadow-md object-cover" />
               <button
                 type="button"
                 onClick={() => setShowIosGuide(false)}
@@ -167,7 +165,7 @@ export function MobilePWAExperience() {
 
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="w-6 h-6 rounded-full bg-[#0B6B4F] text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                <span className="w-6 h-6 rounded-full bg-gr-fill text-white font-bold flex items-center justify-center shrink-0 text-xs">
                   1
                 </span>
                 <span>
@@ -175,15 +173,15 @@ export function MobilePWAExperience() {
                 </span>
               </div>
               <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="w-6 h-6 rounded-full bg-[#0B6B4F] text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                <span className="w-6 h-6 rounded-full bg-gr-fill text-white font-bold flex items-center justify-center shrink-0 text-xs">
                   2
                 </span>
                 <span>
-                  Scroll down and tap <strong>Add to Home Screen</strong> <PlusSquare className="w-3.5 h-3.5 inline text-[#0B6B4F] mx-0.5" />.
+                  Scroll down and tap <strong>Add to Home Screen</strong> <PlusSquare className="w-3.5 h-3.5 inline text-gr-text mx-0.5" />.
                 </span>
               </div>
               <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="w-6 h-6 rounded-full bg-[#0B6B4F] text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                <span className="w-6 h-6 rounded-full bg-gr-fill text-white font-bold flex items-center justify-center shrink-0 text-xs">
                   3
                 </span>
                 <span>
@@ -196,7 +194,7 @@ export function MobilePWAExperience() {
               <button
                 type="button"
                 onClick={handleMarkInstalledManually}
-                className="flex-1 py-2.5 bg-[#0B6B4F] hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition cursor-pointer shadow-md text-center"
+                className="flex-1 py-2.5 bg-gr-fill hover:bg-gr-fill-hover text-white font-bold text-xs rounded-xl transition cursor-pointer shadow-md text-center"
               >
                 I Installed It ✓
               </button>
@@ -217,9 +215,7 @@ export function MobilePWAExperience() {
         <div className="fixed inset-0 z-[999999] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-slate-900 shadow-2xl space-y-4 animate-in slide-in-from-bottom-6">
             <div className="flex items-start justify-between">
-              <div className="w-12 h-12 rounded-2xl bg-[#0B6B4F] text-white flex items-center justify-center text-2xl font-black shadow-md">
-                R
-              </div>
+              <img src="/icon-192.png" alt="GoRido" className="w-12 h-12 rounded-2xl shadow-md object-cover" />
               <button
                 type="button"
                 onClick={() => setShowAndroidGuide(false)}
@@ -238,7 +234,7 @@ export function MobilePWAExperience() {
 
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="w-6 h-6 rounded-full bg-[#0B6B4F] text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                <span className="w-6 h-6 rounded-full bg-gr-fill text-white font-bold flex items-center justify-center shrink-0 text-xs">
                   1
                 </span>
                 <span>
@@ -246,7 +242,7 @@ export function MobilePWAExperience() {
                 </span>
               </div>
               <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="w-6 h-6 rounded-full bg-[#0B6B4F] text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                <span className="w-6 h-6 rounded-full bg-gr-fill text-white font-bold flex items-center justify-center shrink-0 text-xs">
                   2
                 </span>
                 <span>
@@ -259,7 +255,7 @@ export function MobilePWAExperience() {
               <button
                 type="button"
                 onClick={handleMarkInstalledManually}
-                className="flex-1 py-2.5 bg-[#0B6B4F] hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition cursor-pointer shadow-md text-center"
+                className="flex-1 py-2.5 bg-gr-fill hover:bg-gr-fill-hover text-white font-bold text-xs rounded-xl transition cursor-pointer shadow-md text-center"
               >
                 I Installed It ✓
               </button>
@@ -280,9 +276,7 @@ export function MobilePWAExperience() {
         <div className="fixed inset-0 z-[999999] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-slate-900 shadow-2xl space-y-4 animate-in fade-in duration-200">
             <div className="flex items-start justify-between">
-              <div className="w-12 h-12 rounded-2xl bg-[#0B6B4F] text-white flex items-center justify-center text-2xl font-black shadow-md">
-                R
-              </div>
+              <img src="/icon-192.png" alt="GoRido" className="w-12 h-12 rounded-2xl shadow-md object-cover" />
               <button
                 type="button"
                 onClick={() => setShowDesktopGuide(false)}
@@ -303,7 +297,7 @@ export function MobilePWAExperience() {
               <button
                 type="button"
                 onClick={handleMarkInstalledManually}
-                className="flex-1 py-2.5 bg-[#0B6B4F] hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition cursor-pointer shadow-md text-center"
+                className="flex-1 py-2.5 bg-gr-fill hover:bg-gr-fill-hover text-white font-bold text-xs rounded-xl transition cursor-pointer shadow-md text-center"
               >
                 I Installed It ✓
               </button>

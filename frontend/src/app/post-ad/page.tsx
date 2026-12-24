@@ -48,7 +48,7 @@ export default function PostAdRedirectPage() {
 
   if (isCustomerBlocked) {
     return (
-      <div className="min-h-screen bg-[#F4F7F5] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F4F6FA] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-3xl border border-[#EEF0F2] p-8 text-center space-y-4 shadow-xl">
           <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
             <ShieldAlert className="w-8 h-8" />
@@ -60,7 +60,7 @@ export default function PostAdRedirectPage() {
           <div className="pt-2 flex flex-col gap-2.5">
             <Link
               href="/customer"
-              className="w-full py-3 rounded-xl bg-[#0B6B4F] text-white font-bold text-sm hover:bg-[#08513C] transition"
+              className="w-full py-3 rounded-xl bg-gr-fill text-white font-bold text-sm hover:bg-gr-fill-hover transition"
             >
               Back to Customer Dashboard
             </Link>
@@ -83,7 +83,7 @@ export default function PostAdRedirectPage() {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm text-center space-y-3">
-        <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
+        <div className="w-8 h-8 border-3 border-gr-text border-t-transparent rounded-full animate-spin mx-auto" />
         <p className="text-xs font-bold text-slate-700">Opening Service Listing Desk...</p>
       </div>
     </div>

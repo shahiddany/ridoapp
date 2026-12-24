@@ -29,3 +29,4 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RegisterLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
+

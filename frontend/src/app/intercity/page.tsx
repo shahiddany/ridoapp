@@ -694,7 +694,7 @@ function IntercityPortalContent() {
                 setRouteImages([]);
                 setIsNewRouteModalOpen(true);
               }}
-              className="h-[44px] px-4 rounded-[15px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="h-[44px] px-4 rounded-[15px] bg-[var(--g)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>+ Post route</span>

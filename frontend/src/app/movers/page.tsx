@@ -454,7 +454,7 @@ function MoversPageContent() {
                       isSelected
                         ? 'border-2 border-[var(--a)] bg-[var(--mint)]/35'
                         : isTopTrusted
-                        ? 'ring-2 ring-[#FFC93C]'
+                        ? 'ring-2 ring-[#FFB020]'
                         : 'hover:border-[var(--a)]'
                     }`}
                   >
@@ -480,12 +480,12 @@ function MoversPageContent() {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap min-w-0">
                           {isTopTrusted && (
-                            <span className="px-2 py-0.5 rounded-lg bg-[#0F1B2D] text-[#FFC93C] text-[10px] font-extrabold">
+                            <span className="px-2 py-0.5 rounded-lg bg-[#0F1B2D] text-[#FFB020] text-[10px] font-extrabold">
                               👑 #1 Trusted
                             </span>
                           )}
                           {isFeatured && !isTopTrusted && (
-                            <span className="px-2 py-0.5 rounded-lg bg-[#FFC93C] text-[#1A1A1A] text-[10px] font-extrabold">
+                            <span className="px-2 py-0.5 rounded-lg bg-[#FFB020] text-[#1A1A1A] text-[10px] font-extrabold">
                               ★ Featured
                             </span>
                           )}

@@ -52,7 +52,7 @@ function applyThemeToDom(nextTheme: UiTheme) {
   root.style.colorScheme = isDark ? 'dark' : 'light';
   const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.content = isDark ? '#08110F' : '#0B6B4F';
+    metaTheme.content = isDark ? '#0B1120' : '#14213D';
   }
 }
 

@@ -16,3 +16,4 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RentAliasLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
+

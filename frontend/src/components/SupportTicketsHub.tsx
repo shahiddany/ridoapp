@@ -751,7 +751,7 @@ export function SupportTicketsHub({
 
                     {t.resolution_notes && t.resolution_notes !== t.close_reason && (
                       <div className="p-2.5 rounded-xl bg-emerald-50/90 border border-emerald-200 text-xs text-emerald-950 space-y-0.5">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wide text-[#0B6B4F] block">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wide text-gr-text block">
                           Support Resolution &amp; Official Remarks
                         </span>
                         <p className="font-medium leading-relaxed">{t.resolution_notes}</p>

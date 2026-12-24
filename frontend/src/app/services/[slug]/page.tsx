@@ -58,7 +58,7 @@ async function fetchLiveItemsForSolution(sol: MobilitySolutionGuide) {
         image:
           Array.isArray(r.image_gallery) && r.image_gallery[0]
             ? String(r.image_gallery[0])
-            : '/vehicles/van-white-3q.webp',
+            : '/vehicles/van-white.webp',
       }));
     }
 
@@ -83,7 +83,7 @@ async function fetchLiveItemsForSolution(sol: MobilitySolutionGuide) {
         image:
           Array.isArray(r.image_gallery) && r.image_gallery[0]
             ? String(r.image_gallery[0])
-            : '/vehicles/truck-mover-3q.webp',
+            : '/vehicles/truck-yellow.webp',
       }));
     }
 
@@ -115,7 +115,7 @@ async function fetchLiveItemsForSolution(sol: MobilitySolutionGuide) {
         image:
           Array.isArray(r.image_gallery) && r.image_gallery[0]
             ? String(r.image_gallery[0])
-            : '/vehicles/sedan-red-3q.webp',
+            : '/vehicles/sedan-red.webp',
       }));
     }
 
@@ -144,7 +144,7 @@ async function fetchLiveItemsForSolution(sol: MobilitySolutionGuide) {
         image:
           Array.isArray(r.image_gallery) && r.image_gallery[0]
             ? String(r.image_gallery[0])
-            : '/vehicles/suv-silver-3q.webp',
+            : '/vehicles/suv-silver.webp',
       }));
     }
 
@@ -179,7 +179,7 @@ async function fetchLiveItemsForSolution(sol: MobilitySolutionGuide) {
         image:
           Array.isArray(r.image_gallery) && r.image_gallery[0]
             ? String(r.image_gallery[0])
-            : '/vehicles/sedan-red-3q.webp',
+            : '/vehicles/sedan-red.webp',
       };
     });
   } catch {
@@ -308,7 +308,7 @@ export default async function MobilitySolutionDetailPage({
           <div className="pt-2 flex flex-wrap gap-3">
             <Link
               href={sol.primaryCtaHref}
-              className="h-11 px-5 rounded-2xl bg-[var(--a)] text-white font-heading font-extrabold text-xs sm:text-sm inline-flex items-center gap-2"
+              className="h-11 px-5 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-xs sm:text-sm inline-flex items-center gap-2"
             >
               <span>{sol.primaryCtaLabel}</span>
               <ArrowRight className="w-4 h-4" />
@@ -413,7 +413,7 @@ export default async function MobilitySolutionDetailPage({
                   href={`/services/${s.slug}`}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                     s.slug === sol.slug
-                      ? 'bg-[var(--a)] text-white border-[var(--a)]'
+                      ? 'bg-[var(--g)] text-white border-[var(--a)]'
                       : 'bg-[var(--bg)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--a)]'
                   }`}
                 >
@@ -464,3 +464,4 @@ export default async function MobilitySolutionDetailPage({
     </div>
   );
 }
+

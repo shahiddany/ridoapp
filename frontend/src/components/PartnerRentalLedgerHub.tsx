@@ -2107,7 +2107,7 @@ export function PartnerRentalLedgerHub({
                               </span>
                             )}
                             {isStaffView && (
-                              <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-[#0B6B4F] text-[10px] font-semibold">
+                              <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-gr-text text-[10px] font-semibold">
                                 {categoryBadgeLabel(r.service_category)}
                               </span>
                             )}

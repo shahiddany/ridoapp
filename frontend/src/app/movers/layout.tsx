@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical },
     openGraph: {
       title: `Home & Office Movers — Trucks & Shifting Labour | ${cfg.brandName}`,
-      description: 'Book verified moving trucks and loading helpers directly with zero middleman fees on GoRido.',
+      description: 'Book verified moving trucks and loading helpers on GoRido — pay cash at pickup or via official GoRido confirmation.',
       url: canonical,
       siteName: cfg.brandName,
     },

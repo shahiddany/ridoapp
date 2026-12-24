@@ -130,17 +130,17 @@ export function InternationalComingSoon({
             {/* Pillar benefits for partners */}
             <div className="flex flex-col gap-3 pt-2">
               <div className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl bg-gr-soft text-gr-soft-text flex items-center justify-center shrink-0 mt-0.5">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">0% Commission for 3 Months</h4>
-                  <p className="text-[12px] text-slate-500">Founding partners keep 100% of customer earnings.</p>
+                  <h4 className="text-xs font-bold text-slate-900">Founding Partner Launch Benefits</h4>
+                  <p className="text-[12px] text-slate-500">Priority onboarding and featured digital showroom visibility at launch.</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl bg-gr-soft text-gr-soft-text flex items-center justify-center shrink-0 mt-0.5">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
@@ -150,7 +150,7 @@ export function InternationalComingSoon({
               </div>
 
               <div className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl bg-gr-soft text-gr-soft-text flex items-center justify-center shrink-0 mt-0.5">
                   <Building className="w-4 h-4" />
                 </div>
                 <div>
@@ -195,7 +195,7 @@ export function InternationalComingSoon({
             <form suppressHydrationWarning onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1 border-b border-slate-200 pb-3">
                 <h3 className="font-heading font-bold text-lg text-slate-900 flex items-center gap-2">
-                  <Car className="w-5 h-5 text-[#0B6B4F]" />
+                  <Car className="w-5 h-5 text-gr-text" />
                   <span>List Your Vehicle / Service in {country.name}</span>
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -217,7 +217,7 @@ export function InternationalComingSoon({
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="e.g. Klaus Schmidt / Tariq Ali"
-                      className="w-full h-10 pl-9 pr-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full h-10 pl-9 pr-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gr-text"
                     />
                   </div>
                 </div>
@@ -235,7 +235,7 @@ export function InternationalComingSoon({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder={country.dialCode ? `${country.dialCode} 123456789` : '+1 234 567 8900'}
-                      className="w-full h-10 pl-9 pr-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                      className="w-full h-10 pl-9 pr-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gr-text font-mono"
                     />
                   </div>
                 </div>
@@ -255,7 +255,7 @@ export function InternationalComingSoon({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="host@example.com"
-                      className="w-full h-10 pl-9 pr-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full h-10 pl-9 pr-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gr-text"
                     />
                   </div>
                 </div>
@@ -267,7 +267,7 @@ export function InternationalComingSoon({
                   <select suppressHydrationWarning
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full h-10 px-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold"
+                    className="w-full h-10 px-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gr-text font-semibold"
                   >
                     {country.cities
                       .filter((c) => !c.toLowerCase().startsWith('all '))
@@ -301,7 +301,7 @@ export function InternationalComingSoon({
                   <select suppressHydrationWarning
                     value={serviceType}
                     onChange={(e) => setServiceType(e.target.value)}
-                    className="w-full h-10 px-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold"
+                    className="w-full h-10 px-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gr-text font-semibold"
                   >
                     <option value="Car Rental (Self-Drive)">Rent a Car (Self-Drive)</option>
                     <option value="Car Rental with Captain">Rent a Car with Captain</option>
@@ -321,7 +321,7 @@ export function InternationalComingSoon({
                     value={fleetDetails}
                     onChange={(e) => setFleetDetails(e.target.value)}
                     placeholder="e.g. 2 Mercedes C-Class, 1 Van"
-                    className="w-full h-10 px-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full h-10 px-3 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gr-text"
                   />
                 </div>
               </div>
@@ -336,7 +336,7 @@ export function InternationalComingSoon({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Tell us about your fleet availability, airport service, or special inquiries..."
-                  className="w-full p-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full p-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gr-text"
                 />
               </div>
 
@@ -344,7 +344,7 @@ export function InternationalComingSoon({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-1"
+                className="w-full h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-1"
               >
                 <Send className="w-4 h-4" />
                 <span>Submit Pre-Registration</span>

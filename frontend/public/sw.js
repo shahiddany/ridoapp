@@ -1,5 +1,5 @@
 // Rido Service Worker (Offline Capability & Fast Static Cache - Hydration Safe)
-const CACHE_NAME = 'rido-static-v14';
+const CACHE_NAME = 'rido-static-v14-midnight';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icon.svg',

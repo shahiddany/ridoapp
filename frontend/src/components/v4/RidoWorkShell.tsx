@@ -154,7 +154,7 @@ export function RidoWorkShell({
               className="w-[46px] h-[46px] rounded-[16px] object-cover border border-white/25 shrink-0"
             />
           ) : (
-            <span className="keep-white-pill w-[46px] h-[46px] rounded-[16px] bg-white text-[#0b1512] font-heading font-extrabold text-[16px] flex items-center justify-center shrink-0">
+            <span className="keep-white-pill w-[46px] h-[46px] rounded-[16px] bg-white text-[#0D1424] font-heading font-extrabold text-[16px] flex items-center justify-center shrink-0">
               {initials}
             </span>
           )}
@@ -318,7 +318,7 @@ export function RidoWorkShell({
                   </div>
                 </div>
                 <div className="flex items-center gap-3.5">
-                  <span className="keep-white-pill w-[58px] h-[58px] rounded-[20px] bg-white text-[#0b1512] font-heading font-extrabold text-xl flex items-center justify-center shrink-0">
+                  <span className="keep-white-pill w-[58px] h-[58px] rounded-[20px] bg-white text-[#0D1424] font-heading font-extrabold text-xl flex items-center justify-center shrink-0">
                     {initials}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -360,7 +360,7 @@ export function RidoWorkShell({
                             showChevron
                             badge={
                               item.badgeCount && item.badgeCount > 0 ? (
-                                <span className="px-2 py-0.5 rounded-lg bg-[#FFC93C] text-[#1A1A1A] text-xs font-extrabold">
+                                <span className="px-2 py-0.5 rounded-lg bg-[#FFB020] text-[#1A1A1A] text-xs font-extrabold">
                                   {item.badgeCount}
                                 </span>
                               ) : undefined
@@ -501,7 +501,7 @@ export function RidoWorkShell({
       {/* =================================================================== */}
       <nav
         aria-label="Workspace Mobile Navigation"
-        className="lg:hidden fixed left-3 right-3 bottom-[max(10px,env(safe-area-inset-bottom,0px))] z-50 rounded-[26px] bg-[var(--glass)] backdrop-blur-xl border border-[var(--line)] shadow-[0_12px_30px_-8px_rgba(4,32,23,0.32)] p-1.5 grid grid-cols-5 gap-1"
+        className="lg:hidden fixed left-3 right-3 bottom-[max(10px,env(safe-area-inset-bottom,0px))] z-50 rounded-[26px] bg-[var(--glass)] backdrop-blur-xl border border-[var(--line)] shadow-[0_12px_30px_-8px_rgba(9,15,30,0.32)] p-1.5 grid grid-cols-5 gap-1"
       >
         {mobileTabs.slice(0, 5).map((tb) => {
           const Icon = tb.icon || MoreHorizontal;

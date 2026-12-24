@@ -98,6 +98,7 @@ import {
   ConciergeTabMode,
 } from '@/components/ConciergePartnerManagerModal';
 import { AdminMultiCategoryListingsPanel } from '@/components/AdminMultiCategoryListingsPanel';
+import { ConciergeEventRequestsDesk } from '@/components/ConciergeEventRequestsDesk';
 import { ListingInspectionApprovalModal } from '@/components/ListingInspectionApprovalModal';
 import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
@@ -171,8 +172,18 @@ import { fetchPartnerInquiries, setPartnerInquiryStatus } from '@/lib/partnerInq
 
 export default function SuperAdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'website_management' | 'approvals' | 'partner_intel' | 'system' | 'services' | 'listings' | 'plans' | 'promocodes' | 'promotions' | 'featured' | 'doc_rules' | 'directory' | 'analytics' | 'leads' | 'bookings' | 'tickets' | 'subscription_leads' | 'agents' | 'stealthAudit' | 'legal' | 'help_cms' | 'countries' | 'branding'
+    'overview' | 'website_management' | 'event_requests' | 'approvals' | 'partner_intel' | 'system' | 'services' | 'listings' | 'plans' | 'promocodes' | 'promotions' | 'featured' | 'doc_rules' | 'directory' | 'analytics' | 'leads' | 'bookings' | 'tickets' | 'subscription_leads' | 'agents' | 'stealthAudit' | 'legal' | 'help_cms' | 'countries' | 'branding'
   >('overview');
+  const [newEventRequestsCount, setNewEventRequestsCount] = useState(0);
+
+  useEffect(() => {
+    fetch(`/api/concierge-requests?t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success) setNewEventRequestsCount(Number(d.newCount || 0));
+      })
+      .catch(() => {});
+  }, [activeTab]);
 
   const hasSyncedAdminTabRef = useRef(false);
   useEffect(() => {
@@ -3304,6 +3315,12 @@ export default function SuperAdminDashboardPage() {
           icon: AlertTriangle,
           badgeCount: totalPendingApprovals || undefined,
         },
+        {
+          id: 'event_requests',
+          label: 'Event & Custom Requests',
+          icon: Sparkles,
+          badgeCount: newEventRequestsCount || undefined,
+        },
         { id: 'website_management', label: 'Website Management', icon: Globe },
       ],
     },
@@ -3400,6 +3417,10 @@ export default function SuperAdminDashboardPage() {
       title: 'Website Management',
       subtitle: 'Shopify-style studio: Brand & Logos, Header, Footer, Socials, Payment Icons, Announcement & Coupons, Pages & User Access',
     },
+    event_requests: {
+      title: 'Event & Custom Vehicle Bookings',
+      subtitle: 'Wedding, Airport Pickup, Family Event & Custom requests placed from Home with Date & Time — manage directly or assign to an Agent',
+    },
     approvals: { title: 'Approvals', subtitle: 'Verify subscription payment slips & inspect new listings' },
     directory: { title: 'Users', subtitle: 'All customers & partners — concierge packages, extensions & listings' },
     agents: { title: 'User Create & Access Control', subtitle: 'Create Website-Only or Operations team users with Hidden / View Only / View & Edit permissions' },
@@ -3456,7 +3477,7 @@ export default function SuperAdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => handleSelectAdminTab('approvals')}
-                className="h-[44px] px-3.5 rounded-[15px] bg-[#FFC93C] text-[#1A1A1A] font-heading font-extrabold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                className="h-[44px] px-3.5 rounded-[15px] bg-[#FFB020] text-[#1A1A1A] font-heading font-extrabold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
               >
                 <span className="w-2 h-2 rounded-full bg-[#C62F3B] animate-pulse" />
                 <span>{totalPendingApprovals} approvals</span>
@@ -3471,7 +3492,7 @@ export default function SuperAdminDashboardPage() {
                   setActiveTab('directory');
                 }
               }}
-              className="h-[44px] px-4 rounded-[15px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="h-[44px] px-4 rounded-[15px] bg-[var(--g)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>{activeTab === 'plans' ? '+ New package' : 'Manage users'}</span>
@@ -3494,7 +3515,7 @@ export default function SuperAdminDashboardPage() {
           {adminNotice && (
             <div className={`fixed top-4 right-4 z-[9999] max-w-md p-4 rounded-2xl text-xs font-bold flex items-center justify-between gap-3 shadow-2xl border ${adminNotice.includes('⚠️') || adminNotice.toLowerCase().includes('failed')
               ? 'bg-rose-50 border-rose-300 text-rose-900'
-              : 'bg-[#E9F3EE] border-[#0B6B4F]/50 text-[#08513C]'
+              : 'bg-gr-soft border-gr-text/50 text-gr-soft-text'
               }`}>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-black">{adminNotice.includes('⚠️') ? '⚠️' : '✓'}</span>
@@ -3630,7 +3651,7 @@ export default function SuperAdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => setShowManualVendorModal(true)}
-                        className="h-[42px] px-4 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0"
+                        className="h-[42px] px-4 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0"
                       >
                         <PlusCircle className="w-4 h-4" />
                         <span>+ Register Vendor</span>
@@ -3680,7 +3701,7 @@ export default function SuperAdminDashboardPage() {
                               loadDbPendingListings();
                               loadDbApprovalHistory();
                             }}
-                            className="text-xs font-bold text-[#0B6B4F] hover:underline cursor-pointer"
+                            className="text-xs font-bold text-gr-text hover:underline cursor-pointer"
                           >
                             Open Pending Approvals →
                           </button>
@@ -3709,7 +3730,7 @@ export default function SuperAdminDashboardPage() {
                                   type="button"
                                   disabled={subActionBusyId === s.id}
                                   onClick={() => setInspectingSubModal(s)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                                  className="px-2.5 py-1.5 rounded-lg bg-gr-fill hover:bg-gr-fill-hover text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
                                 >
                                   Verify TID &amp; Approve
                                 </button>
@@ -3781,9 +3802,9 @@ export default function SuperAdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => setActiveTab('directory')}
-                        className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
+                        className="bg-white border border-[#EEF0F2] hover:border-gr-text rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
                       >
-                        <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
+                        <span className="text-xs font-semibold text-[#475467] group-hover:text-gr-text">
                           Registered users →
                         </span>
                         <span className="text-2xl sm:text-3xl font-extrabold text-[#101828]">
@@ -3797,9 +3818,9 @@ export default function SuperAdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => setActiveTab('listings')}
-                        className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
+                        className="bg-white border border-[#EEF0F2] hover:border-gr-text rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
                       >
-                        <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
+                        <span className="text-xs font-semibold text-[#475467] group-hover:text-gr-text">
                           Live listings →
                         </span>
                         <span className="text-2xl sm:text-3xl font-extrabold text-[#101828]">
@@ -3813,9 +3834,9 @@ export default function SuperAdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => setActiveTab('analytics')}
-                        className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
+                        className="bg-white border border-[#EEF0F2] hover:border-gr-text rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
                       >
-                        <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
+                        <span className="text-xs font-semibold text-[#475467] group-hover:text-gr-text">
                           Leads &amp; clicks →
                         </span>
                         <span className="text-2xl sm:text-3xl font-extrabold text-[#101828]">
@@ -3832,12 +3853,12 @@ export default function SuperAdminDashboardPage() {
                           setApprovalsSubTab('approved_subs');
                           setActiveTab('approvals' as any);
                         }}
-                        className="bg-white border border-[#EEF0F2] hover:border-[#0B6B4F] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
+                        className="bg-white border border-[#EEF0F2] hover:border-gr-text rounded-2xl p-4 sm:p-5 flex flex-col gap-1 shadow-xs text-left cursor-pointer transition group"
                       >
-                        <span className="text-xs font-semibold text-[#475467] group-hover:text-[#0B6B4F]">
+                        <span className="text-xs font-semibold text-[#475467] group-hover:text-gr-text">
                           Verified Sales Revenue →
                         </span>
-                        <span className="text-2xl sm:text-3xl font-extrabold text-[#0B6B4F]">
+                        <span className="text-2xl sm:text-3xl font-extrabold text-gr-text">
                           PKR {formatPKR(periodRevenue)}
                         </span>
                         <span className="text-xs text-[#667085] truncate">
@@ -3848,7 +3869,7 @@ export default function SuperAdminDashboardPage() {
                   </section>
 
                   {/* Quick Partner Concierge Console (Extend Plan · Assign Package · Grant Featured & Verified · Post Listings) */}
-                  <div className="bg-gradient-to-br from-[#0B6B4F] to-[#08513C] text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3.5">
+                  <div className="bg-gradient-to-br from-gr-fill to-gr-fill-hover text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3.5">
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-2">
                         <Sparkles className="w-5 h-5 text-emerald-300" />
@@ -3921,7 +3942,7 @@ export default function SuperAdminDashboardPage() {
                               type="button"
                               onClick={() => setQuickExtendDays(chip.val)}
                               className={`h-11 rounded-xl text-xs font-extrabold transition cursor-pointer ${quickExtendDays === chip.val
-                                ? 'bg-white text-[#0B6B4F] shadow-xs'
+                                ? 'bg-white text-gr-text shadow-xs'
                                 : 'bg-white/10 hover:bg-white/20 text-white'
                                 }`}
                             >
@@ -3949,7 +3970,7 @@ export default function SuperAdminDashboardPage() {
                             if (!target) return;
                             await handleExtendPlan(target, quickExtendDays, 'Complimentary Bonus Extension');
                           }}
-                          className="h-10 px-4 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 text-[#0B6B4F] font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="h-10 px-4 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 text-gr-text font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           {extendBusy ? 'Extending...' : `⏱️ Extend +${quickExtendDays}d`}
                         </button>
@@ -4049,7 +4070,7 @@ export default function SuperAdminDashboardPage() {
                                 type="button"
                                 disabled={subActionBusyId === s.id}
                                 onClick={() => setInspectingSubModal(s)}
-                                className="px-3 py-1 text-xs font-bold text-white bg-[#0B6B4F] hover:bg-[#08513C] rounded-lg cursor-pointer transition disabled:opacity-50"
+                                className="px-3 py-1 text-xs font-bold text-white bg-gr-fill hover:bg-gr-fill-hover rounded-lg cursor-pointer transition disabled:opacity-50"
                               >
                                 Verify TID &amp; Approve
                               </button>
@@ -4107,7 +4128,7 @@ export default function SuperAdminDashboardPage() {
                               type="button"
                               onClick={() => setAdminRoleFilter(f.id)}
                               className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${adminRoleFilter === f.id
-                                ? 'bg-[#0B6B4F] text-white shadow-xs'
+                                ? 'bg-gr-fill text-white shadow-xs'
                                 : 'bg-white border border-[#D0D5DD] text-[#344054] hover:bg-slate-50'
                                 }`}
                             >
@@ -4166,7 +4187,7 @@ export default function SuperAdminDashboardPage() {
 
                                   <td className="p-2">
                                     <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${u.role === 'LISTER' || u.role === 'OWNER'
-                                      ? 'bg-[#E9F3EE] text-[#08513C]'
+                                      ? 'bg-gr-soft text-gr-soft-text'
                                       : u.role === 'DRIVER'
                                         ? 'bg-amber-50 text-amber-800'
                                         : u.provider_subtype === 'COMMERCIAL_CARGO'
@@ -4212,14 +4233,14 @@ export default function SuperAdminDashboardPage() {
                                         <button
                                           type="button"
                                           onClick={() => openConciergeForPartner(u.id, 'package')}
-                                          className="h-7 px-2.5 rounded-lg border border-[#0B6B4F] bg-white text-[#0B6B4F] hover:bg-[#E9F3EE] font-semibold text-[11px] transition cursor-pointer"
+                                          className="h-7 px-2.5 rounded-lg border border-gr-text bg-white text-gr-text hover:bg-gr-soft font-semibold text-[11px] transition cursor-pointer"
                                         >
                                           📦 Package
                                         </button>
                                         <button
                                           type="button"
                                           onClick={() => setExtendModalUser(u)}
-                                          className="h-7 px-2.5 rounded-lg border border-emerald-200 bg-emerald-50 text-[#0B6B4F] hover:bg-emerald-100 font-semibold text-[11px] transition cursor-pointer"
+                                          className="h-7 px-2.5 rounded-lg border border-emerald-200 bg-emerald-50 text-gr-text hover:bg-emerald-100 font-semibold text-[11px] transition cursor-pointer"
                                         >
                                           + Extend plan
                                         </button>
@@ -4246,7 +4267,7 @@ export default function SuperAdminDashboardPage() {
                                     <button
                                       type="button"
                                       onClick={() => setActiveTab('leads')}
-                                      className="font-sans font-semibold text-xs text-[#0B6B4F] hover:underline ml-2 cursor-pointer"
+                                      className="font-sans font-semibold text-xs text-gr-text hover:underline ml-2 cursor-pointer"
                                     >
                                       Leads report
                                     </button>
@@ -4257,7 +4278,7 @@ export default function SuperAdminDashboardPage() {
                                       aria-label="Assign agent"
                                       value={u.assigned_agent_id || ''}
                                       onChange={(e) => handleAssignDbUserAgent(u.id, e.target.value, u.full_name)}
-                                      className="h-8 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white text-[#344054] focus:outline-none focus:ring-1 focus:ring-[#0B6B4F]"
+                                      className="h-8 border border-[#D0D5DD] rounded-lg px-2 text-xs font-semibold bg-white text-[#344054] focus:outline-none focus:ring-1 focus:ring-gr-text"
                                     >
                                       <option value="">Unassigned</option>
                                       {dbAgents.filter((ag: any) => ag.is_active !== false).map((ag: any) => (
@@ -4295,7 +4316,7 @@ export default function SuperAdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => setActiveTab('plans')}
-                          className="text-xs font-semibold text-[#0B6B4F] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-gr-text hover:underline cursor-pointer"
                         >
                           All Packages ➔
                         </button>
@@ -4303,7 +4324,7 @@ export default function SuperAdminDashboardPage() {
 
                       {dbPendingSubs.length === 0 ? (
                         <div className="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-[#D0D5DD]">
-                          <p className="text-xs font-bold text-[#08513C]">
+                          <p className="text-xs font-bold text-gr-soft-text">
                             ✓ All pending subscription payments approved! Queue cleared.
                           </p>
                         </div>
@@ -4327,7 +4348,7 @@ export default function SuperAdminDashboardPage() {
                                     userId: s.user_id,
                                   })
                                 }
-                                className={`w-12 h-14 rounded-lg border border-[#E4E7EC] flex items-center justify-center text-[10px] font-bold text-[#667085] shrink-0 cursor-pointer ${s.payment_slip_url ? 'bg-emerald-50 text-[#08513C] hover:opacity-80' : 'bg-[#F2F4F7]'
+                                className={`w-12 h-14 rounded-lg border border-[#E4E7EC] flex items-center justify-center text-[10px] font-bold text-[#667085] shrink-0 cursor-pointer ${s.payment_slip_url ? 'bg-emerald-50 text-gr-soft-text hover:opacity-80' : 'bg-[#F2F4F7]'
                                   }`}
                                 title={s.payment_slip_url ? 'Click to inspect receipt slip' : 'No receipt attached'}
                               >
@@ -4364,7 +4385,7 @@ export default function SuperAdminDashboardPage() {
                                   type="button"
                                   disabled={subActionBusyId === s.id}
                                   onClick={() => setInspectingSubModal(s)}
-                                  className="h-9 px-3 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
+                                  className="h-9 px-3 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
                                 >
                                   Verify TID &amp; Approve
                                 </button>
@@ -4390,7 +4411,7 @@ export default function SuperAdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => setActiveTab('promocodes')}
-                          className="text-xs font-semibold text-[#0B6B4F] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-gr-text hover:underline cursor-pointer"
                         >
                           Manage All ({dbPromos.length}) ➔
                         </button>
@@ -4422,7 +4443,7 @@ export default function SuperAdminDashboardPage() {
                                       {c.code}
                                     </span>
                                   </td>
-                                  <td className="p-2 font-bold text-[#0B6B4F]">
+                                  <td className="p-2 font-bold text-gr-text">
                                     {Number(c.extra_duration_days || 0) > 0
                                       ? `+${c.extra_duration_days} DAYS`
                                       : c.discount_type === 'PERCENT'
@@ -4596,7 +4617,7 @@ export default function SuperAdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => setActiveTab('leads')}
-                        className="text-xs font-semibold text-[#0B6B4F] hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-gr-text hover:underline cursor-pointer"
                       >
                         View All Activity Log ➔
                       </button>
@@ -4692,7 +4713,7 @@ export default function SuperAdminDashboardPage() {
                                 type="button"
                                 onClick={() => setExtendDays(q.days)}
                                 className={`h-10 rounded-xl font-bold text-xs transition cursor-pointer border ${extendDays === q.days
-                                  ? 'border-[#0B6B4F] bg-[#E9F3EE] text-[#08513C]'
+                                  ? 'border-gr-text bg-gr-soft text-gr-soft-text'
                                   : 'border-[#E4E7EC] bg-white text-[#344054] hover:bg-slate-50'
                                   }`}
                               >
@@ -4711,7 +4732,7 @@ export default function SuperAdminDashboardPage() {
                             min={1}
                             value={extendDays}
                             onChange={(e) => setExtendDays(Math.max(1, parseInt(e.target.value) || 1))}
-                            className="w-full h-10 px-3 rounded-xl border border-[#D0D5DD] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#0B6B4F]"
+                            className="w-full h-10 px-3 rounded-xl border border-[#D0D5DD] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gr-text"
                           />
                         </div>
 
@@ -4724,7 +4745,7 @@ export default function SuperAdminDashboardPage() {
                             value={extendReason}
                             onChange={(e) => setExtendReason(e.target.value)}
                             placeholder="e.g. Promotional goodwill, downtime compensation"
-                            className="w-full h-10 px-3 rounded-xl border border-[#D0D5DD] text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6B4F]"
+                            className="w-full h-10 px-3 rounded-xl border border-[#D0D5DD] text-sm focus:outline-none focus:ring-2 focus:ring-gr-text"
                           />
                         </div>
 
@@ -4733,7 +4754,7 @@ export default function SuperAdminDashboardPage() {
                             type="checkbox"
                             checked={extendNotifyWhatsApp}
                             onChange={(e) => setExtendNotifyWhatsApp(e.target.checked)}
-                            className="rounded text-[#0B6B4F] focus:ring-[#0B6B4F]"
+                            className="rounded text-gr-text focus:ring-gr-text"
                           />
                           <span>Notify lister via WhatsApp with updated validity</span>
                         </label>
@@ -4749,7 +4770,7 @@ export default function SuperAdminDashboardPage() {
                           <button
                             type="button"
                             onClick={() => handleExtendPlan(extendModalUser, extendDays, extendReason)}
-                            className="flex-1 h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-sm shadow-md transition cursor-pointer"
+                            className="flex-1 h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-bold text-sm shadow-md transition cursor-pointer"
                           >
                             Confirm & Extend
                           </button>
@@ -4906,7 +4927,7 @@ export default function SuperAdminDashboardPage() {
                     type="button"
                     onClick={() => setApprovalsSubTab('subscriptions')}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${approvalsSubTab === 'subscriptions'
-                      ? 'bg-[#0B6B4F] text-white'
+                      ? 'bg-gr-fill text-white'
                       : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
                       }`}
                   >
@@ -4916,7 +4937,7 @@ export default function SuperAdminDashboardPage() {
                     type="button"
                     onClick={() => setApprovalsSubTab('listings')}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${approvalsSubTab === 'listings'
-                      ? 'bg-[#0B6B4F] text-white'
+                      ? 'bg-gr-fill text-white'
                       : dbPendingListings.length > 0
                         ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 animate-pulse hover:bg-amber-500/30'
                         : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
@@ -5669,7 +5690,7 @@ export default function SuperAdminDashboardPage() {
                       type="button"
                       onClick={() => setPlansSubTab(t.id as any)}
                       className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${plansSubTab === t.id
-                        ? 'bg-[#0B6B4F] text-white shadow-xs'
+                        ? 'bg-gr-fill text-white shadow-xs'
                         : 'bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800'
                         }`}
                     >
@@ -7151,7 +7172,7 @@ export default function SuperAdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => setShowManualVendorModal(true)}
-                        className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
+                        className="px-4 py-2 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
                       >
                         <PlusCircle className="w-3.5 h-3.5" />
                         <span>+ Register Partner</span>
@@ -7179,7 +7200,7 @@ export default function SuperAdminDashboardPage() {
                           setDirectoryPage(1);
                         }}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${directoryCategoryFilter === t.key
-                          ? 'bg-[#0B6B4F] text-white shadow-2xs'
+                          ? 'bg-gr-fill text-white shadow-2xs'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                           }`}
                       >
@@ -7199,7 +7220,7 @@ export default function SuperAdminDashboardPage() {
                         setDirectorySearchTerm(e.target.value);
                         setDirectoryPage(1);
                       }}
-                      className="w-full pl-10 pr-4 py-2.5 bg-[#F7F8FA] focus:bg-white border border-slate-200 focus:border-[#0B6B4F] rounded-xl text-xs text-[#101828] font-semibold outline-none"
+                      className="w-full pl-10 pr-4 py-2.5 bg-[#F7F8FA] focus:bg-white border border-slate-200 focus:border-gr-text rounded-xl text-xs text-[#101828] font-semibold outline-none"
                     />
                   </div>
 
@@ -7211,7 +7232,7 @@ export default function SuperAdminDashboardPage() {
                       return (
                         <div
                           key={user.id}
-                          className="p-4 bg-white rounded-2xl border border-slate-200/90 hover:border-[#0B6B4F]/50 transition flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs shadow-2xs"
+                          className="p-4 bg-white rounded-2xl border border-slate-200/90 hover:border-gr-text/50 transition flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs shadow-2xs"
                         >
                           <div className="flex items-start gap-3 min-w-0">
                             <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-lg shrink-0">
@@ -7230,7 +7251,7 @@ export default function SuperAdminDashboardPage() {
                                 <button
                                   type="button"
                                   onClick={() => setInspectingUser(user)}
-                                  className="font-extrabold text-sm text-[#101828] hover:text-[#0B6B4F] text-left cursor-pointer transition"
+                                  className="font-extrabold text-sm text-[#101828] hover:text-gr-text text-left cursor-pointer transition"
                                 >
                                   {user.name}
                                 </button>
@@ -7331,7 +7352,7 @@ export default function SuperAdminDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => openConciergeForPartner(user.id, 'package')}
-                                className="px-3 py-1.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl font-extrabold flex items-center gap-1.5 transition cursor-pointer text-xs shadow-2xs"
+                                className="px-3 py-1.5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl font-extrabold flex items-center gap-1.5 transition cursor-pointer text-xs shadow-2xs"
                               >
                                 <Sparkles className="w-3.5 h-3.5" />
                                 <span>Manage Partner (Plan · Featured · Ads)</span>
@@ -8050,6 +8071,15 @@ export default function SuperAdminDashboardPage() {
             }
 
             {
+              activeTab === 'event_requests' && (
+                <ConciergeEventRequestsDesk
+                  mode="SUPER_ADMIN"
+                  onNewCountChange={setNewEventRequestsCount}
+                />
+              )
+            }
+
+            {
               activeTab === 'agents' && (
                 <div className="space-y-6">
                   <StaffUserAccessManager
@@ -8070,7 +8100,7 @@ export default function SuperAdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setShowCreateAgentModal(true)}
-                      className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-xs"
+                      className="px-4 py-2 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-xs"
                     >
                       <PlusCircle className="w-3.5 h-3.5" />
                       <span>+ Create GoRido Agent / Staff</span>
@@ -8110,7 +8140,7 @@ export default function SuperAdminDashboardPage() {
                               <div>
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <h4 className="font-extrabold text-[#101828] text-sm">{ag.name}</h4>
-                                  <span className="font-mono text-[10px] font-bold text-[#0B6B4F] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                  <span className="font-mono text-[10px] font-bold text-gr-text bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                                     {ag.staffId}
                                   </span>
                                   <span
@@ -8134,7 +8164,7 @@ export default function SuperAdminDashboardPage() {
                                 onClick={() => setEditingAgent({ ...ag })}
                                 className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
                               >
-                                <Edit3 className="w-3.5 h-3.5 text-[#0B6B4F]" />
+                                <Edit3 className="w-3.5 h-3.5 text-gr-text" />
                                 <span>Full RBAC Matrix</span>
                               </button>
                               <button

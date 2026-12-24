@@ -555,7 +555,7 @@ export function ConciergePartnerManagerModal({
         <div className="px-5 py-4 bg-[#101828] text-white flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2 py-0.5 rounded-md bg-[#0B6B4F] text-emerald-100 text-[10px] font-black uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-md bg-gr-fill text-emerald-100 text-[10px] font-black uppercase tracking-wider">
                 Concierge Partner Desk
               </span>
               {partner && (
@@ -608,7 +608,7 @@ export function ConciergePartnerManagerModal({
               onClick={() => setActiveTab('package')}
               className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
                 activeTab === 'package'
-                  ? 'bg-[#0B6B4F] text-white shadow-xs'
+                  ? 'bg-gr-fill text-white shadow-xs'
                   : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
               }`}
             >
@@ -622,7 +622,7 @@ export function ConciergePartnerManagerModal({
               onClick={() => setActiveTab('featured')}
               className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
                 activeTab === 'featured'
-                  ? 'bg-[#0B6B4F] text-white shadow-xs'
+                  ? 'bg-gr-fill text-white shadow-xs'
                   : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
               }`}
             >
@@ -636,7 +636,7 @@ export function ConciergePartnerManagerModal({
               onClick={() => setActiveTab('listings')}
               className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
                 activeTab === 'listings'
-                  ? 'bg-[#0B6B4F] text-white shadow-xs'
+                  ? 'bg-gr-fill text-white shadow-xs'
                   : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
               }`}
             >
@@ -681,7 +681,7 @@ export function ConciergePartnerManagerModal({
                       onClick={() => setPkgSubMode('ACTIVATE_PACKAGE')}
                       className={`py-2.5 px-3 rounded-xl font-extrabold text-xs transition cursor-pointer ${
                         pkgSubMode === 'ACTIVATE_PACKAGE'
-                          ? 'bg-white text-[#0B6B4F] shadow-xs'
+                          ? 'bg-white text-gr-text shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -692,7 +692,7 @@ export function ConciergePartnerManagerModal({
                       onClick={() => setPkgSubMode('EXTEND_DAYS')}
                       className={`py-2.5 px-3 rounded-xl font-extrabold text-xs transition cursor-pointer ${
                         pkgSubMode === 'EXTEND_DAYS'
-                          ? 'bg-white text-[#0B6B4F] shadow-xs'
+                          ? 'bg-white text-gr-text shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -713,7 +713,7 @@ export function ConciergePartnerManagerModal({
                             onClick={() => setExtendDaysVal(d)}
                             className={`h-10 rounded-xl font-extrabold border transition cursor-pointer ${
                               extendDaysVal === d
-                                ? 'bg-[#0B6B4F] text-white border-[#0B6B4F]'
+                                ? 'bg-gr-fill text-white border-gr-text'
                                 : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                             }`}
                           >
@@ -747,7 +747,7 @@ export function ConciergePartnerManagerModal({
                         <button
                           type="submit"
                           disabled={busy}
-                          className="h-11 px-6 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-extrabold transition cursor-pointer disabled:opacity-50"
+                          className="h-11 px-6 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-extrabold transition cursor-pointer disabled:opacity-50"
                         >
                           {busy ? 'Extending...' : `Extend +${extendDaysVal} Days Now`}
                         </button>
@@ -854,7 +854,7 @@ export function ConciergePartnerManagerModal({
                               setPkgFreeWaiver(e.target.checked);
                               if (e.target.checked) setPkgAmountPkr(0);
                             }}
-                            className="w-4 h-4 accent-[#0B6B4F]"
+                            className="w-4 h-4 accent-gr-text"
                           />
                           <span className="font-bold text-emerald-900">
                             🎁 Grant as 100% Free Promotional Waiver (PKR 0 Invoice — Super Admin Exclusive)
@@ -872,7 +872,7 @@ export function ConciergePartnerManagerModal({
                               required
                               value={pkgAmountPkr}
                               onChange={(e) => setPkgAmountPkr(Math.max(0, Number(e.target.value) || 0))}
-                              className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-mono font-extrabold text-[#0B6B4F]"
+                              className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-mono font-extrabold text-gr-text"
                             />
                           </label>
                           <label className="block">
@@ -924,7 +924,7 @@ export function ConciergePartnerManagerModal({
                         <button
                           type="submit"
                           disabled={busy}
-                          className="h-11 px-6 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-extrabold transition cursor-pointer disabled:opacity-50"
+                          className="h-11 px-6 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-extrabold transition cursor-pointer disabled:opacity-50"
                         >
                           {busy ? 'Activating...' : '✓ Record & Activate Subscription Now'}
                         </button>
@@ -1028,7 +1028,7 @@ export function ConciergePartnerManagerModal({
                                 }}
                                 className={`h-9 rounded-xl font-extrabold border transition cursor-pointer ${
                                   featDurationDays === t.d
-                                    ? 'bg-[#0B6B4F] text-white border-[#0B6B4F]'
+                                    ? 'bg-gr-fill text-white border-gr-text'
                                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                                 }`}
                               >
@@ -1076,7 +1076,7 @@ export function ConciergePartnerManagerModal({
                               setFeatComplimentary(e.target.checked);
                               if (e.target.checked) setFeatAmountPkr(0);
                             }}
-                            className="w-4 h-4 accent-[#0B6B4F]"
+                            className="w-4 h-4 accent-gr-text"
                           />
                           <span className="font-bold text-emerald-900">
                             🎁 Complimentary Featured &amp; Verified Grant (PKR 0 — Super Admin Exclusive)
@@ -1094,7 +1094,7 @@ export function ConciergePartnerManagerModal({
                               required
                               value={featAmountPkr}
                               onChange={(e) => setFeatAmountPkr(Math.max(0, Number(e.target.value) || 0))}
-                              className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-mono font-extrabold text-[#0B6B4F]"
+                              className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-mono font-extrabold text-gr-text"
                             />
                           </label>
                           <label className="block">
@@ -1172,7 +1172,7 @@ export function ConciergePartnerManagerModal({
                         <button
                           type="submit"
                           disabled={busy}
-                          className="h-11 px-6 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-extrabold transition cursor-pointer disabled:opacity-50"
+                          className="h-11 px-6 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-extrabold transition cursor-pointer disabled:opacity-50"
                         >
                           {busy ? 'Activating...' : '★ Activate Featured Ads & Blue Verified Badge'}
                         </button>
@@ -1200,7 +1200,7 @@ export function ConciergePartnerManagerModal({
                       <button
                         type="button"
                         onClick={openCreateListingForm}
-                        className="h-10 px-4 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="h-10 px-4 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs"
                       >
                         <PlusCircle className="w-4 h-4" />
                         <span>+ Post New Listing for Partner</span>
@@ -1212,7 +1212,7 @@ export function ConciergePartnerManagerModal({
                   {showListingForm && (
                     <form suppressHydrationWarning
                       onSubmit={handleSaveListing}
-                      className="p-4 rounded-2xl border-2 border-[#0B6B4F]/30 bg-emerald-50/30 space-y-3.5"
+                      className="p-4 rounded-2xl border-2 border-gr-text/30 bg-emerald-50/30 space-y-3.5"
                     >
                       <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                         <h5 className="font-extrabold text-sm text-[#101828]">
@@ -1648,7 +1648,7 @@ export function ConciergePartnerManagerModal({
                         <button
                           type="submit"
                           disabled={busy || lfPhotosUploading}
-                          className="h-10 px-5 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-extrabold cursor-pointer disabled:opacity-50"
+                          className="h-10 px-5 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-extrabold cursor-pointer disabled:opacity-50"
                         >
                           {lfPhotosUploading
                             ? 'Uploading Photos...'
@@ -1671,7 +1671,7 @@ export function ConciergePartnerManagerModal({
                           onClick={() => setPartnerCatFilter('ALL')}
                           className={`px-2.5 py-1 rounded-lg font-bold text-[11px] cursor-pointer ${
                             partnerCatFilter === 'ALL'
-                              ? 'bg-[#0B6B4F] text-white'
+                              ? 'bg-gr-fill text-white'
                               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
                           }`}
                         >
@@ -1684,7 +1684,7 @@ export function ConciergePartnerManagerModal({
                             onClick={() => setPartnerCatFilter(cat)}
                             className={`px-2.5 py-1 rounded-lg font-bold text-[11px] cursor-pointer ${
                               partnerCatFilter === cat
-                                ? 'bg-[#0B6B4F] text-white'
+                                ? 'bg-gr-fill text-white'
                                 : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
                             }`}
                           >
@@ -1700,7 +1700,7 @@ export function ConciergePartnerManagerModal({
                           value={partnerListingSearch}
                           onChange={(e) => setPartnerListingSearch(e.target.value)}
                           placeholder="Search partner's listings..."
-                          className="w-full h-8 pl-8 pr-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold outline-none focus:border-[#0B6B4F]"
+                          className="w-full h-8 pl-8 pr-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold outline-none focus:border-gr-text"
                         />
                       </div>
                     </div>
@@ -1747,14 +1747,14 @@ export function ConciergePartnerManagerModal({
                               key={item.id}
                               className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs transition ${
                                 isRowHighlighted
-                                  ? 'border-2 border-[#0B6B4F] ring-4 ring-emerald-100 bg-emerald-50/40'
+                                  ? 'border-2 border-gr-text ring-4 ring-emerald-100 bg-emerald-50/40'
                                   : 'border-slate-200 bg-white'
                               }`}
                             >
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   {isRowHighlighted && (
-                                    <span className="px-2 py-0.5 rounded bg-[#0B6B4F] text-white text-[10px] font-black uppercase">
+                                    <span className="px-2 py-0.5 rounded bg-gr-fill text-white text-[10px] font-black uppercase">
                                       ● Inspected
                                     </span>
                                   )}
@@ -1764,7 +1764,7 @@ export function ConciergePartnerManagerModal({
                                       setHighlightedPartnerListingId(String(item.id));
                                       setInspectingPartnerListing(enrichedItem);
                                     }}
-                                    className="font-extrabold text-sm text-[#101828] hover:text-[#0B6B4F] text-left cursor-pointer"
+                                    className="font-extrabold text-sm text-[#101828] hover:text-gr-text text-left cursor-pointer"
                                   >
                                     {item.title}
                                   </button>
@@ -1790,7 +1790,7 @@ export function ConciergePartnerManagerModal({
                                 </div>
                                 <p className="text-[11px] text-slate-600 mt-0.5">
                                   {CATEGORY_LABELS[item.service_category] || item.service_category} · {item.city} ·{' '}
-                                  <strong className="text-[#0B6B4F] font-mono">
+                                  <strong className="text-gr-text font-mono">
                                     PKR {Number(item.rate_pkr || 0).toLocaleString()}/{item.rate_unit}
                                   </strong>
                                   {item.featured_expires_at && item.is_featured && (
@@ -1811,7 +1811,7 @@ export function ConciergePartnerManagerModal({
                                   }}
                                   className={`px-2.5 py-1.5 rounded-lg font-extrabold text-[11px] flex items-center gap-1 cursor-pointer ${
                                     item.moderation_status !== 'APPROVED'
-                                      ? 'bg-[#0B6B4F] hover:bg-[#08513C] text-white'
+                                      ? 'bg-gr-fill hover:bg-gr-fill-hover text-white'
                                       : 'bg-slate-900 hover:bg-slate-800 text-white'
                                   }`}
                                 >

@@ -83,7 +83,7 @@ export default function StorefrontPage() {
             address: sr.address,
             about: sr.about,
             logoText: String(sr.name || 'RD').slice(0, 2).toUpperCase(),
-            tint: '#0B6B4F',
+            tint: '#14213D',
             bannerImage:
               sr.cars?.[0]?.image ||
               sr.rides?.[0]?.image ||
@@ -236,7 +236,7 @@ export default function StorefrontPage() {
           </p>
           <Link
             href="/"
-            className="inline-block px-5 py-2.5 bg-[#0B6B4F] text-white rounded-xl font-bold text-xs"
+            className="inline-block px-5 py-2.5 bg-gr-fill text-white rounded-xl font-bold text-xs"
           >
             Explore Marketplace
           </Link>
@@ -264,7 +264,7 @@ export default function StorefrontPage() {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
               href="/help"
-              className="px-5 py-2.5 bg-[#0B6B4F] text-white rounded-xl font-bold text-xs"
+              className="px-5 py-2.5 bg-gr-fill text-white rounded-xl font-bold text-xs"
             >
               Contact GoRido Support Team
             </Link>
@@ -469,7 +469,7 @@ export default function StorefrontPage() {
           <span className="font-heading font-black text-sm text-slate-900 truncate block">
             {store.name}
           </span>
-          <span className="text-[10px] text-[#0B6B4F] font-bold block truncate">
+          <span className="text-[10px] text-gr-text font-bold block truncate">
             {store.city} · Official Fleet Store
           </span>
         </div>
@@ -510,7 +510,7 @@ export default function StorefrontPage() {
               className="w-full h-full object-cover opacity-60"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-slate-900 via-[#0B6B4F]/40 to-slate-950" />
+            <div className="w-full h-full bg-gradient-to-br from-slate-900 via-gr-fill/40 to-slate-950" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
         </div>
@@ -556,7 +556,7 @@ export default function StorefrontPage() {
 
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
                   <span className="flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#0B6B4F]" />
+                    <MapPin className="w-3.5 h-3.5 text-gr-text" />
                     <span>{store.city}, Pakistan</span>
                   </span>
                   <span>·</span>
@@ -944,7 +944,7 @@ export default function StorefrontPage() {
                           </div>
                           <div>
                             <span className="text-[10px] text-slate-400 block font-bold uppercase">Return</span>
-                            <span className="font-black text-[#0B6B4F]">{formatPrice(ride.ret)}</span>
+                            <span className="font-black text-gr-text">{formatPrice(ride.ret)}</span>
                           </div>
                         </div>
                       </div>
@@ -1173,7 +1173,7 @@ export default function StorefrontPage() {
                           </div>
                           <div>
                             <span className="text-[10px] text-slate-400 block font-bold">Labor</span>
-                            <span className="font-bold text-[#0B6B4F]">{mover.helper}</span>
+                            <span className="font-bold text-gr-text">{mover.helper}</span>
                           </div>
                         </div>
                       </div>
@@ -1279,7 +1279,7 @@ export default function StorefrontPage() {
                   <button
                     type="button"
                     onClick={handleCopyLink}
-                    className="px-3 py-1.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-bold shrink-0 flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-bold shrink-0 flex items-center gap-1 cursor-pointer"
                   >
                     {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copiedLink ? 'Copied!' : 'Copy'}</span>

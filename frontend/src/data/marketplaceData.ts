@@ -163,8 +163,8 @@ export interface CityOption {
 
 // 7 Famous Major Hub Cities in Priority Order (Karachi first, Hyderabad, Lahore, Islamabad, Multan, Faisalabad, Peshawar)
 export const FAMOUS_PAKISTAN_CITIES: CityOption[] = [
-  { name: 'Karachi', tint: '#DCEBE3', isFamous: true },
-  { name: 'Hyderabad', tint: '#EAF0EC', isFamous: true },
+  { name: 'Karachi', tint: '#DDE3EF', isFamous: true },
+  { name: 'Hyderabad', tint: '#F4F6FA', isFamous: true },
   { name: 'Lahore', tint: '#F3E6D3', isFamous: true },
   { name: 'Islamabad', tint: '#DDE6F3', isFamous: true },
   { name: 'Multan', tint: '#F2E4DC', isFamous: true },

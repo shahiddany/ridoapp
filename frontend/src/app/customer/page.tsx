@@ -730,10 +730,10 @@ export default function CustomerDashboardPage() {
                               <small
                                 className={`inline-block mt-1 px-2 py-0.5 rounded-lg text-[11.5px] font-bold ${
                                   isConf
-                                    ? 'bg-[#E4F2EC] text-[#07503B] dark:bg-[#12352A] dark:text-[#63D6AC]'
+                                    ? 'bg-gr-soft text-gr-soft-text dark:bg-gr-soft dark:text-gr-text'
                                     : tr.status === 'CANCELLED' || tr.status === 'DECLINED'
                                     ? 'bg-[#FBE4E6] text-[#9C1F2A]'
-                                    : 'bg-[#FFF0C2] text-[#5C4100]'
+                                    : 'bg-[#FFF1D6] text-[#5C4100]'
                                 }`}
                               >
                                 {isConf ? t('Confirmed', 'Confirmed') : tr.status}
@@ -886,7 +886,7 @@ export default function CustomerDashboardPage() {
                   /* Clean Welcome + Empty State Banner (keeping high-contrast white text class for tests!) */
                   <div className="space-y-4">
                     <div className="p-5 sm:p-6 rido-hero-gradient text-white rounded-[28px]">
-                      <span className="text-[11px] uppercase tracking-wider font-extrabold text-emerald-200 block">
+                      <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#FFB020] block">
                         {t('Welcome to GoRido', 'GoRido mein khush aamdeed')}
                       </span>
                       <h2 className="text-xl sm:text-2xl font-heading font-extrabold mt-0.5 text-white">
@@ -898,7 +898,7 @@ export default function CustomerDashboardPage() {
                       <div className="mt-4 flex flex-wrap gap-2.5">
                         <Link
                           href="/cars"
-                          className="keep-light min-h-[44px] px-4 bg-white text-[#07503B] rounded-[14px] text-xs sm:text-sm font-heading font-extrabold inline-flex items-center"
+                          className="keep-light min-h-[44px] px-4 bg-white text-gr-soft-text rounded-[14px] text-xs sm:text-sm font-heading font-extrabold inline-flex items-center"
                         >
                           {t('Browse cars', 'Gaariyan dekhein')}
                         </Link>
@@ -970,7 +970,7 @@ export default function CustomerDashboardPage() {
                 </div>
                 <Link
                   href="/cars"
-                  className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center justify-center transition shadow-2xs whitespace-nowrap shrink-0"
+                  className="h-9 px-3.5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold flex items-center justify-center transition shadow-2xs whitespace-nowrap shrink-0"
                 >
                   + Book Car
                 </Link>
@@ -996,7 +996,7 @@ export default function CustomerDashboardPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono text-[10px] font-extrabold text-[#0B6B4F] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 whitespace-nowrap">
+                            <span className="font-mono text-[10px] font-extrabold text-gr-soft-text bg-gr-soft px-2 py-0.5 rounded-md border border-gr-soft-line whitespace-nowrap">
                               {b.bookingRef}
                             </span>
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${
@@ -1035,7 +1035,7 @@ export default function CustomerDashboardPage() {
                       {b.withDriver && b.assignedDriver ? (
                         <div className="p-2.5 bg-emerald-50/90 rounded-xl border border-emerald-200 flex items-center justify-between gap-2 text-xs">
                           <div className="min-w-0">
-                            <span className="text-[10px] font-extrabold text-[#0B6B4F] uppercase block">
+                            <span className="text-[10px] font-extrabold text-gr-text uppercase block">
                               Assigned Captain · Reg {b.assignedVehicleReg}
                             </span>
                             <span className="font-bold text-slate-900 truncate block">
@@ -1117,7 +1117,7 @@ export default function CustomerDashboardPage() {
                 </div>
               ) : (
                 <div className="py-12 text-center flex flex-col items-center justify-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-2xl bg-gr-soft text-gr-text flex items-center justify-center">
                     <Car className="w-6 h-6" />
                   </div>
                   <h4 className="font-heading font-black text-sm text-slate-900">No Rental Bookings Found</h4>
@@ -1134,7 +1134,7 @@ export default function CustomerDashboardPage() {
                           <button
                             type="button"
                             onClick={() => setActiveTab('city_to_city')}
-                            className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold cursor-pointer transition"
+                            className="px-3 py-1.5 rounded-lg bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-extrabold cursor-pointer transition"
                           >
                             City to City Rides ({intercityBookings.length}) →
                           </button>
@@ -1143,7 +1143,7 @@ export default function CustomerDashboardPage() {
                           <button
                             type="button"
                             onClick={() => setActiveTab('shuttles')}
-                            className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold cursor-pointer transition"
+                            className="px-3 py-1.5 rounded-lg bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-extrabold cursor-pointer transition"
                           >
                             Pick &amp; Drop ({shuttleBookings.length}) →
                           </button>
@@ -1152,7 +1152,7 @@ export default function CustomerDashboardPage() {
                           <button
                             type="button"
                             onClick={() => setActiveTab('drivers')}
-                            className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold cursor-pointer transition"
+                            className="px-3 py-1.5 rounded-lg bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-extrabold cursor-pointer transition"
                           >
                             Hired Drivers ({driverBookings.length}) →
                           </button>
@@ -1161,7 +1161,7 @@ export default function CustomerDashboardPage() {
                           <button
                             type="button"
                             onClick={() => setActiveTab('shifting')}
-                            className="px-3 py-1.5 rounded-lg bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold cursor-pointer transition"
+                            className="px-3 py-1.5 rounded-lg bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-extrabold cursor-pointer transition"
                           >
                             Home Shifting ({shiftingBookings.length}) →
                           </button>
@@ -1171,7 +1171,7 @@ export default function CustomerDashboardPage() {
                   )}
                   <Link
                     href="/cars"
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
+                    className="px-4 py-2 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-bold transition shadow-xs"
                   >
                     Browse Available Cars
                   </Link>
@@ -1191,7 +1191,7 @@ export default function CustomerDashboardPage() {
                 {intercityBookings.length > 0 && (
                   <Link
                     href="/city-to-city"
-                    className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
+                    className="h-9 px-3.5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
                   >
                     + Find Route
                   </Link>
@@ -1204,7 +1204,7 @@ export default function CustomerDashboardPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono text-[10px] font-extrabold text-[#0B6B4F] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                            <span className="font-mono text-[10px] font-extrabold text-gr-soft-text bg-gr-soft px-2 py-0.5 rounded-md border border-gr-soft-line">
                               {ib.bookingRef}
                             </span>
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -1263,7 +1263,7 @@ export default function CustomerDashboardPage() {
                 </div>
               ) : (
                 <div className="py-8 px-4 text-center bg-slate-50/70 rounded-2xl border border-slate-200/80 flex flex-col items-center gap-2.5">
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-2xl bg-gr-soft text-gr-text flex items-center justify-center">
                     <Navigation className="w-5 h-5" />
                   </div>
                   <h4 className="font-heading font-extrabold text-sm text-slate-900">No Intercity Trips Yet</h4>
@@ -1272,7 +1272,7 @@ export default function CustomerDashboardPage() {
                   </p>
                   <Link
                     href="/city-to-city"
-                    className="mt-1 h-10 px-5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
+                    className="mt-1 h-10 px-5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
                   >
                     <span>Browse City to City Routes</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1293,7 +1293,7 @@ export default function CustomerDashboardPage() {
                 {shuttleBookings.length > 0 && (
                   <Link
                     href="/shuttles"
-                    className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
+                    className="h-9 px-3.5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
                   >
                     + Find Shuttle
                   </Link>
@@ -1306,7 +1306,7 @@ export default function CustomerDashboardPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono text-[10px] font-extrabold text-[#0B6B4F] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                            <span className="font-mono text-[10px] font-extrabold text-gr-soft-text bg-gr-soft px-2 py-0.5 rounded-md border border-gr-soft-line">
                               {sb.bookingRef}
                             </span>
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -1362,7 +1362,7 @@ export default function CustomerDashboardPage() {
                 </div>
               ) : (
                 <div className="py-8 px-4 text-center bg-slate-50/70 rounded-2xl border border-slate-200/80 flex flex-col items-center gap-2.5">
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-2xl bg-gr-soft text-gr-text flex items-center justify-center">
                     <Bus className="w-5 h-5" />
                   </div>
                   <h4 className="font-heading font-extrabold text-sm text-slate-900">No Active Shuttle Passes</h4>
@@ -1371,7 +1371,7 @@ export default function CustomerDashboardPage() {
                   </p>
                   <Link
                     href="/shuttles"
-                    className="mt-1 h-10 px-5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
+                    className="mt-1 h-10 px-5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
                   >
                     <span>Browse Pick &amp; Drop Routes</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1392,7 +1392,7 @@ export default function CustomerDashboardPage() {
                 {driverBookings.length > 0 && (
                   <Link
                     href="/drivers"
-                    className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
+                    className="h-9 px-3.5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
                   >
                     + Hire Driver
                   </Link>
@@ -1401,7 +1401,7 @@ export default function CustomerDashboardPage() {
 
               {driverBookings.length === 0 ? (
                 <div className="py-8 px-4 text-center bg-slate-50/70 rounded-2xl border border-slate-200/80 flex flex-col items-center gap-2.5">
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-2xl bg-gr-soft text-gr-text flex items-center justify-center">
                     <User className="w-5 h-5" />
                   </div>
                   <h4 className="font-heading font-extrabold text-sm text-slate-900">No Captain Bookings Yet</h4>
@@ -1410,7 +1410,7 @@ export default function CustomerDashboardPage() {
                   </p>
                   <Link
                     href="/drivers"
-                    className="mt-1 h-10 px-5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
+                    className="mt-1 h-10 px-5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
                   >
                     <span>Find a Driver</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1472,7 +1472,7 @@ export default function CustomerDashboardPage() {
                         <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                           <div className="flex items-center justify-between flex-wrap gap-1">
                             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                              <ShieldCheck className="w-4 h-4 text-[#0B6B4F]" />
+                              <ShieldCheck className="w-4 h-4 text-gr-text" />
                               <span>Driver Credentials on File</span>
                             </div>
                             {isConfirmed ? (
@@ -1575,7 +1575,7 @@ export default function CustomerDashboardPage() {
                 {shiftingBookings.length > 0 && (
                   <Link
                     href="/movers"
-                    className="h-9 px-3.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
+                    className="h-9 px-3.5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold flex items-center justify-center whitespace-nowrap shrink-0"
                   >
                     + New Move
                   </Link>
@@ -1589,7 +1589,7 @@ export default function CustomerDashboardPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono text-[10px] font-extrabold text-[#0B6B4F] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                            <span className="font-mono text-[10px] font-extrabold text-gr-soft-text bg-gr-soft px-2 py-0.5 rounded-md border border-gr-soft-line">
                               {mb.bookingRef}
                             </span>
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -1645,7 +1645,7 @@ export default function CustomerDashboardPage() {
                 </div>
               ) : (
                 <div className="py-8 px-4 text-center bg-slate-50/70 rounded-2xl border border-slate-200/80 flex flex-col items-center gap-2.5">
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-2xl bg-gr-soft text-gr-text flex items-center justify-center">
                     <Truck className="w-5 h-5" />
                   </div>
                   <h4 className="font-heading font-extrabold text-sm text-slate-900">No Moving Requests Yet</h4>
@@ -1654,7 +1654,7 @@ export default function CustomerDashboardPage() {
                   </p>
                   <Link
                     href="/movers"
-                    className="mt-1 h-10 px-5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
+                    className="mt-1 h-10 px-5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs"
                   >
                     <span>Browse Cargo Movers</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1674,7 +1674,7 @@ export default function CustomerDashboardPage() {
                 </div>
                 <Link
                   href="/saved"
-                  className="text-xs font-bold text-[#0B6B4F] hover:underline whitespace-nowrap"
+                  className="text-xs font-bold text-gr-text hover:underline whitespace-nowrap"
                 >
                   Open Saved →
                 </Link>
@@ -1685,28 +1685,28 @@ export default function CustomerDashboardPage() {
                     <div key={item.id} className="p-3 bg-slate-50/80 rounded-2xl border border-slate-200/80 flex items-center gap-3">
                       <Link
                         href={item.href || `/listing/${item.id}`}
-                        className="w-20 h-16 rounded-xl overflow-hidden bg-[#E9F3EE] border border-slate-200/70 flex items-center justify-center shrink-0"
+                        className="w-20 h-16 rounded-xl overflow-hidden bg-gr-soft border border-slate-200/70 flex items-center justify-center shrink-0"
                       >
                         {item.img ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={item.img} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
                         ) : item.category?.includes('driver') ? (
-                          <User className="w-6 h-6 text-[#0B6B4F]" />
+                          <User className="w-6 h-6 text-gr-text" />
                         ) : item.category?.includes('shuttle') ? (
-                          <Bus className="w-6 h-6 text-[#0B6B4F]" />
+                          <Bus className="w-6 h-6 text-gr-text" />
                         ) : item.category?.includes('mover') ? (
-                          <Truck className="w-6 h-6 text-[#0B6B4F]" />
+                          <Truck className="w-6 h-6 text-gr-text" />
                         ) : item.category?.includes('ride') ? (
-                          <Navigation className="w-6 h-6 text-[#0B6B4F]" />
+                          <Navigation className="w-6 h-6 text-gr-text" />
                         ) : (
-                          <Car className="w-6 h-6 text-[#0B6B4F]" />
+                          <Car className="w-6 h-6 text-gr-text" />
                         )}
                       </Link>
 
                       <div className="min-w-0 flex-1">
                         <Link
                           href={item.href || `/listing/${item.id}`}
-                          className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 hover:text-[#0B6B4F] truncate block"
+                          className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 hover:text-gr-text truncate block"
                         >
                           {item.title}
                         </Link>
@@ -1714,7 +1714,7 @@ export default function CustomerDashboardPage() {
                           {item.city}{item.specs ? ` · ${item.specs}` : ''}
                         </p>
                         <div className="flex items-center justify-between gap-2 mt-1">
-                          <span className="text-xs font-black text-[#0B6B4F] truncate">
+                          <span className="text-xs font-black text-gr-text truncate">
                             {item.priceLabel || (item.dailyRate ? `PKR ${formatPKR(item.dailyRate)} / day` : 'View Listing')}
                           </span>
                           <button
@@ -1743,7 +1743,7 @@ export default function CustomerDashboardPage() {
                   </p>
                   <Link
                     href="/cars"
-                    className="mt-1 h-9 px-4 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold inline-flex items-center"
+                    className="mt-1 h-9 px-4 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-extrabold inline-flex items-center"
                   >
                     Explore Marketplace
                   </Link>
@@ -1762,7 +1762,7 @@ export default function CustomerDashboardPage() {
                 </div>
                 <Link
                   href="/inbox"
-                  className="h-8 px-3 rounded-xl bg-[#E9F3EE] text-[#0B6B4F] text-xs font-extrabold inline-flex items-center gap-1 shrink-0"
+                  className="h-8 px-3 rounded-xl bg-gr-soft text-gr-text text-xs font-extrabold inline-flex items-center gap-1 shrink-0"
                 >
                   <span>Open Chats</span>
                 </Link>
@@ -1799,7 +1799,7 @@ export default function CustomerDashboardPage() {
                         className="p-3.5 bg-slate-50/80 hover:bg-slate-50 rounded-2xl border border-slate-200/80 flex items-center justify-between gap-3 transition"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-[#E9F3EE] text-[#0B6B4F] flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-gr-soft text-gr-text flex items-center justify-center shrink-0">
                             <Car className="w-4 h-4" />
                           </div>
                           <div className="min-w-0">
@@ -1823,7 +1823,7 @@ export default function CustomerDashboardPage() {
                 </div>
               ) : (
                 <div className="py-10 text-center flex flex-col items-center justify-center gap-2">
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-2xl bg-gr-soft text-gr-text flex items-center justify-center">
                     <MessageCircle className="w-5 h-5" />
                   </div>
                   <h4 className="font-heading font-extrabold text-sm text-slate-900">No Contacts Yet</h4>
@@ -1857,7 +1857,7 @@ export default function CustomerDashboardPage() {
               <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-2xl bg-[#0B6B4F] text-white font-heading font-extrabold text-base flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-2xl bg-gr-fill text-white font-heading font-extrabold text-base flex items-center justify-center shrink-0">
                       {(customerName || 'M').slice(0, 1).toUpperCase()}
                     </div>
                     <div className="min-w-0">
@@ -1893,7 +1893,7 @@ export default function CustomerDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setShowFullCnic(!showFullCnic)}
-                      className="text-xs font-bold text-[#0B6B4F] hover:underline whitespace-nowrap cursor-pointer"
+                      className="text-xs font-bold text-gr-text hover:underline whitespace-nowrap cursor-pointer"
                     >
                       {showFullCnic ? 'Hide Numbers' : 'Show Numbers'}
                     </button>
@@ -1907,9 +1907,9 @@ export default function CustomerDashboardPage() {
                 )}
 
                 {!licenseDocPreview ? (
-                  <label className="flex items-center justify-between gap-3 p-3.5 border border-dashed border-emerald-300 hover:border-[#0B6B4F] rounded-2xl bg-emerald-50/40 cursor-pointer transition">
+                  <label className="flex items-center justify-between gap-3 p-3.5 border border-dashed border-emerald-300 hover:border-gr-text rounded-2xl bg-emerald-50/40 cursor-pointer transition">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-white text-[#0B6B4F] ring-1 ring-emerald-200 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-white text-gr-text ring-1 ring-emerald-200 flex items-center justify-center shrink-0">
                         <Upload className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
@@ -1921,7 +1921,7 @@ export default function CustomerDashboardPage() {
                         </span>
                       </div>
                     </div>
-                    <span className="px-3 py-1.5 rounded-xl bg-[#0B6B4F] text-white text-[11px] font-extrabold shrink-0">
+                    <span className="px-3 py-1.5 rounded-xl bg-gr-fill text-white text-[11px] font-extrabold shrink-0">
                       Upload
                     </span>
                     <input suppressHydrationWarning
@@ -1936,7 +1936,7 @@ export default function CustomerDashboardPage() {
                   </label>
                 ) : licenseScanning ? (
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3">
-                    <div className="w-5 h-5 border-2 border-[#0B6B4F] border-t-transparent rounded-full animate-spin shrink-0" />
+                    <div className="w-5 h-5 border-2 border-gr-text border-t-transparent rounded-full animate-spin shrink-0" />
                     <span className="text-xs font-bold text-slate-700">Uploading Driving Licence...</span>
                   </div>
                 ) : (
@@ -1990,7 +1990,7 @@ export default function CustomerDashboardPage() {
                         value={customerCnic}
                         onChange={(e) => setCustomerCnic(e.target.value)}
                         placeholder="35202-1234567-1"
-                        className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-300 font-mono font-bold text-slate-900 text-xs outline-none focus:border-[#0B6B4F]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-300 font-mono font-bold text-slate-900 text-xs outline-none focus:border-gr-text"
                       />
                       {customerCnic && !showFullCnic && (
                         <span className="text-[10px] text-slate-500 font-mono block">
@@ -2007,7 +2007,7 @@ export default function CustomerDashboardPage() {
                         value={customerLicense}
                         onChange={(e) => setCustomerLicense(e.target.value)}
                         placeholder="e.g. LHR-2024-88219"
-                        className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-300 font-mono font-bold text-slate-900 text-xs outline-none focus:border-[#0B6B4F]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-300 font-mono font-bold text-slate-900 text-xs outline-none focus:border-gr-text"
                       />
                       {customerLicense && !showFullCnic && (
                         <span className="text-[10px] text-slate-500 font-mono block">
@@ -2020,7 +2020,7 @@ export default function CustomerDashboardPage() {
                     <button
                       type="submit"
                       disabled={savingKycNumbers}
-                      className="h-9 px-4 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold transition cursor-pointer disabled:opacity-50"
+                      className="h-9 px-4 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-extrabold transition cursor-pointer disabled:opacity-50"
                     >
                       {savingKycNumbers ? 'Saving...' : 'Save CNIC & Licence Numbers'}
                     </button>
@@ -2076,7 +2076,7 @@ export default function CustomerDashboardPage() {
                         placeholder="Current password"
                         value={pwCurrent}
                         onChange={(e) => setPwCurrent(e.target.value)}
-                        className="h-10 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs outline-none focus:border-emerald-600"
+                        className="h-10 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs outline-none focus:border-gr-text"
                       />
                       <input suppressHydrationWarning
                         type="password"
@@ -2085,7 +2085,7 @@ export default function CustomerDashboardPage() {
                         placeholder="New password (8+ chars)"
                         value={pwNext}
                         onChange={(e) => setPwNext(e.target.value)}
-                        className="h-10 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs outline-none focus:border-emerald-600"
+                        className="h-10 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs outline-none focus:border-gr-text"
                       />
                       <div className="flex gap-2">
                         <input suppressHydrationWarning
@@ -2095,12 +2095,12 @@ export default function CustomerDashboardPage() {
                           placeholder="Confirm new"
                           value={pwConfirm}
                           onChange={(e) => setPwConfirm(e.target.value)}
-                          className="flex-1 h-10 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs outline-none focus:border-emerald-600"
+                          className="flex-1 h-10 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs outline-none focus:border-gr-text"
                         />
                         <button
                           type="submit"
                           disabled={pwSaving}
-                          className="px-4 h-10 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-bold text-xs cursor-pointer disabled:opacity-50 shrink-0"
+                          className="px-4 h-10 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-bold text-xs cursor-pointer disabled:opacity-50 shrink-0"
                         >
                           {pwSaving ? 'Saving...' : 'Save'}
                         </button>

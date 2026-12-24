@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Help Centre & FAQs — How to Rent Cars, Book Drivers, Shuttles & Movers',
     description:
-      'Official GoRido (Rido) Help Centre & FAQs: learn how direct zero-commission car rental, self-drive document verification, chauffeur hiring, daily pick & drop shuttles, home shifting & partner subscriptions work.',
+      'Official GoRido (Rido) Help Centre & FAQs: learn how verified car rental, pickup cash & official GoRido advance safety, self-drive document verification, chauffeur hiring, daily pick & drop shuttles, home shifting & partner subscriptions work.',
     keywords: [
       'GoRido help',
       'Rido customer support',
@@ -73,3 +73,4 @@ export default async function HelpLayout({ children }: { children: React.ReactNo
     </>
   );
 }
+

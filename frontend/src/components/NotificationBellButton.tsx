@@ -77,7 +77,7 @@ function getCategoryLabelMeta(n: AppNotification): {
     case 'BOOKING_CONFIRMED':
       return {
         label: 'Booking Confirmed',
-        badgeClass: 'bg-emerald-100 text-[#0B6B4F] border-emerald-200',
+        badgeClass: 'bg-emerald-100 text-gr-text border-emerald-200',
       };
     case 'BOOKING_ALERT':
       return {
@@ -103,7 +103,7 @@ function getCategoryLabelMeta(n: AppNotification): {
             : 'Listing Status',
         badgeClass:
           lowerTitle.includes('approved') || lowerTitle.includes('live')
-            ? 'bg-emerald-100 text-[#0B6B4F] border-emerald-200'
+            ? 'bg-emerald-100 text-gr-text border-emerald-200'
             : lowerTitle.includes('revision') || lowerTitle.includes('rejected')
               ? 'bg-amber-100 text-amber-900 border-amber-200'
               : 'bg-slate-100 text-slate-700 border-slate-200',
@@ -111,7 +111,7 @@ function getCategoryLabelMeta(n: AppNotification): {
     case 'SUBSCRIPTION_APPROVED':
       return {
         label: 'Subscription Active',
-        badgeClass: 'bg-emerald-100 text-[#0B6B4F] border-emerald-200',
+        badgeClass: 'bg-emerald-100 text-gr-text border-emerald-200',
       };
     case 'SUBSCRIPTION_EXPIRING':
     case 'SUBSCRIPTION_UPDATE':
@@ -737,7 +737,7 @@ export function NotificationBellButton({ activeUser: propUser, darkTrigger = fal
                     Notifications
                   </h3>
                   {unreadCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-[#0B6B4F] text-[10px] font-extrabold">
+                    <span className="px-2 py-0.5 rounded-full bg-gr-soft text-gr-soft-text text-[10px] font-extrabold">
                       {unreadCount} unread
                     </span>
                   )}
@@ -750,7 +750,7 @@ export function NotificationBellButton({ activeUser: propUser, darkTrigger = fal
                 <button
                   type="button"
                   onClick={handleMarkAll}
-                  className="text-[11px] font-bold text-[#0B6B4F] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                  className="text-[11px] font-bold text-gr-text hover:underline flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>Mark all read</span>
@@ -763,7 +763,7 @@ export function NotificationBellButton({ activeUser: propUser, darkTrigger = fal
                 type="button"
                 onClick={requestNotificationPermission}
                 disabled={notificationPermission === 'granted' || notificationPermission === 'denied'}
-                className="text-[11px] font-semibold text-[#0B6B4F] hover:underline disabled:no-underline disabled:text-slate-400 cursor-pointer disabled:cursor-default"
+                className="text-[11px] font-semibold text-gr-text hover:underline disabled:no-underline disabled:text-slate-400 cursor-pointer disabled:cursor-default"
               >
                 {notificationPermission === 'granted'
                   ? '✓ Instant alerts active'
@@ -796,7 +796,7 @@ export function NotificationBellButton({ activeUser: propUser, darkTrigger = fal
                         playNotificationSound('ALERT');
                       }}
                       title="Preview Booking & System Alert Chime"
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-[#0B6B4F] border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-gr-soft text-gr-soft-text border border-gr-soft-line hover:opacity-90 transition cursor-pointer"
                     >
                       <Bell className="w-2.5 h-2.5" />
                       <span>Alert Tone</span>
@@ -810,7 +810,7 @@ export function NotificationBellButton({ activeUser: propUser, darkTrigger = fal
                   aria-pressed={soundEnabled}
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
                     soundEnabled
-                      ? 'bg-emerald-50 text-[#0B6B4F] border-emerald-200 hover:bg-emerald-100'
+                      ? 'bg-gr-soft text-gr-soft-text border border-gr-soft-line hover:opacity-90'
                       : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
                   }`}
                 >
@@ -853,7 +853,7 @@ export function NotificationBellButton({ activeUser: propUser, darkTrigger = fal
                       unread
                         ? isMsg
                           ? 'bg-sky-50/75 hover:bg-sky-50 border-l-4 border-l-sky-600'
-                          : 'bg-emerald-50/75 hover:bg-emerald-50 border-l-4 border-l-[#0B6B4F]'
+                          : 'bg-gr-soft/50 hover:bg-gr-soft/80 border-l-4 border-l-gr-text'
                         : 'bg-white hover:bg-slate-50 border-l-4 border-l-transparent'
                     }`}
                   >
@@ -862,7 +862,7 @@ export function NotificationBellButton({ activeUser: propUser, darkTrigger = fal
                         unread
                           ? isMsg
                             ? 'bg-white shadow-2xs ring-1 ring-sky-200'
-                            : 'bg-white shadow-2xs ring-1 ring-emerald-200'
+                            : 'bg-white shadow-2xs ring-1 ring-gr-soft-line'
                           : 'bg-slate-100'
                       }`}
                     >
@@ -880,7 +880,7 @@ export function NotificationBellButton({ activeUser: propUser, darkTrigger = fal
                           {unread ? (
                             <span
                               className={`px-1.5 py-0.2 rounded text-white text-[9px] font-black uppercase tracking-wider ${
-                                isMsg ? 'bg-sky-600' : 'bg-[#0B6B4F]'
+                                isMsg ? 'bg-sky-600' : 'bg-gr-fill'
                               }`}
                             >
                               New
@@ -892,7 +892,7 @@ export function NotificationBellButton({ activeUser: propUser, darkTrigger = fal
                           )}
                           <span
                             className={`text-[10px] ${
-                              unread ? (isMsg ? 'font-bold text-sky-700' : 'font-bold text-[#0B6B4F]') : 'text-slate-400'
+                              unread ? (isMsg ? 'font-bold text-sky-700' : 'font-bold text-gr-text') : 'text-slate-400'
                             }`}
                           >
                             {formatNotifRelativeTime(n.createdAt)}
@@ -920,7 +920,7 @@ export function NotificationBellButton({ activeUser: propUser, darkTrigger = fal
                     {unread && (
                       <span
                         className={`w-2.5 h-2.5 rounded-full shrink-0 mt-2 shadow-2xs ${
-                          isMsg ? 'bg-sky-600' : 'bg-[#0B6B4F]'
+                          isMsg ? 'bg-sky-600' : 'bg-gr-fill'
                         }`}
                         aria-label="Unread notification"
                       />

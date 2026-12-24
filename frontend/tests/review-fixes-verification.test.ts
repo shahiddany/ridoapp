@@ -13,6 +13,8 @@ const MOBILE_HOME_PATH = path.join(FRONTEND_DIR, 'src', 'components', 'MobileHom
 const SAVED_PAGE_PATH = path.join(FRONTEND_DIR, 'src', 'app', 'saved', 'page.tsx');
 const LISTING_PAGE_PATH = path.join(FRONTEND_DIR, 'src', 'app', 'listing', '[id]', 'page.tsx');
 const DESKTOP_HOME_PATH = path.join(FRONTEND_DIR, 'src', 'app', 'page.tsx');
+const HOME_HOOK_PATH = path.join(FRONTEND_DIR, 'src', 'hooks', 'useHomeMarketplace.ts');
+const HOME_DESKTOP_COMPONENT_PATH = path.join(FRONTEND_DIR, 'src', 'components', 'home', 'HomeDesktop.tsx');
 const ADMIN_PAGE_PATH = path.join(FRONTEND_DIR, 'src', 'app', 'admin', 'page.tsx');
 const ADMIN_CONSOLE_PATH = path.join(FRONTEND_DIR, 'src', 'app', 'admin', 'console', 'page.tsx');
 const ADMIN_AGENTS_PATH = path.join(FRONTEND_DIR, 'src', 'app', 'admin', 'agents', 'page.tsx');
@@ -25,7 +27,11 @@ describe('Review Verification Suite: Critical Bug Fixes & Requirements Coverage'
 
   describe('Fix 1: Search Popovers Stacking, Back Navigation & State Reflection', () => {
     const mobileHomeSource = fs.readFileSync(MOBILE_HOME_PATH, 'utf-8');
-    const desktopPageSource = fs.readFileSync(DESKTOP_HOME_PATH, 'utf-8');
+    const desktopPageSource = [
+      fs.readFileSync(DESKTOP_HOME_PATH, 'utf-8'),
+      fs.readFileSync(HOME_HOOK_PATH, 'utf-8'),
+      fs.readFileSync(HOME_DESKTOP_COMPONENT_PATH, 'utf-8'),
+    ].join('\n');
 
     it('F1.1: Mobile search sheet has lower z-index than sub-pickers', () => {
       // Base searchSheetOpen container has z-[999990]
@@ -70,12 +76,13 @@ describe('Review Verification Suite: Critical Bug Fixes & Requirements Coverage'
       expect(mobileHomeSource).toContain('{searchWhere || city}');
     });
 
-    it('F1.5: Desktop homepage search popovers have high z-index and overflow-visible', () => {
+    it('F1.5: Desktop homepage search popovers have high z-index and mega-panel pickers', () => {
       const unifiedCardSrc = fs.readFileSync(
         path.join(FRONTEND_DIR, 'src', 'components', 'search', 'RidoUnifiedSearchCard.tsx'),
         'utf-8'
       );
-      expect(desktopPageSource).toContain('RidoUnifiedSearchCard');
+      expect(desktopPageSource).toContain('DesktopTwoMonthCalendar');
+      expect(desktopPageSource).toContain('className="mg"');
       expect(unifiedCardSrc).toContain('PlacePickerModal');
       expect(unifiedCardSrc).toContain('RangeCalendarModal');
     });
@@ -85,7 +92,11 @@ describe('Review Verification Suite: Critical Bug Fixes & Requirements Coverage'
     const mobileHomeSource = fs.readFileSync(MOBILE_HOME_PATH, 'utf-8');
     const savedPageSource = fs.readFileSync(SAVED_PAGE_PATH, 'utf-8');
     const listingPageSource = fs.readFileSync(LISTING_PAGE_PATH, 'utf-8');
-    const desktopPageSource = fs.readFileSync(DESKTOP_HOME_PATH, 'utf-8');
+    const desktopPageSource = [
+      fs.readFileSync(DESKTOP_HOME_PATH, 'utf-8'),
+      fs.readFileSync(HOME_HOOK_PATH, 'utf-8'),
+      fs.readFileSync(HOME_DESKTOP_COMPONENT_PATH, 'utf-8'),
+    ].join('\n');
 
     it('F2.1: MobileHomeNativeView synchronizes both safarpk_saved_items and safarpk_saved_vehicles', () => {
       expect(mobileHomeSource).toContain('safarpk_saved_vehicles');

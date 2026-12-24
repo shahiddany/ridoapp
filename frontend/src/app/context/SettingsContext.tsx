@@ -217,7 +217,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
       const primaryColor =
         brandingData?.primaryColorHex && /^#[0-9A-Fa-f]{6}$/.test(brandingData.primaryColorHex.trim())
           ? brandingData.primaryColorHex.trim()
-          : '#0B6B4F';
+          : '#14213D';
       document.documentElement.style.setProperty('--brand-primary', primaryColor);
       const fav = brandingData?.faviconUrl?.trim();
       if (fav) {

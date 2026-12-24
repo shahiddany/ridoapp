@@ -46,7 +46,7 @@ function RequestSentContent() {
         {/* Celebratory Emerald Hero Card */}
         <section className="rounded-[28px] rido-hero-gradient text-white p-6 sm:p-9 text-center relative overflow-hidden">
           <div className="w-16 h-16 rounded-full bg-white/15 border border-white/25 flex items-center justify-center mx-auto mb-4">
-            <div className="w-11 h-11 rounded-full bg-[#38C48B] text-[#05291E] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-full bg-[#38C48B] text-[#0B1428] flex items-center justify-center">
               <Check className="w-6 h-6 stroke-[3]" />
             </div>
           </div>
@@ -63,7 +63,7 @@ function RequestSentContent() {
 
           <div className="inline-flex items-center gap-2 mt-4 px-3.5 py-1.5 rounded-xl bg-black/25 border border-white/15 text-xs">
             <span className="text-white/75">{t('Reference', 'Reference')}</span>
-            <strong className="font-mono font-extrabold text-[#FFC93C] text-sm">{ref}</strong>
+            <strong className="font-mono font-extrabold text-[#FFB020] text-sm">{ref}</strong>
           </div>
 
           <img
@@ -162,7 +162,7 @@ function RequestSentContent() {
                 <span
                   className={`w-7 h-7 rounded-full font-heading font-extrabold text-xs flex items-center justify-center ${
                     step.active
-                      ? 'bg-[var(--a)] text-white'
+                      ? 'bg-[var(--g)] text-white'
                       : 'bg-[var(--mint)] text-[var(--gd)]'
                   }`}
                 >
@@ -179,7 +179,7 @@ function RequestSentContent() {
         <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
           <Link
             href="/customer"
-            className="min-h-[48px] px-6 rounded-2xl bg-[var(--a)] hover:opacity-95 text-white font-heading font-bold text-sm flex items-center gap-2 transition shadow-sm"
+            className="min-h-[48px] px-6 rounded-2xl bg-[var(--g)] hover:opacity-95 text-white font-heading font-bold text-sm flex items-center gap-2 transition shadow-sm"
           >
             <Calendar className="w-4 h-4" />
             <span>{t('Follow my trip', 'Apni trip dekhein')}</span>

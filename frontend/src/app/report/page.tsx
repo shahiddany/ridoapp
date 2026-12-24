@@ -283,7 +283,7 @@ export default function ReportProblemPage() {
               {activeUser && (
                 <Link
                   href={supportDeskLink}
-                  className="h-10 px-5 rounded-xl bg-[var(--a)] text-white font-bold text-xs flex items-center justify-center hover:bg-[var(--a2)]"
+                  className="h-10 px-5 rounded-xl bg-[var(--g)] text-white font-bold text-xs flex items-center justify-center hover:bg-[var(--a2)]"
                 >
                   Track Ticket in Dashboard
                 </Link>
@@ -464,7 +464,7 @@ export default function ReportProblemPage() {
               type="button"
               disabled={submitting || uploadingFile}
               onClick={() => void handleSubmitTicket()}
-              className="h-12 rounded-[16px] bg-[var(--a)] text-white font-heading font-extrabold text-sm hover:bg-[var(--a2)] disabled:opacity-50 transition cursor-pointer shadow-md flex items-center justify-center gap-2"
+              className="h-12 rounded-[16px] bg-[var(--g)] text-white font-heading font-extrabold text-sm hover:bg-[var(--a2)] disabled:opacity-50 transition cursor-pointer shadow-md flex items-center justify-center gap-2"
             >
               <span>{submitting ? 'Submitting Report...' : 'Submit Problem Report'}</span>
               <ArrowRight className="w-4 h-4" />

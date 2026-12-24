@@ -56,7 +56,7 @@ export const DEFAULT_SEO_ANALYTICS_CONFIG: SeoAnalyticsConfig = {
     'GoRido (Rido) — Rent a Car, Wedding & Luxury Cars, Drivers, Pick & Drop & Home Shifting',
   titleTemplate: '%s | GoRido (Rido)',
   defaultDescription:
-    'GoRido (also known as Rido / Go Rido at gorido.co) is Pakistan’s direct vehicle rental & mobility marketplace. Rent a car (self-drive or with driver), luxury & wedding event cars, airport transfers, verified drivers, city-to-city rides, daily office & school pick-and-drop vans, and home or office shifting trucks with zero middleman commission.',
+    'GoRido (also known as Rido / Go Rido at gorido.co) is Pakistan’s verified vehicle rental & mobility marketplace. Rent a car (self-drive or with driver), luxury & wedding event cars, airport transfers, verified drivers, city-to-city rides, daily office & school pick-and-drop vans, and home or office shifting trucks — pay cash at pickup or via official GoRido account confirmation.',
   defaultKeywords: [
     'GoRido',
     'Go Rido',
@@ -247,7 +247,7 @@ export const SEO_MOBILITY_SOLUTIONS: MobilitySolutionGuide[] = [
     heroBadge: 'Weddings • Baraat • Walima • Corporate Events',
     h1: 'Rent Cars for Weddings, Events & VIP Protocol',
     intro:
-      'Book spotless, chauffeur-driven or self-drive cars for Baraat, Mehndi, Walima, corporate conferences, and family events directly from verified vehicle owners and showrooms on GoRido (Rido) — with zero agency commission.',
+      'Book spotless, chauffeur-driven or self-drive cars for Baraat, Mehndi, Walima, corporate conferences, and family events from verified vehicle owners and showrooms on GoRido (Rido) — pay cash at pickup or transfer advance only to an official GoRido account when confirmed by GoRido.',
     highlights: [
       'Executive sedans (Honda Civic RS, Hyundai Sonata, Toyota Camry, Audi A6, Mercedes C/E/S-Class) & 4x4 SUVs (Prado, Fortuner, Land Cruiser ZX/V8).',
       'Guest transport vans & AC Coasters / Toyota HiAce Grand Cabin for wedding barat convoys.',
@@ -296,7 +296,7 @@ export const SEO_MOBILITY_SOLUTIONS: MobilitySolutionGuide[] = [
     highlights: [
       'Real vehicle photos, transparent daily/weekly/monthly rates, and verified partner badges.',
       'Available with professional uniformed chauffeurs or self-drive options on eligible listings.',
-      'Zero platform commission — settle directly with the verified showroom.',
+      'Pay cash at vehicle pickup, or transfer advance only to an official GoRido account when confirmed by GoRido.',
     ],
     keywords: [
       'rent luxury cars Pakistan',
@@ -411,7 +411,7 @@ export const SEO_MOBILITY_SOLUTIONS: MobilitySolutionGuide[] = [
     highlights: [
       'Smart route-stop matching across Karachi (DHA, Clifton, Gulshan, Johar, Nazimabad, Bahria, I.I. Chundrigar, Shahrah-e-Faisal), Lahore (Johar Town, Gulberg, DHA, Bahria), and Islamabad/Rawalpindi (Saddar, Bahria, Blue Area, F/G Sectors).',
       'AC HiAce vans, Coasters, Suzuki Bolan/Every vans, and shared AC sedan commuter groups.',
-      'Fixed monthly fee agreed directly with the route operator — zero middleman cut.',
+      'Transparent monthly fee agreed with verified route operators — pay cash at pickup or via official GoRido confirmation.',
     ],
     keywords: [
       'pick and drop service in Karachi',
@@ -731,7 +731,7 @@ export function extractVehicleSeoAttributes(listing: {
   const seoTitle = `${displayVehicleName} for Rent in ${city} (${driverLabel}) — ${priceSnippet}`;
   const seoDescription = listing.description?.trim()
     ? `${displayVehicleName} available for rent in ${city} (${driverLabel}, ${priceSnippet}) by ${hostName} on GoRido (Rido). ${String(listing.description).trim().slice(0, 150)}`
-    : `Rent ${displayVehicleName} in ${city} (${driverLabel}) starting at ${priceSnippet} from ${hostName} on GoRido (Rido). Direct booking for daily use, weddings, airport transfers & tours with zero commission.`;
+    : `Rent ${displayVehicleName} in ${city} (${driverLabel}) starting at ${priceSnippet} from ${hostName} on GoRido (Rido). Verified booking for daily use, weddings, airport transfers & tours — pay cash at pickup or via official GoRido confirmation.`;
 
   const isLuxuryOrSuv =
     /luxury|suv|fortuner|prado|cruiser|audi|mercedes|bmw|sonata|civic|sportage|haval/i.test(

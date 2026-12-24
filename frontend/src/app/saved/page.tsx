@@ -340,7 +340,7 @@ export default function SavedItemsPage() {
             <div className="flex flex-col sm:flex-row items-center gap-3 w-full max-w-md">
               <Link
                 href="/login?returnUrl=/saved"
-                className="w-full sm:flex-1 min-h-[48px] px-6 rounded-2xl bg-[var(--a)] hover:opacity-95 text-white font-heading font-bold text-sm flex items-center justify-center gap-2 transition"
+                className="w-full sm:flex-1 min-h-[48px] px-6 rounded-2xl bg-[var(--g)] hover:opacity-95 text-white font-heading font-bold text-sm flex items-center justify-center gap-2 transition"
               >
                 <LogIn className="w-4 h-4" />
                 <span>{t('Sign in', 'Sign in')}</span>
@@ -474,7 +474,7 @@ export default function SavedItemsPage() {
           <button
             type="button"
             onClick={handleUndo}
-            className="px-2.5 py-1 rounded-lg bg-[#FFC93C] text-[#1A1A1A] font-extrabold flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-[#FFB020] text-[#1A1A1A] font-extrabold flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>{t('Undo', 'Wapas layein')}</span>

@@ -367,7 +367,7 @@ function MobileNavBarContent() {
       {showFloatingLiveTripPill && liveTrip && (
         <Link
           href="/customer"
-          className="md:hidden fixed left-3 right-3 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] z-40 h-[58px] rounded-[22px] bg-[#0B1512] text-white border border-[#22332E] shadow-xl px-3 flex items-center gap-2.5 animate-calm-in"
+          className="md:hidden fixed left-3 right-3 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] z-40 h-[58px] rounded-[22px] bg-[#0D1424] text-white border border-[#26324B] shadow-xl px-3 flex items-center gap-2.5 animate-calm-in"
         >
           <img
             src={resolveFallbackVehicleWebp(liveTrip.title)}
@@ -378,7 +378,7 @@ function MobileNavBarContent() {
             <p className="font-heading font-bold text-sm text-white truncate leading-tight">
               {liveTrip.title}
             </p>
-            <p className="text-xs text-[#B6C7C1] truncate">
+            <p className="text-xs text-[#B4BED0] truncate">
               {liveTrip.status === 'CONFIRMED'
                 ? `${t('Confirmed', 'Confirm')} · ${liveTrip.partnerName}`
                 : `${t('Waiting for reply', 'Jawab ka intezar')} · ${liveTrip.partnerName}`}
@@ -386,17 +386,17 @@ function MobileNavBarContent() {
           </div>
           <span
             className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-              liveTrip.status === 'CONFIRMED' ? 'bg-[#4ADE9F]' : 'bg-[#FFC93C]'
+              liveTrip.status === 'CONFIRMED' ? 'bg-[#4ADE9F]' : 'bg-[#FFB020]'
             }`}
           />
-          <ChevronRight className="w-4 h-4 text-[#B6C7C1] shrink-0" />
+          <ChevronRight className="w-4 h-4 text-[#B4BED0] shrink-0" />
         </Link>
       )}
 
       {/* v4 Floating Glass 5-Tab Bottom Bar */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed left-3 right-3 bottom-[max(10px,env(safe-area-inset-bottom,0px))] z-50 rounded-[26px] bg-[var(--glass)] backdrop-blur-xl border border-[var(--line)] shadow-[0_12px_30px_-8px_rgba(4,32,23,0.32)] p-1.5 grid grid-cols-5 gap-1"
+        className="md:hidden fixed left-3 right-3 bottom-[max(10px,env(safe-area-inset-bottom,0px))] z-50 rounded-[26px] bg-[var(--glass)] backdrop-blur-xl border border-[var(--line)] shadow-[0_12px_30px_-8px_rgba(9,15,30,0.32)] p-1.5 grid grid-cols-5 gap-1"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;

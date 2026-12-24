@@ -6,28 +6,34 @@
    RIDO v4 DESIGN TOKENS — LIGHT, DARK & ROLE OVERRIDES
    ========================================================================= */
 :root {
+  --gr-fill: 20 33 61;
+  --gr-fill-hover: 12 21 41;
+  --gr-text: 20 33 61;
+  --gr-soft: 255 241 214;
+  --gr-soft-text: 12 21 41;
+  --gr-soft-line: 246 217 160;
   color-scheme: light;
-  --a: #0B6B4F;
-  --g: #0B6B4F;
-  --gd: #07503B;
-  --gx: #063D2D;
-  --mint: #E4F2EC;
+  --a: #14213D;
+  --g: #14213D;
+  --gd: #0C1529;
+  --gx: #0B1428;
+  --mint: #FFF1D6;
   --ink: #0F1B2D;
   --mut: #566275;
   --bg: #F4F6F7;
   --line: #E1E6EA;
   --card: #FFFFFF;
-  --gold: #FFC93C;
+  --gold: #FFB020;
   --red: #C62F3B;
-  --seg: #E6ECE9;
+  --seg: #E8EBF1;
   --glass: rgba(255, 255, 255, 0.96);
-  --st1: #0E7D5D;
-  --st2: #063D2D;
-  --hint: #8A9794;
+  --st1: #22345C;
+  --st2: #0B1428;
+  --hint: #8791A3;
 
   --background: var(--bg);
   --foreground: var(--ink);
-  --brand-primary: #0B6B4F;
+  --brand-primary: #14213D;
 
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   --sb: env(safe-area-inset-bottom, 0px);
@@ -35,22 +41,28 @@
 }
 
 :root.dark {
+  --gr-fill: 53 81 138;
+  --gr-fill-hover: 66 98 163;
+  --gr-text: 255 176 32;
+  --gr-soft: 51 39 15;
+  --gr-soft-text: 255 226 174;
+  --gr-soft-line: 77 60 23;
   color-scheme: dark;
-  --a: #63D6AC;
-  --g: #0F7F5E;
-  --gd: #B6F0D9;
-  --gx: #04120E;
-  --mint: #12352A;
-  --ink: #EDF5F2;
-  --mut: #9DB0AA;
-  --bg: #08110F;
-  --line: #22332E;
-  --card: #101C19;
-  --seg: #1A2925;
-  --glass: rgba(16, 28, 25, 0.96);
-  --st1: #0C5C46;
-  --st2: #04120E;
-  --hint: #6E827C;
+  --a: #FFB020;
+  --g: #35518A;
+  --gd: #FFE2AE;
+  --gx: #070C18;
+  --mint: #33270F;
+  --ink: #EEF2F8;
+  --mut: #A3AEC2;
+  --bg: #0B1120;
+  --line: #26324B;
+  --card: #131C30;
+  --seg: #1B2540;
+  --glass: rgba(19, 28, 48, 0.96);
+  --st1: #22345C;
+  --st2: #070C18;
+  --hint: #6F7C94;
 
   --background: var(--bg);
   --foreground: var(--ink);
@@ -197,7 +209,7 @@ h2,
 h3,
 h4,
 .font-heading {
-  font-family: var(--font-heading), "Plus Jakarta Sans", var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-heading), "Outfit", var(--font-inter), system-ui, sans-serif;
   letter-spacing: -0.02em;
 }
 
@@ -232,8 +244,8 @@ option {
 }
 
 :root.dark option {
-  background-color: #101C19;
-  color: #EDF5F2;
+  background-color: #131C30;
+  color: #EEF2F8;
 }
 
 :root:not(.dark) input:-webkit-autofill,
@@ -246,8 +258,8 @@ option {
 :root.dark input:-webkit-autofill,
 :root.dark textarea:-webkit-autofill,
 :root.dark select:-webkit-autofill {
-  -webkit-text-fill-color: #EDF5F2;
-  -webkit-box-shadow: 0 0 0px 1000px #101C19 inset;
+  -webkit-text-fill-color: #EEF2F8;
+  -webkit-box-shadow: 0 0 0px 1000px #131C30 inset;
   transition: background-color 9999s ease-in-out 0s;
 }
 
@@ -281,7 +293,7 @@ option {
 :root.dark .bg-gray-50,
 :root.dark .bg-\[\#F8FAFC\],
 :root.dark .bg-\[\#F7F8FA\],
-:root.dark .bg-\[\#F4F7F5\],
+:root.dark .bg-\[\#F4F6FA\],
 :root.dark .bg-\[\#F4F6F7\] {
   background-color: var(--bg) !important;
 }
@@ -304,7 +316,7 @@ option {
 :root.dark .text-slate-700,
 :root.dark .text-gray-800,
 :root.dark .text-gray-700 {
-  color: #D6E4DF !important;
+  color: #D5DBE8 !important;
 }
 
 :root.dark .text-slate-600,
@@ -339,17 +351,17 @@ option {
 :root.dark .bg-emerald-50\/80,
 :root.dark .bg-emerald-50\/70,
 :root.dark .bg-emerald-50\/60,
-:root.dark .bg-\[\#E9F3EE\],
-:root.dark .bg-\[\#E4F2EC\] {
-  background-color: #12352A !important;
+:root.dark .bg-\[\#FFF1D6\],
+:root.dark .bg-\[\#FFF1D6\] {
+  background-color: #33270F !important;
 }
 
 :root.dark .text-emerald-700,
 :root.dark .text-emerald-800,
 :root.dark .text-emerald-900,
-:root.dark .text-\[\#0B6B4F\],
-:root.dark .text-\[\#07503B\] {
-  color: #63D6AC !important;
+:root.dark .text-\[\#14213D\],
+:root.dark .text-\[\#0C1529\] {
+  color: #FFB020 !important;
 }
 
 :root.dark .border-emerald-100,
@@ -480,11 +492,11 @@ option {
   background: radial-gradient(80% 90% at 50% 70%, #24463B, #0D1D18);
 }
 
-/* Yellow Number Plate Pill (#FFC93C with crisp dark ink in BOTH light & dark modes!) */
+/* Yellow Number Plate Pill (#FFB020 with crisp dark ink in BOTH light & dark modes!) */
 .rido-plate {
   display: inline-flex;
   align-items: center;
-  background-color: #FFC93C !important;
+  background-color: #FFB020 !important;
   color: #1A1A1A !important;
   font-family: var(--font-heading), var(--font-mono), sans-serif;
   font-weight: 800;
@@ -502,8 +514,8 @@ option {
 
   0%,
   58% {
-    background-color: #FFC93C;
-    border-color: #FFC93C;
+    background-color: #FFB020;
+    border-color: #FFB020;
     color: #1C1600;
   }
 
@@ -552,7 +564,7 @@ option {
 .rido-seg button[data-active="true"] {
   background-color: var(--card);
   color: var(--ink);
-  box-shadow: 0 1px 4px rgba(10, 40, 30, 0.14);
+  box-shadow: 0 1px 4px rgba(9,15,30, 0.14);
 }
 
 /* Shimmer Skeleton */
@@ -780,8 +792,8 @@ option {
 .rido-scroll-violet,
 .rido-scroll-orange,
 .rido-scroll-dark {
-  --rido-scroll-thumb: rgba(11, 107, 79, 0.45);
-  --rido-scroll-thumb-hover: #0B6B4F;
+  --rido-scroll-thumb: rgba(20,33,61, 0.45);
+  --rido-scroll-thumb-hover: #14213D;
   --rido-scroll-track: rgba(15, 23, 42, 0.04);
   scrollbar-width: thin;
   scrollbar-color: var(--rido-scroll-thumb) var(--rido-scroll-track);
@@ -789,8 +801,8 @@ option {
 
 :root.dark .rido-scroll,
 :root.dark .rido-scroll-emerald {
-  --rido-scroll-thumb: rgba(99, 214, 172, 0.4);
-  --rido-scroll-thumb-hover: #63D6AC;
+  --rido-scroll-thumb: rgba(255,176,32, 0.4);
+  --rido-scroll-thumb-hover: #FFB020;
   --rido-scroll-track: rgba(255, 255, 255, 0.04);
 }
 
@@ -917,14 +929,14 @@ option {
 .v4-sbar-btn[aria-current="page"],
 .v4-sbar-btn[data-active="true"] {
   background: #ffffff !important;
-  color: #0b1512 !important;
+  color: #0D1424 !important;
   font-weight: 700;
 }
 
 .v4-sbar-badge {
   margin-left: auto;
   font-style: normal;
-  background: #FFC93C;
+  background: #FFB020;
   color: #1a1a1a;
   border-radius: 9px;
   padding: 1px 7px;
@@ -1066,7 +1078,7 @@ a.v4-row:hover {
   border: 1px solid var(--line);
   border-radius: 28px;
   padding: 20px;
-  box-shadow: 0 14px 30px -18px rgba(4, 32, 23, 0.35);
+  box-shadow: 0 14px 30px -18px rgba(9,15,30, 0.35);
 }
 
 @media (min-width: 1024px) {
@@ -1129,5 +1141,5 @@ a.v4-row:hover {
 /* Force light-on-dark inside work sidebar & mobile work hero even in dark mode */
 .v4-sbar .keep-white-pill {
   background-color: #ffffff !important;
-  color: #0b1512 !important;
+  color: #0D1424 !important;
 }

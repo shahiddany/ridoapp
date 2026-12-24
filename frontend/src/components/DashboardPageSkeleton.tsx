@@ -21,7 +21,7 @@ export function DashboardPageSkeleton({ darkHeader = false }: DashboardPageSkele
         }`}
       >
         <div className="flex items-center gap-3 animate-pulse">
-          <div className="w-9 h-9 rounded-xl bg-emerald-600/80" />
+          <div className="w-9 h-9 rounded-xl bg-gr-fill/80" />
           <div className={`h-5 w-24 rounded-lg ${darkHeader ? 'bg-slate-700' : 'bg-slate-200'}`} />
           <div className={`hidden sm:block h-5 w-36 rounded-full ${darkHeader ? 'bg-slate-800' : 'bg-slate-100'}`} />
         </div>
@@ -64,7 +64,7 @@ export function DashboardPageSkeleton({ darkHeader = false }: DashboardPageSkele
           {/* Hero / Banner Skeleton */}
           <div className="h-36 sm:h-40 rounded-3xl bg-white border border-slate-200 p-5 flex flex-col justify-between">
             <div className="space-y-2.5">
-              <div className="h-4 w-28 bg-emerald-100 rounded-full" />
+              <div className="h-4 w-28 bg-gr-soft rounded-full" />
               <div className="h-6 w-56 bg-slate-200 rounded-lg" />
               <div className="h-3.5 w-72 max-w-full bg-slate-100 rounded" />
             </div>

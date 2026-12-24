@@ -68,7 +68,7 @@ export default function CustomCmsPageRoute() {
             <div>
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 h-11 px-5 rounded-2xl bg-[var(--a)] text-white font-heading font-bold text-sm"
+                className="inline-flex items-center gap-2 h-11 px-5 rounded-2xl bg-[var(--g)] text-white font-heading font-bold text-sm"
               >
                 <span>Explore Marketplace</span>
                 <ArrowRight className="w-4 h-4" />
@@ -95,7 +95,7 @@ export default function CustomCmsPageRoute() {
                 {interpolate(page.title)}
               </h1>
               {page.subtitle && (
-                <p className="text-sm sm:text-base text-[#CFE9DF] max-w-2xl leading-relaxed">
+                <p className="text-sm sm:text-base text-[#DDE3EF] max-w-2xl leading-relaxed">
                   {interpolate(page.subtitle)}
                 </p>
               )}
@@ -127,7 +127,7 @@ export default function CustomCmsPageRoute() {
                     <div className="pt-1">
                       <Link
                         href={sec.ctaHref}
-                        className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[var(--a)] hover:opacity-95 text-white font-heading font-bold text-xs transition"
+                        className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[var(--g)] hover:opacity-95 text-white font-heading font-bold text-xs transition"
                       >
                         <span>{interpolate(sec.ctaText)}</span>
                         <ArrowRight className="w-3.5 h-3.5" />

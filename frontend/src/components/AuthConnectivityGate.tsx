@@ -197,9 +197,9 @@ export function AuthBottomFeedback({
       {justRestored && isConnected && (
         <div
           role="status"
-          className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-[#0B6B4F] text-xs font-bold flex items-center gap-2 animate-in fade-in duration-200"
+          className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-gr-text text-xs font-bold flex items-center gap-2 animate-in fade-in duration-200"
         >
-          <Wifi className="w-4 h-4 text-[#0B6B4F] shrink-0" />
+          <Wifi className="w-4 h-4 text-gr-text shrink-0" />
           <span>Internet connection restored — You can continue now.</span>
         </div>
       )}

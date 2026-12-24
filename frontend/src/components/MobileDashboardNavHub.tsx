@@ -36,13 +36,13 @@ const TONE_STYLES: Record<
   }
 > = {
   emerald: {
-    activeGroup: 'bg-[#0B6B4F] text-white shadow-sm',
+    activeGroup: 'bg-gr-fill text-white shadow-sm',
     activeGroupBadge: 'bg-white/25 text-white',
-    idleGroupBadge: 'bg-emerald-100 text-emerald-900',
-    activeSub: 'bg-white text-[#0B6B4F] shadow-xs ring-1 ring-emerald-200/80',
-    activeSubBadge: 'bg-[#0B6B4F] text-white',
+    idleGroupBadge: 'bg-gr-soft text-gr-soft-text',
+    activeSub: 'bg-white text-gr-text shadow-xs ring-1 ring-gr-soft-line',
+    activeSubBadge: 'bg-gr-fill text-white',
     idleSubBadge: 'bg-slate-200/80 text-slate-700',
-    subTrayBg: 'bg-[#F0F5F2] border-emerald-200/60',
+    subTrayBg: 'bg-[#F4F6FA] border-gr-soft-line',
   },
   sky: {
     activeGroup: 'bg-sky-600 text-white shadow-sm',
@@ -81,11 +81,11 @@ const TONE_STYLES: Record<
     subTrayBg: 'bg-violet-50/70 border-violet-200/60',
   },
   dark: {
-    activeGroup: 'bg-[#0B6B4F] text-white shadow-sm',
+    activeGroup: 'bg-gr-fill text-white shadow-sm',
     activeGroupBadge: 'bg-white/25 text-white',
     idleGroupBadge: 'bg-white/15 text-slate-200',
     activeSub: 'bg-white text-[#101828] shadow-xs',
-    activeSubBadge: 'bg-[#0B6B4F] text-white',
+    activeSubBadge: 'bg-gr-fill text-white',
     idleSubBadge: 'bg-white/10 text-slate-300',
     subTrayBg: 'bg-slate-900/85 border-slate-700/80',
   },

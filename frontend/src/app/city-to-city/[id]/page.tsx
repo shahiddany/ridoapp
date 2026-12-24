@@ -582,7 +582,7 @@ export default function CityRideDetailPage() {
           <div className="pt-2 flex items-center justify-center gap-3">
             <Link
               href="/city-to-city"
-              className="px-6 py-3 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-2xl font-heading font-extrabold text-sm transition shadow-md"
+              className="px-6 py-3 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-2xl font-heading font-extrabold text-sm transition shadow-md"
             >
               Browse All Intercity Routes
             </Link>
@@ -1058,7 +1058,7 @@ export default function CityRideDetailPage() {
                 <div className="space-y-2 pt-1">
                   <Link
                     href="/city-to-city"
-                    className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer"
+                    className="w-full h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-heading font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer"
                   >
                     Browse Other Intercity Routes
                   </Link>
@@ -1080,7 +1080,7 @@ export default function CityRideDetailPage() {
                   onClick={() => setBookingMode('seat')}
                   className={`h-9 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1 ${
                     bookingMode === 'seat'
-                      ? 'bg-[#0B6B4F] text-white shadow-xs'
+                      ? 'bg-gr-fill text-white shadow-xs'
                       : 'text-emerald-900 hover:bg-emerald-100/70'
                   }`}
                 >
@@ -1191,7 +1191,7 @@ export default function CityRideDetailPage() {
               <button
                 type="button"
                 onClick={handleDirectChat}
-                className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
+                className="w-full h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
               >
                 <MessageSquare className="w-4 h-4 text-emerald-200" />
                 <span>Book &amp; Chat with Operator</span>

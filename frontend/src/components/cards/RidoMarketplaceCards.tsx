@@ -78,7 +78,7 @@ export function RidoCarCard({
       onTouchStart={warmCarHandoff}
       className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
         car.isTopTrusted
-          ? 'ring-2 ring-[#FFC93C]'
+          ? 'ring-2 ring-[#FFB020]'
           : car.isFeaturedDb
           ? 'border-[var(--a)]'
           : ''
@@ -126,12 +126,12 @@ export function RidoCarCard({
           {(car.isTopTrusted || car.isFeaturedDb) && (
             <div className="absolute left-3 bottom-2.5 z-10 flex items-center gap-1.5 flex-wrap">
               {car.isTopTrusted && (
-                <span className="px-2.5 py-1 rounded-lg bg-[#0F1B2D] text-[#FFC93C] text-[11px] font-heading font-extrabold">
+                <span className="px-2.5 py-1 rounded-lg bg-[#0F1B2D] text-[#FFB020] text-[11px] font-heading font-extrabold">
                   👑 #1 {t('Top Trusted', 'Top Trusted')}
                 </span>
               )}
               {car.isFeaturedDb && !car.isTopTrusted && (
-                <span className="px-2.5 py-1 rounded-lg bg-[#FFC93C] text-[#1A1A1A] text-[11px] font-heading font-extrabold">
+                <span className="px-2.5 py-1 rounded-lg bg-[#FFB020] text-[#1A1A1A] text-[11px] font-heading font-extrabold">
                   ★ {t('Featured', 'Featured')}
                 </span>
               )}
@@ -140,7 +140,7 @@ export function RidoCarCard({
 
           {/* Booked on your dates badge */}
           {car.isBookedOnDates && (
-            <span className="absolute right-3 bottom-2.5 z-10 px-2.5 py-1 rounded-lg bg-[#FFF0C2] text-[#5C4100] text-[11px] font-bold">
+            <span className="absolute right-3 bottom-2.5 z-10 px-2.5 py-1 rounded-lg bg-[#FFF1D6] text-[#5C4100] text-[11px] font-bold">
               {t('Booked on your dates', 'In tareekhon mein book hai')}
             </span>
           )}
@@ -249,7 +249,7 @@ export function RidoDriverCard({
       onMouseEnter={warmDriverHandoff}
       onTouchStart={warmDriverHandoff}
       className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
-        driver.isTopTrusted ? 'ring-2 ring-[#FFC93C]' : driver.isFeaturedDb ? 'border-[var(--a)]' : ''
+        driver.isTopTrusted ? 'ring-2 ring-[#FFB020]' : driver.isFeaturedDb ? 'border-[var(--a)]' : ''
       }`}
     >
       <Link href={href} prefetch={true} onClick={warmDriverHandoff} className="p-4 flex items-center gap-3.5">
@@ -272,12 +272,12 @@ export function RidoDriverCard({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-1.5 flex-wrap">
             {driver.isTopTrusted && (
-              <span className="px-2 py-0.5 rounded-md bg-[#0F1B2D] text-[#FFC93C] text-[10px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-md bg-[#0F1B2D] text-[#FFB020] text-[10px] font-extrabold">
                 👑 #1
               </span>
             )}
             {driver.isFeaturedDb && !driver.isTopTrusted && (
-              <span className="px-2 py-0.5 rounded-md bg-[#FFC93C] text-[#1A1A1A] text-[10px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-md bg-[#FFB020] text-[#1A1A1A] text-[10px] font-extrabold">
                 ★ {t('Featured', 'Featured')}
               </span>
             )}
@@ -372,7 +372,7 @@ export function RidoIntercityCard({
       onMouseEnter={warmRideHandoff}
       onTouchStart={warmRideHandoff}
       className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
-        ride.isTopTrusted ? 'ring-2 ring-[#FFC93C]' : ride.isFeaturedDb ? 'border-[var(--a)]' : ''
+        ride.isTopTrusted ? 'ring-2 ring-[#FFB020]' : ride.isFeaturedDb ? 'border-[var(--a)]' : ''
       }`}
     >
       <div>
@@ -402,7 +402,7 @@ export function RidoIntercityCard({
           </Link>
 
           {(ride.isTopTrusted || ride.isFeaturedDb) && (
-            <span className="absolute left-3 top-3 px-2.5 py-1 rounded-lg bg-[#FFC93C] text-[#1A1A1A] text-[11px] font-heading font-extrabold">
+            <span className="absolute left-3 top-3 px-2.5 py-1 rounded-lg bg-[#FFB020] text-[#1A1A1A] text-[11px] font-heading font-extrabold">
               {ride.isTopTrusted ? '👑 #1 Trusted' : '★ Featured'}
             </span>
           )}
@@ -521,14 +521,14 @@ export function RidoShuttleCard({
       onMouseEnter={warmShuttleHandoff}
       onTouchStart={warmShuttleHandoff}
       className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
-        shuttle.isTopTrusted ? 'ring-2 ring-[#FFC93C]' : shuttle.isFeaturedDb ? 'border-[var(--a)]' : ''
+        shuttle.isTopTrusted ? 'ring-2 ring-[#FFB020]' : shuttle.isFeaturedDb ? 'border-[var(--a)]' : ''
       }`}
     >
       <Link href={href} prefetch={true} onClick={warmShuttleHandoff} className="block p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             {shuttle.isTopTrusted && (
-              <span className="px-2 py-0.5 rounded-md bg-[#0F1B2D] text-[#FFC93C] text-[10px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-md bg-[#0F1B2D] text-[#FFB020] text-[10px] font-extrabold">
                 👑 #1
               </span>
             )}
@@ -636,7 +636,7 @@ export function RidoMoverCard({
       onMouseEnter={warmMoverHandoff}
       onTouchStart={warmMoverHandoff}
       className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
-        mover.isTopTrusted ? 'ring-2 ring-[#FFC93C]' : mover.isFeaturedDb ? 'border-[var(--a)]' : ''
+        mover.isTopTrusted ? 'ring-2 ring-[#FFB020]' : mover.isFeaturedDb ? 'border-[var(--a)]' : ''
       }`}
     >
       <div>
@@ -665,7 +665,7 @@ export function RidoMoverCard({
             )}
           </Link>
           {(mover.isTopTrusted || mover.isFeaturedDb) && (
-            <span className="absolute left-3 top-3 px-2.5 py-1 rounded-lg bg-[#FFC93C] text-[#1A1A1A] text-[11px] font-heading font-extrabold">
+            <span className="absolute left-3 top-3 px-2.5 py-1 rounded-lg bg-[#FFB020] text-[#1A1A1A] text-[11px] font-heading font-extrabold">
               {mover.isTopTrusted ? '👑 #1 Trusted' : '★ Featured'}
             </span>
           )}

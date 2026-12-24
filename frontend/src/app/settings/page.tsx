@@ -753,7 +753,7 @@ export default function SettingsPage() {
         {loadError && (
           <div className="bg-[var(--card)] rounded-2xl border border-[var(--line)] p-8 text-center space-y-3">
             <p className="text-sm text-[var(--ink-2)]">{loadError}</p>
-            <Link href="/login?returnUrl=/settings" className="inline-flex h-11 items-center px-5 rounded-xl bg-[var(--a)] text-white text-sm font-semibold">
+            <Link href="/login?returnUrl=/settings" className="inline-flex h-11 items-center px-5 rounded-xl bg-[var(--g)] text-white text-sm font-semibold">
               Sign in
             </Link>
           </div>
@@ -790,7 +790,7 @@ export default function SettingsPage() {
             {/* Mobile v4 Role-Colored .me Profile Banner (matches 31-profile.jpg & 61-owner-account.jpg) */}
             <div className="md:hidden -mx-4 -mt-5 mb-5 v4-wk-hero pb-6! px-5!">
               <div className="flex items-center gap-3.5">
-                <div className="keep-white-pill w-[60px] h-[60px] rounded-[20px] bg-white text-[#0b1512] font-heading font-extrabold text-xl flex items-center justify-center overflow-hidden shrink-0">
+                <div className="keep-white-pill w-[60px] h-[60px] rounded-[20px] bg-white text-[#0D1424] font-heading font-extrabold text-xl flex items-center justify-center overflow-hidden shrink-0">
                   {profile.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover" />

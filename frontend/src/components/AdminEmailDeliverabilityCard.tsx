@@ -272,7 +272,7 @@ export function AdminEmailDeliverabilityCard({
         <button
           type="submit"
           disabled={sendingTest}
-          className="h-11 px-5 rounded-xl bg-[var(--a)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-extrabold text-xs inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+          className="h-11 px-5 rounded-xl bg-[var(--g)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-extrabold text-xs inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
         >
           <Send className="w-3.5 h-3.5" />
           <span>{sendingTest ? 'Sending...' : 'Send Test Email'}</span>
@@ -465,7 +465,7 @@ export function AdminEmailDeliverabilityCard({
             type="button"
             disabled={savingConfig}
             onClick={() => void handleSaveSenderOrSmtp()}
-            className="h-10 px-5 rounded-2xl bg-[var(--a)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer"
+            className="h-10 px-5 rounded-2xl bg-[var(--g)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>{savingConfig ? 'Saving...' : 'Save Email Settings'}</span>

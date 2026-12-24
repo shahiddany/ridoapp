@@ -108,7 +108,7 @@ export default function HelpPage() {
           {isSuperAdmin && (
             <Link
               href="/admin?tab=help_cms"
-              className="self-start inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--a)] hover:bg-[var(--a2)] text-white text-xs font-extrabold shadow-xs transition shrink-0"
+              className="self-start inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--g)] hover:bg-[var(--a2)] text-white text-xs font-extrabold shadow-xs transition shrink-0"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Help &amp; FAQs in Super Admin</span>
@@ -157,7 +157,7 @@ export default function HelpPage() {
                       <span className="whitespace-nowrap md:whitespace-normal">{t.label}</span>
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${active ? 'bg-[var(--a)] text-white' : 'bg-[var(--bg-2)] text-[var(--mut)]'
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${active ? 'bg-[var(--g)] text-white' : 'bg-[var(--bg-2)] text-[var(--mut)]'
                         }`}
                     >
                       {topicCount}
@@ -235,7 +235,7 @@ export default function HelpPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
             <Link
               href={config.reportCardHref || '/report'}
-              className="p-5 rounded-[22px] bg-[var(--a)] text-white flex flex-col gap-1 hover:bg-[var(--a2)] transition"
+              className="p-5 rounded-[22px] bg-[var(--g)] text-white flex flex-col gap-1 hover:bg-[var(--a2)] transition"
             >
               <h4 className="font-heading font-bold text-sm">{config.reportCardTitle}</h4>
               <p className="text-xs text-white/85">{config.reportCardSubtitle}</p>

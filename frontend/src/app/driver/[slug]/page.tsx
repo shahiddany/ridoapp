@@ -97,7 +97,7 @@ function hydrateInstantDriverSnapshot(slug: string): (Partial<DriverProfileData>
     slug: slugify(nm) || slug,
     name: nm,
     initials,
-    tint: '#E9F3EE',
+    tint: '#FFF1D6',
     phone: String(snap.driver_phone || snap.phone || ''),
     whatsapp: String(snap.whatsapp || snap.driver_phone || snap.phone || '').replace(/\D/g, ''),
     city: String(snap.city || 'Karachi'),
@@ -192,7 +192,7 @@ export default function PublicDriverProfilePage() {
             secureToken: String(sr.token || slug),
             name: nm,
             initials,
-            tint: '#E9F3EE',
+            tint: '#FFF1D6',
             phone: String(sr.phone || ''),
             whatsapp: String(sr.whatsapp || ''),
             city: String(sr.city || 'Pakistan'),
@@ -252,7 +252,7 @@ export default function PublicDriverProfilePage() {
             slug: slugify(nm),
             name: nm,
             initials,
-            tint: '#E9F3EE',
+            tint: '#FFF1D6',
             phone: String(found.driver_phone || ''),
             whatsapp: String(found.driver_phone || '').replace(/\D/g, ''),
             city: String(found.city || 'Karachi'),
@@ -421,7 +421,7 @@ export default function PublicDriverProfilePage() {
           </p>
           <Link
             href="/drivers"
-            className="inline-block px-5 py-2.5 bg-[#0B6B4F] text-white rounded-xl font-bold text-xs"
+            className="inline-block px-5 py-2.5 bg-gr-fill text-white rounded-xl font-bold text-xs"
           >
             Browse Available Drivers
           </Link>
@@ -906,7 +906,7 @@ export default function PublicDriverProfilePage() {
             <button
               type="button"
               onClick={handleDirectChat}
-              className="flex-1 md:flex-initial h-11 px-5 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-[0.99] cursor-pointer"
+              className="flex-1 md:flex-initial h-11 px-5 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-[0.99] cursor-pointer"
             >
               <MessageSquare className="w-4 h-4 text-emerald-200 shrink-0" />
               <span>Book &amp; Chat</span>
@@ -1170,7 +1170,7 @@ export default function PublicDriverProfilePage() {
                 <div className="space-y-2 pt-1">
                   <Link
                     href="/drivers"
-                    className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer"
+                    className="w-full h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-heading font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer"
                   >
                     Browse Active Chauffeurs
                   </Link>
@@ -1257,7 +1257,7 @@ export default function PublicDriverProfilePage() {
               <button
                 type="button"
                 onClick={handleDirectChat}
-                className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
+                className="w-full h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
               >
                 <MessageSquare className="w-4 h-4 text-emerald-200 shrink-0" />
                 <span>Book &amp; Chat with {isPakistan ? 'Driver' : 'Captain'}</span>

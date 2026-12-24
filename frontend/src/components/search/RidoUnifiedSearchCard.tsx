@@ -260,7 +260,7 @@ export function RidoUnifiedSearchCard({
     <div
       className={
         floating
-          ? 'bg-[var(--card)] text-[var(--ink)] rounded-[24px] md:rounded-[28px] border border-[var(--line)] shadow-[0_26px_50px_-28px_rgba(6,40,30,0.45)] p-3.5 sm:p-4 md:px-5 md:pt-2.5 md:pb-4 relative z-10'
+          ? 'bg-[var(--card)] text-[var(--ink)] rounded-[24px] md:rounded-[28px] border border-[var(--line)] shadow-[0_26px_50px_-28px_rgba(9,15,30,0.45)] p-3.5 sm:p-4 md:px-5 md:pt-2.5 md:pb-4 relative z-10'
           : 'bg-[var(--card)] text-[var(--ink)] rounded-[22px] border border-[var(--line)] p-3.5 sm:p-4'
       }
     >
@@ -928,7 +928,7 @@ export function RidoUnifiedSearchCard({
                   <small className="block text-xs text-[var(--mut)]">{trk.sub}</small>
                 </div>
                 <img
-                  src="/vehicles/truck-e0a100.webp"
+                  src="/vehicles/truck-yellow.webp"
                   alt=""
                   className="w-20 h-11 object-contain shrink-0"
                 />

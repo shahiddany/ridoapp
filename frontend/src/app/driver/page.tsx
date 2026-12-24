@@ -1142,7 +1142,7 @@ function DriverDashboardContent() {
 
   if (isCustomerBlocked) {
     return (
-      <div className="min-h-screen bg-[#F4F7F5] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F4F6FA] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-3xl border border-[#EEF0F2] p-8 text-center space-y-4 shadow-xl">
           <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
             <AlertCircle className="w-8 h-8" />
@@ -1155,7 +1155,7 @@ function DriverDashboardContent() {
           <div className="pt-2 flex flex-col gap-2.5">
             <Link
               href="/customer"
-              className="w-full py-3 rounded-xl bg-[#0B6B4F] text-white font-bold text-sm hover:bg-[#08513C] transition"
+              className="w-full py-3 rounded-xl bg-gr-fill text-white font-bold text-sm hover:bg-gr-fill-hover transition"
             >
               Go to Customer Dashboard
             </Link>
@@ -1265,7 +1265,7 @@ function DriverDashboardContent() {
         onClick={() => handleToggleStatus('AVAILABLE')}
         className={`h-10 rounded-[14px] text-xs font-heading font-extrabold transition cursor-pointer ${
           availability === 'AVAILABLE'
-            ? 'keep-white-pill bg-white text-[#0b1512] shadow-xs'
+            ? 'keep-white-pill bg-white text-[#0D1424] shadow-xs'
             : 'text-white/80 hover:text-white'
         }`}
       >
@@ -1276,7 +1276,7 @@ function DriverDashboardContent() {
         onClick={() => handleToggleStatus('BUSY')}
         className={`h-10 rounded-[14px] text-xs font-heading font-extrabold transition cursor-pointer ${
           availability === 'BUSY'
-            ? 'bg-[#FFC93C] text-[#1A1A1A] shadow-xs'
+            ? 'bg-[#FFB020] text-[#1A1A1A] shadow-xs'
             : 'text-white/80 hover:text-white'
         }`}
       >
@@ -1334,7 +1334,7 @@ function DriverDashboardContent() {
             <button
               type="button"
               onClick={() => handleTabChange('rates')}
-              className="h-[44px] px-4 rounded-[15px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="h-[44px] px-4 rounded-[15px] bg-[var(--g)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
               <DollarSign className="w-4 h-4" />
               <span>Your rates</span>

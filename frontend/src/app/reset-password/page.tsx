@@ -143,7 +143,7 @@ function ResetPasswordContent() {
               aria-label="Toggle theme"
               className="w-9 h-9 rounded-full border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] flex items-center justify-center cursor-pointer transition hover:border-[var(--a)]"
             >
-              {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4" />}
+              {isDark ? <Sun className="w-4 h-4 text-[#FFB020]" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
               type="button"
@@ -185,7 +185,7 @@ function ResetPasswordContent() {
               <button
                 type="button"
                 onClick={() => router.push('/login?reset=success')}
-                className="w-full h-12 px-6 rounded-2xl bg-[var(--a)] hover:opacity-95 text-white font-heading font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition"
+                className="w-full h-12 px-6 rounded-2xl bg-[var(--g)] hover:opacity-95 text-white font-heading font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition"
               >
                 <span>{isUr ? 'Sign in Karein' : 'Continue to Sign in'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -205,7 +205,7 @@ function ResetPasswordContent() {
               <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
                 <Link
                   href="/forgot-password"
-                  className="flex-1 h-11 px-4 rounded-2xl bg-[var(--a)] text-white font-heading font-extrabold text-xs flex items-center justify-center gap-1.5 hover:opacity-95 transition"
+                  className="flex-1 h-11 px-4 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-xs flex items-center justify-center gap-1.5 hover:opacity-95 transition"
                 >
                   <span>{isUr ? 'Naya Reset Link Mangwayein' : 'Request New Reset Email'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -327,7 +327,7 @@ function ResetPasswordContent() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-12 px-6 rounded-2xl bg-[var(--a)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+                  className="w-full h-12 px-6 rounded-2xl bg-[var(--g)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
                 >
                   <KeyRound className="w-4 h-4" />
                   <span>
@@ -348,7 +348,7 @@ function ResetPasswordContent() {
 
       <aside className="hidden lg:flex relative overflow-hidden rido-hero-gradient text-white p-12 flex-col justify-between">
         <div className="max-w-md space-y-3 relative z-10">
-          <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-[#FFC93C] text-xs font-heading font-extrabold">
+          <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-[#FFB020] text-xs font-heading font-extrabold">
             Encrypted Recovery
           </span>
           <h2 className="font-heading font-extrabold text-4xl leading-[1.12] tracking-tight">
@@ -361,7 +361,7 @@ function ResetPasswordContent() {
 
         <div className="relative z-10 my-auto py-6 flex items-center justify-center">
           <img
-            src="/vehicles/sedan-red-3q.webp"
+            src="/vehicles/sedan-red.webp"
             alt="GoRido Sedan"
             className="w-[84%] max-w-[440px] object-contain drop-shadow-[0_28px_40px_rgba(0,0,0,0.45)]"
           />

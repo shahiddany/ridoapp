@@ -212,7 +212,7 @@ export function generateWhatsAppOnboardingUrl(user: RegisteredUser, agentName: s
     `Your profile is ready, but your subscription is not yet active. Activating your plan unlocks:\n` +
     `• Instant LIVE publication of your vehicles & services\n` +
     `• Direct WhatsApp inquiries and phone calls from verified customers\n` +
-    `• Zero commission — pay the monthly subscription and keep 100% of your earnings\n\n` +
+    `• Dedicated Digital Showroom link & Customer Finder sales log\n\n` +
     `Would you like me to guide you through activating your package via Bank Transfer, JazzCash, or Easypaisa?`;
 
   return `https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`;

@@ -302,7 +302,7 @@ export function SlipVerifyModal({
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
           <div className="p-2.5 rounded-xl border border-[#EEF0F2] bg-slate-50/80">
             <span className="block text-[10px] text-[#667085]">Expected Amount</span>
-            <span className="font-extrabold text-[#0B6B4F] font-mono text-sm">
+            <span className="font-extrabold text-gr-text font-mono text-sm">
               PKR {formatPKR(expectedAmountPkr)}
             </span>
           </div>
@@ -329,7 +329,7 @@ export function SlipVerifyModal({
                       onClick={() => setActiveIndex(idx)}
                       className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold border transition cursor-pointer ${
                         idx === activeIndex
-                          ? 'bg-[#0B6B4F] text-white border-[#0B6B4F]'
+                          ? 'bg-gr-fill text-white border-gr-text'
                           : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
                       }`}
                     >
@@ -422,7 +422,7 @@ export function SlipVerifyModal({
                   setPaymentConfirmedInBank(false);
                 }}
                 placeholder="Enter or fetch Transaction ID / Raast Ref #"
-                className="flex-1 h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-mono font-bold text-[#101828] uppercase outline-none focus:border-[#0B6B4F]"
+                className="flex-1 h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-mono font-bold text-[#101828] uppercase outline-none focus:border-gr-text"
               />
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
@@ -549,7 +549,7 @@ export function SlipVerifyModal({
                     disabled={!isDbCheckedAndUnique && !isFreeCheckout}
                     checked={paymentConfirmedInBank}
                     onChange={(e) => setPaymentConfirmedInBank(e.target.checked)}
-                    className="mt-0.5 rounded border-slate-400 accent-[#0B6B4F]"
+                    className="mt-0.5 rounded border-slate-400 accent-gr-text"
                   />
                   <span>
                     2. I have checked Transaction ID{' '}
@@ -564,7 +564,7 @@ export function SlipVerifyModal({
                       type="checkbox"
                       checked={autoApproveFutureListings}
                       onChange={(e) => onToggleAutoApproveFutureListings(e.target.checked)}
-                      className="rounded border-slate-400 accent-[#0B6B4F]"
+                      className="rounded border-slate-400 accent-gr-text"
                     />
                     <span>Also auto-approve future listings for this verified partner</span>
                   </label>
@@ -586,7 +586,7 @@ export function SlipVerifyModal({
                       setApprovingNow(false);
                     }
                   }}
-                  className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition"
+                  className="w-full h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>

@@ -100,7 +100,7 @@ export function getDashboardHref(roleOrUser?: string | RegisteredUser | null, pr
 export function AppHeader({
   currentCountry,
   onCountryChange,
-  accentColor = '#0B6B4F',
+  accentColor = '#14213D',
 }: AppHeaderProps) {
   const pathname = usePathname();
   const {
@@ -658,7 +658,7 @@ export function AppHeader({
               title={isDark ? 'Light mode' : 'Dark mode'}
               className="w-10 h-10 rounded-[14px] border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--a)] text-[var(--ink)] inline-flex items-center justify-center transition cursor-pointer"
             >
-              {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4 text-[var(--a)]" />}
+              {isDark ? <Sun className="w-4 h-4 text-[#FFB020]" /> : <Moon className="w-4 h-4 text-[var(--a)]" />}
             </button>
             )}
 
@@ -831,7 +831,7 @@ export function AppHeader({
                 aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
                 className="w-9 h-9 rounded-[12px] bg-[var(--bg)] border border-[var(--line)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
               >
-                {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4 text-[var(--a)]" />}
+                {isDark ? <Sun className="w-4 h-4 text-[#FFB020]" /> : <Moon className="w-4 h-4 text-[var(--a)]" />}
               </button>
             )}
 
@@ -860,7 +860,7 @@ export function AppHeader({
           <div
             className={`px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-center gap-3 border-t border-[var(--line)] ${partnerExpiryAlert.type === 'CLAIM_7_DAYS'
               ? 'bg-[var(--g)] text-white'
-              : 'bg-[#FFF0C2] text-[#5C4100]'
+              : 'bg-[#FFF1D6] text-[#5C4100]'
               }`}
           >
             <span>
@@ -873,7 +873,7 @@ export function AppHeader({
                 type="button"
                 disabled={claimingFree7Days}
                 onClick={handleClaimFree7Days}
-                className="keep-light px-3 py-1 rounded-lg bg-white text-[#07503B] font-extrabold text-[11px] cursor-pointer disabled:opacity-50"
+                className="keep-light px-3 py-1 rounded-lg bg-white text-gr-soft-text font-extrabold text-[11px] cursor-pointer disabled:opacity-50"
               >
                 {claimingFree7Days ? 'Activating...' : 'Claim 7 Days Free'}
               </button>
@@ -996,7 +996,7 @@ export function MobileNavigationDrawer({
   branding: propBranding,
   selectedCountry: propSelectedCountry,
   onCountryChange,
-  accentColor = '#0B6B4F',
+  accentColor = '#14213D',
 }: MobileNavigationDrawerProps) {
   const pathname = usePathname();
   const {
@@ -1145,7 +1145,7 @@ export function MobileNavigationDrawer({
             >
               {isDark ? (
                 <>
-                  <Sun className="w-4 h-4 text-[#FFC93C]" />
+                  <Sun className="w-4 h-4 text-[#FFB020]" />
                   <span>{t('Light mode', 'Light mode')}</span>
                 </>
               ) : (
@@ -1217,7 +1217,7 @@ export function MobileNavigationDrawer({
                 <p className="font-heading font-extrabold text-base text-white">
                   {branding.portalName || 'GoRido'}
                 </p>
-                <p className="text-xs text-[#CFE9DF]">
+                <p className="text-xs text-[#DDE3EF]">
                   {t('Book rides or earn with your vehicle', 'Ride book karein ya apni gaari se kamayein')}
                 </p>
               </div>
@@ -1225,7 +1225,7 @@ export function MobileNavigationDrawer({
                 <Link
                   href="/login"
                   onClick={onClose}
-                  className="keep-light min-h-[42px] rounded-xl bg-white text-[#07503B] font-heading font-extrabold text-xs flex items-center justify-center"
+                  className="keep-light min-h-[42px] rounded-xl bg-white text-gr-soft-text font-heading font-extrabold text-xs flex items-center justify-center"
                 >
                   {t('Sign in', 'Sign in')}
                 </Link>

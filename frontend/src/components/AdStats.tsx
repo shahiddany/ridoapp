@@ -74,7 +74,7 @@ const DEFAULT_ADS: ListingStatItem[] = [
 
 export function AdStats({
   role = 'owner',
-  color = '#0B6B4F',
+  color = '#14213D',
   compact = false,
   ads = DEFAULT_ADS,
   title = "Each vehicle's leads",

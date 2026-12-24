@@ -319,7 +319,7 @@ export function V4DecisionCard({
     <div className="v4-dec mb-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-[#FFF0C2] text-[#5C4100] text-xs font-bold mb-2">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-[#FFF1D6] text-[#5C4100] text-xs font-bold mb-2">
             {t('Needs your reply', 'Aap ke jawab ka intezar')}
           </span>
           <h2 className="font-heading font-extrabold text-[22px] lg:text-[26px] text-[var(--ink)] leading-tight">

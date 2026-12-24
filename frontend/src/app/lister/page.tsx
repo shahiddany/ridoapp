@@ -1639,7 +1639,7 @@ export default function ListerDashboardPage() {
           <button
             type="button"
             onClick={() => setActiveTab('add_vehicle')}
-            className="h-[46px] px-4 rounded-[16px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-sm inline-flex items-center gap-2 shadow-xs transition cursor-pointer"
+            className="h-[46px] px-4 rounded-[16px] bg-[var(--g)] hover:bg-[var(--a2)] text-white font-heading font-bold text-sm inline-flex items-center gap-2 shadow-xs transition cursor-pointer"
           >
             <PlusCircle className="w-4 h-4" />
             <span>+ Post your car</span>
@@ -1712,7 +1712,7 @@ export default function ListerDashboardPage() {
               <button
                 type="button"
                 onClick={() => window.location.assign('/subscription')}
-                className="px-5 py-2.5 bg-[var(--a)] hover:bg-[var(--a2)] text-white rounded-xl text-xs font-black shadow-md transition cursor-pointer shrink-0"
+                className="px-5 py-2.5 bg-[var(--g)] hover:bg-[var(--a2)] text-white rounded-xl text-xs font-black shadow-md transition cursor-pointer shrink-0"
               >
                 ⚡ Choose Package &amp; Unlock Quota
               </button>
@@ -1814,7 +1814,7 @@ export default function ListerDashboardPage() {
                       {quotaReached ? (
                         <Link
                           href={`/subscription?upgrade=true&minQuota=${activeQuotaLimit + 1}`}
-                          className="h-10 px-4 bg-[#FFC93C] text-[#1A1A1A] rounded-[14px] text-xs font-heading font-extrabold inline-flex items-center transition"
+                          className="h-10 px-4 bg-[#FFB020] text-[#1A1A1A] rounded-[14px] text-xs font-heading font-extrabold inline-flex items-center transition"
                         >
                           ⚡ Upgrade quota
                         </Link>
@@ -1822,7 +1822,7 @@ export default function ListerDashboardPage() {
                         <button
                           type="button"
                           onClick={() => setActiveTab('add_vehicle')}
-                          className="h-10 px-4 bg-[var(--a)] hover:bg-[var(--a2)] text-white rounded-[14px] text-xs font-heading font-bold transition cursor-pointer"
+                          className="h-10 px-4 bg-[var(--g)] hover:bg-[var(--a2)] text-white rounded-[14px] text-xs font-heading font-bold transition cursor-pointer"
                         >
                           + Post a car
                         </button>
@@ -1989,7 +1989,7 @@ export default function ListerDashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleOpenEditVehicle(f)}
-                              className="h-9 px-2.5 text-xs font-heading font-extrabold rounded-[12px] bg-[var(--a)] hover:bg-[var(--a2)] text-white transition flex items-center justify-center gap-1 cursor-pointer truncate"
+                              className="h-9 px-2.5 text-xs font-heading font-extrabold rounded-[12px] bg-[var(--g)] hover:bg-[var(--a2)] text-white transition flex items-center justify-center gap-1 cursor-pointer truncate"
                             >
                               <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                               <span>Re-submit</span>
@@ -2081,8 +2081,8 @@ export default function ListerDashboardPage() {
                                     }}
                                     className={`${showBoostBtn ? 'col-span-2' : 'col-span-3'} h-9 px-2.5 rounded-[12px] text-xs font-heading font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 ${
                                       isItemFeatured
-                                        ? 'bg-[#FFC93C] text-[#1A1A1A]'
-                                        : 'bg-[#FFF5D6] text-[#8A5A00] border border-[#FFC93C]/50'
+                                        ? 'bg-[#FFB020] text-[#1A1A1A]'
+                                        : 'bg-[#FFF5D6] text-[#8A5A00] border border-[#FFB020]/50'
                                     }`}
                                   >
                                     <Sparkles className="w-3.5 h-3.5 shrink-0" />
@@ -2130,7 +2130,7 @@ export default function ListerDashboardPage() {
                                       );
                                       setTimeout(() => setWizardSuccessMsg(null), 4500);
                                     }}
-                                    className="col-span-1 h-9 px-2 rounded-[12px] text-xs font-heading font-extrabold transition cursor-pointer flex items-center justify-center gap-1 bg-[var(--a)] hover:bg-[var(--a2)] text-white disabled:opacity-50"
+                                    className="col-span-1 h-9 px-2 rounded-[12px] text-xs font-heading font-extrabold transition cursor-pointer flex items-center justify-center gap-1 bg-[var(--g)] hover:bg-[var(--a2)] text-white disabled:opacity-50"
                                   >
                                     <span>🚀 Boost ({remainingBoosts}/{weeklyBoostQuotaLimit})</span>
                                   </button>
@@ -2302,7 +2302,7 @@ export default function ListerDashboardPage() {
                               }}
                               className={`px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1 cursor-pointer transition ${
                                 (r as any).moderationStatus === 'REJECTED'
-                                  ? 'bg-[#0B6B4F] hover:bg-[#08513C] text-white'
+                                  ? 'bg-gr-fill hover:bg-gr-fill-hover text-white'
                                   : 'bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100'
                               }`}
                             >
@@ -2428,7 +2428,7 @@ export default function ListerDashboardPage() {
                                 onClick={() => setNewC2cRideType(opt.id as any)}
                                 className={`p-2.5 rounded-xl border text-center transition cursor-pointer ${
                                   newC2cRideType === opt.id
-                                    ? 'bg-emerald-50 border-[#0B6B4F] text-[#0B6B4F] font-extrabold shadow-2xs'
+                                    ? 'bg-gr-soft border-gr-text text-gr-text font-extrabold shadow-2xs'
                                     : 'bg-slate-50 border-slate-200 text-slate-700 font-medium'
                                 }`}
                               >
@@ -2575,7 +2575,7 @@ export default function ListerDashboardPage() {
                         <button
                           type="submit"
                           disabled={newC2cUploading}
-                          className="h-10 px-5 bg-[#0B6B4F] hover:bg-[#08513C] disabled:opacity-60 text-white rounded-xl font-bold shadow-md cursor-pointer flex items-center gap-1.5"
+                          className="h-10 px-5 bg-gr-fill hover:bg-gr-fill-hover disabled:opacity-60 text-white rounded-xl font-bold shadow-md cursor-pointer flex items-center gap-1.5"
                         >
                           <Check className="w-4 h-4" />
                           <span>
@@ -2719,7 +2719,7 @@ export default function ListerDashboardPage() {
                           }}
                           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition border cursor-pointer ${
                             !isCustomBrand && carBrand === b
-                              ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                              ? 'bg-gr-fill text-white border-gr-fill shadow-xs'
                               : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                           }`}
                         >
@@ -2734,7 +2734,7 @@ export default function ListerDashboardPage() {
                         }}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition border cursor-pointer ${
                           isCustomBrand
-                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                            ? 'bg-gr-fill text-white border-gr-fill shadow-xs'
                             : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                         }`}
                       >
@@ -2897,7 +2897,7 @@ export default function ListerDashboardPage() {
                           onClick={() => setCarDriver(d.id as any)}
                           className={`p-2.5 rounded-xl border text-center font-bold text-xs transition cursor-pointer ${
                             carDriver === d.id
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-500/20'
+                              ? 'bg-gr-soft border-gr-text text-gr-soft-text ring-2 ring-gr-text/20'
                               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                           }`}
                         >
@@ -2921,7 +2921,7 @@ export default function ListerDashboardPage() {
                           onClick={() => setCarTransmission(t.id as any)}
                           className={`p-2.5 rounded-xl border text-center font-bold text-xs transition cursor-pointer capitalize ${
                             carTransmission === t.id
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-500/20'
+                              ? 'bg-gr-soft border-gr-text text-gr-soft-text ring-2 ring-gr-text/20'
                               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                           }`}
                         >
@@ -2945,7 +2945,7 @@ export default function ListerDashboardPage() {
                           onClick={() => setCarAcHeater(a.id as any)}
                           className={`p-2.5 rounded-xl border text-center font-bold text-xs transition cursor-pointer ${
                             carAcHeater === a.id
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-500/20'
+                              ? 'bg-gr-soft border-gr-text text-gr-soft-text ring-2 ring-gr-text/20'
                               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                           }`}
                         >
@@ -2966,7 +2966,7 @@ export default function ListerDashboardPage() {
                           onClick={() => setCarSeats(s)}
                           className={`p-2.5 rounded-xl border text-center font-bold text-xs transition cursor-pointer ${
                             carSeats === s
-                              ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                              ? 'bg-gr-fill text-white border-gr-fill shadow-xs'
                               : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                           }`}
                         >
@@ -3016,36 +3016,36 @@ export default function ListerDashboardPage() {
                             Driver Service Scope *
                           </label>
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <label className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-bold transition ${carServiceScope === 'BOTH' ? 'bg-emerald-50 border-emerald-500 text-emerald-900' : 'bg-white border-slate-200 text-slate-700'}`}>
+                            <label className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-bold transition ${carServiceScope === 'BOTH' ? 'bg-gr-soft border-gr-text text-gr-soft-text' : 'bg-white border-slate-200 text-slate-700'}`}>
                               <input suppressHydrationWarning
                                 type="radio"
                                 name="serviceScope"
                                 value="BOTH"
                                 checked={carServiceScope === 'BOTH'}
                                 onChange={() => setCarServiceScope('BOTH')}
-                                className="accent-[#0B6B4F]"
+                                className="accent-gr-text"
                               />
                               <span>Both (Self-Drive or Driver)</span>
                             </label>
-                            <label className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-bold transition ${carServiceScope === 'WITH_DRIVER' ? 'bg-emerald-50 border-emerald-500 text-emerald-900' : 'bg-white border-slate-200 text-slate-700'}`}>
+                            <label className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-bold transition ${carServiceScope === 'WITH_DRIVER' ? 'bg-gr-soft border-gr-text text-gr-soft-text' : 'bg-white border-slate-200 text-slate-700'}`}>
                               <input suppressHydrationWarning
                                 type="radio"
                                 name="serviceScope"
                                 value="WITH_DRIVER"
                                 checked={carServiceScope === 'WITH_DRIVER'}
                                 onChange={() => setCarServiceScope('WITH_DRIVER')}
-                                className="accent-[#0B6B4F]"
+                                className="accent-gr-text"
                               />
                               <span>With Driver Only</span>
                             </label>
-                            <label className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-bold transition ${carServiceScope === 'WITHOUT_DRIVER' ? 'bg-emerald-50 border-emerald-500 text-emerald-900' : 'bg-white border-slate-200 text-slate-700'}`}>
+                            <label className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-bold transition ${carServiceScope === 'WITHOUT_DRIVER' ? 'bg-gr-soft border-gr-text text-gr-soft-text' : 'bg-white border-slate-200 text-slate-700'}`}>
                               <input suppressHydrationWarning
                                 type="radio"
                                 name="serviceScope"
                                 value="WITHOUT_DRIVER"
                                 checked={carServiceScope === 'WITHOUT_DRIVER'}
                                 onChange={() => setCarServiceScope('WITHOUT_DRIVER')}
-                                className="accent-[#0B6B4F]"
+                                className="accent-gr-text"
                               />
                               <span>Self-Drive Only</span>
                             </label>
@@ -3059,7 +3059,7 @@ export default function ListerDashboardPage() {
                               type="checkbox"
                               checked={carFuelIncluded}
                               onChange={(e) => setCarFuelIncluded(e.target.checked)}
-                              className="w-4 h-4 rounded text-[#0B6B4F] accent-[#0B6B4F]"
+                              className="w-4 h-4 rounded text-gr-text accent-gr-text"
                             />
                             <span className="font-extrabold text-xs text-slate-900">
                               Include Fuel in Rental Package (Mandatory Fuel & Km by Driver)?
@@ -3302,7 +3302,7 @@ export default function ListerDashboardPage() {
                               setCustomFeatureInput('');
                             }
                           }}
-                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer"
+                          className="px-3 py-1.5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-lg text-xs font-bold cursor-pointer"
                         >
                           Add
                         </button>
@@ -3369,7 +3369,7 @@ export default function ListerDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setWizardStep(2)}
-                      className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5"
+                      className="px-6 py-2.5 bg-gr-fill hover:bg-gr-fill-hover text-white font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5"
                     >
                       <span>Next: Upload Photos</span>
                       <ArrowRight className="w-4 h-4" />
@@ -3415,7 +3415,7 @@ export default function ListerDashboardPage() {
                       value={carYoutubeUrl}
                       onChange={(e) => setCarYoutubeUrl(e.target.value)}
                       placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-900 outline-none focus:border-[#0B6B4F]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-900 outline-none focus:border-gr-text"
                     />
                     <p className="text-[11px] text-slate-500">
                       Only YouTube links are accepted. Plays smoothly inside your listing gallery on loop without recommended end-screen videos.
@@ -3432,7 +3432,7 @@ export default function ListerDashboardPage() {
                       value={regNumber}
                       onChange={(e) => setRegNumber(e.target.value.toUpperCase())}
                       placeholder="Enter official Excise Plate # (e.g. ISB-24-1024 or Applied For)"
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-mono font-bold uppercase text-slate-900 outline-none focus:border-[#0B6B4F]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-mono font-bold uppercase text-slate-900 outline-none focus:border-gr-text"
                     />
                     <p className="text-[11px] text-slate-500">
                       Enter your real vehicle registration plate number (stored cleanly in Neon DB — never hardcoded).
@@ -3638,7 +3638,7 @@ export default function ListerDashboardPage() {
                       <button
                         type="button"
                         onClick={() => setWizardStep(3)}
-                        className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5"
+                        className="px-6 py-2.5 bg-gr-fill hover:bg-gr-fill-hover text-white font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5"
                       >
                         <span>Next: Enter Personal Info</span>
                         <ArrowRight className="w-4 h-4" />
@@ -3665,7 +3665,7 @@ export default function ListerDashboardPage() {
                       value={personalFullName}
                       onChange={(e) => setPersonalFullName(e.target.value)}
                       placeholder="First and Last Name"
-                      className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                      className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 outline-none focus:border-gr-text focus:ring-1 focus:ring-gr-text"
                       required
                     />
                   </div>
@@ -3677,7 +3677,7 @@ export default function ListerDashboardPage() {
                       value={personalPrimaryNumber}
                       onChange={(e) => setPersonalPrimaryNumber(e.target.value)}
                       placeholder="03102355671"
-                      className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                      className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 outline-none focus:border-gr-text focus:ring-1 focus:ring-gr-text"
                       required
                     />
                   </div>
@@ -3689,7 +3689,7 @@ export default function ListerDashboardPage() {
                       value={personalSecondaryNumber}
                       onChange={(e) => setPersonalSecondaryNumber(e.target.value)}
                       placeholder="Secondary Number"
-                      className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                      className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 outline-none focus:border-gr-text focus:ring-1 focus:ring-gr-text"
                     />
                   </div>
 
@@ -3700,7 +3700,7 @@ export default function ListerDashboardPage() {
                       value={shopName}
                       onChange={(e) => setShopName(e.target.value)}
                       placeholder="Shop Name"
-                      className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                      className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 outline-none focus:border-gr-text focus:ring-1 focus:ring-gr-text"
                     />
                   </div>
 
@@ -3718,7 +3718,7 @@ export default function ListerDashboardPage() {
                               setMapSearchTerm(`${e.target.value}, Pakistan`);
                             }
                           }}
-                          className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 appearance-none outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 cursor-pointer"
+                          className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 appearance-none outline-none focus:border-gr-text focus:ring-1 focus:ring-gr-text cursor-pointer"
                         >
                           <option value="" disabled>
                             City
@@ -3787,7 +3787,7 @@ export default function ListerDashboardPage() {
                               setShowCustomCityLister(false);
                             }
                           }}
-                          className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-bold text-xs cursor-pointer"
+                          className="px-3.5 py-2 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-lg font-bold text-xs cursor-pointer"
                         >
                           + Add City
                         </button>
@@ -3879,7 +3879,7 @@ export default function ListerDashboardPage() {
                       type="button"
                       disabled={wizardSubmitting || photoUploadsPending > 0}
                       onClick={() => handlePublishVehicle(false)}
-                      className="flex-1 py-3 px-6 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition text-center shadow-md cursor-pointer disabled:bg-slate-300"
+                      className="flex-1 py-3 px-6 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-bold transition text-center shadow-md cursor-pointer disabled:bg-slate-300"
                     >
                       {wizardSubmitting ? 'Posting...' : photoUploadsPending > 0 ? 'Uploading photos...' : 'Post Now'}
                     </button>
@@ -3993,7 +3993,7 @@ export default function ListerDashboardPage() {
                                 const next = [...blockedDates, newBlockedDate].sort();
                                 persistVehicleBlockedDates(String(activeVeh.id), next);
                               }}
-                              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer disabled:opacity-50"
+                              className="px-4 py-2.5 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-extrabold cursor-pointer disabled:opacity-50"
                             >
                               + Block Date
                             </button>
@@ -4128,7 +4128,7 @@ export default function ListerDashboardPage() {
                       }
                     } catch {}
                   }}
-                  className="px-5 py-2.5 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl font-extrabold text-xs shadow-sm transition cursor-pointer"
+                  className="px-5 py-2.5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl font-extrabold text-xs shadow-sm transition cursor-pointer"
                 >
                   Save Business Profile
                 </button>
@@ -4153,7 +4153,7 @@ export default function ListerDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setShowAddListerDriverModal(true)}
-                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-2 shadow-sm cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2.5 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl font-bold flex items-center gap-2 shadow-sm cursor-pointer whitespace-nowrap"
                 >
                   <PlusCircle className="w-4 h-4" />
                   <span>+ Add {isPakistan ? 'Driver / Captain' : 'Driver / Captain'}</span>
@@ -4455,7 +4455,7 @@ export default function ListerDashboardPage() {
 
               <button
                 type="submit"
-                className="w-full py-3 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl font-bold transition shadow-sm cursor-pointer mt-2"
+                className="w-full py-3 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl font-bold transition shadow-sm cursor-pointer mt-2"
               >
                 Confirm &amp; Allot Driver to Vehicle
               </button>
@@ -4610,7 +4610,7 @@ export default function ListerDashboardPage() {
               <button
                 type="button"
                 onClick={handleConfirmLocation}
-                className="px-6 py-2.5 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-black shadow-sm transition cursor-pointer text-xs"
+                className="px-6 py-2.5 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-black shadow-sm transition cursor-pointer text-xs"
               >
                 Confirm Location
               </button>
@@ -4852,7 +4852,7 @@ export default function ListerDashboardPage() {
                       onClick={() => setEditingVehicle({ ...editingVehicle, bookingRequirement: 'REQUIRED_DETAILS' })}
                       className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
                         (editingVehicle.bookingRequirement || 'REQUIRED_DETAILS') === 'REQUIRED_DETAILS'
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold ring-1 ring-emerald-500'
+                          ? 'bg-gr-soft border-gr-text text-gr-soft-text font-bold ring-1 ring-gr-text'
                           : 'bg-slate-50 border-slate-200 text-slate-700 font-medium'
                       }`}
                     >
@@ -4892,7 +4892,7 @@ export default function ListerDashboardPage() {
                 <button
                   type="submit"
                   disabled={editVehicleUploading}
-                  className="px-6 py-2.5 bg-[#0B6B4F] hover:bg-[#08513C] disabled:opacity-60 text-white font-black rounded-xl shadow-sm transition cursor-pointer"
+                  className="px-6 py-2.5 bg-gr-fill hover:bg-gr-fill-hover disabled:opacity-60 text-white font-black rounded-xl shadow-sm transition cursor-pointer"
                 >
                   {editVehicleUploading
                     ? 'Uploading Photos...'
@@ -4955,7 +4955,7 @@ export default function ListerDashboardPage() {
                   setShowSubscriptionRequiredModal(false);
                   setActiveTab('subscription');
                 }}
-                className="w-full py-3 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-black shadow-md transition cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-3 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-xl text-xs font-black shadow-md transition cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>⚡ View Subscription Packages &amp; Activate</span>
               </button>

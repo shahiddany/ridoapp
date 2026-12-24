@@ -47,7 +47,7 @@ export function SubscriptionExtensionCelebration() {
   };
 
   return (
-    <div className="mb-4 rounded-3xl bg-[#0B6B4F] bg-gradient-to-r from-[#0B6B4F] via-emerald-700 to-teal-700 text-white p-5 shadow-xl border border-emerald-400/40 relative overflow-hidden">
+    <div className="mb-4 rounded-3xl bg-gr-fill bg-gradient-to-r from-gr-fill via-emerald-700 to-teal-700 text-white p-5 shadow-xl border border-emerald-400/40 relative overflow-hidden">
       <button
         type="button"
         onClick={dismissCelebration}
@@ -78,7 +78,7 @@ export function SubscriptionExtensionCelebration() {
         <button
           type="button"
           onClick={dismissCelebration}
-          className="px-5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-[#0B6B4F] font-extrabold text-xs shadow-md transition cursor-pointer shrink-0 flex items-center gap-1.5 self-start sm:self-center"
+          className="px-5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-gr-text font-extrabold text-xs shadow-md transition cursor-pointer shrink-0 flex items-center gap-1.5 self-start sm:self-center"
         >
           <Sparkles className="w-4 h-4 text-amber-500" />
           <span>Awesome, Got It!</span>

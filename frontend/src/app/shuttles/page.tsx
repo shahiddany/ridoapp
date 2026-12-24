@@ -200,7 +200,7 @@ function ShuttlesDirectoryContent() {
               whatsapp: (s.operator_phone || s.phone || '923001234567').replace(/\D/g, ''),
               category: s.category || 'Office & Corporate',
               rating: Number(s.rating || 4.8),
-              tint: '#DCEBE3',
+              tint: '#DDE3EF',
               image: gallery[0] || '',
               images: gallery,
               isFeaturedDb: Boolean(s.is_featured),
@@ -516,7 +516,7 @@ function ShuttlesDirectoryContent() {
             }
             className={`min-h-[34px] px-3.5 rounded-full text-xs font-heading font-bold transition cursor-pointer shrink-0 ${
               searchState.city === 'ALL'
-                ? 'bg-[var(--a)] text-white'
+                ? 'bg-[var(--g)] text-white'
                 : 'bg-[var(--card)] border border-[var(--line)] text-[var(--ink)] hover:border-[var(--a)]'
             }`}
           >
@@ -538,7 +538,7 @@ function ShuttlesDirectoryContent() {
                 }
                 className={`min-h-[34px] px-3.5 rounded-full text-xs font-heading font-bold transition cursor-pointer shrink-0 ${
                   active
-                    ? 'bg-[var(--a)] text-white'
+                    ? 'bg-[var(--g)] text-white'
                     : 'bg-[var(--card)] border border-[var(--line)] text-[var(--ink)] hover:border-[var(--a)]'
                 }`}
               >
@@ -629,7 +629,7 @@ function ShuttlesDirectoryContent() {
                     }
                     className={`min-h-[32px] px-3 rounded-full border font-bold shrink-0 transition cursor-pointer ${
                       active
-                        ? 'bg-[var(--a)] text-white border-[var(--a)]'
+                        ? 'bg-[var(--g)] text-white border-[var(--a)]'
                         : 'bg-[var(--card)] border-[var(--line)] text-[var(--ink)] hover:border-[var(--a)]'
                     }`}
                   >
@@ -669,7 +669,7 @@ function ShuttlesDirectoryContent() {
                   onClick={() => setEnableSplitProviderMode((v) => !v)}
                   className={`min-h-[36px] px-3.5 rounded-xl text-xs font-heading font-bold border transition cursor-pointer flex items-center gap-1.5 ${
                     enableSplitProviderMode
-                      ? 'bg-[var(--a)] text-white border-[var(--a)]'
+                      ? 'bg-[var(--g)] text-white border-[var(--a)]'
                       : 'bg-[var(--mint)] text-[var(--gd)] border-[var(--line)] hover:border-[var(--a)]'
                   }`}
                 >
@@ -779,7 +779,7 @@ function ShuttlesDirectoryContent() {
                                   e.stopPropagation();
                                   void handleRequestSeat(p);
                                 }}
-                                className="px-2.5 py-1.5 rounded-lg bg-[var(--a)] text-white font-heading font-bold text-[11px] cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg bg-[var(--g)] text-white font-heading font-bold text-[11px] cursor-pointer"
                               >
                                 {t('Request Pickup Seat →', 'Pickup Seat Mangein →')}
                               </button>
@@ -844,7 +844,7 @@ function ShuttlesDirectoryContent() {
                                   e.stopPropagation();
                                   void handleRequestSeat(p);
                                 }}
-                                className="px-2.5 py-1.5 rounded-lg bg-[var(--a)] text-white font-heading font-bold text-[11px] cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg bg-[var(--g)] text-white font-heading font-bold text-[11px] cursor-pointer"
                               >
                                 {t('Request Drop-off Seat →', 'Drop-off Seat Mangein →')}
                               </button>
@@ -908,7 +908,7 @@ function ShuttlesDirectoryContent() {
                   shuttlePurpose: 'ALL',
                 }))
               }
-              className="px-4 py-2 rounded-xl bg-[var(--a)] text-white font-heading font-bold text-xs cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[var(--g)] text-white font-heading font-bold text-xs cursor-pointer"
             >
               {t('Show all routes', 'Tamam routes dikhayein')}
             </button>
@@ -930,7 +930,7 @@ function ShuttlesDirectoryContent() {
                 <article
                   key={r.id}
                   className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
-                    isTop ? 'ring-2 ring-[#FFC93C]' : isFeat ? 'border-[var(--a)]' : ''
+                    isTop ? 'ring-2 ring-[#FFB020]' : isFeat ? 'border-[var(--a)]' : ''
                   }`}
                 >
                   <div>
@@ -956,12 +956,12 @@ function ShuttlesDirectoryContent() {
 
                       <div className="absolute left-3 top-3 flex items-center gap-1.5 flex-wrap">
                         {isTop && (
-                          <span className="px-2.5 py-1 rounded-lg bg-[#0F1B2D] text-[#FFC93C] text-[11px] font-heading font-extrabold">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#0F1B2D] text-[#FFB020] text-[11px] font-heading font-extrabold">
                             👑 #1 {t('Top Trusted', 'Top Trusted')}
                           </span>
                         )}
                         {isFeat && !isTop && (
-                          <span className="px-2.5 py-1 rounded-lg bg-[#FFC93C] text-[#1A1A1A] text-[11px] font-heading font-extrabold">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#FFB020] text-[#1A1A1A] text-[11px] font-heading font-extrabold">
                             ★ {t('Featured', 'Featured')}
                           </span>
                         )}
@@ -1038,7 +1038,7 @@ function ShuttlesDirectoryContent() {
                                 <span
                                   className={`w-2.5 h-2.5 rounded-full absolute top-0 left-0 z-10 ${
                                     matched
-                                      ? 'bg-[#FFC93C] ring-2 ring-[var(--a)]'
+                                      ? 'bg-[#FFB020] ring-2 ring-[var(--a)]'
                                       : 'bg-[var(--a)]'
                                   }`}
                                 />
@@ -1048,7 +1048,7 @@ function ShuttlesDirectoryContent() {
                                 <span
                                   className={`block text-[11px] truncate ${
                                     matched
-                                      ? 'font-extrabold text-[var(--ink)] bg-[#FFC93C]/35 px-1 rounded'
+                                      ? 'font-extrabold text-[var(--ink)] bg-[#FFB020]/35 px-1 rounded'
                                       : 'text-[var(--mut)]'
                                   }`}
                                 >
@@ -1115,7 +1115,7 @@ function ShuttlesDirectoryContent() {
                     <button
                       type="button"
                       onClick={() => void handleRequestSeat(r)}
-                      className="min-h-[46px] px-2 border-l border-[var(--line)] bg-[var(--a)] hover:opacity-95 text-white flex items-center justify-center gap-1 text-[13px] font-heading font-bold transition cursor-pointer"
+                      className="min-h-[46px] px-2 border-l border-[var(--line)] bg-[var(--g)] hover:opacity-95 text-white flex items-center justify-center gap-1 text-[13px] font-heading font-bold transition cursor-pointer"
                     >
                       <span>{t('Book seat', 'Seat lein')}</span>
                       <span>→</span>

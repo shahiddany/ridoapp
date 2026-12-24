@@ -67,7 +67,7 @@ function InboxScreenSkeleton() {
               <div className="w-9 h-9 rounded-full bg-slate-200 animate-pulse" />
               <div className="h-6 w-28 rounded-lg bg-slate-200 animate-pulse" />
             </div>
-            <div className="h-5 w-16 rounded-full bg-emerald-100/70 animate-pulse" />
+            <div className="h-5 w-16 rounded-full bg-gr-soft/70 animate-pulse" />
           </div>
           <div className="h-10 w-full rounded-xl bg-slate-200/70 animate-pulse" />
         </div>
@@ -99,17 +99,17 @@ function InboxScreenSkeleton() {
             <div className="w-10 h-10 rounded-full bg-slate-200 animate-pulse" />
             <div className="space-y-1.5">
               <div className="h-3.5 w-28 rounded bg-slate-200 animate-pulse" />
-              <div className="h-2.5 w-16 rounded-full bg-emerald-100/80 animate-pulse" />
+              <div className="h-2.5 w-16 rounded-full bg-gr-soft/80 animate-pulse" />
             </div>
           </div>
           <div className="flex items-center gap-2">
             <div className="h-9 w-20 rounded-xl bg-slate-200 animate-pulse" />
-            <div className="h-9 w-24 rounded-xl bg-emerald-200/70 animate-pulse" />
+            <div className="h-9 w-24 rounded-xl bg-gr-soft animate-pulse" />
           </div>
         </div>
         <div className="flex-1 p-6 space-y-4">
           <div className="h-16 w-72 rounded-2xl bg-white/80 animate-pulse" />
-          <div className="h-14 w-64 rounded-2xl bg-emerald-100/80 animate-pulse ml-auto" />
+          <div className="h-14 w-64 rounded-2xl bg-gr-soft/80 animate-pulse ml-auto" />
           <div className="h-20 w-80 rounded-2xl bg-white/80 animate-pulse" />
         </div>
         <div className="h-16 bg-white border-t border-slate-200 px-4 flex items-center gap-3">
@@ -610,7 +610,7 @@ function InboxContent() {
           </span>
         </div>
         <main className="flex-1 max-w-[560px] w-full mx-auto px-4 py-16 flex flex-col items-center justify-center text-center">
-          <div className="w-16 h-16 rounded-3xl bg-emerald-50 border border-emerald-100 flex items-center justify-center mb-5 text-[#0B6B4F] shadow-xs">
+          <div className="w-16 h-16 rounded-3xl bg-gr-soft border border-gr-soft-line flex items-center justify-center mb-5 text-gr-text shadow-xs">
             <MessageSquare className="w-8 h-8" />
           </div>
           <h1 className="font-heading font-black text-2xl sm:text-3xl text-[#101828] mb-2">
@@ -622,7 +622,7 @@ function InboxContent() {
           <div className="flex flex-col sm:flex-row gap-3 w-full max-w-xs">
             <Link
               href="/login?returnUrl=/inbox"
-              className="flex-1 h-11 rounded-xl bg-[#0B6B4F] text-white font-bold text-xs sm:text-sm flex items-center justify-center hover:bg-[#08513C] shadow-xs transition"
+              className="flex-1 h-11 rounded-xl bg-gr-fill text-white font-bold text-xs sm:text-sm flex items-center justify-center hover:bg-gr-fill-hover shadow-xs transition"
             >
               Sign In
             </Link>
@@ -642,7 +642,7 @@ function InboxContent() {
     <div className="fixed inset-0 z-[60] bg-[var(--bg)] font-sans text-[var(--ink)] flex flex-col antialiased overflow-hidden">
       {/* Purged Notification Toast if retention cleaned old messages */}
       {purgedNotification !== null && purgedNotification > 0 && (
-        <div className="bg-emerald-700 text-white text-xs font-semibold py-2 px-4 text-center flex items-center justify-center gap-2">
+        <div className="bg-gr-fill text-white text-xs font-semibold py-2 px-4 text-center flex items-center justify-center gap-2">
           <ShieldCheck className="w-4 h-4" />
           <span>
             90-Day Retention: Cleaned {purgedNotification} expired message(s) to optimize storage.
@@ -783,7 +783,7 @@ function InboxContent() {
                     </div>
 
                     {unreadCount > 0 && (
-                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#0B6B4F] text-white text-[10px] font-bold flex items-center justify-center shrink-0 shadow-xs">
+                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-gr-fill text-white text-[10px] font-bold flex items-center justify-center shrink-0 shadow-xs">
                         {unreadCount}
                       </span>
                     )}
@@ -792,7 +792,7 @@ function InboxContent() {
               })
             ) : (
               <div className="p-8 py-14 text-center flex flex-col items-center justify-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
+                <div className="w-14 h-14 rounded-2xl bg-gr-soft text-gr-text flex items-center justify-center">
                   <MessageSquare className="w-7 h-7" />
                 </div>
                 <h3 className="font-heading font-extrabold text-sm text-slate-800">No Messages Yet</h3>
@@ -801,7 +801,7 @@ function InboxContent() {
                 </p>
                 <Link
                   href="/"
-                  className="mt-1 px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-bold rounded-xl transition shadow-xs"
+                  className="mt-1 px-4 py-2 bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-bold rounded-xl transition shadow-xs"
                 >
                   Explore Listings
                 </Link>
@@ -853,7 +853,7 @@ function InboxContent() {
                       {partnerName.trim().split(/\s+/).slice(0, 2).join(' ')}
                     </h2>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E9F3EE] text-[#0B6B4F] shrink-0">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gr-soft text-gr-text shrink-0">
                         {partnerRole === 'CUSTOMER'
                           ? 'Customer'
                           : meta.category === 'driver' || partnerRole === 'DRIVER'
@@ -901,7 +901,7 @@ function InboxContent() {
                     className="h-9 px-2.5 sm:px-3.5 rounded-full sm:rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95 shadow-2xs"
                     title={`Call ${targetName} (${targetPhone})`}
                   >
-                    <Phone className="w-3.5 h-3.5 text-[#0B6B4F]" />
+                    <Phone className="w-3.5 h-3.5 text-gr-text" />
                     <span className="hidden sm:inline">Call</span>
                   </a>
 
@@ -934,16 +934,16 @@ function InboxContent() {
               {/* 2B. SLEEK BOOKING CONTEXT STRIP & FUTURISTIC EXPANDABLE CARD    */}
               {/* =============================================================== */}
               {activeConv.bookingRef && (
-                <div className="bg-gradient-to-r from-[#EEF7F3] via-[#F4FAF7] to-[#EEF7F3] border-b border-emerald-200/70 px-3 sm:px-4 py-2 flex items-center justify-between gap-2 text-xs shrink-0">
+                <div className="bg-gradient-to-r from-[#F4F6FA] via-[#F4F6FA] to-[#F4F6FA] border-b border-gr-soft-line px-3 sm:px-4 py-2 flex items-center justify-between gap-2 text-xs shrink-0">
                   <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span className="inline-flex items-center font-mono font-extrabold text-[10px] sm:text-[11px] tracking-tight px-2 py-0.5 rounded-md bg-white text-[#0B6B4F] ring-1 ring-emerald-200/90 shadow-2xs whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center font-mono font-extrabold text-[10px] sm:text-[11px] tracking-tight px-2 py-0.5 rounded-md bg-white text-gr-text ring-1 ring-gr-soft-line shadow-2xs whitespace-nowrap shrink-0">
                       {activeConv.bookingRef}
                     </span>
                     <span className="font-heading font-bold text-slate-900 truncate text-xs sm:text-[13px]">
                       {meta.itemName}
                     </span>
                     {meta.totalEstimate && (
-                      <span className="text-[#0B6B4F] font-extrabold text-[11px] px-2 py-0.5 rounded-full bg-emerald-100/70 whitespace-nowrap shrink-0 hidden sm:inline-flex">
+                      <span className="text-gr-soft-text font-extrabold text-[11px] px-2 py-0.5 rounded-full bg-gr-soft whitespace-nowrap shrink-0 hidden sm:inline-flex">
                         {meta.totalEstimate}
                       </span>
                     )}
@@ -953,10 +953,10 @@ function InboxContent() {
                     type="button"
                     onClick={() => setShowDetailsDrawer(!showDetailsDrawer)}
                     aria-expanded={showDetailsDrawer}
-                    className={`h-7 px-2.5 sm:px-3 rounded-full text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#0B6B4F]/35 ${
+                    className={`h-7 px-2.5 sm:px-3 rounded-full text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-gr-text/35 ${
                       showDetailsDrawer
-                        ? 'bg-[#0B6B4F] text-white shadow-xs'
-                        : 'bg-white/90 hover:bg-white text-[#0B6B4F] ring-1 ring-emerald-200/90 shadow-2xs'
+                        ? 'bg-gr-fill text-white shadow-xs'
+                        : 'bg-white/90 hover:bg-white text-gr-text ring-1 ring-gr-soft-line shadow-2xs'
                     }`}
                   >
                     <span>{showDetailsDrawer ? 'Hide Details' : 'Details'}</span>
@@ -973,13 +973,13 @@ function InboxContent() {
               {/* 2C. FUTURISTIC BOOKING & DIRECT CONTACT PANEL                   */}
               {/* =============================================================== */}
               {showDetailsDrawer && activeConv.bookingRef && (
-                <div className="bg-gradient-to-b from-white via-[#F9FBFA] to-[#F3F7F5] border-b border-slate-200/90 px-3 sm:px-5 py-3.5 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.18)] animate-in fade-in slide-in-from-top-1 duration-150 shrink-0">
+                <div className="bg-gradient-to-b from-white via-[#F4F6FA] to-[#F4F6FA] border-b border-slate-200/90 px-3 sm:px-5 py-3.5 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.18)] animate-in fade-in slide-in-from-top-1 duration-150 shrink-0">
                   <div className="max-w-2xl mx-auto rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-xs overflow-hidden">
                     {/* Top Summary Header */}
-                    <div className="px-3.5 sm:px-4 py-3 bg-gradient-to-r from-slate-50/90 via-white to-emerald-50/40 border-b border-slate-100 flex items-start justify-between gap-2.5">
+                    <div className="px-3.5 sm:px-4 py-3 bg-gradient-to-r from-slate-50/90 via-white to-gr-soft/40 border-b border-slate-100 flex items-start justify-between gap-2.5">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-[#E9F3EE] text-[#0B6B4F] whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-gr-soft text-gr-text whitespace-nowrap">
                             #{activeConv.bookingRef}
                           </span>
                           {meta.totalEstimate && (
@@ -992,7 +992,7 @@ function InboxContent() {
                           {meta.itemName}
                         </h4>
                         <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 mt-0.5">
-                          <Calendar className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
+                          <Calendar className="w-3.5 h-3.5 text-gr-text shrink-0" />
                           <span className="truncate">{scheduleSummary}</span>
                         </div>
                       </div>
@@ -1018,7 +1018,7 @@ function InboxContent() {
                     <div className="p-3 sm:p-3.5 flex flex-col gap-2.5 bg-white">
                       <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl bg-slate-50/90 ring-1 ring-slate-200/70">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0B6B4F] to-[#0E8A66] text-white font-heading font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-gr-fill to-[#22345C] text-white font-heading font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs">
                             {(targetName || 'P').slice(0, 2).toUpperCase()}
                           </div>
                           <div className="min-w-0">
@@ -1026,7 +1026,7 @@ function InboxContent() {
                               <span className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 truncate">
                                 {targetName}
                               </span>
-                              <span className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wide bg-emerald-50 text-[#0B6B4F] ring-1 ring-emerald-200/80 whitespace-nowrap shrink-0">
+                              <span className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wide bg-gr-soft text-gr-soft-text ring-1 ring-gr-soft-line whitespace-nowrap shrink-0">
                                 {formattedTargetRole}
                               </span>
                             </div>
@@ -1046,7 +1046,7 @@ function InboxContent() {
                         <button
                           type="button"
                           onClick={handleAcceptBooking}
-                          className="w-full h-9 rounded-xl bg-gradient-to-r from-[#0B6B4F] to-[#0E8562] hover:from-[#08513C] hover:to-[#0B6B4F] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer active:scale-[0.99]"
+                          className="w-full h-9 rounded-xl bg-gradient-to-r from-gr-fill to-[#2A4070] hover:from-gr-fill-hover hover:to-gr-fill text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer active:scale-[0.99]"
                         >
                           <CheckCircle2 className="w-4 h-4" />
                           <span>Accept & Confirm Booking</span>
@@ -1059,7 +1059,7 @@ function InboxContent() {
                           onClick={() => handleDirectHandoff('CALL')}
                           className="h-9 sm:h-10 px-3 rounded-xl bg-white hover:bg-slate-50 ring-1 ring-slate-200/90 hover:ring-slate-300 text-xs font-extrabold text-slate-800 flex items-center justify-center gap-1.5 transition shadow-2xs active:scale-[0.98] whitespace-nowrap"
                         >
-                          <Phone className="w-3.5 h-3.5 text-[#0B6B4F] shrink-0" />
+                          <Phone className="w-3.5 h-3.5 text-gr-text shrink-0" />
                           <span>Call {isViewerCustomer ? 'Host' : 'Customer'}</span>
                         </a>
 
@@ -1154,7 +1154,7 @@ function InboxContent() {
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={() => handleDirectHandoff('WHATSAPP')}
-                              className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#0B6B4F] px-3 py-2 font-bold text-white hover:bg-[#08543e]"
+                              className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-gr-fill px-3 py-2 font-bold text-white hover:bg-[#0C1529]"
                             >
                               <WhatsAppIcon className="h-4 w-4" />
                               WhatsApp {autoReplyPhone}
@@ -1165,7 +1165,7 @@ function InboxContent() {
                           {isMe && (
                             <CheckCheck
                               className={`w-3.5 h-3.5 ${
-                                m.read ? 'text-[#FFC93C]' : 'text-white/60'
+                                m.read ? 'text-[#FFB020]' : 'text-white/60'
                               }`}
                             />
                           )}
@@ -1227,13 +1227,13 @@ function InboxContent() {
                     }
                   }}
                   placeholder={`Message ${partnerName}...`}
-                  className="flex-1 h-11 px-4 border border-slate-200 rounded-full font-sans text-xs sm:text-sm text-slate-900 outline-none focus:border-[#0B6B4F] focus:ring-1 focus:ring-[#0B6B4F] bg-slate-50 focus:bg-white transition"
+                  className="flex-1 h-11 px-4 border border-slate-200 rounded-full font-sans text-xs sm:text-sm text-slate-900 outline-none focus:border-gr-text focus:ring-1 focus:ring-gr-text bg-slate-50 focus:bg-white transition"
                 />
                 <button
                   type="button"
                   onClick={handleSendMessage}
                   disabled={!inputText.trim()}
-                  className="w-11 h-11 rounded-full bg-[#0B6B4F] text-white flex items-center justify-center hover:bg-[#08513C] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 shadow-md shrink-0"
+                  className="w-11 h-11 rounded-full bg-gr-fill text-white flex items-center justify-center hover:bg-gr-fill-hover transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 shadow-md shrink-0"
                   aria-label="Send message"
                 >
                   <Send className="w-4 h-4 ml-0.5" />
@@ -1251,7 +1251,7 @@ function InboxContent() {
               >
                 <ArrowLeft className="w-5 h-5 stroke-[2.4]" />
               </button>
-              <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center">
+              <div className="w-14 h-14 rounded-2xl bg-gr-soft text-gr-text flex items-center justify-center">
                 <MessageSquare className="w-7 h-7" />
               </div>
               <h3 className="font-heading font-extrabold text-base text-slate-800">
@@ -1265,7 +1265,7 @@ function InboxContent() {
               {conversations.length === 0 && (
                 <Link
                   href="/"
-                  className="mt-1 px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-bold rounded-xl transition shadow-xs"
+                  className="mt-1 px-4 py-2 bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-bold rounded-xl transition shadow-xs"
                 >
                   Browse Vehicles
                 </Link>

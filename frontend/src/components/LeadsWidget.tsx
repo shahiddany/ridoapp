@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 
 interface LeadsWidgetProps {
-  color?: string; // e.g. '#0B6B4F' (owner), '#B45309' (driver), '#6D28D9' (pickdrop), '#C2410C' (movers)
+  color?: string; // e.g. '#14213D' (owner), '#B45309' (driver), '#6D28D9' (pickdrop), '#C2410C' (movers)
   compact?: boolean;
   href?: string;
   requests?: number;
@@ -16,7 +16,7 @@ interface LeadsWidgetProps {
 }
 
 export function LeadsWidget({
-  color = '#0B6B4F',
+  color = '#14213D',
   compact = false,
   href = '/leads',
   requests = 12,

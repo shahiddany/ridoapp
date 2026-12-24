@@ -199,9 +199,9 @@ export function AdminSeoAnalyticsCard({
                 type="button"
                 disabled={pinging}
                 onClick={() => void handlePingIndexNow()}
-                className="h-9 px-4 rounded-xl bg-[var(--a)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-4 rounded-xl bg-[var(--g)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Zap className="w-3.5 h-3.5 text-[#FFC93C]" />
+                <Zap className="w-3.5 h-3.5 text-[#FFB020]" />
                 <span>{pinging ? 'Pinging Engines...' : 'Instant IndexNow Ping'}</span>
               </button>
             )}
@@ -510,7 +510,7 @@ export function AdminSeoAnalyticsCard({
               disabled={isReadOnly}
               checked={cfg.allowSearchIndexing}
               onChange={(e) => setCfg((p) => ({ ...p, allowSearchIndexing: e.target.checked }))}
-              className="w-4 h-4 accent-[#0B6B4F]"
+              className="w-4 h-4 accent-gr-text"
             />
             <span>Allow Google, Bing &amp; Global Search Engines to index public pages</span>
           </label>
@@ -520,7 +520,7 @@ export function AdminSeoAnalyticsCard({
               type="button"
               disabled={saving}
               onClick={() => void handleSave()}
-              className="h-10 px-5 rounded-2xl bg-[var(--a)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer"
+              className="h-10 px-5 rounded-2xl bg-[var(--g)] hover:opacity-95 disabled:opacity-60 text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer"
             >
               <Save className="w-4 h-4" />
               <span>{saving ? 'Saving SEO Config...' : 'Save SEO & Analytics'}</span>

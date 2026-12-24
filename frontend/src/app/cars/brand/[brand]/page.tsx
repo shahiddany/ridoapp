@@ -78,7 +78,7 @@ export async function generateMetadata({
     spec.popularModels.length > 0 ? ` (${spec.popularModels.slice(0, 5).join(', ')})` : '';
 
   const title = `Rent ${spec.brand} Cars${modelsNote} — Self-Drive & With Driver`;
-  const description = `Rent ${spec.brand} vehicles${modelsNote} directly from verified car owners and rental showrooms on ${cfg.brandName}. Compare real photos, daily & monthly rates, and book with zero commission.`;
+  const description = `Rent ${spec.brand} vehicles${modelsNote} from verified car owners and rental showrooms on ${cfg.brandName}. Compare real photos, daily & monthly rates, and pay cash at pickup or via official GoRido confirmation.`;
 
   return {
     title,
@@ -154,7 +154,7 @@ export default async function BrandRentalSeoHubPage({
           </h1>
           <p className="text-sm sm:text-base text-[var(--mut)] max-w-3xl leading-relaxed">
             Compare live <strong>{spec.brand}</strong> rental listings from verified car owners and showrooms on{' '}
-            <strong>{cfg.brandName}</strong>. Deal directly with owners for self-drive or chauffeur-driven bookings with zero middleman commission.
+            <strong>{cfg.brandName}</strong>. Book self-drive or chauffeur-driven vehicles and pay cash at pickup, or transfer advance only to an official GoRido account when confirmed by GoRido.
           </p>
 
           {spec.popularModels.length > 0 && (
@@ -174,7 +174,7 @@ export default async function BrandRentalSeoHubPage({
           <div className="pt-2 flex flex-wrap gap-3">
             <Link
               href={`/cars?search=${encodeURIComponent(spec.brand)}`}
-              className="h-11 px-5 rounded-2xl bg-[var(--a)] text-white font-heading font-extrabold text-xs sm:text-sm inline-flex items-center gap-2"
+              className="h-11 px-5 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-xs sm:text-sm inline-flex items-center gap-2"
             >
               <span>Search All {spec.brand} Cars</span>
               <ArrowRight className="w-4 h-4" />
@@ -211,7 +211,7 @@ export default async function BrandRentalSeoHubPage({
               <div className="pt-2">
                 <Link
                   href="/cars"
-                  className="inline-flex items-center gap-2 h-11 px-5 rounded-2xl bg-[var(--a)] text-white font-heading font-extrabold text-xs"
+                  className="inline-flex items-center gap-2 h-11 px-5 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-xs"
                 >
                   <span>Explore All Available Cars</span>
                   <ArrowRight className="w-4 h-4" />
@@ -225,7 +225,7 @@ export default async function BrandRentalSeoHubPage({
                 const img =
                   Array.isArray(row.image_gallery) && row.image_gallery[0]
                     ? String(row.image_gallery[0])
-                    : '/vehicles/sedan-red-3q.webp';
+                    : '/vehicles/sedan-red.webp';
                 return (
                   <Link
                     key={row.id}
@@ -287,7 +287,7 @@ export default async function BrandRentalSeoHubPage({
                   href={`/cars/brand/${b.slug}`}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                     b.slug === spec.slug
-                      ? 'bg-[var(--a)] text-white border-[var(--a)]'
+                      ? 'bg-[var(--g)] text-white border-[var(--a)]'
                       : 'bg-[var(--bg)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--a)]'
                   }`}
                 >

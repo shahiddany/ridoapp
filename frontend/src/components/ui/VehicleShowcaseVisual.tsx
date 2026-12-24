@@ -5,11 +5,11 @@ import React from 'react';
 export type FallbackVehicleBody = 'sedan' | 'hatch' | 'suv' | 'van' | 'truck';
 
 const VEHICLE_ASSET_PALETTE: Record<FallbackVehicleBody, string[]> = {
-  sedan: ['e9eceb', '1f3a5f', 'c9333f', '3c4a52', '8a9a95', '2f6fb0', 'f1f3f2', 'e0a100'],
-  hatch: ['f1f3f2', 'c9333f', '2f6fb0', 'e9eceb', '3c4a52', '8a9a95', 'e0a100', '1f3a5f'],
-  suv: ['3c4a52', 'e9eceb', '1f3a5f', 'f1f3f2', 'c9333f', '8a9a95', '2f6fb0', 'e0a100'],
-  van: ['f1f3f2', 'e9eceb', '3c4a52', '2f6fb0', '1f3a5f', '8a9a95', 'e0a100', 'c9333f'],
-  truck: ['2f6fb0', 'e0a100', 'f1f3f2', 'c9333f', '3c4a52', 'e9eceb', '1f3a5f', '8a9a95'],
+  sedan: ['white', 'navy', 'red', 'grey', 'silver', 'blue', 'black', 'yellow'],
+  hatch: ['white', 'red', 'blue', 'silver', 'grey', 'black', 'yellow', 'navy'],
+  suv: ['grey', 'white', 'navy', 'silver', 'red', 'black', 'blue', 'yellow'],
+  van: ['white', 'silver', 'grey', 'blue', 'navy', 'black', 'yellow', 'red'],
+  truck: ['blue', 'yellow', 'white', 'red', 'grey', 'silver', 'navy', 'black'],
 };
 
 export function resolveFallbackVehicleWebp(
@@ -29,16 +29,17 @@ export function resolveFallbackVehicleWebp(
   }
 
   const hint = `${colorHint || ''}`.toLowerCase();
-  let hex = VEHICLE_ASSET_PALETTE[body][0];
-  if (hint.includes('red') || hint.includes('maroon')) hex = 'c9333f';
-  else if (hint.includes('blue')) hex = '2f6fb0';
-  else if (hint.includes('navy')) hex = '1f3a5f';
-  else if (hint.includes('yellow') || hint.includes('gold') || hint.includes('orange')) hex = 'e0a100';
-  else if (hint.includes('black') || hint.includes('dark') || hint.includes('charcoal')) hex = '3c4a52';
-  else if (hint.includes('grey') || hint.includes('gray') || hint.includes('silver')) hex = '8a9a95';
-  else if (hint.includes('white') || hint.includes('pearl')) hex = 'f1f3f2';
+  let colour = VEHICLE_ASSET_PALETTE[body][0];
+  if (hint.includes('red') || hint.includes('maroon')) colour = 'red';
+  else if (hint.includes('blue')) colour = 'blue';
+  else if (hint.includes('navy')) colour = 'navy';
+  else if (hint.includes('yellow') || hint.includes('gold') || hint.includes('orange')) colour = 'yellow';
+  else if (hint.includes('black') || hint.includes('dark') || hint.includes('charcoal')) colour = 'black';
+  else if (hint.includes('silver')) colour = 'silver';
+  else if (hint.includes('grey') || hint.includes('gray')) colour = 'grey';
+  else if (hint.includes('white') || hint.includes('pearl')) colour = 'white';
 
-  return `/vehicles/${body}-${hex}.webp`;
+  return `/vehicles/${body}-${colour}.webp`;
 }
 
 export function resolveHeroServiceVehicleWebp(
@@ -46,16 +47,16 @@ export function resolveHeroServiceVehicleWebp(
 ): string {
   switch (service) {
     case 'HIRE_DRIVER':
-      return '/vehicles/suv-3c4a52.webp';
+      return '/vehicles/sedan-white.webp';
     case 'CITY_TO_CITY':
-      return '/vehicles/sedan-1f3a5f.webp';
+      return '/vehicles/suv-grey.webp';
     case 'PICK_DROP':
-      return '/vehicles/van-f1f3f2.webp';
+      return '/vehicles/van-white.webp';
     case 'MOVERS':
-      return '/vehicles/truck-e0a100.webp';
+      return '/vehicles/truck-yellow.webp';
     case 'RENT_CAR':
     default:
-      return '/vehicles/sedan-e9eceb.webp';
+      return '/vehicles/sedan-red.webp';
   }
 }
 

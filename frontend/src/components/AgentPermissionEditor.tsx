@@ -285,7 +285,7 @@ export function AgentPermissionEditor({
             type="button"
             disabled={isSaving}
             onClick={() => onSave(selectedPermissions)}
-            className="px-5 py-2 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-heading font-extrabold flex items-center gap-1.5 transition shadow"
+            className="px-5 py-2 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-heading font-extrabold flex items-center gap-1.5 transition shadow"
           >
             <Check className="w-4 h-4" />
             <span>{isSaving ? 'Saving...' : 'Save Permissions'}</span>

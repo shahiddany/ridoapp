@@ -262,18 +262,18 @@ export default function DemoAccountsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col selection:bg-[#0B6B4F] selection:text-white">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col selection:bg-gr-fill selection:text-white">
       <AppHeader />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header Hero */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm mb-8 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#0B6B4F] via-emerald-500 to-teal-400" />
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-gr-fill via-emerald-500 to-teal-400" />
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold mb-3">
-                <Sparkles className="w-3.5 h-3.5 text-[#0B6B4F]" />
+                <Sparkles className="w-3.5 h-3.5 text-gr-text" />
                 <span>Live Neon PostgreSQL 16 Test Registry</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -317,7 +317,7 @@ export default function DemoAccountsPage() {
               onClick={() => setFilterCategory(chip.id)}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
                 filterCategory === chip.id
-                  ? 'bg-[#0B6B4F] text-white shadow-sm'
+                  ? 'bg-gr-fill text-white shadow-sm'
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
@@ -417,7 +417,7 @@ export default function DemoAccountsPage() {
                     type="button"
                     onClick={() => handle1ClickLogin(acc)}
                     disabled={isLoggingIn}
-                    className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-1.5 disabled:opacity-50"
+                    className="px-4 py-2 bg-gr-fill hover:bg-gr-fill-hover text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-1.5 disabled:opacity-50"
                   >
                     {isLoggingIn ? (
                       <>

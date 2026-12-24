@@ -221,7 +221,7 @@ export function getStoreDataBySlug(slugOrId: string): StoreData | null {
         address: `${city}, Pakistan`,
         about: `Official verified partner storefront for ${businessName}. This storefront is currently offline pending partner subscription renewal.`,
         logoText: businessName.slice(0, 2).toUpperCase(),
-        tint: '#0B6B4F',
+        tint: '#14213D',
         bannerImage: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=1200&auto=format&fit=crop&q=80',
         memberSince,
         verifiedBadge: false,
@@ -273,7 +273,7 @@ export function getStoreDataBySlug(slugOrId: string): StoreData | null {
                   phone,
                   whatsapp,
                   image: c.images?.[0] || c.image || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&auto=format&fit=crop&q=80',
-                  tint: c.tint || '#E9F3EE',
+                  tint: c.tint || '#FFF1D6',
                   rating: Number(c.rating) || 4.8,
                 }));
             }
@@ -336,7 +336,7 @@ export function getStoreDataBySlug(slugOrId: string): StoreData | null {
         known?.about ||
         `Independent ${primaryService === 'RENT_A_CAR' ? 'car rental fleet' : primaryService === 'CITY_TO_CITY' ? 'intercity ride operator' : primaryService === 'PICK_AND_DROP' ? 'commuter shuttle provider' : 'home shifting fleet'} store for ${businessName}. Connect directly via WhatsApp.`,
       logoText: businessName.slice(0, 2).toUpperCase(),
-      tint: '#0B6B4F',
+      tint: '#14213D',
       bannerImage:
         known?.bannerImage ||
         'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=1200&auto=format&fit=crop&q=80',
@@ -464,7 +464,7 @@ export function getStoreDataBySlug(slugOrId: string): StoreData | null {
         known?.about ||
         `Independent verified ${primaryService === 'RENT_A_CAR' ? 'car rental fleet' : primaryService === 'CITY_TO_CITY' ? 'intercity ride operator' : primaryService === 'PICK_AND_DROP' ? 'commuter shuttle provider' : 'home shifting fleet'} store for ${businessName}. Connect directly via WhatsApp.`,
       logoText: businessName.slice(0, 2).toUpperCase(),
-      tint: '#0B6B4F',
+      tint: '#14213D',
       bannerImage:
         known?.bannerImage ||
         'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=1200&auto=format&fit=crop&q=80',
@@ -543,7 +543,7 @@ export function getDriverProfileBySlug(slugOrId: string): DriverProfileData | nu
     slug: slugify(u.name || 'driver'),
     name: u.name || 'Professional Driver',
     initials,
-    tint: '#E9F3EE',
+    tint: '#FFF1D6',
     phone: u.phone || '+92 300 8472910',
     whatsapp: u.phone ? u.phone.replace(/\D/g, '') : '923008472910',
     city: u.city || 'Lahore',
@@ -601,7 +601,7 @@ function buildDriverProfile(d: DriverCardItem, slug: string): DriverProfileData 
     slug: slugify(d.name),
     name: d.name,
     initials: d.initials || 'DR',
-    tint: d.tint || '#E9F3EE',
+    tint: d.tint || '#FFF1D6',
     phone: d.phone,
     whatsapp: d.whatsapp,
     city: d.city,

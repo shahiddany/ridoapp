@@ -1454,7 +1454,7 @@ export default function ListingDetailPage() {
           <div className="pt-2 flex items-center justify-center gap-3">
             <Link
               href="/cars"
-              className="px-6 py-3 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-2xl font-heading font-extrabold text-sm transition shadow-md"
+              className="px-6 py-3 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-2xl font-heading font-extrabold text-sm transition shadow-md"
             >
               Browse All Available Cars
             </Link>
@@ -1629,7 +1629,7 @@ export default function ListingDetailPage() {
                 <div className="space-y-2.5">
                   <div
                     className={`relative h-[272px] sm:h-[360px] lg:h-[430px] rounded-[28px] lg:rounded-[32px] overflow-hidden flex items-center justify-center group border border-[var(--line)] ${
-                      isFallbackStudio ? 'rido-hero-gradient' : 'bg-[#081F17]'
+                      isFallbackStudio ? 'rido-hero-gradient' : 'bg-[#0B1428]'
                     }`}
                   >
                     {showVideo && cleanEmbedUrl ? (
@@ -1646,7 +1646,7 @@ export default function ListingDetailPage() {
                           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-black/35 pointer-events-none" />
                         )}
                         {isFallbackStudio && (
-                          <span className="absolute top-4 left-0 right-0 text-center text-xs font-medium text-[#CFE9DF] pointer-events-none">
+                          <span className="absolute top-4 left-0 right-0 text-center text-xs font-medium text-[#DDE3EF] pointer-events-none">
                             {car.category} · {car.city}
                           </span>
                         )}
@@ -1737,7 +1737,7 @@ export default function ListingDetailPage() {
                         <button
                           type="button"
                           onClick={() => setShowVideo((v) => !v)}
-                          className="px-3 py-1 rounded-full bg-[#0B6B4F] text-white text-xs font-extrabold shadow-md cursor-pointer"
+                          className="px-3 py-1 rounded-full bg-gr-fill text-white text-xs font-extrabold shadow-md cursor-pointer"
                         >
                           {showVideo ? '📷 Photos' : '▶ Video'}
                         </button>
@@ -1809,12 +1809,12 @@ export default function ListingDetailPage() {
               {(car.isTopTrusted || car.isFeatured || car.isVerified) && (
                 <div className="flex items-center gap-2 flex-wrap">
                   {car.isTopTrusted && (
-                    <span className="px-2.5 py-1 rounded-[10px] bg-slate-950 text-[#FFC93C] text-xs font-extrabold">
+                    <span className="px-2.5 py-1 rounded-[10px] bg-slate-950 text-[#FFB020] text-xs font-extrabold">
                       👑 #1 Trusted
                     </span>
                   )}
                   {car.isFeatured && (
-                    <span className="px-2.5 py-1 rounded-[10px] bg-[#FFF0C2] text-[#5C4100] text-xs font-extrabold">
+                    <span className="px-2.5 py-1 rounded-[10px] bg-[#FFF1D6] text-[#5C4100] text-xs font-extrabold">
                       ★ Featured
                     </span>
                   )}
@@ -2004,7 +2004,7 @@ export default function ListingDetailPage() {
           >
             {isPaused ? (
               <div className="space-y-4 py-1">
-                <div className="p-3.5 rounded-2xl bg-[#FFF0C2] text-[#5C4100] flex items-start gap-3">
+                <div className="p-3.5 rounded-2xl bg-[#FFF1D6] text-[#5C4100] flex items-start gap-3">
                   <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
                   <div className="text-xs space-y-1">
                     <strong className="block font-heading font-extrabold text-sm">
@@ -2105,7 +2105,7 @@ export default function ListingDetailPage() {
                         {effectiveLicenceReq !== 'Off' && (
                           <>
                             {!licenceUploaded ? (
-                              <label className="flex flex-col items-center justify-center gap-1.5 w-full h-[132px] border-2 border-dashed border-[#9DBDB0] rounded-[20px] bg-[var(--bg)] hover:border-[var(--a)] text-[var(--a)] font-heading font-bold text-sm text-center cursor-pointer transition px-4">
+                              <label className="flex flex-col items-center justify-center gap-1.5 w-full h-[132px] border-2 border-dashed border-[#B4BED0] rounded-[20px] bg-[var(--bg)] hover:border-[var(--a)] text-[var(--a)] font-heading font-bold text-sm text-center cursor-pointer transition px-4">
                                 <Upload className="w-6 h-6" />
                                 <span>
                                   {licenceUploading
@@ -2289,7 +2289,7 @@ export default function ListingDetailPage() {
                   <button
                     type="button"
                     onClick={handleInstantWhatsAppChat}
-                    className="min-h-[44px] px-2 rounded-[14px] bg-[#25D366]/15 text-[#075E54] dark:text-[#63D6AC] font-heading font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] px-2 rounded-[14px] bg-[#25D366]/15 text-[#075E54] dark:text-gr-text font-heading font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366] shrink-0" />
                     <span>WhatsApp</span>

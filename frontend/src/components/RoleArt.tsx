@@ -50,10 +50,10 @@ export function RoleArt({ role, className = '', width = '100%', height = '100%' 
         preserveAspectRatio="xMidYMid meet"
         className={className}
       >
-        <ellipse cx="78" cy="106" rx="62" ry="7" fill="#BFDCCD" />
-        <path d="M18 86V74c0-5 3-8 8-9l18-4 14-16c2-2 4-3 7-3h32c3 0 5 1 7 3l14 16 12 3c5 1 8 5 8 10v12z" fill="#0B6B4F" />
-        <path d="M62 47h14v16H50zM82 47h14l12 16H82z" fill="#D7EFE4" />
-        <rect x="18" y="80" width="120" height="8" rx="3" fill="#08513C" />
+        <ellipse cx="78" cy="106" rx="62" ry="7" fill="#DDE3EF" />
+        <path d="M18 86V74c0-5 3-8 8-9l18-4 14-16c2-2 4-3 7-3h32c3 0 5 1 7 3l14 16 12 3c5 1 8 5 8 10v12z" fill="#14213D" />
+        <path d="M62 47h14v16H50zM82 47h14l12 16H82z" fill="#DDE3EF" />
+        <rect x="18" y="80" width="120" height="8" rx="3" fill="#0C1529" />
         <circle cx="46" cy="90" r="12" fill="#1F2937" />
         <circle cx="46" cy="90" r="5" fill="#D1D5DB" />
         <circle cx="112" cy="90" r="12" fill="#1F2937" />

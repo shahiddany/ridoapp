@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Rent a Car — Self-Drive & With Driver Directly from Owners',
     description:
-      'Rent verified sedans, SUVs, hatchbacks, luxury cars & HiAce vans directly from car owners and rental showrooms on GoRido. Zero middleman commission across Karachi, Lahore, Islamabad & worldwide.',
+      'Rent verified sedans, SUVs, hatchbacks, luxury cars & HiAce vans from car owners and rental showrooms on GoRido across Karachi, Lahore, Islamabad & worldwide. Pay cash at pickup or via official GoRido confirmation.',
     keywords: [
       'rent a car',
       'rent a car Pakistan',

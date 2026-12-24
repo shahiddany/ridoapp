@@ -290,7 +290,7 @@ export function StaffTicketThreadDrawer({
                   className={`px-2.5 py-1 rounded-lg font-bold text-[11px] inline-flex items-center gap-1 transition border ${
                     dark
                       ? 'bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border-emerald-800'
-                      : 'bg-emerald-50 hover:bg-emerald-100 text-[#0B6B4F] border-emerald-200'
+                      : 'bg-emerald-50 hover:bg-emerald-100 text-gr-text border-emerald-200'
                   }`}
                 >
                   <MessageCircle className="w-3 h-3" />
@@ -326,7 +326,7 @@ export function StaffTicketThreadDrawer({
           className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition border ${
             dark
               ? 'bg-slate-900 hover:bg-slate-800 text-emerald-300 border-slate-700'
-              : 'bg-white hover:bg-emerald-50 text-[#0B6B4F] border-slate-200'
+              : 'bg-white hover:bg-emerald-50 text-gr-text border-slate-200'
           }`}
         >
           <MessageSquare className="w-3.5 h-3.5" />
@@ -704,7 +704,7 @@ export function StaffTicketThreadDrawer({
                 className={`flex-1 h-8 px-2.5 rounded-lg border text-xs outline-none ${
                   dark
                     ? 'bg-slate-950 border-slate-700 text-white focus:border-emerald-500'
-                    : 'bg-slate-50 border-slate-300 text-slate-900 focus:border-[#0B6B4F]'
+                    : 'bg-slate-50 border-slate-300 text-slate-900 focus:border-gr-text'
                 }`}
               />
               <button

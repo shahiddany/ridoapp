@@ -82,6 +82,12 @@ export type SocialPlatformCode =
   | 'whatsapp'
   | 'threads'
   | 'telegram'
+  | 'snapchat'
+  | 'pinterest'
+  | 'reddit'
+  | 'discord'
+  | 'playstore'
+  | 'appstore'
   | 'custom';
 
 export interface CmsSocialHandle {
@@ -235,14 +241,19 @@ export function sanitizeLegacyCmsText(raw: unknown, fallback = ''): string {
   if (typeof raw !== 'string') return fallback;
   const trimmed = raw.trim();
   if (!trimmed) return fallback;
-  if (/^direct\s+connector\s+model\s*:?$/i.test(trimmed)) {
+  if (
+    /^direct\s+connector\s+model\s*:?$/i.test(trimmed) ||
+    /^zero[\s-]*commission\s*[·•|-]\s*direct\s+host-to-customer\s+marketplace$/i.test(trimmed)
+  ) {
     return '';
   }
   return trimmed
     .replace(/\bSafar\s*PK\b/gi, 'GoRido')
     .replace(/\bSafarPK\b/gi, 'GoRido')
     .replace(/\bGo\s+Rido\b/gi, 'GoRido')
-    .replace(/(?<![A-Za-z])Rido(?![A-Za-z])/g, 'GoRido');
+    .replace(/(?<![A-Za-z])Rido(?![A-Za-z])/g, 'GoRido')
+    .replace(/\swith\s+(?:zero|0%)\s+(?:middleman\s+)?commission/gi, '')
+    .replace(/—\s*bina\s+kisi\s+middleman\s+commission\s+ke/gi, '');
 }
 
 export function cleanCmsSlug(raw: unknown): string {
@@ -321,14 +332,16 @@ export const DEFAULT_WEBSITE_CMS_CONFIG: WebsiteCmsConfig = {
   footer: {
     visibleOnDesktop: true,
     showCompactOnMobile: true,
-    taglineLeadEn: 'You deal with the owner directly and pay in hand.',
-    taglineLeadUr: 'Aap malik se direct baat karte hain aur haath mein paise dete hain.',
+    taglineLeadEn:
+      'Pay cash at pickup, or transfer advance only to an official {brand} account when confirmed by {brand}.',
+    taglineLeadUr:
+      'Pickup par cash dein, ya advance sirf {brand} ke official account mein {brand} ki tasdeeq par bhejein.',
     descriptionEn:
-      '{brand} connects registered vehicle owners, independent drivers & captains, commuter van operators, and home movers directly with customers across {location} and worldwide.',
+      '{brand} connects registered vehicle owners, independent drivers & captains, commuter van operators, and home movers with customers across {location} and worldwide. Direct advances sent privately are at your own risk.',
     descriptionUr:
-      '{brand} registered gaari malikan, drivers, pick & drop vans aur home movers ko direct customers se milata hai — bina kisi middleman commission ke.',
+      '{brand} registered gaari malikan, drivers, pick & drop vans aur home movers ko customers se milata hai. Direct kisi ko private advance dena aap ke apne risk par hoga.',
     bottomLeftCopyright: '© {year} {brand} · {location}',
-    bottomRightNote: 'Zero commission · Direct host-to-customer marketplace',
+    bottomRightNote: '',
     columns: [
       {
         id: 'col-book',
@@ -375,10 +388,9 @@ export const DEFAULT_WEBSITE_CMS_CONFIG: WebsiteCmsConfig = {
         useDynamicBrandTitle: true,
         visible: true,
         links: [
-          { id: 'fl-about', labelEn: 'About GoRido', labelUr: 'GoRido ke baare mein', href: '/p/about-us', visible: true },
-          { id: 'fl-terms', labelEn: 'Terms of Use', labelUr: 'Shartein', href: '/legal?doc=terms', visible: true },
-          { id: 'fl-privacy', labelEn: 'Privacy Policy', labelUr: 'Privacy', href: '/legal?doc=privacy', visible: true },
-          { id: 'fl-safety', labelEn: 'Safety Guidelines', labelUr: 'Hifazat', href: '/legal?doc=safety', visible: true },
+          { id: 'fl-terms', labelEn: 'Terms', labelUr: 'Shartein', href: '/legal?doc=terms', visible: true },
+          { id: 'fl-privacy', labelEn: 'Privacy', labelUr: 'Privacy', href: '/legal?doc=privacy', visible: true },
+          { id: 'fl-safety', labelEn: 'Safety', labelUr: 'Hifazat', href: '/legal?doc=safety', visible: true },
           {
             id: 'fl-install',
             labelEn: 'Install the app',
@@ -425,13 +437,13 @@ export const DEFAULT_WEBSITE_CMS_CONFIG: WebsiteCmsConfig = {
     enabled: false,
     scope: 'ALL_PAGES',
     theme: 'EMERALD',
-    customBgHex: '#0B6B4F',
+    customBgHex: '#14213D',
     customTextHex: '#FFFFFF',
     effect: 'STATIC',
     dismissible: true,
     badge: 'NEW',
     heading: 'Welcome to GoRido',
-    message: 'List your vehicles, intercity trips, shuttles, or moving trucks with 0% commission.',
+    message: 'List your vehicles, intercity trips, shuttles, or moving trucks and receive verified customer bookings.',
     linkText: 'View Plans',
     linkHref: '/subscription',
     linkNewTab: false,
@@ -454,8 +466,8 @@ export const DEFAULT_WEBSITE_CMS_CONFIG: WebsiteCmsConfig = {
         },
         {
           id: 't-2',
-          h: '2. Direct Handover & Zero-Commission Settlements',
-          p: 'Customers pay hosts directly at vehicle pick-up or service delivery. {brand} does not collect or hold rental amounts, security deposits, or trip fares between customers and hosts. Partners pay {brand} solely for their optional listing subscription pass or featured placement.',
+          h: '2. Pickup Cash & Official Advance Payment Policy',
+          p: 'Customers should pay cash in hand at vehicle pick-up or service handover. Any advance payment must only be transferred to an official {brand} company account when explicitly confirmed by {brand}. Direct advance payments shared privately with third parties are strictly at your own risk.',
         },
         {
           id: 't-3',
@@ -551,17 +563,17 @@ export const DEFAULT_WEBSITE_CMS_CONFIG: WebsiteCmsConfig = {
       id: 'page-about-us',
       slug: 'about-us',
       title: 'About GoRido',
-      subtitle: 'Direct, zero-commission mobility marketplace built for vehicle owners, drivers, commuters, and families.',
+      subtitle: 'Trusted mobility marketplace built for vehicle owners, drivers, commuters, and families.',
       metaDescription:
-        'Learn how GoRido connects customers directly with verified car rental owners, chauffeurs, city-to-city operators, pick & drop vans, and home movers.',
+        'Learn how GoRido connects customers with verified car rental owners, chauffeurs, city-to-city operators, pick & drop vans, and home movers.',
       badgeText: 'OUR MISSION',
       status: 'PUBLISHED',
       updatedAt: '2026-11-01T00:00:00.000Z',
       sections: [
         {
           id: 'ab-1',
-          heading: 'Direct Dealing. Zero Middleman Commission.',
-          body: 'GoRido was built with one clear mission: let customers talk directly to real vehicle owners, drivers, shuttle operators, and movers — and let partners keep 100% of what they earn.',
+          heading: 'Transparent Bookings & Safe Handover Payments.',
+          body: 'GoRido connects customers with verified vehicle owners, drivers, shuttle operators, and movers. Pay cash at pickup, or send advance payments only to an official GoRido company account when confirmed by GoRido — private third-party advances are at your own risk.',
           highlightNote: 'Every partner gets a dedicated Encrypted Digital Showroom Link and built-in Sales Log & Customer Finder.',
         },
         {
@@ -605,6 +617,12 @@ const VALID_SOCIAL_PLATFORMS: SocialPlatformCode[] = [
   'whatsapp',
   'threads',
   'telegram',
+  'snapchat',
+  'pinterest',
+  'reddit',
+  'discord',
+  'playstore',
+  'appstore',
   'custom',
 ];
 
@@ -807,9 +825,11 @@ export function normalizeWebsiteCmsConfig(
 
   const rawBottomRight =
     fRaw.bottomRightNote !== undefined ? String(fRaw.bottomRightNote || '') : base.footer.bottomRightNote;
-  const cleanedBottomRight = /^direct\s+connector\s+model\s*:?$/i.test(rawBottomRight.trim())
-    ? ''
-    : sanitizeLegacyCmsText(rawBottomRight, '').slice(0, 180);
+  const cleanedBottomRight =
+    /^direct\s+connector\s+model\s*:?$/i.test(rawBottomRight.trim()) ||
+    /zero[\s-]*commission|0%\s*commission/i.test(rawBottomRight.trim())
+      ? ''
+      : sanitizeLegacyCmsText(rawBottomRight, '').slice(0, 180);
 
   const footer: CmsFooterConfig = {
     visibleOnDesktop: fRaw.visibleOnDesktop !== false,
@@ -880,7 +900,7 @@ export function normalizeWebsiteCmsConfig(
     customBgHex:
       typeof aRaw.customBgHex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(aRaw.customBgHex.trim())
         ? aRaw.customBgHex.trim()
-        : '#0B6B4F',
+        : '#14213D',
     customTextHex:
       typeof aRaw.customTextHex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(aRaw.customTextHex.trim())
         ? aRaw.customTextHex.trim()

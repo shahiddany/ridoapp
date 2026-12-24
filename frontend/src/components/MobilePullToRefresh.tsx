@@ -244,7 +244,7 @@ export function MobilePullToRefresh() {
         >
           <svg
             viewBox="0 0 100 180"
-            className="w-9 h-14 drop-shadow-[0_4px_8px_rgba(11,107,79,0.3)]"
+            className="w-9 h-14 drop-shadow-[0_4px_8px_rgba(20,33,61,0.3)]"
           >
             {/* Wheels */}
             <rect x="8" y="24" width="10" height="22" rx="3" fill="#0F172A" />
@@ -255,11 +255,11 @@ export function MobilePullToRefresh() {
             {/* Aerodynamic Sports Car Body in GoRido Emerald */}
             <path
               d="M 28 15 L 72 15 C 80 20, 86 40, 86 65 L 88 120 C 88 150, 82 165, 74 170 L 26 170 C 18 165, 12 150, 12 120 L 14 65 C 14 40, 20 20, 28 15 Z"
-              fill="#0B6B4F"
+              fill="#14213D"
             />
 
             {/* Hood & Racing Stripes */}
-            <path d="M 36 28 L 64 28 L 58 52 L 42 52 Z" fill="#064E3B" opacity="0.8" />
+            <path d="M 36 28 L 64 28 L 58 52 L 42 52 Z" fill="#0B1428" opacity="0.8" />
             <line x1="47" y1="16" x2="47" y2="52" stroke="#FFFFFF" strokeWidth="2" opacity="0.85" />
             <line x1="53" y1="16" x2="53" y2="52" stroke="#FFFFFF" strokeWidth="2" opacity="0.85" />
 
@@ -269,7 +269,7 @@ export function MobilePullToRefresh() {
             <path d="M 32 126 L 68 126 L 65 144 L 35 144 Z" fill="#0F172A" />
 
             {/* Rear Spoiler */}
-            <rect x="14" y="165" width="72" height="6" rx="2" fill="#064E3B" />
+            <rect x="14" y="165" width="72" height="6" rx="2" fill="#0B1428" />
             <rect x="22" y="161" width="6" height="6" fill="#0F172A" />
             <rect x="72" y="161" width="6" height="6" fill="#0F172A" />
 

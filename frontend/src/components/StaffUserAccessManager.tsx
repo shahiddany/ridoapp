@@ -299,7 +299,7 @@ export function StaffUserAccessManager({ onNotice, onStaffChanged }: StaffUserAc
           <button
             type="button"
             onClick={() => openCreateModal('WEBSITE_MANAGER_ONLY')}
-            className="min-h-[44px] px-4 rounded-2xl bg-[var(--a)] hover:opacity-95 text-white font-heading font-bold text-xs inline-flex items-center gap-2 cursor-pointer shadow-xs"
+            className="min-h-[44px] px-4 rounded-2xl bg-[var(--g)] hover:opacity-95 text-white font-heading font-bold text-xs inline-flex items-center gap-2 cursor-pointer shadow-xs"
           >
             <Globe className="w-4 h-4" />
             <span>+ Create Website User</span>
@@ -671,7 +671,7 @@ export function StaffUserAccessManager({ onNotice, onStaffChanged }: StaffUserAc
                         }}
                         className={`p-3 rounded-xl border text-left flex items-start gap-2.5 transition cursor-pointer ${
                           active
-                            ? 'bg-[var(--a)] text-white border-[var(--a)]'
+                            ? 'bg-[var(--g)] text-white border-[var(--a)]'
                             : 'bg-[var(--card)] text-[var(--ink)] border-[var(--line)]'
                         }`}
                       >
@@ -755,7 +755,7 @@ export function StaffUserAccessManager({ onNotice, onStaffChanged }: StaffUserAc
                                 const active = currentTier === opt.id;
                                 const activeCls =
                                   opt.id === 'EDIT'
-                                    ? 'bg-[var(--a)] text-white'
+                                    ? 'bg-[var(--g)] text-white'
                                     : opt.id === 'VIEW'
                                     ? 'bg-amber-500 text-white'
                                     : 'bg-slate-600 text-white';
@@ -799,7 +799,7 @@ export function StaffUserAccessManager({ onNotice, onStaffChanged }: StaffUserAc
                   <button
                     type="submit"
                     disabled={saving}
-                    className="h-10 px-5 rounded-xl bg-[var(--a)] hover:opacity-95 text-white font-heading font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="h-10 px-5 rounded-xl bg-[var(--g)] hover:opacity-95 text-white font-heading font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Check className="w-4 h-4" />
                     <span>

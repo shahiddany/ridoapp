@@ -46,7 +46,7 @@ export async function generateMetadata({
   const baseRate = Number(row.base_rate_pkr || 0);
   const rateText = baseRate > 0 ? ` — From Rs ${baseRate.toLocaleString('en-PK')}` : '';
   const title = `${company} (${truck}) — Home Shifting & Goods Transport in ${city}${rateText}`;
-  const description = `Hire ${company} (${truck}) with loading helpers for home shifting and commercial cargo in ${city} on GoRido. Direct booking with zero platform markup.`;
+  const description = `Hire ${company} (${truck}) with loading helpers for home shifting and commercial cargo in ${city} on GoRido. Pay cash at pickup or via official GoRido account confirmation.`;
   const canonical = `${baseUrl}/movers/${row.id}`;
 
   return {

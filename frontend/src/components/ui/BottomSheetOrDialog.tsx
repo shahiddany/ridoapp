@@ -61,7 +61,7 @@ export function BottomSheetOrDialog({
 
       {/* Mobile Bottom Sheet / Desktop Centered Dialog */}
       <div
-        className={`relative z-10 w-full ${maxWidthClass} max-h-[88dvh] md:max-h-[85vh] bg-[var(--card)] text-[var(--ink)] border-t md:border border-[var(--line)] rounded-t-[26px] md:rounded-[28px] shadow-[0_32px_80px_-20px_rgba(4,32,23,0.45)] flex flex-col overflow-hidden rido-app-sheet`}
+        className={`relative z-10 w-full ${maxWidthClass} max-h-[88dvh] md:max-h-[85vh] bg-[var(--card)] text-[var(--ink)] border-t md:border border-[var(--line)] rounded-t-[26px] md:rounded-[28px] shadow-[0_32px_80px_-20px_rgba(9,15,30,0.45)] flex flex-col overflow-hidden rido-app-sheet`}
       >
         {/* Mobile drag handle */}
         <div className="md:hidden pt-2.5 pb-1 flex justify-center shrink-0" onClick={onClose}>

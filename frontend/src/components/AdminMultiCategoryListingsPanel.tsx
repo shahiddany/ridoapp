@@ -206,7 +206,7 @@ export function AdminMultiCategoryListingsPanel({
           {/* Scalable Search-First Partner Finder (handles thousands/lakhs of partners without huge <select suppressHydrationWarning>) */}
           {(canManageListings || canGrantFeatured) && partners.length > 0 && (
             <div className="relative min-w-[260px] sm:min-w-[300px]">
-              <Search className="w-3.5 h-3.5 text-[#0B6B4F] absolute left-3 top-2.5 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-gr-text absolute left-3 top-2.5 pointer-events-none" />
               <input suppressHydrationWarning
                 type="search"
                 value={partnerQuickQuery}
@@ -221,7 +221,7 @@ export function AdminMultiCategoryListingsPanel({
                     ? 'Find partner by name/phone to Feature or Pin #1...'
                     : 'Find partner by name/phone to Post or Manage Ads...'
                 }
-                className="w-full h-9 pl-8 pr-3 rounded-xl border border-emerald-300 bg-emerald-50/50 focus:bg-white text-xs font-semibold text-[#101828] placeholder-[#667085] outline-none focus:ring-2 focus:ring-[#0B6B4F]"
+                className="w-full h-9 pl-8 pr-3 rounded-xl border border-emerald-300 bg-emerald-50/50 focus:bg-white text-xs font-semibold text-[#101828] placeholder-[#667085] outline-none focus:ring-2 focus:ring-gr-text"
               />
               {showPartnerDropdown && (
                 <div className="absolute right-0 left-0 top-10 z-40 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-64 overflow-y-auto divide-y divide-slate-100">
@@ -253,7 +253,7 @@ export function AdminMultiCategoryListingsPanel({
                             {p.phone} · {p.city || 'Pakistan'}
                           </span>
                         </div>
-                        <span className="px-2 py-1 rounded-lg bg-[#0B6B4F] text-white text-[10px] font-bold shrink-0 flex items-center gap-1">
+                        <span className="px-2 py-1 rounded-lg bg-gr-fill text-white text-[10px] font-bold shrink-0 flex items-center gap-1">
                           <PlusCircle className="w-3 h-3" />
                           <span>{mode === 'FEATURED_ONLY' ? 'Open Desk' : 'Manage Ads'}</span>
                         </span>
@@ -291,7 +291,7 @@ export function AdminMultiCategoryListingsPanel({
               onClick={() => setCatFilter(tab.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                 catFilter === tab.id
-                  ? 'bg-[#0B6B4F] text-white shadow-2xs'
+                  ? 'bg-gr-fill text-white shadow-2xs'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -322,7 +322,7 @@ export function AdminMultiCategoryListingsPanel({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search listing, city, partner, phone..."
-              className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold outline-none focus:border-[#0B6B4F]"
+              className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold outline-none focus:border-gr-text"
             />
           </div>
         </div>
@@ -359,7 +359,7 @@ export function AdminMultiCategoryListingsPanel({
                 key={rowKey}
                 className={`p-3.5 rounded-2xl border flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition ${
                   isHighlighted
-                    ? 'border-2 border-[#0B6B4F] ring-4 ring-emerald-100 bg-emerald-50/40 shadow-sm'
+                    ? 'border-2 border-gr-text ring-4 ring-emerald-100 bg-emerald-50/40 shadow-sm'
                     : 'border-slate-200 hover:border-slate-300 bg-white'
                 }`}
               >
@@ -387,7 +387,7 @@ export function AdminMultiCategoryListingsPanel({
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       {isHighlighted && (
-                        <span className="px-2 py-0.5 rounded-md bg-[#0B6B4F] text-white text-[10px] font-black uppercase tracking-wider">
+                        <span className="px-2 py-0.5 rounded-md bg-gr-fill text-white text-[10px] font-black uppercase tracking-wider">
                           ● Last Inspected
                         </span>
                       )}
@@ -397,7 +397,7 @@ export function AdminMultiCategoryListingsPanel({
                       <button
                         type="button"
                         onClick={() => openInspection(item)}
-                        className="font-extrabold text-sm text-[#101828] hover:text-[#0B6B4F] text-left cursor-pointer"
+                        className="font-extrabold text-sm text-[#101828] hover:text-gr-text text-left cursor-pointer"
                       >
                         {item.title}
                       </button>
@@ -442,13 +442,13 @@ export function AdminMultiCategoryListingsPanel({
                       <button
                         type="button"
                         onClick={() => item.partner_id && onOpenConcierge(String(item.partner_id), 'listings')}
-                        className="font-extrabold text-[#101828] hover:text-[#0B6B4F] hover:underline cursor-pointer"
+                        className="font-extrabold text-[#101828] hover:text-gr-text hover:underline cursor-pointer"
                       >
                         {item.partner_name}
                       </button>{' '}
                       {item.partner_phone && <span className="font-mono text-slate-500">({item.partner_phone})</span>} ·
                       City: <strong>{item.city || 'Pakistan'}</strong> · Rate:{' '}
-                      <strong className="text-[#0B6B4F] font-mono">
+                      <strong className="text-gr-text font-mono">
                         PKR {Number(item.rate_pkr || 0).toLocaleString()}/{item.rate_unit}
                       </strong>
                       {item.is_featured && item.featured_expires_at && (
@@ -472,7 +472,7 @@ export function AdminMultiCategoryListingsPanel({
                     onClick={() => openInspection(item)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition ${
                       modStatus !== 'APPROVED'
-                        ? 'bg-[#0B6B4F] hover:bg-[#08513C] text-white shadow-2xs'
+                        ? 'bg-gr-fill hover:bg-gr-fill-hover text-white shadow-2xs'
                         : 'bg-slate-900 hover:bg-slate-800 text-white'
                     }`}
                   >

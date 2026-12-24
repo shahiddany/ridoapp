@@ -41,7 +41,7 @@ export default function GlobalAppError({
           <button
             type="button"
             onClick={() => reset()}
-            className="w-full sm:flex-1 h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+            className="w-full sm:flex-1 h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Try Again</span>

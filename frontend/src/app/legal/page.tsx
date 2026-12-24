@@ -85,7 +85,7 @@ export default function LegalPage() {
                 }}
                 className={`h-10 px-4 rounded-[14px] text-xs font-heading font-bold border transition cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[var(--a)] text-white border-[var(--a)]'
+                    ? 'bg-[var(--g)] text-white border-[var(--a)]'
                     : 'bg-[var(--card)] text-[var(--ink-2)] border-[var(--line)] hover:border-[var(--a)]/40'
                 }`}
               >

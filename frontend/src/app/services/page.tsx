@@ -40,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: `Mobility Services & Rental Guides | ${cfg.brandName} (Rido)`,
       description:
-        'Direct car rental, wedding & protocol cars, airport transfers, private drivers, commuter shuttles, and home/office movers with zero middleman commission.',
+        'Verified car rental, wedding & protocol cars, airport transfers, private drivers, commuter shuttles, and home/office movers — pay cash at pickup or via official GoRido confirmation.',
       url: canonical,
       siteName: cfg.brandName,
     },
@@ -80,7 +80,7 @@ export default async function MobilityServicesIndexPage() {
         <section className="rido-card p-6 sm:p-9 space-y-3">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--mint)] text-[var(--a)] text-xs font-extrabold">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{cfg.brandName} (Rido) • Zero-Commission Mobility Marketplace</span>
+            <span>{cfg.brandName} (Rido) • Verified Mobility &amp; Rental Marketplace</span>
           </div>
           <h1 className="font-heading font-extrabold text-2xl sm:text-4xl tracking-tight text-[var(--ink)]">
             Every Way to Rent, Commute, Travel &amp; Shift Across Pakistan
@@ -160,3 +160,4 @@ export default async function MobilityServicesIndexPage() {
     </div>
   );
 }
+

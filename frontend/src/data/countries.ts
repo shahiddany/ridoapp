@@ -255,7 +255,7 @@ export const COUNTRIES: CountryInfo[] = [
     cities: ['All Germany', 'Berlin', 'Munich', 'Frankfurt', 'Hamburg', 'Cologne', 'Stuttgart', 'Düsseldorf'],
     isLive: false,
     comingSoonTitle: 'GoRido is Coming Soon to Germany 🇩🇪',
-    comingSoonMessage: 'Direct peer-to-peer car rental, executive chauffeur hire, and corporate transport are launching soon in Berlin, Munich, Frankfurt, and across Germany. Pre-register your fleet below with 0% commission for 3 months!',
+    comingSoonMessage: 'Verified car rental, executive chauffeur hire, and corporate transport are launching soon in Berlin, Munich, Frankfurt, and across Germany. Pre-register your fleet below for priority founding-partner onboarding!',
     heroHeadline: 'Rent Vehicles & Book Transport in Germany',
     heroSubtitle: 'Direct connection with licensed fleet operators, executive shuttles, and certified chauffeurs in Berlin, Munich, Frankfurt, and nationwide.',
     idDocumentName: 'Personalausweis / Reisepass',

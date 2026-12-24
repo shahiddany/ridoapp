@@ -5,14 +5,13 @@ import { join } from 'node:path';
 const SRC_DIR = join(__dirname, '..', 'src');
 
 describe('React 19 + Next.js 16 Hydration & Runtime Zero-Error Guards', () => {
-  it('RootLayout does not render inline <Script>/<script> or preHydrationBodyGuard DOM mutations', () => {
+  it('RootLayout never uses preHydrationBodyGuard or beforeInteractive DOM mutations that cause React 19 hydration mismatches', () => {
     const layoutSrc = readFileSync(join(SRC_DIR, 'app', 'layout.tsx'), 'utf-8');
-    expect(layoutSrc).not.toContain('next/script');
-    expect(layoutSrc).not.toContain('<Script');
-    expect(layoutSrc).not.toContain('<script');
     expect(layoutSrc).not.toContain('preHydrationBodyGuard');
     expect(layoutSrc).not.toContain('beforeInteractive');
+    expect(layoutSrc).not.toContain('document.body');
     expect(layoutSrc).toContain('id="rido-app-root"');
+    expect(layoutSrc).toContain('strategy="afterInteractive"');
   });
 
   it('Provider dashboard initializes providerMode deterministically without SSR/client window branching', () => {

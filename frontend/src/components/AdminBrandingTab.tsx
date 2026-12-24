@@ -165,16 +165,16 @@ export function AdminBrandingTab({ readOnly = false }: { readOnly?: boolean } = 
         dims: '240 × 60 px · Transparent PNG / SVG',
         darkPreview: false,
         icon: <Sun className="w-4 h-4 text-amber-500" />,
-        badgeClass: 'bg-[#E4F2EC] text-[#07503B]',
+        badgeClass: 'bg-gr-soft text-gr-soft-text',
       },
       {
         key: 'desktopDarkLogoUrl',
         title: 'DESKTOP LOGO (DARK)',
-        subtitle: 'Dark Mode & Hero',
-        dims: '240 × 60 px · White/Light Wordmark PNG / SVG',
+        subtitle: 'Dark Mode & Footer',
+        dims: '240 × 60 px · Cream/Light Wordmark PNG / SVG',
         darkPreview: true,
-        icon: <Moon className="w-4 h-4 text-emerald-400" />,
-        badgeClass: 'bg-[#12352A] text-[#63D6AC]',
+        icon: <Moon className="w-4 h-4 text-[#FFB020]" />,
+        badgeClass: 'bg-[#131C30] text-[#FFB020]',
       },
       {
         key: 'mobileLogoUrl',
@@ -182,26 +182,35 @@ export function AdminBrandingTab({ readOnly = false }: { readOnly?: boolean } = 
         subtitle: 'Light Mobile Bar',
         dims: '160 × 48 px · Transparent PNG / SVG',
         darkPreview: false,
-        icon: <Smartphone className="w-4 h-4 text-[#0B6B4F]" />,
-        badgeClass: 'bg-[#E4F2EC] text-[#07503B]',
+        icon: <Smartphone className="w-4 h-4 text-gr-text" />,
+        badgeClass: 'bg-gr-soft text-gr-soft-text',
       },
       {
         key: 'mobileDarkLogoUrl',
         title: 'MOBILE LOGO (DARK)',
-        subtitle: 'Dark Mode & Hero',
-        dims: '160 × 48 px · White/Light PNG / SVG',
+        subtitle: 'Dark Mode & Mobile Footer',
+        dims: '160 × 48 px · Cream/Light PNG / SVG',
         darkPreview: true,
-        icon: <Moon className="w-4 h-4 text-sky-400" />,
-        badgeClass: 'bg-[#16293A] text-[#8FBEDB]',
+        icon: <Moon className="w-4 h-4 text-[#FFB020]" />,
+        badgeClass: 'bg-[#131C30] text-[#FFB020]',
       },
       {
         key: 'splashLogoUrl',
-        title: 'SPLASH SCREEN LOGO',
-        subtitle: 'App Launch',
-        dims: '200 × 200 px or 280 × 80 px · PNG / SVG',
+        title: 'SPLASH LOGO (LIGHT)',
+        subtitle: 'Light App Launch',
+        dims: '200 × 200 px · PNG / SVG on Cream #FFF7E8',
         darkPreview: false,
         icon: <Sparkles className="w-4 h-4 text-amber-500" />,
-        badgeClass: 'bg-[#FFF0C2] text-[#6A4B00]',
+        badgeClass: 'bg-[#FFF1D6] text-[#6A4B00]',
+      },
+      {
+        key: 'splashDarkLogoUrl',
+        title: 'SPLASH LOGO (DARK)',
+        subtitle: 'Dark App Launch',
+        dims: '200 × 200 px · PNG / SVG on Midnight #0B1120',
+        darkPreview: true,
+        icon: <Moon className="w-4 h-4 text-[#FFB020]" />,
+        badgeClass: 'bg-[#131C30] text-[#FFB020]',
       },
       {
         key: 'faviconUrl',
@@ -228,13 +237,13 @@ export function AdminBrandingTab({ readOnly = false }: { readOnly?: boolean } = 
           </p>
         </div>
         {brandingSaveMsg && (
-          <span className="text-xs font-bold text-[#07503B] bg-[#E4F2EC] border border-emerald-300 px-3.5 py-2 rounded-xl shrink-0">
+          <span className="text-xs font-bold text-gr-soft-text bg-gr-soft border border-gr-soft-line px-3.5 py-2 rounded-xl shrink-0">
             {brandingSaveMsg}
           </span>
         )}
       </div>
 
-      {/* 6 Logo Cards (Light + Dark Desktop, Light + Dark Mobile, Splash, Favicon) */}
+      {/* 7 Logo Cards (Light + Dark Desktop, Light + Dark Mobile, Light + Dark Splash, Favicon) */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {logoSlots.map((slot) => {
           const val = String(brandingState[slot.key] || '');
@@ -259,7 +268,7 @@ export function AdminBrandingTab({ readOnly = false }: { readOnly?: boolean } = 
                 {/* Live Preview Surface */}
                 <div
                   className={`h-16 rounded-2xl border px-4 flex items-center justify-between ${slot.darkPreview
-                    ? 'bg-[#08110F] border-[#22332E] text-white'
+                    ? 'bg-[#0B1120] border-[#26324B] text-white'
                     : 'keep-light bg-white border-[#E1E6EA] text-[#0F1B2D]'
                     }`}
                 >
@@ -275,9 +284,9 @@ export function AdminBrandingTab({ readOnly = false }: { readOnly?: boolean } = 
                         style={{
                           backgroundColor: slot.darkPreview
                             ? '#FFFFFF'
-                            : brandingState.primaryColorHex || '#0B6B4F',
+                            : brandingState.primaryColorHex || '#14213D',
                           color: slot.darkPreview
-                            ? brandingState.primaryColorHex || '#0B6B4F'
+                            ? brandingState.primaryColorHex || '#14213D'
                             : '#FFFFFF',
                         }}
                         className="keep-light w-8 h-8 rounded-[10px] flex items-center justify-center font-heading font-extrabold text-sm"
@@ -381,7 +390,7 @@ export function AdminBrandingTab({ readOnly = false }: { readOnly?: boolean } = 
             <div className="flex items-center gap-2">
               <input suppressHydrationWarning
                 type="color"
-                value={brandingState.primaryColorHex || '#0B6B4F'}
+                value={brandingState.primaryColorHex || '#14213D'}
                 onChange={(e) =>
                   setBrandingState((prev) => ({
                     ...prev,
@@ -392,14 +401,14 @@ export function AdminBrandingTab({ readOnly = false }: { readOnly?: boolean } = 
               />
               <input suppressHydrationWarning
                 type="text"
-                value={brandingState.primaryColorHex || '#0B6B4F'}
+                value={brandingState.primaryColorHex || '#14213D'}
                 onChange={(e) =>
                   setBrandingState((prev) => ({
                     ...prev,
                     primaryColorHex: e.target.value,
                   }))
                 }
-                placeholder="#0B6B4F"
+                placeholder="#14213D"
                 className="flex-1 min-h-[48px] bg-[var(--card)] border border-[var(--line)] rounded-2xl px-3.5 text-[var(--ink)] font-mono font-bold text-sm focus:border-[var(--a)] focus:outline-none uppercase"
               />
             </div>

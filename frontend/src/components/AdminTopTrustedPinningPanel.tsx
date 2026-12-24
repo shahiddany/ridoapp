@@ -136,7 +136,7 @@ export function AdminTopTrustedPinningPanel({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {onOpenConcierge && (
             <div className="relative min-w-[270px] sm:min-w-[320px]">
-              <Search className="w-4 h-4 text-[#0B6B4F] absolute left-3 top-2.5 pointer-events-none" />
+              <Search className="w-4 h-4 text-gr-text absolute left-3 top-2.5 pointer-events-none" />
               <input suppressHydrationWarning
                 type="search"
                 value={partnerQuery}
@@ -147,7 +147,7 @@ export function AdminTopTrustedPinningPanel({
                   setShowSearchResults(true);
                 }}
                 placeholder="Search partner (name, phone, city) to pin #1..."
-                className="w-full h-9 pl-9 pr-3 rounded-xl border-2 border-[#0B6B4F]/40 bg-emerald-50/40 focus:bg-white text-xs font-semibold text-[#101828] placeholder-[#667085] outline-none focus:border-[#0B6B4F]"
+                className="w-full h-9 pl-9 pr-3 rounded-xl border-2 border-gr-text/40 bg-emerald-50/40 focus:bg-white text-xs font-semibold text-[#101828] placeholder-[#667085] outline-none focus:border-gr-text"
               />
               {showSearchResults && (
                 <div className="absolute left-0 right-0 top-10 z-40 bg-white border border-slate-200 rounded-2xl shadow-2xl max-h-72 overflow-y-auto divide-y divide-slate-100">
@@ -249,7 +249,7 @@ export function AdminTopTrustedPinningPanel({
                         Partner: <strong className="text-[#101828]">{currentPinned.partner_name}</strong>
                         {currentPinned.partner_phone ? ` (${currentPinned.partner_phone})` : ''} · {currentPinned.city}
                       </p>
-                      <p className="text-[11px] font-mono font-bold text-[#0B6B4F]">
+                      <p className="text-[11px] font-mono font-bold text-gr-text">
                         PKR {Number(currentPinned.price_pkr || 0).toLocaleString()}
                       </p>
                     </div>

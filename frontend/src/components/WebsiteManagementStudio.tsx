@@ -50,6 +50,7 @@ import { AdminHelpCenterTab } from '@/components/AdminHelpCenterTab';
 import { StaffUserAccessManager } from '@/components/StaffUserAccessManager';
 import { AdminEmailDeliverabilityCard } from '@/components/AdminEmailDeliverabilityCard';
 import { AdminSeoAnalyticsCard } from '@/components/AdminSeoAnalyticsCard';
+import { SocialPlatformIcon } from '@/components/AppFooter';
 import { RegisteredUser } from '@/data/userAuth';
 
 type StudioTabId = WebsiteSectionId | 'team' | 'email_recovery';
@@ -88,6 +89,12 @@ const SOCIAL_PLATFORMS: Array<{ code: SocialPlatformCode; label: string; placeho
   { code: 'whatsapp', label: 'WhatsApp Channel', placeholder: 'https://whatsapp.com/channel/...' },
   { code: 'threads', label: 'Threads', placeholder: 'https://threads.net/@gorido' },
   { code: 'telegram', label: 'Telegram', placeholder: 'https://t.me/gorido' },
+  { code: 'snapchat', label: 'Snapchat', placeholder: 'https://snapchat.com/add/gorido' },
+  { code: 'pinterest', label: 'Pinterest', placeholder: 'https://pinterest.com/gorido' },
+  { code: 'reddit', label: 'Reddit', placeholder: 'https://reddit.com/r/gorido' },
+  { code: 'discord', label: 'Discord', placeholder: 'https://discord.gg/gorido' },
+  { code: 'playstore', label: 'Google Play App', placeholder: 'https://play.google.com/store/apps/...' },
+  { code: 'appstore', label: 'Apple App Store', placeholder: 'https://apps.apple.com/app/...' },
   { code: 'custom', label: 'Custom Link', placeholder: 'https://...' },
 ];
 
@@ -572,7 +579,7 @@ export function WebsiteManagementStudio({
                 onClick={() => setSubTab(t.id)}
                 className={`h-10 px-3.5 rounded-xl text-xs font-heading font-bold inline-flex items-center gap-2 whitespace-nowrap transition cursor-pointer shrink-0 border ${
                   active
-                    ? 'bg-[var(--a)] text-white border-[var(--a)] shadow-2xs'
+                    ? 'bg-[var(--g)] text-white border-[var(--a)] shadow-2xs'
                     : 'bg-[var(--bg)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--a)]/50'
                 }`}
               >
@@ -633,7 +640,7 @@ export function WebsiteManagementStudio({
                     announcementBar: { ...prev.announcementBar, enabled: e.target.checked },
                   }))
                 }
-                className="w-5 h-5 accent-[#0B6B4F] cursor-pointer"
+                className="w-5 h-5 accent-gr-text cursor-pointer"
               />
               <span className="font-heading font-extrabold text-xs text-[var(--ink)]">
                 {cms.announcementBar.enabled ? 'LIVE ON WEBSITE' : 'HIDDEN (OFF)'}
@@ -659,7 +666,7 @@ export function WebsiteManagementStudio({
                 cms.announcementBar.theme === 'GOLD'
                   ? 'bg-gradient-to-r from-[#5C4100] via-[#8A5B00] to-[#B47800] text-white'
                   : cms.announcementBar.theme === 'MIDNIGHT'
-                  ? 'bg-gradient-to-r from-[#0B1220] via-[#131F35] to-[#0F2922] text-white'
+                  ? 'bg-gradient-to-r from-[#0B1220] via-[#131F35] to-[#151F36] text-white'
                   : cms.announcementBar.theme === 'VIOLET'
                   ? 'bg-gradient-to-r from-[#3B1578] via-[#5B21B6] to-[#6D28D9] text-white'
                   : cms.announcementBar.theme === 'CRIMSON'
@@ -667,7 +674,7 @@ export function WebsiteManagementStudio({
                   : cms.announcementBar.theme === 'OCEAN'
                   ? 'bg-gradient-to-r from-[#0C4A6E] via-[#0271A9] to-[#0369A1] text-white'
                   : cms.announcementBar.theme === 'EMERALD'
-                  ? 'bg-gradient-to-r from-[#07503B] via-[#0B6B4F] to-[#0E8360] text-white'
+                  ? 'bg-gradient-to-r from-gr-fill-hover via-gr-fill to-[#22345C] text-white'
                   : ''
               }`}
             >
@@ -685,7 +692,7 @@ export function WebsiteManagementStudio({
               </div>
               <div className="flex items-center gap-2">
                 {cms.announcementBar.couponCode && (
-                  <span className="keep-light px-2.5 py-1 rounded-full bg-[#FFF0C2] text-[#5C4100] font-mono font-extrabold text-[11px] inline-flex items-center gap-1">
+                  <span className="keep-light px-2.5 py-1 rounded-full bg-[#FFF1D6] text-[#5C4100] font-mono font-extrabold text-[11px] inline-flex items-center gap-1">
                     <Copy className="w-3 h-3" />
                     <span>{cms.announcementBar.couponCode}</span>
                   </span>
@@ -965,7 +972,7 @@ export function WebsiteManagementStudio({
                 onClick={() =>
                   void saveCmsSection(cms, 'announcement', 'Announcement Bar & Coupon settings published live!')
                 }
-                className="h-11 px-6 rounded-2xl bg-[var(--a)] hover:opacity-95 text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="h-11 px-6 rounded-2xl bg-[var(--g)] hover:opacity-95 text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <Save className="w-4 h-4" />
                 <span>{saving ? 'Publishing...' : 'Save & Publish Announcement Bar'}</span>
@@ -994,7 +1001,7 @@ export function WebsiteManagementStudio({
                 type="button"
                 disabled={saving}
                 onClick={() => void saveCmsSection(cms, 'header', 'Desktop & Mobile Header navigation updated live!')}
-                className="h-10 px-5 rounded-2xl bg-[var(--a)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer shrink-0"
+                className="h-10 px-5 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer shrink-0"
               >
                 <Save className="w-4 h-4" />
                 <span>{saving ? 'Saving...' : 'Save Header Live'}</span>
@@ -1402,7 +1409,7 @@ export function WebsiteManagementStudio({
                 onClick={() =>
                   void saveCmsSection(cms, 'footer', 'Footer Menus, Social Handles & Payment Icons published live!')
                 }
-                className="h-10 px-5 rounded-2xl bg-[var(--a)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer shrink-0"
+                className="h-10 px-5 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer shrink-0"
               >
                 <Save className="w-4 h-4" />
                 <span>{saving ? 'Saving...' : 'Save Footer Live'}</span>
@@ -1463,7 +1470,7 @@ export function WebsiteManagementStudio({
                     onChange={(e) =>
                       setCms({ ...cms, footer: { ...cms.footer, bottomRightNote: e.target.value } })
                     }
-                    placeholder="Zero commission · Direct host-to-customer marketplace"
+                    placeholder="Optional footer right-side note (leave blank to show Payment Icons here)"
                     className="w-full h-9 px-3 rounded-xl bg-[var(--card)] border border-[var(--line)] text-xs text-[var(--ink)]"
                   />
                 </div>
@@ -1551,6 +1558,16 @@ export function WebsiteManagementStudio({
                         }}
                         title="Show in footer"
                       />
+                      <span
+                        title={pMeta.label}
+                        className="w-8 h-8 rounded-lg bg-gr-fill text-white flex items-center justify-center shrink-0"
+                      >
+                        {soc.customIconUrl ? (
+                          <img src={soc.customIconUrl} alt={soc.label} className="w-4 h-4 object-contain" />
+                        ) : (
+                          <SocialPlatformIcon platform={soc.platform} className="w-4 h-4" />
+                        )}
+                      </span>
                       <select
                         value={soc.platform}
                         onChange={(e) => {
@@ -1560,7 +1577,7 @@ export function WebsiteManagementStudio({
                           list[idx] = { ...soc, platform: code, label };
                           setCms({ ...cms, footer: { ...cms.footer, socialLinks: list } });
                         }}
-                        className="h-8 px-2 rounded-lg bg-[var(--bg)] border border-[var(--line)] text-xs font-bold text-[var(--ink)] w-32 shrink-0"
+                        className="h-8 px-2 rounded-lg bg-[var(--bg)] border border-[var(--line)] text-xs font-bold text-[var(--ink)] w-36 shrink-0"
                       >
                         {SOCIAL_PLATFORMS.map((sp) => (
                           <option key={sp.code} value={sp.code}>
@@ -1584,23 +1601,44 @@ export function WebsiteManagementStudio({
                         }}
                         className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[var(--bg)] border border-[var(--line)] text-xs text-[var(--ink)]"
                       />
-                      {soc.platform === 'custom' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCms({
-                              ...cms,
-                              footer: {
-                                ...cms.footer,
-                                socialLinks: cms.footer.socialLinks.filter((x) => x.id !== soc.id),
-                              },
-                            })
-                          }
-                          className="text-rose-500 p-1 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                      <label
+                        title="Optional custom icon upload"
+                        className="w-7 h-7 rounded-lg bg-[var(--bg)] border border-[var(--line)] flex items-center justify-center cursor-pointer shrink-0"
+                      >
+                        <Upload className="w-3.5 h-3.5 text-[var(--a)]" />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              void uploadBadgeIcon(f, (url) => {
+                                const list: CmsSocialHandle[] = [...cms.footer.socialLinks];
+                                list[idx] = { ...soc, customIconUrl: url };
+                                setCms({ ...cms, footer: { ...cms.footer, socialLinks: list } });
+                              });
+                            }
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        title="Remove handle"
+                        onClick={() =>
+                          setCms({
+                            ...cms,
+                            footer: {
+                              ...cms.footer,
+                              socialLinks: cms.footer.socialLinks.filter((x) => x.id !== soc.id),
+                            },
+                          })
+                        }
+                        className="text-rose-500 p-1 cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   );
                 })}
@@ -1919,7 +1957,7 @@ export function WebsiteManagementStudio({
                 onClick={() => setPagesMode('CUSTOM_PAGES')}
                 className={`h-9 px-3.5 rounded-xl text-xs font-heading font-bold cursor-pointer ${
                   pagesMode === 'CUSTOM_PAGES'
-                    ? 'bg-[var(--a)] text-white'
+                    ? 'bg-[var(--g)] text-white'
                     : 'bg-[var(--bg)] border border-[var(--line)] text-[var(--ink)]'
                 }`}
               >
@@ -1930,7 +1968,7 @@ export function WebsiteManagementStudio({
                 onClick={() => setPagesMode('LEGAL_DOCS')}
                 className={`h-9 px-3.5 rounded-xl text-xs font-heading font-bold cursor-pointer ${
                   pagesMode === 'LEGAL_DOCS'
-                    ? 'bg-[var(--a)] text-white'
+                    ? 'bg-[var(--g)] text-white'
                     : 'bg-[var(--bg)] border border-[var(--line)] text-[var(--ink)]'
                 }`}
               >
@@ -1945,7 +1983,7 @@ export function WebsiteManagementStudio({
                 onClick={() =>
                   void saveCmsSection(cms, 'pages', 'Website Pages & Legal Policies published live!')
                 }
-                className="h-10 px-5 rounded-2xl bg-[var(--a)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer"
+                className="h-10 px-5 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>{saving ? 'Saving...' : 'Save Pages & Policies'}</span>
@@ -2491,7 +2529,7 @@ export function WebsiteManagementStudio({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="h-10 px-5 rounded-xl bg-[var(--a)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-10 px-5 rounded-xl bg-[var(--g)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>Create Coupon Code</span>
@@ -2574,7 +2612,7 @@ export function WebsiteManagementStudio({
                           }}
                           className={`h-8 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
                             isAttachedToBar
-                              ? 'bg-[var(--a)] text-white border-[var(--a)]'
+                              ? 'bg-[var(--g)] text-white border-[var(--a)]'
                               : 'bg-[var(--card)] text-[var(--ink)] border-[var(--line)]'
                           }`}
                         >
@@ -2638,7 +2676,7 @@ export function WebsiteManagementStudio({
                   if (res.ok) flash('✅ Active Service Switches saved live!');
                   else flash('⚠️ Could not save service switches.');
                 }}
-                className="h-10 px-5 rounded-2xl bg-[var(--a)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer"
+                className="h-10 px-5 rounded-2xl bg-[var(--g)] text-white font-heading font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>Save Switches</span>
@@ -2672,7 +2710,7 @@ export function WebsiteManagementStudio({
                     onChange={(e) =>
                       setModuleSwitches((prev) => ({ ...prev, [svc.key]: e.target.checked }))
                     }
-                    className="w-4 h-4 accent-[#0B6B4F]"
+                    className="w-4 h-4 accent-gr-text"
                   />
                 </label>
               );

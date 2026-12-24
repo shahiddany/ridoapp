@@ -4,6 +4,7 @@ import { pingIndexNowUrls } from '@/lib/seoServer';
 import { getSessionFromRequest } from '@/lib/session';
 import { isValidYouTubeUrl } from '@/lib/youtubeHelper';
 import { checkListingContentSafety } from '@/lib/listingModeration';
+import { maskPlate } from '@/lib/plate';
 import {
   readPublicFeedCache,
   writePublicFeedCache,
@@ -107,9 +108,19 @@ export async function GET(
       return jsonError('Listing not found.', 404);
     }
 
+    const safeRow =
+      isStaff || isOwner
+        ? row
+        : {
+            ...row,
+            registration_number: row.registration_number
+              ? maskPlate(String(row.registration_number))
+              : row.registration_number,
+          };
+
     const payload = {
       success: true,
-      listing: row,
+      listing: safeRow,
     };
     if (publicItemKey) {
       writePublicFeedCache(publicItemKey, payload);

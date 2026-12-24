@@ -104,9 +104,9 @@ const ROLE_CHECKOUT_META: Record<PartnerServiceCategory, RoleCheckoutMeta> = {
     unitPlural: 'Rental Cars',
     dashboardHref: '/lister',
     billingHref: '/lister?tab=subscription',
-    selectedBorder: 'border-[#0B6B4F]',
-    selectedRing: 'ring-4 ring-[#0B6B4F]/15',
-    selectedSoftBg: 'bg-emerald-50/50',
+    selectedBorder: 'border-gr-text',
+    selectedRing: 'ring-4 ring-gr-text/15',
+    selectedSoftBg: 'bg-gr-soft/50',
   },
   DRIVER: {
     category: 'DRIVER',
@@ -1348,7 +1348,7 @@ export default function SubscriptionPage() {
           <div className="mt-4 pt-3.5 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-bold text-white/95">
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 border border-white/10">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-              <span>0% Commission — Keep 100% Direct Earnings</span>
+              <span>Verified Fleet Storefront &amp; Instant Customer Leads</span>
             </div>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 border border-white/10">
               <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />

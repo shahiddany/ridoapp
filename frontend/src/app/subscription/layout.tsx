@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Partner Plans & Pricing — List Your Rental Cars, Drivers, Shuttles & Moving Trucks',
     description:
-      'Grow your rent-a-car showroom, chauffeur profile, intercity ride route, daily pick-and-drop van, or home shifting business on GoRido (Rido). Keep 100% of your customer earnings with zero commission.',
+      'Grow your rent-a-car showroom, chauffeur profile, intercity ride route, daily pick-and-drop van, or home shifting business on GoRido (Rido) with verified partner subscriptions and Featured boosts.',
     keywords: [
       'list my car for rent Pakistan',
       'car rental business showroom Pakistan',
@@ -19,8 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
     ],
     alternates: { canonical },
     openGraph: {
-      title: `Partner Plans & Zero-Commission Subscriptions | ${cfg.brandName}`,
-      description: 'Flat partner packages with Digital Showroom link, Featured boosts & 0% booking commission on GoRido.',
+      title: `Partner Plans & Subscriptions | ${cfg.brandName}`,
+      description: 'Flexible partner packages with Digital Showroom link, Featured boosts & live customer leads on GoRido.',
       url: canonical,
       siteName: cfg.brandName,
     },
@@ -30,3 +30,4 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function SubscriptionLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
+

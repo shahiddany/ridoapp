@@ -468,7 +468,7 @@ export function buildAntiSpamResetEmailPayload(params: {
 </head>
 <body style="margin:0;padding:24px 16px;background-color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;line-height:1.6;">
   <div style="max-width:480px;margin:0 auto;border:1px solid #E5E7EB;border-radius:16px;padding:28px 26px;">
-    <div style="font-size:18px;font-weight:800;color:#0B6B4F;margin-bottom:18px;">
+    <div style="font-size:18px;font-weight:800;color:#14213D;margin-bottom:18px;">
       ${escapeHtmlEmail(brand)}
     </div>
 
@@ -480,14 +480,14 @@ export function buildAntiSpamResetEmailPayload(params: {
       Here is the 6-digit verification code you requested to update your <strong>${escapeHtmlEmail(brand)}</strong> password:
     </p>
 
-    <div style="background-color:#F3FAF7;border:1px solid #C6E6D8;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px 0;">
-      <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:30px;font-weight:800;letter-spacing:6px;color:#083B2C;">
+    <div style="background-color:#F4F6FA;border:1px solid #DDE3EF;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px 0;">
+      <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:30px;font-weight:800;letter-spacing:6px;color:#0B1428;">
         ${safeCode}
       </span>
     </div>
 
     <p style="margin:0 0 18px 0;font-size:14px;color:#374151;">
-      Enter this code on the verification screen, or <a href="${safeUrl}" style="color:#0B6B4F;font-weight:700;text-decoration:underline;">set your new password directly here</a>.
+      Enter this code on the verification screen, or <a href="${safeUrl}" style="color:#14213D;font-weight:700;text-decoration:underline;">set your new password directly here</a>.
     </p>
 
     <p style="margin:0 0 20px 0;font-size:13px;color:#6B7280;">
@@ -495,7 +495,7 @@ export function buildAntiSpamResetEmailPayload(params: {
     </p>
 
     <div style="border-top:1px solid #F3F4F6;padding-top:14px;font-size:12px;color:#6B7280;">
-      The ${escapeHtmlEmail(brand)} Team &middot; <a href="https://${escapeHtmlEmail(domain)}" style="color:#0B6B4F;text-decoration:none;">${escapeHtmlEmail(domain)}</a>
+      The ${escapeHtmlEmail(brand)} Team &middot; <a href="https://${escapeHtmlEmail(domain)}" style="color:#14213D;text-decoration:none;">${escapeHtmlEmail(domain)}</a>
     </div>
   </div>
 </body>
@@ -596,15 +596,15 @@ export async function sendPasswordChangedConfirmationEmail(params: {
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /></head>
 <body style="margin:0;padding:24px 16px;background-color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;line-height:1.6;">
   <div style="max-width:480px;margin:0 auto;border:1px solid #E5E7EB;border-radius:16px;padding:28px 26px;">
-    <div style="font-size:18px;font-weight:800;color:#0B6B4F;margin-bottom:16px;">${escapeHtmlEmail(brand)}</div>
+    <div style="font-size:18px;font-weight:800;color:#14213D;margin-bottom:16px;">${escapeHtmlEmail(brand)}</div>
     <p style="margin:0 0 12px 0;font-size:15px;">${escapeHtmlEmail(greeting)}</p>
     <p style="margin:0 0 16px 0;font-size:14px;color:#374151;">
       The password for your <strong>${escapeHtmlEmail(brand)}</strong> account was successfully updated.
     </p>
     <p style="margin:0 0 18px 0;font-size:13px;color:#6B7280;">
-      If you made this change, no further action is needed. If you did not authorize this change, please reply to <a href="mailto:${escapeHtmlEmail(cfg.replyTo)}" style="color:#0B6B4F;font-weight:700;">${escapeHtmlEmail(cfg.replyTo)}</a>.
+      If you made this change, no further action is needed. If you did not authorize this change, please reply to <a href="mailto:${escapeHtmlEmail(cfg.replyTo)}" style="color:#14213D;font-weight:700;">${escapeHtmlEmail(cfg.replyTo)}</a>.
     </p>
-    <a href="${escapeHtmlEmail(loginUrl)}" style="color:#0B6B4F;font-size:14px;font-weight:700;text-decoration:underline;">Sign in to ${escapeHtmlEmail(brand)}</a>
+    <a href="${escapeHtmlEmail(loginUrl)}" style="color:#14213D;font-size:14px;font-weight:700;text-decoration:underline;">Sign in to ${escapeHtmlEmail(brand)}</a>
   </div>
 </body>
 </html>`;
@@ -666,11 +666,11 @@ export async function sendAdminDiagnosticTestEmail(params: {
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /></head>
 <body style="margin:0;padding:24px 16px;background-color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;line-height:1.6;">
   <div style="max-width:480px;margin:0 auto;border:1px solid #E5E7EB;border-radius:16px;padding:28px 26px;">
-    <div style="font-size:18px;font-weight:800;color:#0B6B4F;margin-bottom:14px;">${escapeHtmlEmail(brand)}</div>
+    <div style="font-size:18px;font-weight:800;color:#14213D;margin-bottom:14px;">${escapeHtmlEmail(brand)}</div>
     <p style="margin:0 0 14px 0;font-size:14px;color:#374151;">
       Your <strong>${escapeHtmlEmail(brand)}</strong> transactional email setup is active and delivering messages.
     </p>
-    <div style="background-color:#F3FAF7;border:1px solid #C6E6D8;border-radius:12px;padding:12px 14px;font-size:13px;color:#111827;">
+    <div style="background-color:#F4F6FA;border:1px solid #DDE3EF;border-radius:12px;padding:12px 14px;font-size:13px;color:#111827;">
       <div><strong>From:</strong> ${escapeHtmlEmail(fromName)} &lt;${escapeHtmlEmail(cfg.fromEmail)}&gt;</div>
       <div><strong>Provider:</strong> ${escapeHtmlEmail(cfg.providerMode)} (${escapeHtmlEmail(cfg.host)})</div>
       <div><strong>Time:</strong> ${escapeHtmlEmail(nowStr)}</div>

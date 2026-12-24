@@ -1990,7 +1990,7 @@ export default function ServiceProviderDashboardPage() {
 
   if (isCustomerBlocked) {
     return (
-      <div className="min-h-screen bg-[#F4F7F5] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F4F6FA] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-3xl border border-[#EEF0F2] p-8 text-center space-y-4 shadow-xl">
           <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
             <AlertCircle className="w-8 h-8" />
@@ -2003,7 +2003,7 @@ export default function ServiceProviderDashboardPage() {
           <div className="pt-2 flex flex-col gap-2.5">
             <Link
               href="/customer"
-              className="w-full py-3 rounded-xl bg-[#0B6B4F] text-white font-bold text-sm hover:bg-[#08513C] transition"
+              className="w-full py-3 rounded-xl bg-gr-fill text-white font-bold text-sm hover:bg-gr-fill-hover transition"
             >
               Go to Customer Dashboard
             </Link>
@@ -2182,7 +2182,7 @@ export default function ServiceProviderDashboardPage() {
                   setShowAddTruckModal(true);
                 }
               }}
-              className="h-[44px] px-4 rounded-[15px] bg-[var(--a)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="h-[44px] px-4 rounded-[15px] bg-[var(--g)] hover:bg-[var(--a2)] text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>{isShuttleMode ? '+ Add route' : '+ Add truck'}</span>

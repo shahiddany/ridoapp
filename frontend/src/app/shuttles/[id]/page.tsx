@@ -110,7 +110,7 @@ function hydrateInstantShuttleSnapshot(id: string, explicitSeed?: any): ShuttleI
     whatsapp: String(snap.whatsapp || snap.operator_phone || snap.phone || '923001234567').replace(/\D/g, ''),
     category: String(snap.category || 'Office & Corporate'),
     rating: Number(snap.rating || 4.7),
-    tint: '#DCEBE3',
+    tint: '#DDE3EF',
     image: images[0] || '',
     images,
     isVerified: Boolean(snap.is_verified_partner ?? snap.isVerified),
@@ -197,7 +197,7 @@ export default function ShuttleDetailPage() {
               whatsapp: (s.operator_phone || s.phone || '923001234567').replace(/\D/g, ''),
               category: s.category || 'Office & Corporate',
               rating: Number(s.rating || 4.7),
-              tint: '#DCEBE3',
+              tint: '#DDE3EF',
               image: Array.isArray(s.image_gallery) && s.image_gallery[0] ? String(s.image_gallery[0]) : '',
               images: Array.isArray(s.image_gallery) ? s.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
               isVerified: Boolean(s.is_verified_partner),
@@ -509,7 +509,7 @@ export default function ShuttleDetailPage() {
           <div className="pt-2 flex items-center justify-center gap-3">
             <Link
               href="/shuttles"
-              className="px-6 py-3 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-2xl font-heading font-extrabold text-sm transition shadow-md"
+              className="px-6 py-3 bg-gr-fill hover:bg-gr-fill-hover text-white rounded-2xl font-heading font-extrabold text-sm transition shadow-md"
             >
               Browse All Pick & Drop Routes
             </Link>
@@ -586,7 +586,7 @@ export default function ShuttleDetailPage() {
             <span className="font-heading font-black text-sm text-[#101828] truncate block">
               {shuttle.from} ➔ {shuttle.to}
             </span>
-            <span className="text-[10px] text-[#0B6B4F] font-bold block truncate">
+            <span className="text-[10px] text-gr-text font-bold block truncate">
               {shuttle.city} · Pick & Drop Shuttle
             </span>
           </div>
@@ -1048,7 +1048,7 @@ export default function ShuttleDetailPage() {
                 <div className="space-y-2 pt-1">
                   <Link
                     href="/shuttles"
-                    className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer"
+                    className="w-full h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-heading font-extrabold text-xs flex items-center justify-center gap-2 transition shadow cursor-pointer"
                   >
                     Browse Other Pick & Drop Routes
                   </Link>
@@ -1098,7 +1098,7 @@ export default function ShuttleDetailPage() {
               <button
                 type="button"
                 onClick={handleDirectChat}
-                className="w-full h-11 rounded-xl bg-[#0B6B4F] hover:bg-[#08513C] text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
+                className="w-full h-11 rounded-xl bg-gr-fill hover:bg-gr-fill-hover text-white font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
               >
                 <MessageSquare className="w-4 h-4 text-emerald-200 shrink-0" />
                 <span>Book &amp; Chat with Operator</span>

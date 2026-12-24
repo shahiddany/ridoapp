@@ -101,8 +101,16 @@ export default function MoverDetailPage() {
   const id = (params?.id as string) || '';
   const { formatPrice } = useCountry();
 
-  const [dbMover, setDbMover] = useState<MoverItem | undefined>(() => hydrateInstantMoverSnapshot(id));
-  const [isResolving, setIsResolving] = useState<boolean>(() => !hydrateInstantMoverSnapshot(id));
+  const [dbMover, setDbMover] = useState<MoverItem | undefined>(undefined);
+  const [isResolving, setIsResolving] = useState<boolean>(true);
+
+  React.useLayoutEffect(() => {
+    const snap = hydrateInstantMoverSnapshot(id);
+    if (snap) {
+      setDbMover(snap);
+      setIsResolving(false);
+    }
+  }, [id]);
   const mover: MoverItem | undefined = useMemo(() => {
     return (
       MOVERS_DATA.find((m) => m.id === id) ||
@@ -123,6 +131,7 @@ export default function MoverDetailPage() {
     const snap = hydrateInstantMoverSnapshot(id);
     if (snap) {
       setDbMover(snap);
+      setIsResolving(false);
     } else {
       setIsResolving(true);
     }

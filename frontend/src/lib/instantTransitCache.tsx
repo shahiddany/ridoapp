@@ -50,6 +50,16 @@ export function readInstantEntity<T = any>(kind: InstantEntityKind, id: string):
     return MEMORY_MAP.get(key) as T;
   }
   if (typeof window !== 'undefined') {
+    const ssrSeed = (window as any).__GORIDO_SSR_SEED__;
+    if (
+      ssrSeed &&
+      ssrSeed.kind === kind &&
+      String(ssrSeed.id || '').toLowerCase() === String(id).toLowerCase() &&
+      ssrSeed.payload
+    ) {
+      MEMORY_MAP.set(key, ssrSeed.payload);
+      return ssrSeed.payload as T;
+    }
     try {
       const raw = sessionStorage.getItem(SESSION_PREFIX + key);
       if (raw) {

@@ -143,8 +143,16 @@ export default function PublicDriverProfilePage() {
     return getDriverProfileBySlug(slug);
   }, [slug]);
 
-  const [liveDriverOverride, setLiveDriverOverride] = useState<Partial<DriverProfileData> & { userId?: string; isVerifiedPartner?: boolean; isFeaturedDb?: boolean; isTopTrusted?: boolean; images?: string[] } | null>(() => hydrateInstantDriverSnapshot(slug));
-  const [driverLoading, setDriverLoading] = useState<boolean>(() => !getDriverProfileBySlug(slug) && !hydrateInstantDriverSnapshot(slug));
+  const [liveDriverOverride, setLiveDriverOverride] = useState<Partial<DriverProfileData> & { userId?: string; isVerifiedPartner?: boolean; isFeaturedDb?: boolean; isTopTrusted?: boolean; images?: string[] } | null>(null);
+  const [driverLoading, setDriverLoading] = useState<boolean>(() => !getDriverProfileBySlug(slug));
+
+  React.useLayoutEffect(() => {
+    const snap = hydrateInstantDriverSnapshot(slug);
+    if (snap) {
+      setLiveDriverOverride(snap);
+      setDriverLoading(false);
+    }
+  }, [slug]);
 
   useEffect(() => {
     let cancelled = false;

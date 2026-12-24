@@ -125,8 +125,16 @@ export default function ShuttleDetailPage() {
   const { country, formatPrice } = useCountry();
   const isPakistan = !country || country.code === 'PK';
 
-  const [dbShuttle, setDbShuttle] = useState<ShuttleItem | undefined>(() => hydrateInstantShuttleSnapshot(id));
-  const [isResolving, setIsResolving] = useState<boolean>(() => !hydrateInstantShuttleSnapshot(id));
+  const [dbShuttle, setDbShuttle] = useState<ShuttleItem | undefined>(undefined);
+  const [isResolving, setIsResolving] = useState<boolean>(true);
+
+  React.useLayoutEffect(() => {
+    const snap = hydrateInstantShuttleSnapshot(id);
+    if (snap) {
+      setDbShuttle(snap);
+      setIsResolving(false);
+    }
+  }, [id]);
   const shuttle: ShuttleItem | undefined = useMemo(() => {
     return (
       SHUTTLES_DATA.find((s) => s.id === id) ||
@@ -147,6 +155,7 @@ export default function ShuttleDetailPage() {
     const snap = hydrateInstantShuttleSnapshot(id);
     if (snap) {
       setDbShuttle(snap);
+      setIsResolving(false);
     } else {
       setIsResolving(true);
     }

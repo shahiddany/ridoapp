@@ -556,8 +556,27 @@ export default function ListingDetailPage() {
   const { t, lang } = useUiPreferences();
   const listingId = (params?.id as string) || '';
 
-  const [car, setCar] = useState<VehicleDetail | null>(() => hydrateInstantCarSnapshot(listingId));
-  const [isResolving, setIsResolving] = useState<boolean>(() => !hydrateInstantCarSnapshot(listingId));
+  // Synchronously hydrate on client navigation from in-memory cache so click-through from any feed is 0ms without SSR mismatch!
+  const [car, setCar] = useState<VehicleDetail | null>(() =>
+    typeof window !== 'undefined' && !(window as any).__GORIDO_SSR_SEED__
+      ? hydrateInstantCarSnapshot(listingId)
+      : resolveCatalogItem(listingId)
+  );
+  const [isResolving, setIsResolving] = useState<boolean>(() =>
+    typeof window !== 'undefined' && !(window as any).__GORIDO_SSR_SEED__
+      ? !hydrateInstantCarSnapshot(listingId)
+      : !resolveCatalogItem(listingId)
+  );
+  const [mounted, setMounted] = useState(false);
+
+  React.useLayoutEffect(() => {
+    setMounted(true);
+    const snap = hydrateInstantCarSnapshot(listingId);
+    if (snap) {
+      setCar(snap);
+      setIsResolving(false);
+    }
+  }, [listingId]);
   const [showVideo, setShowVideo] = useState(false);
   const [showAllPhotos, setShowAllPhotos] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
@@ -574,8 +593,11 @@ export default function ListingDetailPage() {
       return;
     }
 
-    const instantSnap = readInstantEntity<any>('car', listingId);
-    if (!instantSnap) {
+    const instantSnap = hydrateInstantCarSnapshot(listingId);
+    if (instantSnap) {
+      setCar(instantSnap);
+      setIsResolving(false);
+    } else {
       setIsResolving(true);
     }
 
@@ -1405,7 +1427,7 @@ export default function ListingDetailPage() {
     }
   };
 
-  if (!car && isResolving) {
+  if (!car && (!mounted || isResolving)) {
     return <DetailPageSkeleton withHeader={true} />;
   }
 

@@ -127,8 +127,16 @@ export default function CityRideDetailPage() {
   }, [id]);
 
   const [customRides, setCustomRides] = useState<CityRideItem[]>([]);
-  const [remoteRide, setRemoteRide] = useState<CityRideItem | null>(() => hydrateInstantIntercitySnapshot(id));
-  const [dynamicChecked, setDynamicChecked] = useState<boolean>(() => Boolean(hydrateInstantIntercitySnapshot(id)));
+  const [remoteRide, setRemoteRide] = useState<CityRideItem | null>(null);
+  const [dynamicChecked, setDynamicChecked] = useState<boolean>(false);
+
+  React.useLayoutEffect(() => {
+    const snap = hydrateInstantIntercitySnapshot(id);
+    if (snap) {
+      setRemoteRide(snap);
+      setDynamicChecked(true);
+    }
+  }, [id]);
 
   useEffect(() => {
     const syncCustom = () => {
@@ -147,6 +155,7 @@ export default function CityRideDetailPage() {
       const snap = hydrateInstantIntercitySnapshot(id);
       if (snap) {
         setRemoteRide(snap);
+        setDynamicChecked(true);
       } else {
         setDynamicChecked(false);
       }

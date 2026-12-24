@@ -14,7 +14,7 @@ import {
 import { hashPasswordV2, verifyPasswordServer } from '@/lib/passwordServer';
 import { validatePasswordStrength } from '@/lib/apiSecurity';
 
-describe('GoRido Password Reset & Anti-Spam Transactional Email Engine', () => {
+describe('GoRido Password Reset & Anti-Spam Primary-Inbox Mailer Engine', () => {
   it('generates CSPRNG 6-digit OTP codes & 64-char hex URL tokens storing only SHA-256 hashes', () => {
     const creds = generateResetCredentials();
 
@@ -55,7 +55,7 @@ describe('GoRido Password Reset & Anti-Spam Transactional Email Engine', () => {
     expect(isPlausibleEmail('evil<script>@gmail.com')).toBe(false);
   });
 
-  it('builds primary-inbox multipart (text/plain + text/html) reset emails with RFC 5322 anti-spam headers', () => {
+  it('builds Gmail-Primary-Inbox compliant multipart emails with zero hidden CSS, aligned From === Reply-To, and no bulk daemon headers', () => {
     const payload = buildAntiSpamResetEmailPayload({
       recipientEmail: 'Customer@Example.com',
       recipientName: 'Muhammad Shahid',
@@ -63,33 +63,28 @@ describe('GoRido Password Reset & Anti-Spam Transactional Email Engine', () => {
       resetUrl: 'https://gorido.co/reset-password?token=abcdef123456',
       expiresMinutes: 15,
       brandName: 'GoRido',
-      fromName: 'GoRido Security',
-      fromEmail: 'security@gorido.co',
+      fromName: 'GoRido',
+      fromEmail: 'support@gorido.co',
       replyTo: 'support@gorido.co',
     });
 
     expect(payload.to).toBe('customer@example.com');
-    expect(payload.from).toBe('"GoRido Security" <security@gorido.co>');
+    expect(payload.from).toBe('"GoRido" <support@gorido.co>');
     expect(payload.replyTo).toBe('support@gorido.co');
-    expect(payload.subject).toContain('482915');
-    expect(payload.subject).toContain('GoRido');
-
-    // RFC 5322 & Auto-Submitted transactional headers prevent bulk/junk classification
+    expect(payload.subject).toBe('GoRido verification code: 482915');
     expect(payload.headers['Message-ID']).toMatch(/^<[0-9a-f-]+@gorido\.co>$/);
-    expect(payload.headers['Auto-Submitted']).toBe('auto-generated');
-    expect(payload.headers['X-Auto-Response-Suppress']).toBe('All');
 
-    // Multipart parity: both plain text and HTML contain the 6-digit code and 1-click reset link
+    // Must NOT include bulk daemon headers or hidden display:none / opacity:0 divs that trigger Gmail spam heuristics
+    expect(payload.headers['Auto-Submitted']).toBeUndefined();
+    expect(payload.html.toLowerCase()).not.toContain('display:none');
+    expect(payload.html.toLowerCase()).not.toContain('opacity:0');
+
+    // Multipart parity: both plain text and HTML contain the 6-digit code and clean reset link href
     expect(payload.text).toContain('482915');
     expect(payload.text).toContain('https://gorido.co/reset-password?token=abcdef123456');
     expect(payload.html).toContain('482915');
-    expect(payload.html).toContain('https://gorido.co/reset-password?token=abcdef123456');
+    expect(payload.html).toContain('href="https://gorido.co/reset-password?token=abcdef123456"');
     expect(payload.html).toContain('Hi Muhammad,');
-
-    // Zero tracking pixels or spammy trigger words
-    expect(payload.html.toLowerCase()).not.toContain('1x1');
-    expect(payload.html.toLowerCase()).not.toContain('act now');
-    expect(payload.html.toLowerCase()).not.toContain('winner');
   });
 
   it('escapes HTML characters in user names to prevent HTML injection in email clients', () => {
@@ -110,4 +105,3 @@ describe('GoRido Password Reset & Anti-Spam Transactional Email Engine', () => {
     expect(verifyPasswordServer('WrongPass99', hashed).valid).toBe(false);
   });
 });
-

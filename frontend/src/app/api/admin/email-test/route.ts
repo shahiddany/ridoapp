@@ -15,6 +15,7 @@ import {
 } from '@/lib/rateLimit';
 import { logAuditEvent } from '@/lib/auditLogServer';
 import {
+  EmailProviderMode,
   StoredEmailSmtpOverride,
   resolveSmtpRuntimeConfig,
   sendAdminDiagnosticTestEmail,
@@ -23,6 +24,13 @@ import { isPlausibleEmail } from '@/lib/passwordResetServer';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+
+const VALID_PROVIDER_MODES: EmailProviderMode[] = [
+  'vps_postfix',
+  'resend_api',
+  'brevo_api',
+  'custom_smtp',
+];
 
 export async function GET(req: NextRequest) {
   const auth = await requireRoles(req, ['SUPER_ADMIN']);
@@ -45,6 +53,7 @@ export async function GET(req: NextRequest) {
         success: true,
         status: {
           enabled: runtimeCfg.enabled,
+          providerMode: runtimeCfg.providerMode,
           source: runtimeCfg.source,
           host: runtimeCfg.host || 'mail.gorido.co',
           port: runtimeCfg.port,
@@ -54,18 +63,24 @@ export async function GET(req: NextRequest) {
           replyTo: runtimeCfg.replyTo,
           domain: runtimeCfg.domain,
           appBaseUrl: runtimeCfg.appBaseUrl,
-          hasAuthCredentials: Boolean(runtimeCfg.user && runtimeCfg.pass),
+          hasAuthCredentials: Boolean(
+            (runtimeCfg.user && runtimeCfg.pass) || runtimeCfg.apiKey
+          ),
           deliverability: {
             spf: 'v=spf1 ip4:201.58.243.124 a:mail.gorido.co mx -all',
-            dkimSelector: 's1._domainkey.gorido.co (2048-bit RSA)',
+            dkimSelector: 's1._domainkey.gorido.co (2048-bit RSA, relaxed/relaxed)',
             dmarc: 'v=DMARC1; p=quarantine; adkim=r; aspf=r',
             reverseDnsPtr: 'mail.gorido.co -> 201.58.243.124',
-            tlsEncryption: "Let's Encrypt STARTTLS",
+            tlsEncryption: "Let's Encrypt TLSv1.3",
           },
         },
         override: savedOverride
           ? {
+              providerMode:
+                savedOverride.providerMode ||
+                (savedOverride.useCustomSmtp ? 'custom_smtp' : 'vps_postfix'),
               useCustomSmtp: Boolean(savedOverride.useCustomSmtp),
+              hasSavedApiKey: Boolean(savedOverride.apiKey),
               host: savedOverride.host || '',
               port: savedOverride.port || 587,
               secure: Boolean(savedOverride.secure),
@@ -108,7 +123,9 @@ export async function POST(req: NextRequest) {
 
     if (action === 'SAVE_CONFIG') {
       const {
+        providerMode: rawMode,
         useCustomSmtp,
+        apiKey,
         host,
         port,
         secure,
@@ -119,6 +136,14 @@ export async function POST(req: NextRequest) {
         replyTo,
       } = body as Record<string, unknown>;
 
+      const providerMode: EmailProviderMode = VALID_PROVIDER_MODES.includes(
+        rawMode as EmailProviderMode
+      )
+        ? (rawMode as EmailProviderMode)
+        : useCustomSmtp
+        ? 'custom_smtp'
+        : 'vps_postfix';
+
       const sql = getNeonSqlClient();
       const existingRows = await sql`
         SELECT value FROM system_settings WHERE key = 'email_smtp_config' LIMIT 1;
@@ -128,14 +153,19 @@ export async function POST(req: NextRequest) {
       const cleanFromEmail =
         typeof fromEmail === 'string' && isPlausibleEmail(fromEmail)
           ? fromEmail.trim().toLowerCase()
-          : existing.fromEmail || 'security@gorido.co';
+          : existing.fromEmail || 'support@gorido.co';
       const cleanReplyTo =
         typeof replyTo === 'string' && isPlausibleEmail(replyTo)
           ? replyTo.trim().toLowerCase()
-          : existing.replyTo || 'support@gorido.co';
+          : cleanFromEmail;
 
       const nextConfig: StoredEmailSmtpOverride = {
-        useCustomSmtp: Boolean(useCustomSmtp),
+        providerMode,
+        useCustomSmtp: providerMode === 'custom_smtp',
+        apiKey:
+          typeof apiKey === 'string' && apiKey.trim().length > 0
+            ? apiKey.trim()
+            : existing.apiKey || '',
         host: sanitizePlainText(host, 140),
         port: Math.min(65535, Math.max(1, Number(port) || 587)),
         secure: Boolean(secure),
@@ -144,7 +174,7 @@ export async function POST(req: NextRequest) {
           typeof pass === 'string' && pass.trim().length > 0
             ? pass.trim()
             : existing.pass || '',
-        fromName: sanitizePlainText(fromName, 80) || 'GoRido Security',
+        fromName: sanitizePlainText(fromName, 80) || 'GoRido',
         fromEmail: cleanFromEmail,
         replyTo: cleanReplyTo,
       };
@@ -167,24 +197,27 @@ export async function POST(req: NextRequest) {
         ipAddress: clientIp,
         userAgent: req.headers.get('user-agent') || null,
         stateDelta: {
-          useCustomSmtp: nextConfig.useCustomSmtp,
-          host: nextConfig.host || 'hostinger_vps_postfix',
+          providerMode,
           fromEmail: nextConfig.fromEmail,
         },
       });
 
+      const modeLabels: Record<EmailProviderMode, string> = {
+        vps_postfix: 'Hostinger VPS Direct Mail Server (mail.gorido.co)',
+        resend_api: 'Resend Pre-Warmed Transactional API',
+        brevo_api: 'Brevo Pre-Warmed Transactional API',
+        custom_smtp: 'Custom SMTP Relay',
+      };
+
       return NextResponse.json(
         {
           success: true,
-          message: nextConfig.useCustomSmtp
-            ? 'Custom SMTP configuration saved.'
-            : 'Sender identity saved (using Hostinger VPS DKIM Mail Server).',
+          message: `Email provider updated: ${modeLabels[providerMode]}.`,
         },
         { headers: NO_STORE_HEADERS }
       );
     }
 
-    // Default action: SEND_TEST
     const recipientEmail =
       typeof (body as { recipientEmail?: unknown }).recipientEmail === 'string'
         ? (body as { recipientEmail: string }).recipientEmail.trim().toLowerCase()
@@ -209,7 +242,7 @@ export async function POST(req: NextRequest) {
         success: true,
         messageId: result.messageId,
         transportSource: result.transportSource,
-        message: `Test email sent to ${recipientEmail}! Check your Primary Inbox.`,
+        message: `Test email sent to ${recipientEmail} via ${result.transportSource}!`,
       },
       { headers: NO_STORE_HEADERS }
     );
@@ -217,4 +250,3 @@ export async function POST(req: NextRequest) {
     return safeApiError(err, 'Could not complete email diagnostic action.');
   }
 }
-

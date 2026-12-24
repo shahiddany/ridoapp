@@ -53,6 +53,7 @@ function ForgotPasswordContent() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [cooldown, setCooldown] = useState(0);
+  const [resendCount, setResendCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoBanner, setInfoBanner] = useState<string | null>(null);
@@ -72,7 +73,7 @@ function ForgotPasswordContent() {
   const hasLetterAndDigit = /[A-Za-z]/.test(newPassword) && /\d/.test(newPassword);
   const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
 
-  const requestResetEmail = async (e?: React.FormEvent) => {
+  const requestResetEmail = async (e?: React.FormEvent, isResend = false) => {
     if (e) e.preventDefault();
     setError(null);
     setInfoBanner(null);
@@ -116,6 +117,9 @@ function ForgotPasswordContent() {
       setMaskedEmail(data.maskedEmail || clean);
       setMatchedBy(data.matchedBy === 'phone' ? 'phone' : 'email');
       setCooldown(Number(data.resendCooldownSeconds) || 45);
+      if (isResend) {
+        setResendCount((prev) => prev + 1);
+      }
       setDigits(['', '', '', '', '', '']);
       setInfoBanner(
         data.message ||
@@ -435,6 +439,19 @@ function ForgotPasswordContent() {
                     />
                   ))}
                 </div>
+
+                {/* Brand-Grade Inbox / Spam & Junk Helper Note */}
+                <p className="text-[11.5px] leading-relaxed text-[var(--mut)] pt-1">
+                  {isUr ? (
+                    <>
+                      Inbox mein email nazar na aaye to apna <strong className="text-[var(--ink)]">Spam</strong> ya <strong className="text-[var(--ink)]">Junk</strong> folder bhi check kar lein (<span className="font-semibold text-[var(--ink)]">support@gorido.co</span> se code bheja gaya hai).
+                    </>
+                  ) : (
+                    <>
+                      Can&apos;t find the code in your Primary Inbox? Please check your <strong className="text-[var(--ink)]">Spam</strong> or <strong className="text-[var(--ink)]">Junk</strong> mail folder for an email from <span className="font-semibold text-[var(--ink)]">support@gorido.co</span>.
+                    </>
+                  )}
+                </p>
               </div>
 
               {/* New Password */}
@@ -534,27 +551,61 @@ function ForgotPasswordContent() {
                 </span>
               </button>
 
-              <div className="pt-2 border-t border-[var(--line)] flex items-center justify-between gap-2 text-xs">
-                <span className="text-[var(--mut)]">
-                  {isUr ? 'Email nahi mili?' : "Didn't get the email?"}
-                </span>
-                <button
-                  type="button"
-                  disabled={cooldown > 0 || loading}
-                  onClick={() => void requestResetEmail()}
-                  className="inline-flex items-center gap-1.5 font-bold text-[var(--a)] disabled:text-[var(--mut)] cursor-pointer disabled:cursor-not-allowed"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-                  <span>
+              <div className="pt-3 border-t border-[var(--line)] space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-[var(--mut)] font-medium">
                     {cooldown > 0
                       ? isUr
-                        ? `Resend (${cooldown}s)`
-                        : `Resend in ${cooldown}s`
+                        ? 'Code abhi tak nahi mila?'
+                        : "Didn't receive the email yet?"
                       : isUr
-                      ? 'Code dobara bhejein'
-                      : 'Resend code'}
+                      ? 'Naya code mangwana chahte hain?'
+                      : 'Still waiting for your verification code?'}
                   </span>
-                </button>
+
+                  {cooldown > 0 ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg)] border border-[var(--line)] font-bold text-[var(--mut)]">
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>
+                        {isUr ? `Resend available in ${cooldown}s` : `Resend available in ${cooldown}s`}
+                      </span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => void requestResetEmail(undefined, true)}
+                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[var(--mint)] border border-[var(--a)]/30 font-heading font-extrabold text-xs text-[var(--a)] hover:bg-[var(--a)] hover:text-white transition cursor-pointer disabled:opacity-60"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                      <span>{isUr ? 'Resend Code' : 'Resend Code'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {(cooldown === 0 || resendCount > 0) && (
+                  <div className="p-2.5 rounded-xl bg-[var(--bg)] border border-[var(--line)] text-[11.5px] leading-relaxed text-[var(--mut)]">
+                    {resendCount > 0 ? (
+                      isUr ? (
+                        <>
+                          <strong className="text-[var(--a)]">✓ Naya code bhej diya gaya hai!</strong> Agar Inbox mein foran na dikhe to baraye meharbani <strong className="text-[var(--ink)]">Spam / Junk mail</strong> check karein aur usay <em>&ldquo;Not spam&rdquo;</em> mark kar dein.
+                        </>
+                      ) : (
+                        <>
+                          <strong className="text-[var(--a)]">✓ Fresh code sent!</strong> Please check your <strong className="text-[var(--ink)]">Spam &amp; Junk mail</strong> folder as well and mark the message as <em>&ldquo;Not spam&rdquo;</em> so future GoRido emails arrive directly in your inbox.
+                        </>
+                      )
+                    ) : isUr ? (
+                      <>
+                        Tip: Resend karne se pehle ek bar <strong className="text-[var(--ink)]">Spam</strong> ya <strong className="text-[var(--ink)]">Junk mail</strong> zaroor dekh lein — kabhi kabhi pehli email wahan pahonch jati hai.
+                      </>
+                    ) : (
+                      <>
+                        Tip: Before resending, check your <strong className="text-[var(--ink)]">Spam</strong> or <strong className="text-[var(--ink)]">Junk mail</strong> folder — first-time verification emails can occasionally filter there.
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </form>
           )}

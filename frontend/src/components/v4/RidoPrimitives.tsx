@@ -395,7 +395,7 @@ export function V4VehicleRoadTrack({
       <div className="p-4 rounded-[20px] bg-[#FBE4E6] text-[#9C1F2A] dark:bg-[#3A151B] dark:text-[#FCA5A5] font-semibold text-sm mb-4">
         {raw === 'DECLINED'
           ? t('The host could not take this request. You can pick another option.', 'Host ye booking nahi le sake. Koi doosri gaari chunein.')
-          : t('This trip was cancelled.', 'Ye safar cancel ho chuka hai.')}
+          : t('This trip was cancelled.', 'Ye ride cancel ho chuki hai.')}
       </div>
     );
   }

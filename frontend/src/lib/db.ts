@@ -1,5 +1,5 @@
 /**
- * Rido Serverless Database Connection Utility
+ * GoRido Serverless Database Connection Utility
  * Configured for Neon PostgreSQL 16 on Vercel Fluid Compute
  * 
  * Best Practices:

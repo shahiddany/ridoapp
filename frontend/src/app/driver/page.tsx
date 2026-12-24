@@ -1507,7 +1507,7 @@ function DriverDashboardContent() {
                     </span>
                   </div>
                   <p className="text-[11px] text-sky-800 mt-0.5">
-                    {currentUser.subscription.freePromoReason || 'Rido Driver Promotion: Free subscription granted to list your captain profile and receive direct customer inquiries.'}
+                    {currentUser.subscription.freePromoReason || 'GoRido Driver Promotion: Free subscription granted to list your captain profile and receive direct customer inquiries.'}
                     {currentUser.subscription.validUntil && ` Valid until ${new Date(currentUser.subscription.validUntil).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })}.`}
                   </p>
                 </div>
@@ -2445,7 +2445,7 @@ function DriverDashboardContent() {
                                 className="px-3 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer"
                               >
                                 <MessageSquare className="w-3.5 h-3.5" />
-                                <span>Reply in Rido Chat</span>
+                                <span>Reply in GoRido Chat</span>
                               </button>
                             )}
                             <a

@@ -1,5 +1,5 @@
 /**
- * Rido Centralized API Security, RBAC, CSRF, Validation & Error Sanitization Helpers
+ * GoRido Centralized API Security, RBAC, CSRF, Validation & Error Sanitization Helpers
  * OWASP ASVS Level 2+ Compliant
  */
 

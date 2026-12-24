@@ -284,7 +284,7 @@ export async function POST(req: NextRequest) {
               type: 'text',
               text: {
                 preview_url: false,
-                body: `Your Rido verification code is: *${otpCode}*\n\nValid for 10 minutes. Do not share this code with anyone.`,
+                body: `Your GoRido verification code is: *${otpCode}*\n\nValid for 10 minutes. Do not share this code with anyone.`,
               },
             };
 

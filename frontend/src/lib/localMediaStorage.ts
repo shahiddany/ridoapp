@@ -1,5 +1,5 @@
 /**
- * Rido Self-Hosted VPS Local Media Storage Engine (`sharp` + `pdftoppm` / `heif-convert`)
+ * GoRido Self-Hosted VPS Local Media Storage Engine (`sharp` + `pdftoppm` / `heif-convert`)
  *
  * When `LOCAL_MEDIA_ROOT` is configured (e.g. `/var/www/rido-media` on Hostinger VPS):
  * - Converts JPEG, PNG, WebP, GIF, AVIF, BMP, TIFF, iPhone HEIC/HEIF, and PDF (page 1)

@@ -389,7 +389,7 @@ export default function SuperAdminDashboardPage() {
       setAdminNotice(okMsg);
       if (extendNotifyWhatsApp && user.phone) {
         const text = encodeURIComponent(
-          `Assalam-o-Alaikum ${user.full_name || user.name},\nYour Rido subscription plan has been extended by ${days} days (${reason}). Thank you for partnering with Rido!`
+          `Assalam-o-Alaikum ${user.full_name || user.name},\nYour GoRido subscription plan has been extended by ${days} days (${reason}). Thank you for partnering with GoRido!`
         );
         if (typeof window !== 'undefined') {
           window.open(`https://wa.me/${normalizeWhatsAppPhone(user.phone)}?text=${text}`, '_blank');
@@ -1234,7 +1234,7 @@ export default function SuperAdminDashboardPage() {
         loadDbApprovalHistory();
         setAdminNotice(
           action === 'APPROVE'
-            ? '✅ Listing approved and published LIVE on Rido!'
+            ? '✅ Listing approved and published LIVE on GoRido!'
             : '⚠️ Listing rejected and partner notified with reason.'
         );
         setTimeout(() => setAdminNotice(null), 3500);
@@ -1433,7 +1433,7 @@ export default function SuperAdminDashboardPage() {
   const [mvCity, setMvCity] = useState('Lahore');
   const [mvRole, setMvRole] = useState<'LISTER' | 'DRIVER' | 'PROVIDER'>('LISTER');
   const [mvProviderSubtype, setMvProviderSubtype] = useState<'COMMERCIAL_CARGO' | 'PICK_AND_DROP' | 'CITY_TO_CITY'>('COMMERCIAL_CARGO');
-  const [mvPassword, setMvPassword] = useState('Rido@2026');
+  const [mvPassword, setMvPassword] = useState('GoRido@2026');
   const [mvPlanId, setMvPlanId] = useState('p-2');
   const [mvPlanName, setMvPlanName] = useState('Professional Fleet Hub (15 Vehicles)');
   const [mvQuota, setMvQuota] = useState(15);
@@ -1746,11 +1746,11 @@ export default function SuperAdminDashboardPage() {
           const cleanPhone = normalizeWhatsAppPhone(grantFreeModalUser.phone);
           const msg = encodeURIComponent(
             `Salam ${targetName}!\n\n` +
-            `🎉 Mubarak! Super Admin has granted you a *100% FREE Promotional Subscription* on Rido!\n\n` +
+            `🎉 Mubarak! Super Admin has granted you a *100% FREE Promotional Subscription* on GoRido!\n\n` +
             `• Plan: ${freePlanName}\n` +
             `• Quota: ${freeQuota} Listing(s) Allowed\n` +
             `• Validity Until: ${expiryStr}\n\n` +
-            `Visit your Rido dashboard to publish and manage your listings.`
+            `Visit your GoRido dashboard to publish and manage your listings.`
           );
           window.open(`https://wa.me/${cleanPhone}?text=${msg}`, '_blank');
         }
@@ -1863,7 +1863,7 @@ export default function SuperAdminDashboardPage() {
       setMvBusinessName('');
       setMvPhone('');
       setMvEmail('');
-      setMvPassword('Rido@2026');
+      setMvPassword('GoRido@2026');
       setMvPaymentRef('');
       setMvNotes('');
       setShowManualVendorModal(false);
@@ -2361,7 +2361,7 @@ export default function SuperAdminDashboardPage() {
           setPromoMessage(promo.message || promoMessage);
           setPromoEnabled(promo.enabled ?? true);
           setPromoStyle(promo.style || 'MARQUEE_TICKER');
-          setPromoBadge(promo.badge || '🔥 Rido Launch Announcement');
+          setPromoBadge(promo.badge || '🔥 GoRido Launch Announcement');
         }
         const savedPolicies = data?.settings?.platformPolicies;
         if (savedPolicies && typeof savedPolicies === 'object') setPolicies((prev) => ({ ...prev, ...savedPolicies }));
@@ -2740,7 +2740,7 @@ export default function SuperAdminDashboardPage() {
   // =========================================================================
   // 3. SITE-WIDE PROMOTIONAL ANNOUNCEMENT & MARQUEE TICKER SYSTEM
   // =========================================================================
-  const [promoHeading, setPromoHeading] = useState('🔥 Welcome to Rido: Direct Mobility & Transport Marketplace');
+  const [promoHeading, setPromoHeading] = useState('🔥 Welcome to GoRido: Direct Mobility & Transport Marketplace');
   const [promoMessage, setPromoMessage] = useState('Direct connections for vehicle rentals, passenger shuttles, and home shifting across Islamabad, Rawalpindi, Lahore, and nationwide.');
   const [promoEnabled, setPromoEnabled] = useState(true);
   const [promoStyle, setPromoStyle] = useState<'MARQUEE_TICKER' | 'POPUP_MODAL' | 'BANNER_STRIP'>('MARQUEE_TICKER');
@@ -2777,8 +2777,8 @@ export default function SuperAdminDashboardPage() {
   // 4. LEGAL TERMS & MULTI-POLICY EDITOR (DEPLOYABLE NATIONWIDE)
   // =========================================================================
   const defaultPolicies = {
-    generalTerms: 'Rido operates solely as an online technology directory and connecting marketplace. Users must comply with applicable road safety laws and contract terms established directly between customer and provider.',
-    zeroLiability: 'Rido maintains STRICT ZERO LIABILITY for cash transactions, advance token deposits, vehicle mechanical condition, road accidents, or security deposits. All monetary exchanges occur privately between client and provider.',
+    generalTerms: 'GoRido operates solely as an online technology directory and connecting marketplace. Users must comply with applicable road safety laws and contract terms established directly between customer and provider.',
+    zeroLiability: 'GoRido maintains STRICT ZERO LIABILITY for cash transactions, advance token deposits, vehicle mechanical condition, road accidents, or security deposits. All monetary exchanges occur privately between client and provider.',
     mutualPrivacy: 'As per Government of Pakistan Electronic Transactions Ordinance (ETO 2002) and PECA regulations, user CNIC numbers and driving licenses are encrypted. Verified documents are revealed EXCLUSIVELY to the counterparty (Customer <-> Vehicle Owner) upon confirmed booking to ensure security and prevent identity fraud.',
     providerRules: 'All vehicle listers, commercial shuttle operators, and shifting vendors must maintain valid Excise Registration Smart Cards, fitness certificates, and authorized commercial permits. Providing forged documents results in instant permanent blacklist.',
   };
@@ -2994,7 +2994,7 @@ export default function SuperAdminDashboardPage() {
     staffId: 'AG-105',
     email: '',
     phone: '03001234567',
-    pin: 'Rido@2026',
+    pin: 'GoRido@2026',
     branch: 'Lahore Desk',
     role: 'Verification Officer',
     permissions: {
@@ -3015,7 +3015,7 @@ export default function SuperAdminDashboardPage() {
     e.preventDefault();
     if (!newAgentForm.name.trim() || !newAgentForm.email.trim()) return;
     const rawPw = (newAgentForm.pin || '').trim();
-    const strongPw = rawPw.length >= 8 && /[a-zA-Z]/.test(rawPw) && /\d/.test(rawPw) ? rawPw : `Rido@${rawPw || '2026'}99`;
+    const strongPw = rawPw.length >= 8 && /[a-zA-Z]/.test(rawPw) && /\d/.test(rawPw) ? rawPw : `GoRido@${rawPw || '2026'}99`;
     try {
       const res = await fetch('/api/admin/agents', {
         method: 'POST',
@@ -3045,7 +3045,7 @@ export default function SuperAdminDashboardPage() {
         staffId: `AG-${Math.floor(104 + Math.random() * 50)}`,
         email: '',
         phone: '0300',
-        pin: 'Rido@2026',
+        pin: 'GoRido@2026',
         branch: 'Lahore Desk',
         role: 'Verification Officer',
         permissions: {
@@ -3061,7 +3061,7 @@ export default function SuperAdminDashboardPage() {
           canViewUnmaskedData: false,
         },
       });
-      setAdminNotice(`✓ Rido Staff Agent ${data.agent?.full_name} created in Neon DB (Password: ${strongPw}).`);
+      setAdminNotice(`✓ GoRido Staff Agent ${data.agent?.full_name} created in Neon DB (Password: ${strongPw}).`);
       setTimeout(() => setAdminNotice(null), 5000);
     } catch {
       setAdminNotice('⚠️ Network error while creating staff agent.');
@@ -3422,7 +3422,7 @@ export default function SuperAdminDashboardPage() {
       <RidoWorkShell
         dataRole="admin"
         activeUser={activeAdminUser}
-        actorTitle={activeAdminUser?.name || 'Rido HQ'}
+        actorTitle={activeAdminUser?.name || 'GoRido HQ'}
         actorRoleLabel="Super Admin Console"
         actorInitials="HQ"
         isVerifiedPartner={true}
@@ -4640,7 +4640,7 @@ export default function SuperAdminDashboardPage() {
                                   </span>
                                 </td>
                                 <td className="py-2.5 pl-2 text-[#344054]">
-                                  {l.provider_name || 'Rido Partner'}
+                                  {l.provider_name || 'GoRido Partner'}
                                 </td>
                               </tr>
                             ))
@@ -6565,7 +6565,7 @@ export default function SuperAdminDashboardPage() {
                                 {
                                   id: `cm-${Date.now()}`,
                                   label: 'NayaPay / SadaPay',
-                                  accountTitle: 'Rido Technologies',
+                                  accountTitle: 'GoRido Technologies',
                                   accountNumber: '',
                                   instructions: 'Transfer and upload screenshot',
                                   isActive: true,
@@ -7650,7 +7650,7 @@ export default function SuperAdminDashboardPage() {
                             )}
                             <a
                               href={`https://wa.me/${normalizeWhatsAppPhone(lead.customerPhone || '')}?text=${encodeURIComponent(
-                                `Hello ${lead.customerName}, this is Rido Support following up on your inquiry for "${lead.targetTitle}". How may we assist you?`
+                                `Hello ${lead.customerName}, this is GoRido Support following up on your inquiry for "${lead.targetTitle}". How may we assist you?`
                               )}`}
                               target="_blank"
                               rel="noreferrer"
@@ -7780,7 +7780,7 @@ export default function SuperAdminDashboardPage() {
                     <div>
                       <h3 className="font-extrabold text-base text-white">Support, Fraud, Guidance &amp; Feedback Tickets ({dbTickets.length})</h3>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        Rido technical/profile issues, subscription payments, fraud reports, missing-info mediation, feature guidance &amp; user feedback (no cash/damage claims).
+                        GoRido technical/profile issues, subscription payments, fraud reports, missing-info mediation, feature guidance &amp; user feedback (no cash/damage claims).
                       </p>
                     </div>
                     <button
@@ -8033,7 +8033,7 @@ export default function SuperAdminDashboardPage() {
                 <div className="bg-white rounded-2xl border border-[#EEF0F2] p-5 sm:p-6 space-y-5 shadow-xs text-[#101828]">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                     <div>
-                      <h3 className="font-extrabold text-lg text-[#101828]">Rido Staff &amp; Verification Agents ({agents.length})</h3>
+                      <h3 className="font-extrabold text-lg text-[#101828]">GoRido Staff &amp; Verification Agents ({agents.length})</h3>
                       <p className="text-xs text-[#475467] mt-0.5">
                         Create official employee accounts and assign granular RBAC permissions — including Concierge Partner Package Activation, Paid Featured &amp; Verified Badge Activation, and Posting/Managing Listings on Behalf of Partners.
                       </p>
@@ -8044,7 +8044,7 @@ export default function SuperAdminDashboardPage() {
                       className="px-4 py-2 bg-[#0B6B4F] hover:bg-[#08513C] text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-xs"
                     >
                       <PlusCircle className="w-3.5 h-3.5" />
-                      <span>+ Create Rido Agent / Staff</span>
+                      <span>+ Create GoRido Agent / Staff</span>
                     </button>
                   </div>
 
@@ -8483,7 +8483,7 @@ export default function SuperAdminDashboardPage() {
                                         WhatsApp
                                       </a>}
                                       {inq.email && <a
-                                        href={`mailto:${inq.email}?subject=${encodeURIComponent(`Rido Partnership - ${inq.countryName} Launch`)}`}
+                                        href={`mailto:${inq.email}?subject=${encodeURIComponent(`GoRido Partnership - ${inq.countryName} Launch`)}`}
                                         className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px] border border-slate-700 transition"
                                         title="Email Partner"
                                       >
@@ -10153,7 +10153,7 @@ export default function SuperAdminDashboardPage() {
                       />
                     </div>
                     <span className="text-[10px] text-slate-400 block">
-                      ✓ Audited by Rido Compliance Team. Exclusively accessible for authorized contract handovers.
+                      ✓ Audited by GoRido Compliance Team. Exclusively accessible for authorized contract handovers.
                     </span>
                   </div>
                 )}
@@ -10877,7 +10877,7 @@ export default function SuperAdminDashboardPage() {
             >
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
-                  <h4 className="font-black text-sm text-white">Create New Rido Staff / Agent</h4>
+                  <h4 className="font-black text-sm text-white">Create New GoRido Staff / Agent</h4>
                   <p className="text-[11px] text-slate-400">Configure dedicated employee account with granular access matrix</p>
                 </div>
                 <button onClick={() => setShowCreateAgentModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
@@ -10916,7 +10916,7 @@ export default function SuperAdminDashboardPage() {
                     <input suppressHydrationWarning
                       type="email"
                       required
-                      placeholder="usman@safarpk.com"
+                      placeholder="usman@gorido.co"
                       value={newAgentForm.email}
                       onChange={(e) => setNewAgentForm({ ...newAgentForm, email: e.target.value })}
                       className="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white"
@@ -11333,7 +11333,7 @@ export default function SuperAdminDashboardPage() {
 
                   <button
                     type="button"
-                    onClick={() => setMvPassword(`Rido@${Math.floor(1000 + Math.random() * 9000)}`)}
+                    onClick={() => setMvPassword(`GoRido@${Math.floor(1000 + Math.random() * 9000)}`)}
                     className="h-10 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
@@ -11491,7 +11491,7 @@ export default function SuperAdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    const txt = `Salam ${createdVendorSlip.user.name}!\nAap ka Rido Partner Portal account create aur subscription activate ho chuki hai.\n\n🌐 Portal Login: http://localhost:3000/login\n📱 Login Phone: ${createdVendorSlip.user.phone}\n🔑 Password: ${createdVendorSlip.passwordText}\n📦 Package: ${createdVendorSlip.payment.planName} (ACTIVE)\n💰 Amount Received: PKR ${formatPKR(createdVendorSlip.payment.amountPaid)}\nReceipt Ref: ${createdVendorSlip.payment.paymentRef}\n\nAb aap foran login kar ke apni listings publish kar sakty hain!`;
+                    const txt = `Salam ${createdVendorSlip.user.name}!\nAap ka GoRido Partner Portal account create aur subscription activate ho chuki hai.\n\n🌐 Portal Login: http://localhost:3000/login\n📱 Login Phone: ${createdVendorSlip.user.phone}\n🔑 Password: ${createdVendorSlip.passwordText}\n📦 Package: ${createdVendorSlip.payment.planName} (ACTIVE)\n💰 Amount Received: PKR ${formatPKR(createdVendorSlip.payment.amountPaid)}\nReceipt Ref: ${createdVendorSlip.payment.paymentRef}\n\nAb aap foran login kar ke apni listings publish kar sakty hain!`;
                     navigator.clipboard.writeText(txt);
                     alert('✓ Login credentials copied to clipboard!');
                   }}
@@ -11503,7 +11503,7 @@ export default function SuperAdminDashboardPage() {
 
                 <a
                   href={`https://wa.me/${normalizeWhatsAppPhone(createdVendorSlip.user.phone)}?text=${encodeURIComponent(
-                    `Salam ${createdVendorSlip.user.name}!\nAap ka Rido Partner Portal account create aur subscription activate ho chuki hai.\n\n🌐 Portal Login: http://localhost:3000/login\n📱 Login Phone: ${createdVendorSlip.user.phone}\n🔑 Password: ${createdVendorSlip.passwordText}\n📦 Package: ${createdVendorSlip.payment.planName} (ACTIVE)\n💰 Amount Received: PKR ${formatPKR(createdVendorSlip.payment.amountPaid)}\nReceipt Ref: ${createdVendorSlip.payment.paymentRef}\n\nAb aap foran login kar ke apni listings publish kar sakty hain!`
+                    `Salam ${createdVendorSlip.user.name}!\nAap ka GoRido Partner Portal account create aur subscription activate ho chuki hai.\n\n🌐 Portal Login: http://localhost:3000/login\n📱 Login Phone: ${createdVendorSlip.user.phone}\n🔑 Password: ${createdVendorSlip.passwordText}\n📦 Package: ${createdVendorSlip.payment.planName} (ACTIVE)\n💰 Amount Received: PKR ${formatPKR(createdVendorSlip.payment.amountPaid)}\nReceipt Ref: ${createdVendorSlip.payment.paymentRef}\n\nAb aap foran login kar ke apni listings publish kar sakty hain!`
                   )}`}
                   target="_blank"
                   rel="noreferrer"

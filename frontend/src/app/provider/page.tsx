@@ -1343,7 +1343,7 @@ export default function ServiceProviderDashboardPage() {
         setSaveNotice(
           s.moderation_status === 'PENDING_APPROVAL'
             ? '⏳ Commuter route submitted! Our safety review team will approve it within 24 working hours.'
-            : '✅ Commuter route published LIVE on Rido!'
+            : '✅ Commuter route published LIVE on GoRido!'
         );
         setTimeout(() => setSaveNotice(null), 5000);
         return;
@@ -1572,7 +1572,7 @@ export default function ServiceProviderDashboardPage() {
             ? `✅ Shuttle van "${dbVeh.model}" (${dbVeh.reg}) saved to Neon DB fleet!`
             : m.moderation_status === 'PENDING_APPROVAL'
             ? '⏳ Shifting vehicle submitted! Our safety review team will approve it within 24 working hours.'
-            : `✅ Vehicle "${dbVeh.model}" published LIVE on Rido!`
+            : `✅ Vehicle "${dbVeh.model}" published LIVE on GoRido!`
         );
         setTimeout(() => setSaveNotice(null), 5000);
         return;
@@ -2133,7 +2133,7 @@ export default function ServiceProviderDashboardPage() {
       title: isShuttleMode ? 'Vans & buses' : 'Trucks',
       subtitle: isShuttleMode ? 'Commuter vans, coasters & seating' : 'Shehzore, Mazda, covered trucks & base fares',
     },
-    team: { title: 'Drivers team', subtitle: 'Company captains & Rido independent drivers' },
+    team: { title: 'Drivers team', subtitle: 'Company captains & GoRido independent drivers' },
     ledger: {
       title: isShuttleMode ? 'Pass log' : 'Job log',
       subtitle: 'Direct client bookings, IDs & Customer Finder',
@@ -2403,7 +2403,7 @@ export default function ServiceProviderDashboardPage() {
                     </span>
                   </div>
                   <p className={`text-[11px] ${isShuttleMode ? 'text-violet-800' : 'text-[#9A3412]'} mt-0.5`}>
-                    {currentUser.subscription.freePromoReason || 'Rido Provider Promotion: Free subscription granted to publish routes and receive direct corporate leads.'}
+                    {currentUser.subscription.freePromoReason || 'GoRido Provider Promotion: Free subscription granted to publish routes and receive direct corporate leads.'}
                     {currentUser.subscription.validUntil && ` Valid until ${new Date(currentUser.subscription.validUntil).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })}.`}
                   </p>
                 </div>

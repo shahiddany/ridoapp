@@ -858,7 +858,7 @@ export function AdminSystemControlTab() {
                 </span>
               </div>
               <p className="text-sm font-bold text-white">
-                {dbHealth?.services?.postgres?.database || 'safarpk'} · {dbHealth?.services?.postgres?.tablesCount ?? '—'} tables
+                {dbHealth?.services?.postgres?.database || 'ridodb'} · {dbHealth?.services?.postgres?.tablesCount ?? '—'} tables
               </p>
               <p className="text-[11px] text-slate-400">
                 Pooled: {dbHealth?.services?.postgres?.isPooled ? 'Yes (PgBouncer)' : 'Standard'} · Host: {dbHealth?.services?.postgres?.host || 'Neon Serverless'}

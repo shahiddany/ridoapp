@@ -174,7 +174,7 @@ export async function GET(req: NextRequest) {
           showroom: {
             id: partner.id,
             token: partner.showroom_token,
-            name: partner.business_name || partner.full_name || 'Rido Partner',
+            name: partner.business_name || partner.full_name || 'GoRido Partner',
             ownerName: partner.full_name || 'Partner',
             city: partner.city || 'Pakistan',
             role: partner.role,
@@ -194,7 +194,7 @@ export async function GET(req: NextRequest) {
 
     const phoneStr = String(partner.phone || '');
     const waStr = phoneStr.replace(/\D/g, '');
-    const displayName = String(partner.business_name || partner.full_name || 'Rido Showroom');
+    const displayName = String(partner.business_name || partner.full_name || 'GoRido Showroom');
 
     const [carRows, rideRows, shuttleRows, moverRows, driverRows] = await Promise.all([
       sql`

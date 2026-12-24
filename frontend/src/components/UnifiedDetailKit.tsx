@@ -235,7 +235,7 @@ export function UnifiedHostCard({
   hostName,
   storeHref,
   isVerified = false,
-  subtitle = 'Checked by Rido · Replies quickly',
+  subtitle = 'Checked by GoRido · Replies quickly',
   shieldTitle = 'Direct Contact & Paperwork Protection',
   shieldDescription = 'Identity documents stay masked publicly. Full mutual paperwork unlocks after booking confirmation.',
   onCall,

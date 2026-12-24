@@ -21,6 +21,7 @@ import {
 import { RidoBrandLogo } from '@/components/RidoBrandLogo';
 import { CitySkylineSilhouette } from '@/components/ui/VehicleShowcaseVisual';
 import { useUiPreferences } from '@/app/context/UiPreferencesContext';
+import { useCountry } from '@/app/context/CountryContext';
 import { getUserDashboardPath, setActiveUser, RegisteredUser } from '@/data/userAuth';
 import { executePendingWishlistIfAny, syncWishlistFromServer } from '@/data/wishlist';
 import { MobilePullToRefresh } from '@/components/MobilePullToRefresh';
@@ -36,6 +37,9 @@ function LoginContent() {
     searchParams.get('returnUrl') || searchParams.get('redirect') || searchParams.get('from');
 
   const { isDark, toggleTheme, lang: uiLang, toggleLang } = useUiPreferences();
+  const { country, ipCountry, detectedCity } = useCountry();
+  const regionLabel = detectedCity || ipCountry?.name || country?.name || 'Pakistan';
+  const countryLabel = ipCountry?.name || country?.name || 'Pakistan';
   const [lang, setLang] = useState<SupportedLang>(uiLang === 'ur' ? 'ur' : 'en');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -419,10 +423,10 @@ function LoginContent() {
       <aside className="hidden lg:flex relative overflow-hidden rido-hero-gradient text-white p-12 flex-col justify-between">
         <div className="max-w-md space-y-3 relative z-10">
           <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-[#FFC93C] text-xs font-heading font-extrabold">
-            Pakistan&apos;s Direct Mobility Marketplace
+            {countryLabel}&apos;s Direct Mobility Marketplace
           </span>
           <h2 className="font-heading font-extrabold text-4xl leading-[1.12] tracking-tight">
-            One account for every way you move across Pakistan.
+            One account for every way you move across {regionLabel}.
           </h2>
           <p className="text-white/80 text-sm leading-relaxed">
             Rent cars, hire drivers, book city-to-city seats, daily pick &amp; drop vans, and home shifting trucks — deal directly with zero middleman markup.
@@ -432,7 +436,7 @@ function LoginContent() {
         <div className="relative z-10 my-auto py-6 flex items-center justify-center">
           <img
             src="/vehicles/sedan-red-3q.webp"
-            alt="Rido Sedan"
+            alt="GoRido Sedan"
             className="w-[86%] max-w-[460px] object-contain drop-shadow-[0_28px_40px_rgba(0,0,0,0.45)]"
           />
         </div>

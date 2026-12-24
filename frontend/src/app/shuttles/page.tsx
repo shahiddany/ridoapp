@@ -69,7 +69,8 @@ function ShuttlesDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useUiPreferences();
-  const { formatPrice } = useCountry();
+  const { formatPrice, detectedCity, country } = useCountry();
+  const explicitCityParam = searchParams?.get('city');
 
   const initialPurpose = (searchParams?.get('purpose')?.toUpperCase() || 'ALL') as UnifiedSearchState['shuttlePurpose'];
 
@@ -98,6 +99,17 @@ function ShuttlesDirectoryContent() {
     distanceKm: 15,
     helpers: 2,
   });
+
+  useEffect(() => {
+    if (explicitCityParam || !detectedCity) return;
+    const pkCities = country?.cities || [];
+    const matched = pkCities.find(
+      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
+    );
+    if (matched) {
+      setSearchState((prev) => ({ ...prev, city: matched }));
+    }
+  }, [detectedCity, explicitCityParam, country?.cities]);
 
   const [audienceFilter, setAudienceFilter] = useState<'Any' | 'Girls' | 'Boys'>('Any');
   const [mobileSearchExpanded, setMobileSearchExpanded] = useState<boolean>(false);
@@ -161,7 +173,7 @@ function ShuttlesDirectoryContent() {
               routeName: s.route_name || '',
               pickupStops: pickups,
               dropoffStops: drops,
-              op: s.operator || s.operator_name || 'Rido Shuttle',
+              op: s.operator || s.operator_name || 'GoRido Shuttle',
               city: s.city || 'Karachi',
               from: parts[0] || pickups[0] || s.city || 'Main Hub',
               to:
@@ -360,7 +372,7 @@ function ShuttlesDirectoryContent() {
 
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const routeUrl = `${origin}/shuttles/${shuttle.id}`;
-    const rawMsg = `Hi, I would like to reserve a monthly seat with ${shuttle.op} on Rido: Route: ${shuttle.from} to ${shuttle.to} (${shuttle.city}) | Vehicle: ${shuttle.van} | Monthly Fare: Rs. ${(shuttle.fareNum || shuttle.fare).toLocaleString()}/month | Details: ${routeUrl}`;
+    const rawMsg = `Hi, I would like to reserve a monthly seat with ${shuttle.op} on GoRido: Route: ${shuttle.from} to ${shuttle.to} (${shuttle.city}) | Vehicle: ${shuttle.van} | Monthly Fare: Rs. ${(shuttle.fareNum || shuttle.fare).toLocaleString()}/month | Details: ${routeUrl}`;
     window.open(getWhatsAppTargetUrl(shuttle.whatsapp || shuttle.phone, rawMsg), '_blank');
   };
 
@@ -711,8 +723,8 @@ function ShuttlesDirectoryContent() {
                 </h3>
                 <p className="text-xs text-[var(--mut)] mt-0.5">
                   {t(
-                    `By default Rido matches both "${fromArea}" and "${toArea}" on the same van. If timings differ, pick separate providers below:`,
-                    `Aam taur par Rido "${fromArea}" aur "${toArea}" aik hi van mein milata hai. Agar timing mukhtalif ho toh neeche alag vans chunein:`
+                    `By default GoRido matches both "${fromArea}" and "${toArea}" on the same van. If timings differ, pick separate providers below:`,
+                    `Aam taur par GoRido "${fromArea}" aur "${toArea}" aik hi van mein milata hai. Agar timing mukhtalif ho toh neeche alag vans chunein:`
                   )}
                 </p>
               </div>
@@ -1111,8 +1123,8 @@ function ShuttlesDirectoryContent() {
 
         <p className="text-xs text-[var(--mut)]">
           {t(
-            'Rido connects you directly with registered commuter van operators. Monthly fee, exact door/gate timing, and seat allocation are settled directly with the operator.',
-            'Rido aap ko seedha pick & drop van operator se milata hai. Mahana fee aur exact stop timing operator ke saath tay hoti hai.'
+            'GoRido connects you directly with registered commuter van operators. Monthly fee, exact door/gate timing, and seat allocation are settled directly with the operator.',
+            'GoRido aap ko seedha pick & drop van operator se milata hai. Mahana fee aur exact stop timing operator ke saath tay hoti hai.'
           )}
         </p>
       </main>

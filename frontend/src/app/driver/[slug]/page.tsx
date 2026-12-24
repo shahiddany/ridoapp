@@ -365,7 +365,7 @@ export default function PublicDriverProfilePage() {
 
   const handleShareWhatsApp = () => {
     const text = encodeURIComponent(
-      `Check out ${driver.name}'s ${isPakistan ? 'verified driver profile' : 'professional captain profile'} on Rido! View rates, licence categories, and hire directly: ${currentProfileUrl}`
+      `Check out ${driver.name}'s ${isPakistan ? 'verified driver profile' : 'professional captain profile'} on GoRido! View rates, licence categories, and hire directly: ${currentProfileUrl}`
     );
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
@@ -427,7 +427,7 @@ export default function PublicDriverProfilePage() {
         ? 'Monthly Dedicated Driver / Captain'
         : 'Monthly Dedicated Captain';
 
-    const text = `Assalam-o-Alaikum ${driver.name},\n\nI want to hire you as a ${isPakistan ? 'verified driver' : 'professional captain'} via Rido:\n• Duty Type: ${dutyLabel}\n• Starting Date: ${startDate}\n• Estimated Rate: ${currentRateDisplay}\n\nPlease let me know if you are available and confirm your rate.`;
+    const text = `Assalam-o-Alaikum ${driver.name},\n\nI want to hire you as a ${isPakistan ? 'verified driver' : 'professional captain'} via GoRido:\n• Duty Type: ${dutyLabel}\n• Starting Date: ${startDate}\n• Estimated Rate: ${currentRateDisplay}\n\nPlease let me know if you are available and confirm your rate.`;
     const waUrl = getWhatsAppTargetUrl(driver?.whatsapp || driver?.phone || '', text);
     window.open(waUrl, '_blank');
   };
@@ -871,7 +871,7 @@ export default function PublicDriverProfilePage() {
             type="button"
             onClick={handleDirectChat}
             className="h-11 px-4 bg-white hover:bg-slate-50 text-blue-900 border border-blue-300 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition active:scale-[0.99] cursor-pointer shrink-0"
-            title="Chat directly on Rido"
+            title="Chat directly on GoRido"
           >
             <MessageSquare className="w-4 h-4 text-blue-600 fill-blue-100 shrink-0" />
             <span>Chat</span>

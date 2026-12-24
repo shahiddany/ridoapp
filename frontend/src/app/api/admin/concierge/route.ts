@@ -604,7 +604,7 @@ export async function POST(req: NextRequest) {
       const planName =
         sanitizePlainText(body.planName, 150) ||
         planRow?.plan_name ||
-        'Rido Partner Subscription Pass';
+        'GoRido Partner Subscription Pass';
 
       const planFeaturedQuota = Math.max(
         0,
@@ -985,7 +985,7 @@ export async function POST(req: NextRequest) {
       }
 
       const city = sanitizePlainText(body.city, 60) || partner.city || 'Lahore';
-      const staffName = sanitizePlainText(session.name || 'Rido Operations', 100);
+      const staffName = sanitizePlainText(session.name || 'GoRido Operations', 100);
       const conciergeGalleryCheck = validateAndSanitizeImageGallery(body.imageGallery, {
         min: 1,
         max: 5,
@@ -1321,7 +1321,7 @@ export async function POST(req: NextRequest) {
           ${partnerId}::uuid,
           'LISTING_APPROVED',
           ${listingId ? '✏️ Your Listing Was Updated' : '🚀 New Listing Published on Your Account'},
-          ${hasActiveSub ? 'Your listing is now LIVE on the Rido marketplace!' : 'Your listing draft is saved and will go LIVE as soon as your subscription is active.'},
+          ${hasActiveSub ? 'Your listing is now LIVE on the GoRido marketplace!' : 'Your listing draft is saved and will go LIVE as soon as your subscription is active.'},
           '/subscription',
           FALSE
         );
@@ -1442,7 +1442,7 @@ export async function POST(req: NextRequest) {
         featExpIso = exp ? new Date(exp).toISOString() : null;
       }
 
-      const staffName = sanitizePlainText(session.name || 'Rido Staff', 100);
+      const staffName = sanitizePlainText(session.name || 'GoRido Staff', 100);
 
       if (category === 'CAR_RENTAL') {
         if (op === 'DELETE') await sql`DELETE FROM vehicle_listings WHERE id = ${listingId}::uuid;`;

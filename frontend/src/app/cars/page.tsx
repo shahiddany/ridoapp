@@ -7,6 +7,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { MobileNavBar } from '@/components/MobileNavBar';
 import { useUiPreferences } from '@/app/context/UiPreferencesContext';
+import { useCountry } from '@/app/context/CountryContext';
 import { formatShortHumanDate } from '@/data/uiCopy';
 import { getActiveUser, isListingPaused } from '@/data/userAuth';
 import {
@@ -31,6 +32,8 @@ function CarsDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t, lang } = useUiPreferences();
+  const { detectedCity, country } = useCountry();
+  const explicitCityParam = searchParams?.get('city');
 
   const [searchState, setSearchState] = useState<UnifiedSearchState>({
     service: 'RENT_CAR',
@@ -119,6 +122,17 @@ function CarsDirectoryContent() {
       .catch(() => setCarsLoadError(true))
       .finally(() => setLoadingDbCars(false));
   };
+
+  useEffect(() => {
+    if (explicitCityParam || !detectedCity) return;
+    const pkCities = country?.cities || [];
+    const matched = pkCities.find(
+      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
+    );
+    if (matched) {
+      setSearchState((prev) => (prev.city === 'ALL' ? { ...prev, city: matched } : prev));
+    }
+  }, [detectedCity, explicitCityParam, country?.cities]);
 
   useEffect(() => {
     try {
@@ -280,7 +294,7 @@ function CarsDirectoryContent() {
       notes: `WhatsApp inquiry for ${car.name}`,
     });
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ridoapp.vercel.app';
-    const msg = `Assalam-o-Alaikum ${car.owner}, I found your ${car.name} (${car.city}) on Rido (${origin}/listing/${car.id}). Is it available?`;
+    const msg = `Assalam-o-Alaikum ${car.owner}, I found your ${car.name} (${car.city}) on GoRido (${origin}/listing/${car.id}). Is it available?`;
     window.open(getWhatsAppTargetUrl(car.whatsapp || car.phone, msg), '_blank');
   };
 

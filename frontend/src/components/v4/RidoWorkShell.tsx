@@ -407,7 +407,7 @@ export function RidoWorkShell({
                     {!isStandalone && (
                       <V4Row
                         icon={<Download className="w-5 h-5" />}
-                        title={t('Install Rido App', 'Rido App install karein')}
+                        title={t('Install GoRido App', 'GoRido App install karein')}
                         showChevron
                         onClick={() => {
                           if (typeof window !== 'undefined') {

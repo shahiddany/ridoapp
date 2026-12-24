@@ -1,5 +1,5 @@
 /**
- * Rido Enterprise Database Context Wrapper for Neon PostgreSQL 16
+ * GoRido Enterprise Database Context Wrapper for Neon PostgreSQL 16
  * 
  * Implements Neon-adapted Row-Level Security (RLS) session context.
  * Sets `app.current_user_id` and `app.current_user_role` locally within an interactive transaction,

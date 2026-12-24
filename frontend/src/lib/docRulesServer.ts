@@ -1,5 +1,5 @@
 /**
- * Rido Enterprise Dynamic Document Verification Rules Engine
+ * GoRido Enterprise Dynamic Document Verification Rules Engine
  * 
  * Allows Super Admin toggles in `document_verification_rules` to immediately
  * control required KYC uploads per role across frontend and backend.

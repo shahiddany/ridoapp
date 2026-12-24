@@ -406,7 +406,7 @@ export const DEMO_USERS: RegisteredUser[] = [
   {
     id: 'usr-super-admin',
     name: 'Super Admin (Operations Director)',
-    businessName: 'Rido Central Operations Command',
+    businessName: 'GoRido Central Operations Command',
     phone: '+92 300 0000001',
     phoneVerified: true,
     phoneLocked: true,
@@ -430,7 +430,7 @@ export const DEMO_USERS: RegisteredUser[] = [
         id: 'act-admin-01',
         type: 'LOGIN',
         title: 'Super Admin Session Started',
-        description: 'Operations Director logged into Rido Central Command',
+        description: 'Operations Director logged into GoRido Central Command',
         timestamp: '2026-01-01T00:00:00Z',
       },
     ],
@@ -721,7 +721,7 @@ export const DEMO_USERS: RegisteredUser[] = [
   {
     id: 'usr-demo-agent',
     name: 'Kashif Raza (Staff Agent)',
-    businessName: 'Rido Verification & Support Desk',
+    businessName: 'GoRido Verification & Support Desk',
     phone: '+92 300 5550001',
     phoneVerified: true,
     phoneLocked: true,
@@ -870,7 +870,7 @@ export function sendWhatsAppVerificationOtp(
   }
 
   const waText = encodeURIComponent(
-    `*Rido Verification Code*\nYour secure authentication code is: *${code}*\nValid for 10 minutes. Enter this code on Rido to verify your WhatsApp number.`
+    `*GoRido Verification Code*\nYour secure authentication code is: *${code}*\nValid for 10 minutes. Enter this code on GoRido to verify your WhatsApp number.`
   );
   const waLink = `https://wa.me/?text=${waText}`;
 
@@ -2233,7 +2233,7 @@ export function createAgentUser(data: {
       staffName: 'Super Admin',
       targetType: 'StaffAgent',
       targetId: newAgent.id,
-      details: `Created new Rido Agent: ${cleanName} (${agentStaffId}) with official clearance`,
+      details: `Created new GoRido Agent: ${cleanName} (${agentStaffId}) with official clearance`,
     });
   } catch (e) {}
 
@@ -2406,7 +2406,7 @@ export function toggleUserProfileDeactivation(
 
     const willDeactivate = !user.isDeactivated;
     user.isDeactivated = willDeactivate;
-    user.deactivatedReason = willDeactivate ? (reason || 'Deactivated by Rido Compliance') : undefined;
+    user.deactivatedReason = willDeactivate ? (reason || 'Deactivated by GoRido Compliance') : undefined;
     user.deactivatedAt = willDeactivate ? new Date().toISOString() : undefined;
     user.deactivatedBy = willDeactivate ? performedBy : undefined;
 

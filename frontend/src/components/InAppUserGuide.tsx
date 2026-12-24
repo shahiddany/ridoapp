@@ -146,7 +146,7 @@ const GUIDE_CONTENT: Record<GuideRole, Record<GuideLang, { heading: string; subt
       subtitle: 'Manage daily commuter routes, intermediate stops, live seat occupancy, and passenger passes.',
       steps: [
         { title: '1. Routes & Stops', desc: 'Publish school, university, and office shuttle routes with scheduled intermediate stops and monthly/daily fares.' },
-        { title: '2. Shuttles & Captains', desc: 'Register passenger vans/coasters, allot in-house drivers, or hire Rido-listed captains.' },
+        { title: '2. Shuttles & Captains', desc: 'Register passenger vans/coasters, allot in-house drivers, or hire GoRido-listed captains.' },
         { title: '3. Featured & Pass Log', desc: 'Feature your top commuter routes in search and record direct monthly passenger passes in Pass Log.' },
       ],
     },
@@ -155,7 +155,7 @@ const GUIDE_CONTENT: Record<GuideRole, Record<GuideLang, { heading: string; subt
       subtitle: 'Daily school, university aur office shuttle routes, stops aur seats aasani se manage karein.',
       steps: [
         { title: '1. Routes aur Stops', desc: 'Apne pickup/dropoff stops, subah/shaam timings aur monthly/daily kiraya add karein.' },
-        { title: '2. Shuttles aur Drivers', desc: 'Apni passenger vans/coasters add karein aur company drivers ya Rido-listed captains allot karein.' },
+        { title: '2. Shuttles aur Drivers', desc: 'Apni passenger vans/coasters add karein aur company drivers ya GoRido-listed captains allot karein.' },
         { title: '3. Featured aur Pass Log', desc: 'Apne best routes ko Featured karein aur direct monthly passengers ka record Pass Log mein rakhein.' },
       ],
     },
@@ -166,7 +166,7 @@ const GUIDE_CONTENT: Record<GuideRole, Record<GuideLang, { heading: string; subt
       subtitle: 'Manage moving trucks, base/per-km & helper tariffs, customer quotes, and direct shifting jobs.',
       steps: [
         { title: '1. Trucks & Fare Calculator', desc: 'Register moving vehicles (Shehzore, Ravi, Mazda) and set base fare, per-km distance rate, and helper charges.' },
-        { title: '2. Shifting Quotes & Drivers', desc: 'Respond to incoming moving quotations, allot drivers, and hire Rido-listed captains when needed.' },
+        { title: '2. Shifting Quotes & Drivers', desc: 'Respond to incoming moving quotations, allot drivers, and hire GoRido-listed captains when needed.' },
         { title: '3. Featured & Job Log', desc: 'Feature your moving fleet at the top of search and log direct shifting/cargo jobs with client IDs.' },
       ],
     },
@@ -175,7 +175,7 @@ const GUIDE_CONTENT: Record<GuideRole, Record<GuideLang, { heading: string; subt
       subtitle: 'Moving trucks, per-km aur labour rates, customer quotes aur direct jobs manage karein.',
       steps: [
         { title: '1. Trucks aur Rates', desc: 'Apne moving trucks register karein aur base fare, per-km aur helper charges set karein.' },
-        { title: '2. Shifting Quotes aur Drivers', desc: 'Customers ke shifting quotes check karein, drivers assign karein ya Rido captains hire karein.' },
+        { title: '2. Shifting Quotes aur Drivers', desc: 'Customers ke shifting quotes check karein, drivers assign karein ya GoRido captains hire karein.' },
         { title: '3. Featured aur Job Log', desc: 'Apni service ko Featured karein aur direct home/cargo shifting jobs Job Log mein save karein.' },
       ],
     },

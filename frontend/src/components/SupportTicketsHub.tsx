@@ -55,19 +55,19 @@ const CUSTOMER_CATEGORIES = [
   { value: 'MISCOMMUNICATION', label: 'Missing Info / Misunderstanding Between Parties' },
   { value: 'PROFILE_ACCOUNT_ISSUE', label: 'My Profile, Login or Account Issue' },
   { value: 'HOW_TO_USE_GUIDE', label: 'How to Use an Option / Need Guidance' },
-  { value: 'TECHNICAL_BUG', label: 'Rido App / Website Technical Issue' },
-  { value: 'FEEDBACK_SUGGESTION', label: 'Feedback & Suggestion to Improve Rido' },
+  { value: 'TECHNICAL_BUG', label: 'GoRido App / Website Technical Issue' },
+  { value: 'FEEDBACK_SUGGESTION', label: 'Feedback & Suggestion to Improve GoRido' },
 ];
 
 const PARTNER_CATEGORIES = [
-  { value: 'SUBSCRIPTION_BILLING', label: 'Rido Subscription & Package Payment Issue' },
+  { value: 'SUBSCRIPTION_BILLING', label: 'GoRido Subscription & Package Payment Issue' },
   { value: 'LISTING_APPROVAL', label: 'Listing Moderation / Approval Help' },
   { value: 'CUSTOMER_FRAUD', label: 'Customer Fraud / Fake Identity Report' },
   { value: 'MISCOMMUNICATION', label: 'Missing Info / Misunderstanding Mediation' },
   { value: 'PROFILE_ACCOUNT_ISSUE', label: 'Partner Profile, Showroom or Verification Issue' },
   { value: 'HOW_TO_USE_GUIDE', label: 'How to Use a Dashboard Feature / Guidance' },
-  { value: 'TECHNICAL_BUG', label: 'Rido Dashboard / Technical Issue' },
-  { value: 'FEEDBACK_SUGGESTION', label: 'Feedback & Suggestion to Improve Rido' },
+  { value: 'TECHNICAL_BUG', label: 'GoRido Dashboard / Technical Issue' },
+  { value: 'FEEDBACK_SUGGESTION', label: 'Feedback & Suggestion to Improve GoRido' },
 ];
 
 const CATEGORY_DISPLAY_LABELS: Record<string, string> = {
@@ -76,12 +76,12 @@ const CATEGORY_DISPLAY_LABELS: Record<string, string> = {
   MISCOMMUNICATION: 'Missing Info / Mediation',
   PROFILE_ACCOUNT_ISSUE: 'Profile / Account Issue',
   HOW_TO_USE_GUIDE: 'Feature Help / Guidance',
-  TECHNICAL_BUG: 'Rido Technical Issue',
+  TECHNICAL_BUG: 'GoRido Technical Issue',
   FEEDBACK_SUGGESTION: 'Feedback & Suggestion',
-  SUBSCRIPTION_BILLING: 'Rido Subscription Payment',
+  SUBSCRIPTION_BILLING: 'GoRido Subscription Payment',
   LISTING_APPROVAL: 'Listing Approval Help',
   ACCOUNT_VERIFICATION: 'Profile Verification',
-  GENERAL: 'General Rido Support',
+  GENERAL: 'General GoRido Support',
 };
 
 const CONTACT_MODES = [

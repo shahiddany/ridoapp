@@ -104,7 +104,7 @@ export function buildBookingStatusNotificationCopy(params: {
     return {
       notifType: 'BOOKING_UPDATE',
       title: `🎉 ${serviceLabel} Completed${refPart}`,
-      message: `Your "${itemLabel}" booking${refPart} has been marked completed. Thank you for choosing Rido!`,
+      message: `Your "${itemLabel}" booking${refPart} has been marked completed. Thank you for choosing GoRido!`,
     };
   }
 

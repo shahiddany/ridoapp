@@ -173,7 +173,7 @@ export function ListerAutoReplyPanel({
             <span>Saved to database!</span>
           </span>
         ) : (
-          <span className="text-[11px] text-slate-400">Synced with your Rido account</span>
+          <span className="text-[11px] text-slate-400">Synced with your GoRido account</span>
         )}
         <button
           type="button"

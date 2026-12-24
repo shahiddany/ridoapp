@@ -1,5 +1,5 @@
 /**
- * Rido Cloudinary Media Storage Utility (OWASP ASVS Level 2+ Compliant)
+ * GoRido Cloudinary Media Storage Utility (OWASP ASVS Level 2+ Compliant)
  * 
  * Provides:
  * 1. Strict binary magic byte inspection (authentic raster images incl. iPhone HEIC/HEIF/AVIF, JPEG, PNG, WebP, GIF, BMP, TIFF + PDF rasterized to image; strictly rejects SVGs, HTML, polyglots & executables).

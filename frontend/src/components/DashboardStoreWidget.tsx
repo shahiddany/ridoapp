@@ -88,7 +88,7 @@ export function DashboardStoreWidget({
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
-          title: identifier || 'Rido Showroom',
+          title: identifier || 'GoRido Showroom',
           text:
             type === 'STORE'
               ? `View ${identifier}'s complete fleet & rates:`

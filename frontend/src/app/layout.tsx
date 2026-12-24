@@ -34,9 +34,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Rido — Cars, Drivers & Rides Across Pakistan",
+  title: "GoRido — Cars, Drivers & Rides Worldwide",
   description:
-    "Direct connections with car owners, private drivers, city-to-city rides, school & office vans, and home movers across Pakistan.",
+    "Direct connections with car owners, private drivers, city-to-city rides, school & office vans, and home movers worldwide.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Rido",
+    title: "GoRido",
   },
 };
 

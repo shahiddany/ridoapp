@@ -133,7 +133,7 @@ export function AdminBrandingTab() {
   };
 
   const handleReset = async () => {
-    if (confirm('Restore the default Rido light & dark logos and branding?')) {
+    if (confirm('Restore the default GoRido light & dark logos and branding?')) {
       const def = resetSiteBranding();
       setBrandingState(def);
       try {
@@ -144,7 +144,7 @@ export function AdminBrandingTab() {
           body: JSON.stringify({ siteBranding: DEFAULT_BRANDING }),
         });
       } catch { }
-      setBrandingSaveMsg('✓ Branding reset to Rido defaults in DB!');
+      setBrandingSaveMsg('✓ Branding reset to GoRido defaults in DB!');
       setTimeout(() => setBrandingSaveMsg(null), 4000);
     }
   };
@@ -282,13 +282,13 @@ export function AdminBrandingTab() {
                         }}
                         className="keep-light w-8 h-8 rounded-[10px] flex items-center justify-center font-heading font-extrabold text-sm"
                       >
-                        {(brandingState.portalName || 'Rido').charAt(0).toUpperCase()}
+                        {(brandingState.portalName || 'GoRido').charAt(0).toUpperCase()}
                       </span>
                       <span
                         className={`font-heading font-extrabold text-lg ${slot.darkPreview ? 'text-white' : 'text-[#0F1B2D]'
                           }`}
                       >
-                        {brandingState.portalName || 'Rido'}
+                        {brandingState.portalName || 'GoRido'}
                       </span>
                     </div>
                   )}
@@ -369,7 +369,7 @@ export function AdminBrandingTab() {
                   portalName: e.target.value,
                 }))
               }
-              placeholder="Rido"
+              placeholder="GoRido"
               className="w-full min-h-[48px] bg-[var(--card)] border border-[var(--line)] rounded-2xl px-3.5 text-[var(--ink)] font-bold text-sm focus:border-[var(--a)] focus:outline-none"
             />
           </div>

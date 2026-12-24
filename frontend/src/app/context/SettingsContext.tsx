@@ -122,7 +122,7 @@ const DEFAULT_SETTINGS: PlatformSettings = {
     hireDriver: true,
   },
   announcement: {
-    heading: '🔥 Rido Direct Transport Marketplace is Live',
+    heading: '🔥 GoRido Direct Transport Marketplace is Live',
     message: 'Direct connections with local fleet owners, private chauffeurs, commuter shuttles, and cargo movers. Connect directly with hosts.',
     badge: '⚡ FLASH ANNOUNCEMENT',
     style: 'MARQUEE_TICKER',

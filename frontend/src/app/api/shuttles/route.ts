@@ -86,8 +86,8 @@ export async function GET(req: NextRequest) {
         SELECT
           s.*,
           s.provider_id as partner_id,
-          COALESCE(s.operator_name, u.business_name, u.full_name, 'Rido Shuttle') as operator,
-          COALESCE(s.operator_name, u.business_name, u.full_name, 'Rido Shuttle') as partner_name,
+          COALESCE(s.operator_name, u.business_name, u.full_name, 'GoRido Shuttle') as operator,
+          COALESCE(s.operator_name, u.business_name, u.full_name, 'GoRido Shuttle') as partner_name,
           u.full_name as partner_contact_name, u.business_name,
           CASE WHEN ${isStaff} THEN u.email ELSE NULL END as partner_email,
           COALESCE(s.phone, u.phone) as operator_phone,
@@ -150,8 +150,8 @@ export async function GET(req: NextRequest) {
         SELECT
           s.*,
           s.provider_id as partner_id,
-          COALESCE(s.operator_name, u.business_name, u.full_name, 'Rido Shuttle') as operator,
-          COALESCE(s.operator_name, u.business_name, u.full_name, 'Rido Shuttle') as partner_name,
+          COALESCE(s.operator_name, u.business_name, u.full_name, 'GoRido Shuttle') as operator,
+          COALESCE(s.operator_name, u.business_name, u.full_name, 'GoRido Shuttle') as partner_name,
           u.full_name as partner_contact_name, u.business_name,
           CASE WHEN ${isStaff} THEN u.email ELSE NULL END as partner_email,
           COALESCE(s.phone, u.phone) as operator_phone,
@@ -205,8 +205,8 @@ export async function GET(req: NextRequest) {
         SELECT
           s.*,
           s.provider_id as partner_id,
-          COALESCE(s.operator_name, u.business_name, u.full_name, 'Rido Shuttle') as operator,
-          COALESCE(s.operator_name, u.business_name, u.full_name, 'Rido Shuttle') as partner_name,
+          COALESCE(s.operator_name, u.business_name, u.full_name, 'GoRido Shuttle') as operator,
+          COALESCE(s.operator_name, u.business_name, u.full_name, 'GoRido Shuttle') as partner_name,
           u.full_name as partner_contact_name, u.business_name,
           CASE WHEN ${isStaff} THEN u.email ELSE NULL END as partner_email,
           COALESCE(s.phone, u.phone) as operator_phone,

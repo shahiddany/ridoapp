@@ -534,7 +534,7 @@ export function ListingLiveStatusStrip({
           <span className={`relative inline-flex rounded-full h-2 w-2 ${s.dot}`} />
         </span>
         <span className={`text-[11px] font-extrabold truncate ${s.badge}`}>
-          Post is LIVE on Rido Marketplace
+          Post is LIVE on GoRido Marketplace
         </span>
       </div>
       <span

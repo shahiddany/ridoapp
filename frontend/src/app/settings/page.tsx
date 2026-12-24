@@ -589,7 +589,7 @@ export default function SettingsPage() {
                     Appearance Theme
                   </span>
                   <span className="text-[11px] text-[var(--muted)] block mt-0.5">
-                    Switch instantly between Light and Dark mode (auto-updates Rido brand logo).
+                    Switch instantly between Light and Dark mode (auto-updates GoRido brand logo).
                   </span>
                 </div>
                 <div className="rido-seg shrink-0">
@@ -811,7 +811,7 @@ export default function SettingsPage() {
                   href={resolveDashboardForMe(me)}
                   className="px-3 py-1.5 rounded-xl bg-white/16 text-white text-xs font-bold shrink-0"
                 >
-                  {me.role === 'CUSTOMER' ? t('Trips', 'Safar') : t('Portal', 'Portal')}
+                  {me.role === 'CUSTOMER' ? t('Trips', 'Rides') : t('Portal', 'Portal')}
                 </Link>
               </div>
             </div>
@@ -833,7 +833,7 @@ export default function SettingsPage() {
                   href={resolveDashboardForMe(me)}
                   className="shrink-0 h-10 px-4 inline-flex items-center gap-1.5 rounded-[14px] bg-[var(--mint)] text-[var(--a)] text-xs font-heading font-bold transition"
                 >
-                  <span>{me.role === 'CUSTOMER' ? t('Your trips', 'Aap ke safar') : t('Open workspace', 'Workspace kholein')}</span>
+                  <span>{me.role === 'CUSTOMER' ? t('Your trips', 'Aap ki rides') : t('Open workspace', 'Workspace kholein')}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -873,7 +873,7 @@ export default function SettingsPage() {
                   })}
                 </V4Group>
 
-                {/* Quick App Rows (Language, Dark Mode, Earn with Rido, Help, Sign Out) */}
+                {/* Quick App Rows (Language, Dark Mode, Earn with GoRido, Help, Sign Out) */}
                 <V4Group>
                   <V4Row
                     icon={<Globe className="w-4.5 h-4.5" />}
@@ -892,7 +892,7 @@ export default function SettingsPage() {
                   {me.role === 'CUSTOMER' && (
                     <V4Row
                       icon={<CreditCard className="w-4.5 h-4.5" />}
-                      title={t('Earn with Rido', 'Rido se kamayein')}
+                      title={t('Earn with GoRido', 'GoRido se kamayein')}
                       subtitle={t('List a car, drive, or run routes', 'Gaari ya service lagayein')}
                       showChevron
                       onClick={() => {

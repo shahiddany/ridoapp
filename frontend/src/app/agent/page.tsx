@@ -174,7 +174,7 @@ export default function AgentDashboardPage() {
         if (data.user.role !== 'AGENT' && data.user.role !== 'SUPER_ADMIN') {
           logoutActiveUser();
           setCurrentUser(null);
-          setAuthError('This account does not have Rido Staff Agent access.');
+          setAuthError('This account does not have GoRido Staff Agent access.');
           return;
         }
         const [meData, settingsData] = await Promise.all([
@@ -249,7 +249,7 @@ export default function AgentDashboardPage() {
 
   const currentAgent: RegisteredUser = currentUser || {
     id: '',
-    name: 'Rido Staff',
+    name: 'GoRido Staff',
     phone: '',
     city: 'Pakistan',
     countryCode: 'PK',
@@ -361,8 +361,8 @@ export default function AgentDashboardPage() {
         );
         setAgentNotice(
           nextOp === 'PAUSE'
-            ? `⏸️ "${listing.title}" paused on Rido marketplace.`
-            : `▶️ "${listing.title}" resumed and LIVE on Rido marketplace.`
+            ? `⏸️ "${listing.title}" paused on GoRido marketplace.`
+            : `▶️ "${listing.title}" resumed and LIVE on GoRido marketplace.`
         );
         setActionNotice(
           nextOp === 'PAUSE'
@@ -512,7 +512,7 @@ export default function AgentDashboardPage() {
           serviceLabel: labelMap[svcCat] || 'Marketplace',
           category: String(item.sub_type || svcCat),
           city: String(item.city || 'Pakistan'),
-          owner: String(item.partner_name || item.owner_name || 'Rido Partner'),
+          owner: String(item.partner_name || item.owner_name || 'GoRido Partner'),
           price: `PKR ${formatPKR(rateNum)} ${rateUnit}`,
           image: firstImg as string | undefined,
           isPaused: Boolean(item.is_paused),
@@ -616,7 +616,7 @@ export default function AgentDashboardPage() {
                 : ['CITY_TO_CITY', 'PICK_AND_DROP', 'SHIFTING', 'MOVERS'].includes(String(l.category || '').toUpperCase())
                 ? 'PROVIDER'
                 : 'LISTER',
-            targetOwnerName: l.provider_name || 'Rido Partner',
+            targetOwnerName: l.provider_name || 'GoRido Partner',
             targetOwnerPhone: l.provider_phone || '',
             targetOwnerId: l.provider_id || undefined,
             assignedAgentId: l.assigned_agent_id || undefined,
@@ -1131,7 +1131,7 @@ export default function AgentDashboardPage() {
           name: manualListerForm.ownerName || manualListerForm.businessName,
           businessName: manualListerForm.businessName,
           phone: manualListerForm.phone,
-          password: 'Rido@2026',
+          password: 'GoRido@2026',
           city: manualListerForm.city,
           role: roleForApi,
           ...(subtypeForApi ? { providerSubtype: subtypeForApi } : {}),
@@ -1152,7 +1152,7 @@ export default function AgentDashboardPage() {
       }
       await loadAgentDbUsersAndLeads();
       window.dispatchEvent(new Event('safarpk_ledger_updated'));
-      setActionNotice(`✅ Lister Profile "${manualListerForm.businessName}" saved to Neon DB with active package! (Default Password: Rido@2026)`);
+      setActionNotice(`✅ Lister Profile "${manualListerForm.businessName}" saved to Neon DB with active package! (Default Password: GoRido@2026)`);
       const firstPlan = walkinFilteredPlans[0];
       const defaultTariff = Number(firstPlan?.price_pkr ?? 0);
       setManualListerForm({
@@ -1207,7 +1207,7 @@ export default function AgentDashboardPage() {
       if (res.ok) {
         setDbPendingListings((prev) => prev.filter((l) => l.id !== id));
         setDbRejectedListings((prev) => prev.filter((l) => l.id !== id));
-        setActionNotice(`✅ Listing "${title || id}" APPROVED & Published LIVE on Rido.`);
+        setActionNotice(`✅ Listing "${title || id}" APPROVED & Published LIVE on GoRido.`);
         setTimeout(() => setActionNotice(null), 4000);
       } else {
         const err = await res.json().catch(() => null);
@@ -1254,7 +1254,7 @@ export default function AgentDashboardPage() {
 
     const phone = rejectingItem.listerPhone?.replace(/[^0-9]/g, '');
     if (phone) {
-      const waText = `As-salamu alaykum ${rejectingItem.listerName || 'Partner'}! Regarding your vehicle listing (${rejectingItem.listingRef} - ${rejectingItem.vehicleTitle}) on Rido:\n\nOur compliance officer noted: "${reasonText}".\n\nPlease login to your Lister Dashboard to review and re-submit.`;
+      const waText = `As-salamu alaykum ${rejectingItem.listerName || 'Partner'}! Regarding your vehicle listing (${rejectingItem.listingRef} - ${rejectingItem.vehicleTitle}) on GoRido:\n\nOur compliance officer noted: "${reasonText}".\n\nPlease login to your Lister Dashboard to review and re-submit.`;
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(waText)}`, '_blank');
     }
 
@@ -1421,7 +1421,7 @@ export default function AgentDashboardPage() {
             R
           </div>
           <h2 className="mt-4 text-2xl font-heading font-black text-white">
-            Rido Agent & Staff Desk
+            GoRido Agent & Staff Desk
           </h2>
           <p className="mt-1 text-xs text-slate-400">
             Dedicated administrative portal for verified compliance, operations, and support officers
@@ -1954,7 +1954,7 @@ export default function AgentDashboardPage() {
                                   <span className="text-[10px] text-slate-400 font-bold uppercase block">Target Vehicle / Captain</span>
                                   <strong className="text-slate-900">{leadListingTitle}</strong>
                                   <div className="text-[11px] text-slate-600 mt-0.5">
-                                    <span>Partner: {lead.targetOwnerName || lead.targetOwnerPhone || lead.listerPhone || 'Rido Partner'}</span>
+                                    <span>Partner: {lead.targetOwnerName || lead.targetOwnerPhone || lead.listerPhone || 'GoRido Partner'}</span>
                                     {(lead.amount || lead.quotedAmount) ? (
                                       <span className="ml-2 font-mono font-bold text-emerald-700">
                                         Rs. {(lead.amount || lead.quotedAmount)?.toLocaleString()}
@@ -3227,7 +3227,7 @@ export default function AgentDashboardPage() {
                               onClick={async () => {
                                 const willDeact = !caller.isDeactivated;
                                 const reason = willDeact
-                                  ? prompt('Reason for profile deactivation:', 'Violation of Rido Policy')
+                                  ? prompt('Reason for profile deactivation:', 'Violation of GoRido Policy')
                                   : undefined;
                                 if (willDeact && reason === null) return;
                                 const res = await fetch('/api/admin/users', {
@@ -3289,7 +3289,7 @@ export default function AgentDashboardPage() {
                   Register Walk-in / Assisted Lister Profile
                 </h3>
                 <p className="text-xs text-slate-500">
-                  As an authorized Rido agent, you can register fleet owners directly. All cash/transfers must be reconciled with official tariffs and accompanied by proof of payment.
+                  As an authorized GoRido agent, you can register fleet owners directly. All cash/transfers must be reconciled with official tariffs and accompanied by proof of payment.
                 </p>
               </div>
 
@@ -3449,7 +3449,7 @@ export default function AgentDashboardPage() {
                     <span>Mandatory Proof of Payment Verification</span>
                   </div>
                   <p className="text-[11px] text-slate-600">
-                    Rido audit rules require attaching the bank slip, JazzCash screenshot, or cash receipt voucher for all manual onboardings.
+                    GoRido audit rules require attaching the bank slip, JazzCash screenshot, or cash receipt voucher for all manual onboardings.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3602,7 +3602,7 @@ export default function AgentDashboardPage() {
                     Support, Fraud, Guidance &amp; Feedback Desk ({dbCustomerTickets.length})
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Live Neon DB tickets for Rido technical/profile help, subscription payments, fraud reports, missing-info mediation, feature guidance &amp; user suggestions.
+                    Live Neon DB tickets for GoRido technical/profile help, subscription payments, fraud reports, missing-info mediation, feature guidance &amp; user suggestions.
                   </p>
                 </div>
                 <button
@@ -3764,7 +3764,7 @@ export default function AgentDashboardPage() {
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      {currentAgent.desk || 'Punjab & Islamabad Operations Desk'} · Rido Staff Identity
+                      {currentAgent.desk || 'Punjab & Islamabad Operations Desk'} · GoRido Staff Identity
                     </p>
                   </div>
                 </div>
@@ -3781,7 +3781,7 @@ export default function AgentDashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Official Work Email</span>
-                  <span className="font-bold text-xs text-slate-900 mt-0.5 block truncate">{currentAgent.email || 'staff@safarpk.com'}</span>
+                  <span className="font-bold text-xs text-slate-900 mt-0.5 block truncate">{currentAgent.email || 'staff@gorido.co'}</span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Direct Contact Phone</span>
@@ -3879,10 +3879,10 @@ export default function AgentDashboardPage() {
               <div className="p-4 rounded-2xl bg-slate-900 text-white space-y-1.5 text-xs shadow-md">
                 <div className="flex items-center gap-2 font-bold text-amber-400">
                   <ShieldCheck className="w-4 h-4" />
-                  <span>Rido Staff Gateway & Quality Assurance Policy</span>
+                  <span>GoRido Staff Gateway & Quality Assurance Policy</span>
                 </div>
                 <p className="text-slate-300 text-[11px] leading-relaxed">
-                  Your session is authenticated via Rido Secure Internal Staff Gateway. All customer dispute resolutions, caller lookups, listing reviews, and onboarding outreach calls are securely logged for customer service quality assurance.
+                  Your session is authenticated via GoRido Secure Internal Staff Gateway. All customer dispute resolutions, caller lookups, listing reviews, and onboarding outreach calls are securely logged for customer service quality assurance.
                 </p>
               </div>
             </div>
@@ -4215,7 +4215,7 @@ export default function AgentDashboardPage() {
                     onClick={async () => {
                       const willDeact = !selectedCallerModal.isDeactivated;
                       const reason = willDeact
-                        ? prompt('Reason for profile deactivation:', 'Violation of Rido Policy')
+                        ? prompt('Reason for profile deactivation:', 'Violation of GoRido Policy')
                         : undefined;
                       if (willDeact && reason === null) return;
                       const res = await fetch('/api/admin/users', {

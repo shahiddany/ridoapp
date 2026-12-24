@@ -691,7 +691,7 @@ export default function ListingDetailPage() {
             comfortFeatures: Array.isArray(specs.comfortFeatures) ? specs.comfortFeatures : undefined,
             infotainmentFeatures: Array.isArray(specs.infotainmentFeatures) ? specs.infotainmentFeatures : undefined,
             features: hydratedFeatures,
-            description: l.description || `Fleet listing on Rido: ${l.title} in ${l.city}. Well maintained and ready for booking.`,
+            description: l.description || `Fleet listing on GoRido: ${l.title} in ${l.city}. Well maintained and ready for booking.`,
             images: Array.isArray(l.image_gallery) && l.image_gallery.length > 0
               ? l.image_gallery
               : ['https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?w=800&auto=format&fit=crop&q=80'],
@@ -873,8 +873,8 @@ export default function ListingDetailPage() {
     if (typeof navigator !== 'undefined' && (navigator as any).share) {
       try {
         await (navigator as any).share({
-          title: `${car.title} on Rido`,
-          text: `Check out this ${car.title} for rent in ${car.city} on Rido!`,
+          title: `${car.title} on GoRido`,
+          text: `Check out this ${car.title} for rent in ${car.city} on GoRido!`,
           url: shareUrl,
         });
         return;
@@ -1159,7 +1159,7 @@ export default function ListingDetailPage() {
     const weekRate = formatPrice(Math.round(car.dailyRate * 6.5));
     const monthRate = formatPrice(Math.round(car.dailyRate * 24));
     const serviceMode = withDriver ? (isPakistan ? 'with driver' : 'with captain') : 'self-drive';
-    const msg = `Hi, I would like to rent this car listed by ${car.hostName} on Rido: Car: ${car.title} (${serviceMode}) Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month Listing: ${listingUrl}`;
+    const msg = `Hi, I would like to rent this car listed by ${car.hostName} on GoRido: Car: ${car.title} (${serviceMode}) Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month Listing: ${listingUrl}`;
     const cleanNum = car.hostPhone.replace(/\D/g, '');
     const url = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(url, '_blank');
@@ -1313,7 +1313,7 @@ export default function ListingDetailPage() {
       const dayRate = formatPrice(car.dailyRate);
       const weekRate = formatPrice(Math.round(car.dailyRate * 6.5));
       const monthRate = formatPrice(Math.round(car.dailyRate * 24));
-      const rawMessageText = `Hi, I booked this car with ${car.hostName} on Rido (Booking Ref: *${bookingRef}*):\n• Car: ${car.title} (${
+      const rawMessageText = `Hi, I booked this car with ${car.hostName} on GoRido (Booking Ref: *${bookingRef}*):\n• Car: ${car.title} (${
         withDriver ? 'With Captain' : 'Self-Drive'
       })\n• Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month\n• Dates: ${pickFormatted} to ${returnFormatted} (${daysCount} days)\n• Estimated Total: ${totalCostStr}\n• Customer: ${customerName} (${customerPhone})\n• Listing: ${listingUrl}`;
       const targetWhatsAppUrl = getWhatsAppTargetUrl(car.hostWhatsapp || car.hostPhone, rawMessageText);
@@ -1806,7 +1806,7 @@ export default function ListingDetailPage() {
               hostName={car.hostName}
               storeHref={`/store/${getStoreSlugForOwner(car.hostName)}`}
               isVerified={Boolean(car.isVerified)}
-              subtitle={`${car.isVerified ? t('Checked by Rido', 'Checked by Rido') : t('Direct fleet partner', 'Direct partner')} · ${car.hostResponseTime || 'Replies quickly'}`}
+              subtitle={`${car.isVerified ? t('Checked by GoRido', 'Checked by GoRido') : t('Direct fleet partner', 'Direct partner')} · ${car.hostResponseTime || 'Replies quickly'}`}
               onCall={handleDirectHostCall}
               onChat={handleDirectChat}
             />
@@ -2229,7 +2229,7 @@ export default function ListingDetailPage() {
                 <div className="p-3 bg-[var(--mint)] rounded-2xl text-xs text-[var(--gd)] flex items-center justify-between">
                   <div>
                     <span className="font-bold block">{t('Pay in hand', 'Haath mein paise')} ({daysCount}d):</span>
-                    <span className="text-[11px] opacity-80">{t('No advance payment on Rido', 'Rido par koi advance nahi')}</span>
+                    <span className="text-[11px] opacity-80">{t('No advance payment on GoRido', 'GoRido par koi advance nahi')}</span>
                   </div>
                   <span className="font-heading font-extrabold text-base">{formatPrice(calculateTotal())}</span>
                 </div>

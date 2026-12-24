@@ -144,12 +144,12 @@ export function generateCustomerFollowUpWhatsAppText(meta: BookingMetadata): str
     return [
       `Assalam-o-Alaikum ${provider}!`,
       `My name is ${meta.customerName} (${meta.customerPhone}).`,
-      `I am contacting you from Rido regarding your chauffeur service (Ref: ${meta.bookingRef}):`,
+      `I am contacting you from GoRido regarding your chauffeur service (Ref: ${meta.bookingRef}):`,
       `• Service: ${meta.itemName}`,
       meta.pickupDate ? `• Scheduled: ${meta.pickupDate} ${meta.duration ? `(${meta.duration})` : ''}` : '',
       meta.customerCity ? `• City: ${meta.customerCity}` : '',
       meta.totalEstimate ? `• Estimated Rate: ${meta.totalEstimate}` : '',
-      `I sent a message on Rido chat earlier. Following up directly here on WhatsApp. Are you available for this duty?`,
+      `I sent a message on GoRido chat earlier. Following up directly here on WhatsApp. Are you available for this duty?`,
     ].filter(Boolean).join('\n');
   }
 
@@ -157,7 +157,7 @@ export function generateCustomerFollowUpWhatsAppText(meta: BookingMetadata): str
     return [
       `Assalam-o-Alaikum ${provider}!`,
       `My name is ${meta.customerName} (${meta.customerPhone}).`,
-      `I am inquiring from Rido regarding a commuter seat (Ref: ${meta.bookingRef}):`,
+      `I am inquiring from GoRido regarding a commuter seat (Ref: ${meta.bookingRef}):`,
       `• Route: ${meta.itemName}`,
       meta.customerCity ? `• City: ${meta.customerCity}` : '',
       `Could you please confirm seat availability and pickup timing?`,
@@ -168,7 +168,7 @@ export function generateCustomerFollowUpWhatsAppText(meta: BookingMetadata): str
     return [
       `Assalam-o-Alaikum ${provider}!`,
       `My name is ${meta.customerName} (${meta.customerPhone}).`,
-      `I am contacting you from Rido regarding cargo & house shifting (Ref: ${meta.bookingRef}):`,
+      `I am contacting you from GoRido regarding cargo & house shifting (Ref: ${meta.bookingRef}):`,
       `• Vehicle/Service: ${meta.itemName}`,
       meta.pickupDate ? `• Moving Date: ${meta.pickupDate}` : '',
       meta.customerCity ? `• City: ${meta.customerCity}` : '',
@@ -180,7 +180,7 @@ export function generateCustomerFollowUpWhatsAppText(meta: BookingMetadata): str
   const lines = [
     `Assalam-o-Alaikum ${provider}!`,
     `My name is ${meta.customerName} (${meta.customerPhone}).`,
-    `I sent you a booking inquiry on Rido chat (Ref: ${meta.bookingRef}):`,
+    `I sent you a booking inquiry on GoRido chat (Ref: ${meta.bookingRef}):`,
     `• Interested in: ${meta.itemName} ${meta.serviceMode ? `(${meta.serviceMode})` : ''}`,
   ];
   if (meta.customerCity) lines.push(`• City/Area: ${meta.customerCity}`);
@@ -188,7 +188,7 @@ export function generateCustomerFollowUpWhatsAppText(meta: BookingMetadata): str
     lines.push(`• Scheduled: ${meta.pickupDate} ${meta.returnDate ? `to ${meta.returnDate}` : ''} ${meta.duration ? `(${meta.duration})` : ''}`);
   }
   if (meta.totalEstimate) lines.push(`• Total Estimate: ${meta.totalEstimate}`);
-  lines.push(`I sent a message on the Rido chat earlier. Following up directly here on WhatsApp. Are you available?`);
+  lines.push(`I sent a message on the GoRido chat earlier. Following up directly here on WhatsApp. Are you available?`);
   return lines.join('\n');
 }
 
@@ -203,15 +203,15 @@ export function generateCustomerFollowUpWhatsAppText(meta: BookingMetadata): str
 export function generateOwnerFollowUpWhatsAppText(meta: BookingMetadata): string {
   const cat = meta.category || 'rent_a_car';
   const cust = meta.customerName || 'Valued Customer';
-  const ref = meta.bookingRef || 'Rido';
+  const ref = meta.bookingRef || 'GoRido';
 
   if (cat === 'rent_a_car') {
-    const comp = meta.providerName || 'Rido Rent a Car';
+    const comp = meta.providerName || 'GoRido Rent a Car';
     const mgr = meta.providerManager || 'Fleet Manager';
     return [
       `Assalam-o-Alaikum ${cust}!`,
       `This is ${mgr} from ${comp}.`,
-      `Regarding your vehicle booking inquiry on Rido (Ref: ${ref}) for ${meta.itemName} ${meta.serviceMode ? `(${meta.serviceMode})` : ''} from ${meta.pickupDate || 'your dates'} ${meta.returnDate ? `to ${meta.returnDate}` : ''} ${meta.duration ? `(${meta.duration})` : ''} in ${meta.customerCity || 'your city'}.`,
+      `Regarding your vehicle booking inquiry on GoRido (Ref: ${ref}) for ${meta.itemName} ${meta.serviceMode ? `(${meta.serviceMode})` : ''} from ${meta.pickupDate || 'your dates'} ${meta.returnDate ? `to ${meta.returnDate}` : ''} ${meta.duration ? `(${meta.duration})` : ''} in ${meta.customerCity || 'your city'}.`,
       `Are you still looking for this vehicle or interested? We have this car ready for you and can confirm your reservation right away.`,
     ].join('\n');
   }
@@ -219,7 +219,7 @@ export function generateOwnerFollowUpWhatsAppText(meta: BookingMetadata): string
   if (cat === 'driver') {
     return [
       `Assalam-o-Alaikum ${cust}!`,
-      `This is ${meta.providerName} (Professional Chauffeur on Rido).`,
+      `This is ${meta.providerName} (Professional Chauffeur on GoRido).`,
       `Regarding your driver hiring inquiry (Ref: ${ref}) for ${meta.pickupDate || 'your scheduled date'} in ${meta.customerCity || 'your city'}.`,
       `Are you still looking for a professional driver or interested? I am available and ready for your duty.`,
     ].join('\n');
@@ -246,7 +246,7 @@ export function generateOwnerFollowUpWhatsAppText(meta: BookingMetadata): string
   // city_to_city or general
   return [
     `Assalam-o-Alaikum ${cust}!`,
-    `This is ${meta.providerName} from Rido.`,
+    `This is ${meta.providerName} from GoRido.`,
     `Regarding your intercity ride booking (Ref: ${ref}) for ${meta.itemName} on ${meta.pickupDate || 'your date'}.`,
     `Are you still looking for this ride or interested? We can confirm your vehicle now.`,
   ].join('\n');
@@ -1369,14 +1369,14 @@ export function recordChatDirectHandoff({
   const now = Date.now();
   const text =
     channel === 'WHATSAPP'
-      ? `📲 Direct WhatsApp Handoff (${actorName}): You are now in direct WhatsApp contact with the provider. Rido no longer has records of your off-platform negotiation or booking confirmation until accepted here.`
-      : `📞 Direct Call Handoff (${actorName}): You are now in direct phone contact with the provider. Rido cannot track off-platform call negotiations until accepted here.`;
+      ? `📲 Direct WhatsApp Handoff (${actorName}): You are now in direct WhatsApp contact with the provider. GoRido no longer has records of your off-platform negotiation or booking confirmation until accepted here.`
+      : `📞 Direct Call Handoff (${actorName}): You are now in direct phone contact with the provider. GoRido cannot track off-platform call negotiations until accepted here.`;
 
   const sysMsg: ChatMessage = {
     id: `msg-sys-${now}-${Math.floor(Math.random() * 1000)}`,
     conversationId,
     senderId: 'system',
-    senderName: 'Rido Audit',
+    senderName: 'GoRido Audit',
     senderRole: actorRole,
     receiverId: 'all',
     receiverName: 'All Participants',
@@ -1457,7 +1457,7 @@ export function acceptChatBooking(conversationId: string, listerName: string): C
     id: `msg-conf-${now}-${Math.floor(Math.random() * 1000)}`,
     conversationId,
     senderId: activeActor?.id || 'system',
-    senderName: listerName || 'Rido Booking',
+    senderName: listerName || 'GoRido Booking',
     senderRole: (activeActor?.role as any) || 'LISTER',
     receiverId: customerId,
     receiverName: customerName,

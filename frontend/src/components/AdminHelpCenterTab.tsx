@@ -326,7 +326,7 @@ export function AdminHelpCenterTab() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
           <label className="flex flex-col gap-1">
-            <span className="text-[11px] font-bold text-slate-400">Footer About Rido Description</span>
+            <span className="text-[11px] font-bold text-slate-400">Footer About GoRido Description</span>
             <textarea suppressHydrationWarning
               rows={2}
               value={config.footerDescription}
@@ -474,7 +474,7 @@ export function AdminHelpCenterTab() {
                 required
                 value={newFaqQuestion}
                 onChange={(e) => setNewFaqQuestion(e.target.value)}
-                placeholder="e.g. How can a rental partner hire a Rido driver?"
+                placeholder="e.g. How can a rental partner hire a GoRido driver?"
                 className="h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold outline-none focus:border-emerald-500"
               />
             </label>

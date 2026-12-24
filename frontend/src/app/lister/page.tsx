@@ -1608,11 +1608,11 @@ export default function ListerDashboardPage() {
     fleet: { title: 'Your cars', subtitle: 'Manage your live, paused & in-review fleet' },
     requests: { title: 'Customer requests', subtitle: 'Accept or decline online car bookings' },
     ledger: { title: 'Trip log', subtitle: 'Direct & online rental log + Customer Finder' },
-    add_vehicle: { title: 'Post a car', subtitle: 'Publish a vehicle to the Rido marketplace' },
+    add_vehicle: { title: 'Post a car', subtitle: 'Publish a vehicle to the GoRido marketplace' },
     intercity: { title: 'City to city routes', subtitle: 'Scheduled carpool seats & full private trips' },
     analytics: { title: 'Views and clicks', subtitle: 'Real views, WhatsApp, calls & booking clicks' },
     availability: { title: 'Busy dates', subtitle: 'Block dates when a car is out or unavailable' },
-    team: { title: 'Drivers team', subtitle: 'Manage company drivers or hire Rido captains' },
+    team: { title: 'Drivers team', subtitle: 'Manage company drivers or hire GoRido captains' },
     profile: { title: 'Storefront and map', subtitle: 'Showroom location, business papers & encrypted link' },
     subscription: { title: 'Plan and invoices', subtitle: 'Subscription pass, featured quota & payment history' },
     settings: { title: 'Settings', subtitle: 'Account details, auto-reply & support tickets' },
@@ -2177,7 +2177,7 @@ export default function ListerDashboardPage() {
               <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-2xl flex items-start gap-3">
                 <Navigation className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
                 <div className="text-xs text-blue-900 leading-relaxed space-y-1">
-                  <p className="font-bold">How City-to-City Intercity Works on Rido:</p>
+                  <p className="font-bold">How City-to-City Intercity Works on GoRido:</p>
                   <p className="text-blue-800">
                     <strong>1. Seat Sharing (Carpool):</strong> Traveling with spare seats (e.g. Karachi ➔ Hyderabad or Lahore ➔ Islamabad)? Set a per-seat fare (e.g. Rs. 1,500/seat) and number of available seats. Passengers can call or WhatsApp to join.
                   </p>
@@ -2194,7 +2194,7 @@ export default function ListerDashboardPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                   <span>Your Published Intercity Routes ({listerIntercityRides.length})</span>
-                  <span className="text-emerald-600 font-medium">Live on Rido Marketplace</span>
+                  <span className="text-emerald-600 font-medium">Live on GoRido Marketplace</span>
                 </div>
 
                 {listerIntercityRides.length > 0 ? (
@@ -4492,7 +4492,7 @@ export default function ListerDashboardPage() {
                     <div className="flex items-center gap-2">
                       <MapPin className="w-4 h-4 text-slate-700" />
                       <div>
-                        <span className="font-bold text-slate-900 text-xs block">Rido wants to</span>
+                        <span className="font-bold text-slate-900 text-xs block">GoRido wants to</span>
                         <span className="text-[11px] text-slate-600">Know your pickup location</span>
                       </div>
                     </div>

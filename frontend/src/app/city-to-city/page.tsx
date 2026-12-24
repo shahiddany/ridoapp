@@ -36,7 +36,8 @@ function CityToCityContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useUiPreferences();
-  const { formatPrice } = useCountry();
+  const { formatPrice, detectedCity, country } = useCountry();
+  const explicitFromParam = searchParams?.get('from');
 
   const [searchState, setSearchState] = useState<UnifiedSearchState>({
     service: 'CITY_TO_CITY',
@@ -69,6 +70,17 @@ function CityToCityContent() {
   const [loadingRides, setLoadingRides] = useState<boolean>(true);
   const [savedRideIds, setSavedRideIds] = useState<string[]>([]);
   const [isCustomerRole, setIsCustomerRole] = useState(false);
+
+  useEffect(() => {
+    if (explicitFromParam || !detectedCity) return;
+    const pkCities = country?.cities || [];
+    const matched = pkCities.find(
+      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
+    );
+    if (matched) {
+      setSearchState((prev) => (!prev.fromCity ? { ...prev, fromCity: matched } : prev));
+    }
+  }, [detectedCity, explicitFromParam, country?.cities]);
 
   useEffect(() => {
     const syncRole = () => {
@@ -271,7 +283,7 @@ function CityToCityContent() {
       type: 'WHATSAPP_CLICK',
     });
 
-    const rawMsg = `Assalam-o-Alaikum ${ride.op}, I found your route ${ride.fromCity} → ${ride.toCity} (${ride.car}) on Rido. Is it available${
+    const rawMsg = `Assalam-o-Alaikum ${ride.op}, I found your route ${ride.fromCity} → ${ride.toCity} (${ride.car}) on GoRido. Is it available${
       searchState.pickupDate ? ` on ${searchState.pickupDate}` : ''
     }?`;
     window.open(getWhatsAppTargetUrl(ride.whatsapp || ride.phone, rawMsg), '_blank');
@@ -354,7 +366,7 @@ function CityToCityContent() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <h1 className="font-heading font-extrabold text-2xl md:text-3xl text-[var(--ink)]">
-              {t('City to city rides', 'Sheher se sheher safar')}
+              {t('City to city rides', 'Sheher se sheher ride')}
             </h1>
             <p className="text-sm text-[var(--mut)] mt-0.5">
               {t(

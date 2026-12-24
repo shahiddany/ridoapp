@@ -806,7 +806,7 @@ export function MobileHomeNativeView({
       {/* ========================================================================= */}
       {!isFilteredResultsView ? (
         <header className="sticky top-0 z-40 bg-white border-b border-[#EEF0F2] px-3.5 pt-2.5 pb-2.5 flex flex-col gap-2 shadow-2xs">
-          {/* Row 1: Hamburger Menu (Left) + Rido Logo (Center) + Bell & Avatar (Right) */}
+          {/* Row 1: Hamburger Menu (Left) + GoRido Logo (Center) + Bell & Avatar (Right) */}
           <div className="flex items-center justify-between gap-2 h-11">
             <button
               type="button"
@@ -821,16 +821,16 @@ export function MobileHomeNativeView({
               {branding.mobileLogoUrl || branding.desktopLogoUrl ? (
                 <img
                   src={branding.mobileLogoUrl || branding.desktopLogoUrl}
-                  alt={branding.portalName || 'Rido'}
+                  alt={branding.portalName || 'GoRido'}
                   className="h-7 w-auto max-w-[130px] object-contain"
                 />
               ) : (
                 <div className="flex items-center gap-2">
                   <span className="w-7 h-7 rounded-xl bg-[#0B6B4F] text-white flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0">
-                    {(branding.portalName || 'Rido').charAt(0).toUpperCase()}
+                    {(branding.portalName || 'GoRido').charAt(0).toUpperCase()}
                   </span>
                   <span className="font-heading font-black text-lg tracking-tight text-[#101828] leading-none whitespace-nowrap">
-                    {branding.portalName || 'Rido'}
+                    {branding.portalName || 'GoRido'}
                   </span>
                 </div>
               )}
@@ -1280,7 +1280,7 @@ export function MobileHomeNativeView({
                           </a>
                           <a
                             href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                              `Assalam o Alaikum, inquiring about ${car.name} (${car.price}/day) in ${car.city} on Rido.`
+                              `Assalam o Alaikum, inquiring about ${car.name} (${car.price}/day) in ${car.city} on GoRido.`
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -1439,7 +1439,7 @@ export function MobileHomeNativeView({
                           </a>
                           <a
                             href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                              `Assalam o Alaikum, inquiring about driver duty (${driver.city12 || 'city duty'}/12h) in ${driver.city || 'Pakistan'} on Rido.`
+                              `Assalam o Alaikum, inquiring about driver duty (${driver.city12 || 'city duty'}/12h) in ${driver.city || 'Pakistan'} on GoRido.`
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -1639,7 +1639,7 @@ export function MobileHomeNativeView({
                         <a
                           href={getWhatsAppTargetUrl(
                             ride.whatsapp || ride.phone,
-                            `Assalam o Alaikum, inquiring about City-to-City ride from ${ride.fromCity} to ${ride.toCity} on Rido.`
+                            `Assalam o Alaikum, inquiring about City-to-City ride from ${ride.fromCity} to ${ride.toCity} on GoRido.`
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -1815,7 +1815,7 @@ export function MobileHomeNativeView({
                         </a>
                         <a
                           href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                            `Assalam o Alaikum, inquiring about Shuttle Route (${shuttle.from} to ${shuttle.to}) on Rido.`
+                            `Assalam o Alaikum, inquiring about Shuttle Route (${shuttle.from} to ${shuttle.to}) on GoRido.`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -1969,7 +1969,7 @@ export function MobileHomeNativeView({
                         </a>
                         <a
                           href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                            `Assalam o Alaikum, inquiring about shifting/moving service (${mover.name}) in ${mover.city} on Rido.`
+                            `Assalam o Alaikum, inquiring about shifting/moving service (${mover.name}) in ${mover.city} on GoRido.`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"

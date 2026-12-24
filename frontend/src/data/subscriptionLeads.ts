@@ -208,7 +208,7 @@ export function generateWhatsAppOnboardingUrl(user: RegisteredUser, agentName: s
 
   const text =
     `Assalam-o-Alaikum ${user.name}!\n\n` +
-    `I am ${agentName} from the Rido Onboarding Team. We noticed you recently registered your profile (*${user.businessName || user.name}*) as a ${roleName} in ${user.city}.\n\n` +
+    `I am ${agentName} from the GoRido Onboarding Team. We noticed you recently registered your profile (*${user.businessName || user.name}*) as a ${roleName} in ${user.city}.\n\n` +
     `Your profile is ready, but your subscription is not yet active. Activating your plan unlocks:\n` +
     `• Instant LIVE publication of your vehicles & services\n` +
     `• Direct WhatsApp inquiries and phone calls from verified customers\n` +

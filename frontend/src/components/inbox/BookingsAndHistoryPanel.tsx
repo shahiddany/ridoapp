@@ -100,7 +100,7 @@ export function BookingsAndHistoryPanel({
       if (!existing || at > existing.lastAt) {
         byPerson.set(key, {
           name: who.name,
-          vehicle: row.vehicle_title || row.listing_title || 'Rido Booking',
+          vehicle: row.vehicle_title || row.listing_title || 'GoRido Booking',
           lastAt: at,
           booked: true,
           convId: `booking-${row.booking_reference}`,
@@ -147,7 +147,7 @@ export function BookingsAndHistoryPanel({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <span className="font-mono text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">{row.booking_reference}</span>
-            <h4 className="font-bold text-xs text-slate-900 truncate mt-1">{row.vehicle_title || row.listing_title || 'Rido Booking'}</h4>
+            <h4 className="font-bold text-xs text-slate-900 truncate mt-1">{row.vehicle_title || row.listing_title || 'GoRido Booking'}</h4>
             <p className="text-[11px] text-slate-500">
               {shortDate(row.start_date)} to {shortDate(row.end_date)} · {who.name}
             </p>

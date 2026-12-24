@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       );
 
       const totalAmount = parseFloat(trip.per_seat_fare_pkr) * requestedSeats;
-      const bookingRef = `SAFAR-IC-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+      const bookingRef = `GORIDO-IC-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
       const departureDate = new Date(trip.departure_time).toISOString().split('T')[0];
 
       const cleanPickup = sanitizePlainText(pickupLocation, 200) || `${trip.origin_city} Terminal`;

@@ -234,7 +234,7 @@ export default function MoverDetailPage() {
       notes: `WhatsApp inquiry for moving with ${mover.name} (Estimated: ${formatPrice(estimatedCost)})`,
     });
 
-    const text = `Assalam-o-Alaikum ${mover.name},\n\nI am contacting you from Rido regarding Home Shifting & Cargo:\n• Scope: ${houseSize}\n• Approximate Distance: ${estimatedKm} km\n• Helpers Required: ${helpersCount}\n• Estimated Total: ${formatPrice(estimatedCost)}\n\nPlease provide your final quotation and schedule availability.`;
+    const text = `Assalam-o-Alaikum ${mover.name},\n\nI am contacting you from GoRido regarding Home Shifting & Cargo:\n• Scope: ${houseSize}\n• Approximate Distance: ${estimatedKm} km\n• Helpers Required: ${helpersCount}\n• Estimated Total: ${formatPrice(estimatedCost)}\n\nPlease provide your final quotation and schedule availability.`;
     const waUrl = getWhatsAppTargetUrl(mover.whatsapp || mover.phone, text);
     window.open(waUrl, '_blank');
   };
@@ -609,7 +609,7 @@ export default function MoverDetailPage() {
             type="button"
             onClick={handleDirectChat}
             className="h-11 px-4 bg-white hover:bg-slate-50 text-orange-900 border border-orange-300 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition active:scale-[0.99] cursor-pointer shrink-0"
-            title="Chat directly on Rido"
+            title="Chat directly on GoRido"
           >
             <MessageSquare className="w-4 h-4 text-[#C2410C] fill-orange-100 shrink-0" />
             <span>Chat</span>
@@ -795,7 +795,7 @@ export default function MoverDetailPage() {
               {policiesOpen && (
                 <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 text-xs text-slate-600 leading-relaxed space-y-2 animate-in fade-in">
                   <p>
-                    <strong>Notice:</strong> Rido provides a direct communication bridge between homeowners and independent moving fleets.
+                    <strong>Notice:</strong> GoRido provides a direct communication bridge between homeowners and independent moving fleets.
                   </p>
                   <p>
                     Confirm fragile item packing, packing boxes, and building floor elevation surcharges directly with the mover prior to loading. Direct settlement upon job completion.

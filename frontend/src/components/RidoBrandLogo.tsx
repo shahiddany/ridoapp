@@ -44,7 +44,8 @@ export function RidoBrandLogo({
   }, []);
 
   const useDarkAsset = isDark || onDarkSurface;
-  const brandName = branding.portalName || 'Rido';
+  const rawBrandName = branding.portalName || 'GoRido';
+  const brandName = /^(safar(pk)?|rido)$/i.test(rawBrandName.trim()) ? 'GoRido' : rawBrandName;
   const accentHex = branding.primaryColorHex || '#0B6B4F';
 
   let resolvedLogoUrl = '';
@@ -83,10 +84,10 @@ export function RidoBrandLogo({
 
   const badgeSize =
     variant === 'splash'
-      ? 'w-20 h-20 rounded-[24px] text-4xl'
+      ? 'w-20 h-20 rounded-[24px] text-3xl'
       : size === 'sm' || variant === 'mobile'
-      ? 'w-8 h-8 rounded-[11px] text-[17px]'
-      : 'w-10 h-10 rounded-[14px] text-[21px]';
+      ? 'w-8 h-8 rounded-[11px] text-[13.5px]'
+      : 'w-10 h-10 rounded-[14px] text-[16px]';
 
   const textSize =
     variant === 'splash'
@@ -94,6 +95,9 @@ export function RidoBrandLogo({
       : size === 'sm' || variant === 'mobile'
       ? 'text-[19px]'
       : 'text-[23px]';
+
+  const isGoRidoName = /^go\s*rido$/i.test(brandName.trim());
+  const badgeGlyph = isGoRidoName ? 'GR' : brandName.charAt(0).toUpperCase();
 
   const fallbackNode = (
     <span className={`inline-flex items-center gap-2 select-none ${className}`}>
@@ -103,18 +107,29 @@ export function RidoBrandLogo({
             ? { backgroundColor: '#FFFFFF', color: accentHex }
             : { backgroundColor: accentHex, color: '#FFFFFF' }
         }
-        className={`${badgeSize} keep-light inline-flex items-center justify-center font-heading font-extrabold leading-none shrink-0`}
+        className={`${badgeSize} keep-light inline-flex items-center justify-center font-heading font-extrabold tracking-tighter leading-none shrink-0`}
       >
-        {brandName.charAt(0).toUpperCase()}
+        {badgeGlyph}
       </span>
       <span className="inline-flex flex-col leading-none">
-        <span
-          className={`font-heading font-extrabold tracking-tight ${textSize} ${
-            onDarkSurface ? 'text-white' : 'text-[var(--ink)]'
-          }`}
-        >
-          {brandName}
-        </span>
+        {isGoRidoName ? (
+          <span
+            className={`font-heading font-extrabold tracking-tight ${textSize} ${
+              onDarkSurface ? 'text-white' : 'text-[var(--ink)]'
+            }`}
+          >
+            <span className={onDarkSurface ? 'text-[#7EE8C4]' : 'text-[var(--a)]'}>Go</span>
+            <span>Rido</span>
+          </span>
+        ) : (
+          <span
+            className={`font-heading font-extrabold tracking-tight ${textSize} ${
+              onDarkSurface ? 'text-white' : 'text-[var(--ink)]'
+            }`}
+          >
+            {brandName}
+          </span>
+        )}
         {subtitle && (
           <span
             className={`text-[11px] font-semibold mt-0.5 tracking-wide ${

@@ -567,7 +567,7 @@ function IntercityPortalContent() {
         const resolvedMod = String(t.moderation_status || 'PENDING_APPROVAL').toUpperCase();
         showNotificationBanner(
           resolvedMod === 'APPROVED'
-            ? `✅ Route ${fromCity} ➔ ${toCity} is now LIVE on Rido!`
+            ? `✅ Route ${fromCity} ➔ ${toCity} is now LIVE on GoRido!`
             : wasRejectedEdit
               ? `⏳ Revised route ${fromCity} ➔ ${toCity} re-submitted to Admin for approval! Safety review completes within 24 working hours.`
               : isEditingDb
@@ -1172,7 +1172,7 @@ function IntercityPortalContent() {
                         })()}
                         <a
                           href={`https://wa.me/${route.whatsapp}?text=${encodeURIComponent(
-                            `Assalam o Alaikum, inquiring about ${route.fromCity} to ${route.toCity} ride on Rido.`
+                            `Assalam o Alaikum, inquiring about ${route.fromCity} to ${route.toCity} ride on GoRido.`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -1532,7 +1532,7 @@ function IntercityPortalContent() {
                     </a>
                     <a
                       href={`https://wa.me/${inq.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                        `Assalam o Alaikum ${inq.passengerName}, regarding your seat request for ${inq.route} on Rido.`
+                        `Assalam o Alaikum ${inq.passengerName}, regarding your seat request for ${inq.route} on GoRido.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"

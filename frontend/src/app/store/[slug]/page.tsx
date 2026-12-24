@@ -242,14 +242,14 @@ export default function StorefrontPage() {
             Partner Storefront Temporarily Paused
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            This partner’s profile and listings are currently paused. Please contact the Rido Support Team for assistance or explore other verified partners on Rido.
+            This partner’s profile and listings are currently paused. Please contact the GoRido Support Team for assistance or explore other verified partners on GoRido.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
               href="/help"
               className="px-5 py-2.5 bg-[#0B6B4F] text-white rounded-xl font-bold text-xs"
             >
-              Contact Rido Support Team
+              Contact GoRido Support Team
             </Link>
             <Link
               href="/"
@@ -281,7 +281,7 @@ export default function StorefrontPage() {
 
   const handleShareWhatsApp = () => {
     const text = encodeURIComponent(
-      `Check out ${store.name} on Rido! View their complete active fleet & service listings here: ${currentStoreUrl}`
+      `Check out ${store.name} on GoRido! View their complete active fleet & service listings here: ${currentStoreUrl}`
     );
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
@@ -326,7 +326,7 @@ export default function StorefrontPage() {
       notes: `Direct WhatsApp message from store ${store.name}`,
     });
     const cleanNum = store.whatsapp.replace(/\D/g, '');
-    const msg = `Assalam-o-Alaikum ${store.name}! I visited your official Store on Rido. I want to inquire about your active listings and availability.`;
+    const msg = `Assalam-o-Alaikum ${store.name}! I visited your official Store on GoRido. I want to inquire about your active listings and availability.`;
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
   };
@@ -350,7 +350,7 @@ export default function StorefrontPage() {
     const dayRate = formatPrice(car.priceNum);
     const weekRate = formatPrice(Math.round(car.priceNum * 6.5));
     const monthRate = formatPrice(Math.round(car.priceNum * 24));
-    const msg = `Hi, I would like to rent this car listed by ${store.name} on Rido: Car: ${car.name} (${car.specs}) Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month Listing: ${listingUrl}`;
+    const msg = `Hi, I would like to rent this car listed by ${store.name} on GoRido: Car: ${car.name} (${car.specs}) Price: ${dayRate}/day or ${weekRate}/week or ${monthRate}/month Listing: ${listingUrl}`;
     const cleanNum = (store.whatsapp || store.phone).replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -372,7 +372,7 @@ export default function StorefrontPage() {
     });
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const routeUrl = `${origin}/city-to-city/${ride.id}`;
-    const msg = `Hi, I would like to book a ride with ${store.name} on Rido: Route: ${ride.fromCity} to ${ride.toCity} Vehicle: ${ride.car} Rates: One-Way: ${formatPrice(ride.one)} | Return: ${formatPrice(ride.ret)} Route Details: ${routeUrl}`;
+    const msg = `Hi, I would like to book a ride with ${store.name} on GoRido: Route: ${ride.fromCity} to ${ride.toCity} Vehicle: ${ride.car} Rates: One-Way: ${formatPrice(ride.one)} | Return: ${formatPrice(ride.ret)} Route Details: ${routeUrl}`;
     const cleanNum = (ride.whatsapp || ride.phone || store.phone).replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -394,7 +394,7 @@ export default function StorefrontPage() {
     });
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const shuttleUrl = `${origin}/shuttles/${shuttle.id}`;
-    const msg = `Hi, I would like to reserve a monthly seat with ${store.name} on Rido: Route: ${shuttle.from} to ${shuttle.to} Vehicle: ${shuttle.van} Monthly Fare: ${shuttle.fare} Timing: ${shuttle.timing} Route Details: ${shuttleUrl}`;
+    const msg = `Hi, I would like to reserve a monthly seat with ${store.name} on GoRido: Route: ${shuttle.from} to ${shuttle.to} Vehicle: ${shuttle.van} Monthly Fare: ${shuttle.fare} Timing: ${shuttle.timing} Route Details: ${shuttleUrl}`;
     const cleanNum = (shuttle.whatsapp || shuttle.phone || store.phone).replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -416,7 +416,7 @@ export default function StorefrontPage() {
     });
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rido.pk';
     const moverUrl = `${origin}/movers/${mover.id}`;
-    const msg = `Hi, I would like to hire cargo shifting logistics with ${store.name} on Rido: Category: ${mover.category} Truck: ${mover.trucks} Rates: Base: ${mover.base} | Per KM: ${mover.km} | Helper: ${mover.helper} Details: ${moverUrl}`;
+    const msg = `Hi, I would like to hire cargo shifting logistics with ${store.name} on GoRido: Category: ${mover.category} Truck: ${mover.trucks} Rates: Base: ${mover.base} | Per KM: ${mover.km} | Helper: ${mover.helper} Details: ${moverUrl}`;
     const cleanNum = (mover.whatsapp || mover.phone || store.phone).replace(/\D/g, '');
     const targetUrl = getWhatsAppTargetUrl(cleanNum, msg);
     window.open(targetUrl, '_blank');
@@ -622,7 +622,7 @@ export default function StorefrontPage() {
                       </span>
                     </div>
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
-                      This service provider's storefront ({store.name}) is temporarily paused for scheduled subscription renewal. In accordance with Rido marketplace policies, vehicle inventory and direct WhatsApp contact are temporarily on hold until the partner subscription is renewed.
+                      This service provider's storefront ({store.name}) is temporarily paused for scheduled subscription renewal. In accordance with GoRido marketplace policies, vehicle inventory and direct WhatsApp contact are temporarily on hold until the partner subscription is renewed.
                     </p>
                   </div>
                 </div>
@@ -664,7 +664,7 @@ export default function StorefrontPage() {
                   </Link>
 
                   <a
-                    href={`https://wa.me/923000000001?text=${encodeURIComponent(`Assalam-o-Alaikum Rido Platform Administration, I need assistance renewing/activating subscription for partner store: ${store.name} (${store.slug})`)}`}
+                    href={`https://wa.me/923000000001?text=${encodeURIComponent(`Assalam-o-Alaikum GoRido Platform Administration, I need assistance renewing/activating subscription for partner store: ${store.name} (${store.slug})`)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="px-4 py-2.5 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5"

@@ -1,7 +1,7 @@
 {
-  "name": "Rido — Vehicle Rental & Transport Marketplace",
-  "short_name": "Rido",
-  "description": "Vehicle Rentals, Pick & Drop, City to City Rides & Home Shifting Marketplace",
+  "name": "GoRido — Cars, Drivers & Rides Marketplace",
+  "short_name": "GoRido",
+  "description": "Direct Car Rentals, Private Drivers, City to City Rides, Pick & Drop Vans & Home Shifting Marketplace",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -283,7 +283,7 @@ export function StaffTicketThreadDrawer({
               {waDigits && (
                 <a
                   href={`https://wa.me/${waDigits}?text=${encodeURIComponent(
-                    `Assalam-o-Alaikum ${registeredName}, Rido Support here regarding your ticket ${ticket.ticket_ref || ''}.`
+                    `Assalam-o-Alaikum ${registeredName}, GoRido Support here regarding your ticket ${ticket.ticket_ref || ''}.`
                   )}`}
                   target="_blank"
                   rel="noreferrer"
@@ -426,8 +426,8 @@ export function StaffTicketThreadDrawer({
               <option value="Appreciated User Feedback & Logged for Product Team">Appreciated Feedback &amp; Logged for Improvement</option>
               <option value="Missing Info Clarified Between Both Parties">Missing Info Clarified Between Both Parties</option>
               <option value="Fraud Report Reviewed & Account Action Taken">Fraud Report Reviewed &amp; Action Taken</option>
-              <option value="Rido Subscription / Payment Verified & Activated">Rido Subscription Payment Verified &amp; Activated</option>
-              <option value="Direct-Dealing Claim (Outside Rido Liability Scope)">Direct-Dealing Money/Damage Claim (Outside Rido Scope)</option>
+              <option value="GoRido Subscription / Payment Verified & Activated">GoRido Subscription Payment Verified &amp; Activated</option>
+              <option value="Direct-Dealing Claim (Outside GoRido Liability Scope)">Direct-Dealing Money/Damage Claim (Outside GoRido Scope)</option>
               <option value="Resolved on Direct Phone Call">Resolved on Direct Phone Call</option>
               <option value="Duplicate Ticket (Already Handled)">Duplicate Ticket (Already Handled)</option>
               <option value="No Response from User After Follow-up">No Response from User After Follow-up</option>

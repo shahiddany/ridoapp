@@ -99,8 +99,8 @@ export default function LegalPage() {
           p: 'Listers must visually inspect the original physical CNIC and driving licence of the renter. Renters should inspect the original vehicle registration smart card.',
         },
         {
-          h: '3. Keep Conversations on WhatsApp & Rido Inbox',
-          p: 'Preserve all messages, pickup dates, rates, and condition receipts on WhatsApp or the Rido chat thread as verifiable evidence in case of any dispute.',
+          h: '3. Keep Conversations on WhatsApp & GoRido Inbox',
+          p: 'Preserve all messages, pickup dates, rates, and condition receipts on WhatsApp or the GoRido chat thread as verifiable evidence in case of any dispute.',
         },
       ],
     },

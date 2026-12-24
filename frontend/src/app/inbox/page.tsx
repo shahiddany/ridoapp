@@ -426,7 +426,7 @@ function InboxContent() {
     customerCity: activeUser?.city || 'Lahore',
     providerName: isViewerCustomer
       ? partnerName
-      : activeUser?.businessName || activeUser?.name || 'Rido Host',
+      : activeUser?.businessName || activeUser?.name || 'GoRido Host',
     providerManager: isViewerCustomer
       ? partnerName
       : activeUser?.name || 'Fleet Manager',

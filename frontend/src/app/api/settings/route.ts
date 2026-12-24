@@ -487,7 +487,7 @@ export async function POST(req: NextRequest) {
       };
       const rawHex = typeof b.primaryColorHex === 'string' ? b.primaryColorHex.trim() : '';
       const cleanBranding = {
-        portalName: sanitizePlainText(b.portalName || 'Rido', 60) || 'Rido',
+        portalName: sanitizePlainText(b.portalName || 'GoRido', 60) || 'GoRido',
         primaryColorHex: /^#[0-9A-Fa-f]{6}$/.test(rawHex) ? rawHex : '#0B6B4F',
         desktopLogoUrl: cleanLogoUrl(b.desktopLogoUrl),
         desktopDarkLogoUrl: cleanLogoUrl(b.desktopDarkLogoUrl),

@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
 
     const legacy = await authenticateLegacyAccount(trimmed, password);
     if (legacy.kind === 'blocked') {
-      return jsonError('This account has been suspended or deactivated. Please contact Rido support.', 403);
+      return jsonError('This account has been suspended or deactivated. Please contact GoRido support.', 403);
     }
     if (legacy.kind === 'invalid') {
       return jsonError('Invalid credentials. Please verify your phone/email and password.', 401);

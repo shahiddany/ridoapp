@@ -91,7 +91,7 @@ export interface DriverProfileData {
  * (e.g. sp-8f2a1b2026) for private, obfuscated shareable URLs.
  */
 export function getStoreSecureToken(identifier: string): string {
-  if (!identifier) return 'sp-safarpk';
+  if (!identifier) return 'sp-gorido';
   let hash = 0;
   const seed = `safarpk_sec_v3_${identifier.toLowerCase().trim()}`;
   for (let i = 0; i < seed.length; i++) {

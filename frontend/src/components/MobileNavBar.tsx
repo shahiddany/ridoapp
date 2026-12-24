@@ -306,7 +306,7 @@ function MobileNavBarContent() {
     return [
       { label: t('Book', 'Book'), href: '/', icon: Search, isActive: isBookRoute },
       {
-        label: activeUser && activeUser.role !== 'CUSTOMER' ? t('Portal', 'Portal') : t('Trips', 'Safar'),
+        label: activeUser && activeUser.role !== 'CUSTOMER' ? t('Portal', 'Portal') : t('Trips', 'Rides'),
         href: activeUser ? getUserDashboardPath(activeUser) : '/login?returnUrl=/customer',
         icon: CalendarCheck,
         isActive: pathname === '/customer',

@@ -1,5 +1,5 @@
 /**
- * Rido Enterprise Session & Cookie Security Engine
+ * GoRido Enterprise Session & Cookie Security Engine
  * OWASP ASVS Level 2+ / NIST SP 800-63B Compliant
  *
  * Provides HttpOnly, Secure, SameSite=Strict server-side session management.

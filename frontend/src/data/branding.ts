@@ -12,7 +12,7 @@ export interface SiteBranding {
 }
 
 export const DEFAULT_BRANDING: SiteBranding = {
-  portalName: 'Rido',
+  portalName: 'GoRido',
   primaryColorHex: '#0B6B4F',
   desktopLogoUrl: '',
   desktopDarkLogoUrl: '',
@@ -35,7 +35,7 @@ export function getSiteBranding(): SiteBranding {
     if (!raw) return DEFAULT_BRANDING;
     const parsed = JSON.parse(raw);
     const cleanName =
-      !parsed.portalName || /^safar(pk)?$/i.test(String(parsed.portalName).trim())
+      !parsed.portalName || /^(safar(pk)?|rido)$/i.test(String(parsed.portalName).trim())
         ? DEFAULT_BRANDING.portalName
         : parsed.portalName;
     const cleanColor =

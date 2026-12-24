@@ -1237,11 +1237,11 @@ export function BillingHistoryManager({
                       R
                     </span>
                     <span className="font-heading font-black text-xl tracking-tight text-[#101828]">
-                      Rido
+                      GoRido
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 leading-tight">
-                    Rido Technologies (Pvt) Ltd<br />
+                    GoRido Technologies (Pvt) Ltd<br />
                     NTN: 8920145-7 · SECP Reg: 0192847<br />
                     Islamabad / Lahore, Pakistan<br />
                     billing@rido.pk · +92 51 8847291
@@ -1370,7 +1370,7 @@ export function BillingHistoryManager({
 
               {/* Stamp & Footer note */}
               <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">
-                <p>This is a computer-generated tax receipt issued by Rido. No signature required.</p>
+                <p>This is a computer-generated tax receipt issued by GoRido. No signature required.</p>
                 <div className="border border-emerald-500 text-emerald-700 px-3 py-1 rounded font-mono font-bold text-[10px] tracking-wider uppercase">
                   {selectedInvoice.status === 'CONFIRMED' ? 'VERIFIED DEPOSIT' : 'SUBMITTED FOR VERIFICATION'}
                 </div>
@@ -1483,7 +1483,7 @@ export function BillingHistoryManager({
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 block uppercase">Raast ID / IBAN</span>
                     <strong className="text-slate-900 font-mono text-sm">PK45MEZN00129482019482</strong>
-                    <span className="text-[10px] text-slate-500 block">Title: Rido Technologies</span>
+                    <span className="text-[10px] text-slate-500 block">Title: GoRido Technologies</span>
                   </div>
                   <button
                     type="button"
@@ -1500,7 +1500,7 @@ export function BillingHistoryManager({
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 block uppercase">Meezan Bank Account</span>
                     <strong className="text-slate-900 font-mono text-sm">0104-0108920194 (F-7 Branch)</strong>
-                    <span className="text-[10px] text-slate-500 block">Title: Rido Technologies (Pvt) Ltd</span>
+                    <span className="text-[10px] text-slate-500 block">Title: GoRido Technologies (Pvt) Ltd</span>
                   </div>
                   <button
                     type="button"
@@ -1517,7 +1517,7 @@ export function BillingHistoryManager({
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 block uppercase">JazzCash Till / Mobile</span>
                     <strong className="text-slate-900 font-mono text-sm">0300-8472910</strong>
-                    <span className="text-[10px] text-slate-500 block">Title: Rido Corporate Merchant</span>
+                    <span className="text-[10px] text-slate-500 block">Title: GoRido Corporate Merchant</span>
                   </div>
                   <button
                     type="button"
@@ -1534,7 +1534,7 @@ export function BillingHistoryManager({
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 block uppercase">EasyPaisa Account</span>
                     <strong className="text-slate-900 font-mono text-sm">0345-9821045</strong>
-                    <span className="text-[10px] text-slate-500 block">Title: Rido Corporate</span>
+                    <span className="text-[10px] text-slate-500 block">Title: GoRido Corporate</span>
                   </div>
                   <button
                     type="button"

@@ -110,12 +110,15 @@ const POPULAR_SHUTTLE_CORRIDORS: Array<{ city: string; from: string; to: string 
 
 export default function HomePage() {
   const router = useRouter();
-  const { country, currency, setCountry, formatPrice } = useCountry();
+  const { country, ipCountry, detectedCity, currency, setCountry, formatPrice } = useCountry();
   const { settings, isCategoryActive } = useSettings();
   const { t } = useUiPreferences();
 
   const isPakistan = !country || country.code === 'PK';
+  const activeRegionName = detectedCity || ipCountry?.name || country?.name || 'Pakistan';
+  const activeCountryName = ipCountry?.name || country?.name || 'Pakistan';
   const [returnToCountryCode, setReturnToCountryCode] = useState<string | null>(null);
+  const userTouchedCityRef = useRef(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -152,8 +155,28 @@ export default function HomePage() {
   });
 
   const updateSearch = (patch: Partial<UnifiedSearchState>) => {
+    if (patch.city !== undefined || patch.fromCity !== undefined) {
+      userTouchedCityRef.current = true;
+    }
     setSearchState((prev) => ({ ...prev, ...patch }));
   };
+
+  // Auto-select visitor's IP-detected city (e.g. Lahore, Karachi, Islamabad) if recognized & not yet overridden by user
+  useEffect(() => {
+    if (!detectedCity || userTouchedCityRef.current) return;
+    if (!isPakistan) return;
+    const pkCities = country?.cities || POPULAR_CITIES;
+    const matched = pkCities.find(
+      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
+    );
+    if (matched) {
+      setSearchState((prev) => ({
+        ...prev,
+        city: prev.city === 'ALL' ? matched : prev.city,
+        fromCity: !prev.fromCity ? matched : prev.fromCity,
+      }));
+    }
+  }, [detectedCity, isPakistan, country?.cities]);
 
   // Live Neon DB Feeds (100% real DB — zero dummy fallback)
   const [dbCars, setDbCars] = useState<any[]>(() => HOME_FEED_CACHE.cars || []);
@@ -794,23 +817,26 @@ export default function HomePage() {
       serviceType,
       notes: `WhatsApp inquiry for ${title}`,
     });
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ridoapp.vercel.app';
-    const msg = `Assalam-o-Alaikum, I saw "${title}" on Rido (${origin}${urlPath}). Is it available?`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gorido.co';
+    const msg = `Assalam-o-Alaikum, I saw "${title}" on GoRido (${origin}${urlPath}). Is it available?`;
     window.open(getWhatsAppTargetUrl(whatsappOrPhone, msg), '_blank');
   };
 
-  // Hero Headline synced strictly to active service tab
+  // Hero Headline synced strictly to active service tab & visitor's IP city/country
   const heroCopyByService: Record<RidoSearchService, { h1: string; sub: string }> = {
     RENT_CAR: {
-      h1: t('Cars, drivers and rides across Pakistan.', 'Poore Pakistan mein gaariyan, drivers aur safar.'),
+      h1: t(
+        `Cars, drivers and rides across ${activeRegionName}.`,
+        `Poore ${activeRegionName} mein gaariyan, drivers aur rides.`
+      ),
       sub: t('You talk to the owner and pay in hand.', 'Malik se direct baat karein aur haath mein paise dein.'),
     },
     HIRE_DRIVER: {
-      h1: t('A driver for your car or trip.', 'Aap ki gaari ya safar ke liye driver.'),
+      h1: t('A driver for your car or trip.', 'Aap ki gaari ya ride ke liye driver.'),
       sub: t('Daily city duty, outstation trips, or monthly hire.', 'Sheher ke andar, doosre sheher, ya mahana driver.'),
     },
     CITY_TO_CITY: {
-      h1: t('Rides to another city, by seat or whole car.', 'Doosre sheher ka safar, seat ya puri gaari.'),
+      h1: t('Rides to another city, by seat or whole car.', 'Doosre sheher ki ride, seat ya puri gaari.'),
       sub: t('Direct highway operators with clear seat and car fares.', 'Seedha operator se rabta aur saaf kiraya.'),
     },
     PICK_DROP: {
@@ -945,7 +971,7 @@ export default function HomePage() {
       allHref: '/drivers',
     },
     CITY_TO_CITY: {
-      title: t('City to city rides', 'Sheher se sheher safar'),
+      title: t('City to city rides', 'Sheher se sheher ride'),
       allHref: '/city-to-city',
     },
     PICK_DROP: {
@@ -1133,7 +1159,7 @@ export default function HomePage() {
                     : 'bg-[var(--card)] border-[var(--line)] text-[var(--ink)] hover:border-[var(--a)]'
                 }`}
               >
-                {t('All of Pakistan', 'Poora Pakistan')}
+                {`${t('All of', 'Poora')} ${country?.name || 'Pakistan'}`}
               </button>
               {POPULAR_CITIES.map((c) => {
                 const active = searchState.city.toLowerCase() === c.toLowerCase();
@@ -1578,7 +1604,7 @@ export default function HomePage() {
                     <small className="block text-xs md:text-sm text-[#CFE9DF] mt-0.5">
                       {count > 0
                         ? `${count} ${count === 1 ? t('car', 'gaari') : t('cars', 'gaariyan')}`
-                        : t('Cars & rides', 'Gaariyan aur safar')}
+                        : t('Cars & rides', 'Gaariyan aur rides')}
                     </small>
                   </div>
                   <div className="absolute inset-x-0 bottom-0 h-20 md:h-28 pointer-events-none">
@@ -1615,7 +1641,7 @@ export default function HomePage() {
           <div className="rounded-[26px] md:rounded-[34px] rido-hero-gradient text-white p-6 md:p-10 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="relative z-10 space-y-2.5 max-w-lg">
               <h2 className="font-heading font-extrabold text-2xl md:text-4xl text-white">
-                {t('Earn with Rido', 'Rido se kamayein')}
+                {t('Earn with GoRido', 'GoRido se kamayein')}
               </h2>
               <p className="text-sm md:text-lg text-[#CFE9DF]">
                 {t(

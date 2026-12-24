@@ -1,5 +1,5 @@
 /**
- * Rido Sliding-Window Rate Limiter & Client IP Extractor
+ * GoRido Sliding-Window Rate Limiter & Client IP Extractor
  * Protects auth, OTP, upload, and mutation endpoints against brute-force and abuse.
  */
 

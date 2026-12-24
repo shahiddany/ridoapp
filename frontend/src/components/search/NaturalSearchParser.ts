@@ -209,7 +209,7 @@ function parseExplicitDateToken(token: string, now: Date): string | null {
 }
 
 /**
- * Deterministic 0ms browser-side natural language parser for English + Roman Urdu across all 5 Rido services.
+ * Deterministic 0ms browser-side natural language parser for English + Roman Urdu across all 5 GoRido services.
  * Examples handled:
  * - "I need car in karachi from tommorow to 28 dec"
  * - "need SUV in Lahore from tomorrow for 2 days with driver"

@@ -204,7 +204,7 @@ export function syncDynamicProfileNotifications(user: RegisteredUser | null): Ap
           dedupeKey: `cust-confirmed-${conv.id}`,
           type: 'BOOKING_CONFIRMED',
           title: 'Booking Confirmed! ✅',
-          message: `${conv.bookingMetadata?.itemName || conv.about} (${conv.bookingRef || 'Rido'}) has been confirmed by the provider.`,
+          message: `${conv.bookingMetadata?.itemName || conv.about} (${conv.bookingRef || 'GoRido'}) has been confirmed by the provider.`,
           linkUrl: `/inbox?conv=${conv.id}`,
         });
       }
@@ -295,7 +295,7 @@ export function syncDynamicProfileNotifications(user: RegisteredUser | null): Ap
                 dedupeKey: `ad-live-${v.id}`,
                 type: 'AD_STATUS',
                 title: `Ad is LIVE: ${v.title || 'Vehicle Listing'} 🟢`,
-                message: 'Your listing is live and visible to customers across Rido.',
+                message: 'Your listing is live and visible to customers across GoRido.',
                 linkUrl: '/lister?tab=fleet',
               });
             }

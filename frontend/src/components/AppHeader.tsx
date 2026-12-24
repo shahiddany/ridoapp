@@ -277,7 +277,7 @@ export function AppHeader({
   const getListingButtonConfig = () => {
     if (!activeUser) {
       return {
-        label: t('Earn with Rido', 'Rido se kamayein'),
+        label: t('Earn with GoRido', 'GoRido se kamayein'),
         href: '/register',
         icon: PlusCircle,
         visible: true,
@@ -287,7 +287,7 @@ export function AppHeader({
     const role = (activeUser.role || '').toUpperCase();
     if (role === 'CUSTOMER') {
       return {
-        label: t('Earn with Rido', 'Rido se kamayein'),
+        label: t('Earn with GoRido', 'GoRido se kamayein'),
         href: '/register',
         icon: PlusCircle,
         visible: true,
@@ -398,7 +398,7 @@ export function AppHeader({
                 <span>
                   {activeUser && activeUser.role !== 'CUSTOMER'
                     ? t('Workspace', 'Workspace')
-                    : t('Trips', 'Safar')}
+                    : t('Trips', 'Rides')}
                 </span>
               </Link>
 
@@ -435,7 +435,7 @@ export function AppHeader({
             </nav>
           </div>
 
-          {/* Right Controls: Country/Currency, Language, Dark Mode, Earn with Rido CTA, Bell, Avatar */}
+          {/* Right Controls: Country/Currency, Language, Dark Mode, Earn with GoRido CTA, Bell, Avatar */}
           <div className="flex items-center gap-1.5 shrink-0">
             {/* Country Selector */}
             <div className="relative" ref={countryMenuRef}>
@@ -569,7 +569,7 @@ export function AppHeader({
               {isDark ? <Sun className="w-4 h-4 text-[#FFC93C]" /> : <Moon className="w-4 h-4 text-[var(--a)]" />}
             </button>
 
-            {/* Earn with Rido / Partner Post CTA */}
+            {/* Earn with GoRido / Partner Post CTA */}
             {listingBtn.visible && (
               <Link
                 href={listingBtn.href}
@@ -801,7 +801,7 @@ export function AppHeader({
               {t('Try 7 days free', '7 din muft istemal karein')}
             </h3>
             <p className="text-sm text-[var(--mut)] leading-relaxed">
-              You have a complimentary <strong>7-Day Free Trial</strong> on Rido. Activate it on your plan screen to publish your ads for Rs 0.
+              You have a complimentary <strong>7-Day Free Trial</strong> on GoRido. Activate it on your plan screen to publish your ads for Rs 0.
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
               <Link
@@ -1117,10 +1117,10 @@ export function MobileNavigationDrawer({
             <div className="p-4 rounded-[22px] rido-hero-gradient text-white space-y-3">
               <div>
                 <p className="font-heading font-extrabold text-base text-white">
-                  {branding.portalName || 'Rido'}
+                  {branding.portalName || 'GoRido'}
                 </p>
                 <p className="text-xs text-[#CFE9DF]">
-                  {t('Book rides or earn with your vehicle', 'Safar book karein ya apni gaari se kamayein')}
+                  {t('Book rides or earn with your vehicle', 'Ride book karein ya apni gaari se kamayein')}
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -1215,7 +1215,7 @@ export function MobileNavigationDrawer({
             >
               <span className="flex items-center gap-2 uppercase tracking-wider text-[11px]">
                 <Briefcase className="w-4 h-4 text-[var(--a)]" />
-                <span>{t('Partner & Host Portals', 'Rido se kamayein')}</span>
+                <span>{t('Partner & Host Portals', 'GoRido se kamayein')}</span>
               </span>
               <ChevronDown className={`w-4 h-4 transition-transform ${openAccordions.portals ? 'rotate-180' : ''}`} />
             </button>
@@ -1374,7 +1374,7 @@ export function MobileNavigationDrawer({
               className="w-full min-h-[46px] px-3 rounded-2xl bg-[var(--mint)] text-[var(--gd)] text-xs font-heading font-bold flex items-center justify-center gap-2 cursor-pointer"
             >
               <Download className="w-4 h-4" />
-              <span>{t('Install App', 'Rido App install karein')}</span>
+              <span>{t('Install App', 'GoRido App install karein')}</span>
             </button>
           )}
         </div>

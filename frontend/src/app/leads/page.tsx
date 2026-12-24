@@ -176,7 +176,7 @@ export default function LeadsReportPage() {
               {t('Leads & Performance Report', 'Leads aur karkardagi report')}
             </h1>
             <p className="text-xs sm:text-sm text-[var(--mut)]">
-              {activeUser?.businessName || activeUser?.name || 'Rido Partner'} ·{' '}
+              {activeUser?.businessName || activeUser?.name || 'GoRido Partner'} ·{' '}
               {t('Real-time customer inquiries from Neon DB.', 'Asal customer inquiries ka live record.')}
             </p>
           </div>

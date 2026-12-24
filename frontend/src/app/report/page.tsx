@@ -102,7 +102,7 @@ export default function ReportProblemPage() {
     {
       id: 'technical',
       apiCategory: 'TECHNICAL_BUG',
-      label: 'Rido app / website bug',
+      label: 'GoRido app / website bug',
       sub: 'Page error, button issue, or technical glitch',
       icon: Wrench,
     },
@@ -116,7 +116,7 @@ export default function ReportProblemPage() {
     {
       id: 'subscription',
       apiCategory: 'SUBSCRIPTION_BILLING',
-      label: 'Rido subscription payment',
+      label: 'GoRido subscription payment',
       sub: 'Package activation, payment slip, or promo code',
       icon: CreditCard,
     },
@@ -138,14 +138,14 @@ export default function ReportProblemPage() {
       id: 'guidance',
       apiCategory: 'HOW_TO_USE_GUIDE',
       label: 'How to use a feature',
-      sub: 'Need help understanding any Rido option',
+      sub: 'Need help understanding any GoRido option',
       icon: HelpCircle,
     },
     {
       id: 'feedback',
       apiCategory: 'FEEDBACK_SUGGESTION',
       label: 'Feedback & suggestions',
-      sub: 'Share your opinion or idea to improve Rido',
+      sub: 'Share your opinion or idea to improve GoRido',
       icon: Lightbulb,
     },
   ];
@@ -391,7 +391,7 @@ export default function ReportProblemPage() {
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Share clear details, missing info, or your honest feedback so our team can assist or improve Rido..."
+                  placeholder="Share clear details, missing info, or your honest feedback so our team can assist or improve GoRido..."
                   className="w-full p-3.5 border border-[var(--line)] bg-[var(--bg)] rounded-xl text-xs sm:text-sm text-[var(--ink)] outline-none focus:border-[var(--a)] font-sans resize-y"
                 />
               </div>

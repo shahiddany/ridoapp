@@ -176,7 +176,7 @@ export default function VerifyPage() {
             </div>
             <p className="text-sm text-[var(--mut)] leading-relaxed">
               {t(
-                'Our verification team will review your papers within 24 working hours. You will be notified in your Rido notification bell as soon as approved.',
+                'Our verification team will review your papers within 24 working hours. You will be notified in your GoRido notification bell as soon as approved.',
                 'Hamari team 24 working hours mein kagzaat check kar le gi aur aap ko notification mil jaye gi.'
               )}
             </p>

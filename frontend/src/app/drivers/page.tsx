@@ -74,8 +74,9 @@ function DriversDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t, lang } = useUiPreferences();
-  const { country, formatPrice } = useCountry();
+  const { country, detectedCity, formatPrice } = useCountry();
   const isPakistan = !country || country.code === 'PK';
+  const explicitCityParam = searchParams?.get('city');
 
   const [searchState, setSearchState] = useState<UnifiedSearchState>({
     service: 'HIRE_DRIVER',
@@ -109,6 +110,17 @@ function DriversDirectoryContent() {
   const [requestNote, setRequestNote] = useState('');
   const [requestDate, setRequestDate] = useState('');
   const [modalCalendarOpen, setModalCalendarOpen] = useState(false);
+
+  useEffect(() => {
+    if (explicitCityParam || !detectedCity) return;
+    const pkCities = country?.cities || [];
+    const matched = pkCities.find(
+      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
+    );
+    if (matched) {
+      setSearchState((prev) => ({ ...prev, city: matched }));
+    }
+  }, [detectedCity, explicitCityParam, country?.cities]);
 
   useEffect(() => {
     const todayIso = new Date().toISOString().slice(0, 10);
@@ -263,7 +275,7 @@ function DriversDirectoryContent() {
     const profileUrl = `${origin}/driver/${slugify(driver.name)}`;
     const dutyStr = tripLabels[tripType];
     const serviceTitle = isPakistan ? 'Driver & Captain' : 'Professional Captain';
-    const msg = `Hi, I would like to hire ${driver.name} listed on Rido: Service: ${serviceTitle} | Duty: ${dutyStr} | City: ${driver.city} | Rates: City ${driver.city12}/day, Outstation ${driver.out}/day, Monthly ${driver.monthly} | Profile: ${profileUrl}`;
+    const msg = `Hi, I would like to hire ${driver.name} listed on GoRido: Service: ${serviceTitle} | Duty: ${dutyStr} | City: ${driver.city} | Rates: City ${driver.city12}/day, Outstation ${driver.out}/day, Monthly ${driver.monthly} | Profile: ${profileUrl}`;
     const cleanNum = (driver.whatsapp || driver.phone).replace(/\D/g, '');
     window.open(getWhatsAppTargetUrl(cleanNum, msg), '_blank');
   };
@@ -383,7 +395,7 @@ function DriversDirectoryContent() {
     });
 
     const rateStr = tripType === 0 ? driver.city12 : tripType === 1 ? driver.out : driver.monthly;
-    const waText = `Assalam-o-Alaikum ${driver.name},\n\nI want to hire you as a captain via Rido (Ref: *${ref}*).\n\n• Duty Type: ${tripLabels[tripType]}\n• Date: ${startDt}\n• Rate: ${rateStr}\n• Requester: ${user?.businessName || user?.name || 'Customer'} (${user?.phone || 'Provided at booking'})\n${requestNote ? `• Note: ${requestNote}\n` : ''}\nPlease confirm your availability.`;
+    const waText = `Assalam-o-Alaikum ${driver.name},\n\nI want to hire you as a captain via GoRido (Ref: *${ref}*).\n\n• Duty Type: ${tripLabels[tripType]}\n• Date: ${startDt}\n• Rate: ${rateStr}\n• Requester: ${user?.businessName || user?.name || 'Customer'} (${user?.phone || 'Provided at booking'})\n${requestNote ? `• Note: ${requestNote}\n` : ''}\nPlease confirm your availability.`;
 
     window.open(getWhatsAppTargetUrl(driver.whatsapp || driver.phone, waText), '_blank');
 
@@ -488,7 +500,7 @@ function DriversDirectoryContent() {
             <p className="text-[13.5px] sm:text-sm text-[var(--mut)] mt-0.5">
               {t(
                 'Experienced drivers for city 12-hour duty, outstation highway trips, or monthly driving.',
-                'Sheher ki 12 ghantay duty, outstation safar ya mahana driving ke liye tajurbakar drivers.'
+                'Sheher ki 12 ghantay duty, outstation ride ya mahana driving ke liye tajurbakar drivers.'
               )}
             </p>
           </div>
@@ -887,8 +899,8 @@ function DriversDirectoryContent() {
 
         <p className="text-xs text-[var(--mut)]">
           {t(
-            'Rido connects you directly with the driver. Check original CNIC and driving licence in person before handing over vehicle keys; fare is paid directly in hand.',
-            'Rido aap ko seedha driver se milata hai. Chaabi dene se pehle asal CNIC aur driving licence zaroor check karein; kiraya seedha haath mein ada hota hai.'
+            'GoRido connects you directly with the driver. Check original CNIC and driving licence in person before handing over vehicle keys; fare is paid directly in hand.',
+            'GoRido aap ko seedha driver se milata hai. Chaabi dene se pehle asal CNIC aur driving licence zaroor check karein; kiraya seedha haath mein ada hota hai.'
           )}
         </p>
       </main>
@@ -995,7 +1007,7 @@ function DriversDirectoryContent() {
                 className="min-h-[46px] rounded-2xl border border-[var(--line)] bg-[var(--card)] hover:border-[var(--a)] text-[var(--ink)] font-heading font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <MessageSquare className="w-4 h-4 text-[var(--a)]" />
-                <span>{t('Chat in Rido Inbox', 'Rido Inbox mein baat karein')}</span>
+                <span>{t('Chat in GoRido Inbox', 'GoRido Inbox mein baat karein')}</span>
               </button>
             </div>
           </div>

@@ -10,7 +10,7 @@ import { getActiveUser, RegisteredUser } from '@/data/userAuth';
 import { RidoBrandLogo } from '@/components/RidoBrandLogo';
 
 export function AppFooter() {
-  const { country } = useCountry();
+  const { country, ipCountry, detectedCity } = useCountry();
   const { t } = useUiPreferences();
   const [branding, setBranding] = useState<SiteBranding>(DEFAULT_BRANDING);
   const [activeUser, setActiveUser] = useState<RegisteredUser | null>(null);
@@ -33,7 +33,11 @@ export function AppFooter() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.settings?.siteBranding) {
-          setBranding((prev) => ({ ...prev, ...d.settings.siteBranding }));
+          const sb = { ...d.settings.siteBranding };
+          if (!sb.portalName || /^(safar(pk)?|rido)$/i.test(String(sb.portalName).trim())) {
+            sb.portalName = 'GoRido';
+          }
+          setBranding((prev) => ({ ...prev, ...sb }));
         }
         if (d?.settings?.helpCenterConfig) {
           const hc = d.settings.helpCenterConfig;
@@ -53,9 +57,17 @@ export function AppFooter() {
     };
   }, []);
 
-  const brandTitle = branding.portalName || 'Rido';
+  const rawBrandTitle = branding.portalName || 'GoRido';
+  const brandTitle = /^(safar(pk)?|rido)$/i.test(rawBrandTitle.trim()) ? 'GoRido' : rawBrandTitle;
   const isStaffUser = activeUser?.role === 'SUPER_ADMIN' || activeUser?.role === 'AGENT';
-  const dynamicDescription = footerCopy.description.replace(/\bRido\b/g, brandTitle);
+  const footerCountryName = ipCountry?.name || country?.name || 'Pakistan';
+  const footerLocationLabel =
+    detectedCity && detectedCity.toLowerCase() !== footerCountryName.toLowerCase()
+      ? `${detectedCity}, ${footerCountryName}`
+      : footerCountryName;
+  const dynamicDescription = footerCopy.description
+    .replace(/\bSafarPK\b|\bSafar\s*PK\b|\bRido\b/gi, brandTitle)
+    .replace(/\bPakistan\b/g, footerCountryName);
 
   return (
     <footer className="hidden md:block bg-[var(--st2)] text-[#CFE9DF] font-sans pt-12 pb-10 mt-14 border-t border-white/10">
@@ -220,7 +232,7 @@ export function AppFooter() {
 
         <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#CFE9DF]/75">
           <p>
-            © {new Date().getFullYear()} {brandTitle} · {country?.name || 'Pakistan'}
+            © {new Date().getFullYear()} {brandTitle} · {footerLocationLabel}
           </p>
           <p>{footerCopy.modelTitle}</p>
         </div>

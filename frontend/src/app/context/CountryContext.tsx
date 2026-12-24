@@ -45,6 +45,11 @@ export function getTerminology(countryCode?: string): TerminologyInfo {
 
 interface CountryContextValue {
   country: CountryInfo;
+  /** Visitor's actual IP-detected country (preserved even if browsing Pakistan fleet inbound) */
+  ipCountry: CountryInfo | null;
+  /** Visitor's actual IP-detected city matched to GoRido city list (e.g. "Lahore", "Karachi", "Dubai") */
+  detectedCity: string | null;
+  setDetectedCity: (city: string | null) => void;
   setCountry: (c: CountryInfo, syncCurrency?: boolean) => void;
   currency: CurrencyInfo;
   setCurrency: (c: CurrencyInfo | string) => void;
@@ -59,6 +64,9 @@ const defaultCurrency = SUPPORTED_CURRENCIES[0]; // PKR
 
 const CountryContext = createContext<CountryContextValue>({
   country: defaultCountry,
+  ipCountry: null,
+  detectedCity: null,
+  setDetectedCity: () => {},
   setCountry: () => {},
   currency: defaultCurrency,
   setCurrency: () => {},
@@ -70,9 +78,23 @@ const CountryContext = createContext<CountryContextValue>({
 
 export const CountryProvider = ({ children }: { children: ReactNode }) => {
   const [country, setCountryState] = useState<CountryInfo>(defaultCountry);
+  const [ipCountry, setIpCountry] = useState<CountryInfo | null>(null);
+  const [detectedCity, setDetectedCityState] = useState<string | null>(null);
   const [currency, setCurrencyState] = useState<CurrencyInfo>(defaultCurrency);
   const [isCustomCurrency, setIsCustomCurrency] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  const setDetectedCity = (city: string | null) => {
+    setDetectedCityState(city);
+    if (typeof window !== 'undefined') {
+      if (city) {
+        localStorage.setItem('gorido_detected_city', city);
+      } else {
+        localStorage.removeItem('gorido_detected_city');
+      }
+      window.dispatchEvent(new CustomEvent('gorido_city_detected', { detail: city }));
+    }
+  };
 
   const setCountry = (newCountry: CountryInfo, syncCurrency: boolean = true) => {
     setCountryState(newCountry);
@@ -88,7 +110,7 @@ export const CountryProvider = ({ children }: { children: ReactNode }) => {
         // Preserve Next.js internal history.state to prevent client-side exception on back navigation
         const currentState = window.history.state;
         window.history.replaceState(currentState, '', url.pathname + url.search + url.hash);
-      } catch (e) {}
+      } catch {}
       window.dispatchEvent(new CustomEvent('safarpk_country_changed', { detail: newCountry }));
     }
 
@@ -119,6 +141,17 @@ export const CountryProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
+    // Load cached IP city / IP country immediately if available
+    try {
+      const cachedCity = localStorage.getItem('gorido_detected_city');
+      if (cachedCity) setDetectedCityState(cachedCity);
+      const cachedIpCountry = localStorage.getItem('gorido_ip_country');
+      if (cachedIpCountry) {
+        const parsedIpC = JSON.parse(cachedIpCountry);
+        if (parsedIpC?.code) setIpCountry(resolveAnyCountry(parsedIpC.code));
+      }
+    } catch {}
+
     // Load custom currency lock preference
     const locked = localStorage.getItem('safarpk_custom_currency_locked') === 'true';
     setIsCustomCurrency(locked);
@@ -132,33 +165,51 @@ export const CountryProvider = ({ children }: { children: ReactNode }) => {
     // 1. Check explicit URL query param ?country=DE / ?country=FR / ?country=PK
     const params = new URLSearchParams(window.location.search);
     const paramCountry = params.get('country');
+    const hasExplicitCountryParam = Boolean(paramCountry);
     if (paramCountry) {
       const resolved = resolveAnyCountry(paramCountry);
       setCountry(resolved, !locked);
       setLoading(false);
-      return;
     }
 
-    // 2. Direct IP Auto-Detection via api.country.is
+    // 2. Server-side + multi-provider IP Country & City Auto-Detection (/api/geo)
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2500);
+    const timeoutId = setTimeout(() => controller.abort(), 3200);
 
-    fetch('https://api.country.is/', { signal: controller.signal })
-      .then((res) => res.json())
+    fetch('/api/geo', { signal: controller.signal, cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         clearTimeout(timeoutId);
-        const iso2 = (data.country?.iso2 || data.country || '').toUpperCase();
+        const iso2 = String(data?.countryCode || '').trim().toUpperCase();
         if (iso2 && iso2.length === 2) {
           const resolved = resolveAnyCountry(iso2);
-          setCountry(resolved, !locked);
+          setIpCountry(resolved);
+          try {
+            localStorage.setItem('gorido_ip_country', JSON.stringify(resolved));
+          } catch {}
+
+          const cityMatch =
+            typeof data?.matchedCity === 'string' && data.matchedCity.trim()
+              ? data.matchedCity.trim()
+              : typeof data?.city === 'string' && data.city.trim()
+                ? data.city.trim()
+                : null;
+          if (cityMatch) {
+            setDetectedCity(cityMatch);
+          }
+
+          const browsingPkInbound = Boolean(localStorage.getItem('safarpk_return_to_country'));
+          if (!hasExplicitCountryParam && !browsingPkInbound) {
+            setCountry(resolved, !locked);
+          }
           setLoading(false);
           return;
         }
-        detectFallback(locked);
+        if (!hasExplicitCountryParam) detectFallback(locked);
       })
       .catch(() => {
         clearTimeout(timeoutId);
-        detectFallback(locked);
+        if (!hasExplicitCountryParam) detectFallback(locked);
       });
 
     function detectFallback(isLocked: boolean) {
@@ -173,7 +224,7 @@ export const CountryProvider = ({ children }: { children: ReactNode }) => {
             return;
           }
         }
-      } catch (e) {}
+      } catch {}
 
       // Tertiary check: Browser Timezone
       try {
@@ -202,7 +253,7 @@ export const CountryProvider = ({ children }: { children: ReactNode }) => {
         }
         const resolved = resolveAnyCountry(detectedCode);
         setCountry(resolved, !isLocked);
-      } catch (e) {
+      } catch {
         setCountry(defaultCountry, !isLocked);
       } finally {
         setLoading(false);
@@ -220,6 +271,9 @@ export const CountryProvider = ({ children }: { children: ReactNode }) => {
     <CountryContext.Provider
       value={{
         country,
+        ipCountry,
+        detectedCity,
+        setDetectedCity,
         setCountry,
         currency,
         setCurrency,

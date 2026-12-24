@@ -16,12 +16,12 @@ function RequestSentContent() {
   const { t, lang } = useUiPreferences();
 
   const ref = searchParams?.get('ref') || 'RD-24817';
-  const name = searchParams?.get('name') || 'Rido Partner';
+  const name = searchParams?.get('name') || 'GoRido Partner';
   const type = searchParams?.get('type') || 'car';
   const car =
     searchParams?.get('car') ||
     searchParams?.get('route') ||
-    (type === 'driver' ? `${t('Captain', 'Driver')} ${name}` : 'Rido Booking');
+    (type === 'driver' ? `${t('Captain', 'Driver')} ${name}` : 'GoRido Booking');
   const rate = searchParams?.get('rate') || 'Direct Fare';
   const option = searchParams?.get('option') || t('Direct booking', 'Direct booking');
   const fromParam = searchParams?.get('from') || '';
@@ -56,8 +56,8 @@ function RequestSentContent() {
           </h1>
           <p className="text-white/80 text-sm sm:text-base max-w-lg mx-auto mt-2 leading-relaxed">
             {t(
-              'Your booking request is saved in Rido. Follow live status in Trips or message the host directly in your Inbox.',
-              'Aap ki booking request Rido mein mehfooz ho gayi hai. Trips mein live status dekhein ya Inbox mein baat karein.'
+              'Your booking request is saved in GoRido. Follow live status in Trips or message the host directly in your Inbox.',
+              'Aap ki booking request GoRido mein mehfooz ho gayi hai. Trips mein live status dekhein ya Inbox mein baat karein.'
             )}
           </p>
 

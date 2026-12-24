@@ -478,7 +478,7 @@ export async function notifyPartnerListingModerationDecision(
           ${partnerUserId}::uuid,
           'AD_STATUS',
           ${`✅ ${categoryLabel} Approved & LIVE: ${listingTitle}`},
-          ${`Congratulations! Your ${categoryLabel.toLowerCase()} "${listingTitle}" has been approved and is now LIVE on Rido.${validUntilLabel}`},
+          ${`Congratulations! Your ${categoryLabel.toLowerCase()} "${listingTitle}" has been approved and is now LIVE on GoRido.${validUntilLabel}`},
           ${linkUrl},
           FALSE
         );

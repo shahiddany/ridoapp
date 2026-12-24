@@ -271,7 +271,7 @@ export default function CustomerDashboardPage() {
               b.listing_title ||
               (b.service_type === 'CAR_RENTAL' || b.service_type === 'RENT_A_CAR'
                 ? 'Car Rental Booking'
-                : b.service_type || 'Rido Booking');
+                : b.service_type || 'GoRido Booking');
             const start = b.start_date ? String(b.start_date).slice(0, 10) : 'Flexible';
             const end = b.end_date ? String(b.end_date).slice(0, 10) : 'On Handover';
             const area = b.pickup_location || b.city || 'Pakistan';
@@ -392,7 +392,7 @@ export default function CustomerDashboardPage() {
             city: ld.city || 'Pakistan',
             dailyRate: 0,
             actionType: String(ld.action_type || 'WHATSAPP').toUpperCase(),
-            providerName: String(ld.provider_name || 'Rido Partner').replace(/SafarPK/gi, 'Rido'),
+            providerName: String(ld.provider_name || 'GoRido Partner').replace(/GoRido/gi, 'GoRido'),
             createdAt: ld.created_at,
             status: ld.status || 'CONTACTED',
           }));
@@ -540,7 +540,7 @@ export default function CustomerDashboardPage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
               <h1 className="font-heading font-extrabold text-[28px] sm:text-[36px] text-[var(--ink)] leading-tight">
-                {activeTab === 'overview' ? t('Your trips', 'Aap ke safar') : customerName}
+                {activeTab === 'overview' ? t('Your trips', 'Aap ki rides') : customerName}
               </h1>
               <p className="text-xs sm:text-sm text-[var(--mut)]">
                 {t('Deal directly with hosts & pay in hand at pickup.', 'Host se direct baat karein aur milne par haath mein adaigi karein.')}
@@ -551,7 +551,7 @@ export default function CustomerDashboardPage() {
               className="self-start sm:self-auto min-h-[44px] px-4 rounded-[14px] bg-[var(--g)] text-white font-heading font-bold text-xs sm:text-sm inline-flex items-center gap-1.5"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>{t('Book a trip', 'Naya safar book karein')}</span>
+              <span>{t('Book a trip', 'Nayi ride book karein')}</span>
             </Link>
           </div>
 
@@ -844,7 +844,7 @@ export default function CustomerDashboardPage() {
                               className="v4-row cursor-pointer"
                             >
                               <b className="text-[#C62F3B] font-semibold text-[15px]">
-                                {t('Cancel this trip', 'Ye safar cancel karein')}
+                                {t('Cancel this trip', 'Ye ride cancel karein')}
                               </b>
                             </button>
                           )}
@@ -887,7 +887,7 @@ export default function CustomerDashboardPage() {
                   <div className="space-y-4">
                     <div className="p-5 sm:p-6 rido-hero-gradient text-white rounded-[28px]">
                       <span className="text-[11px] uppercase tracking-wider font-extrabold text-emerald-200 block">
-                        {t('Welcome to Rido', 'Rido mein khush aamdeed')}
+                        {t('Welcome to GoRido', 'GoRido mein khush aamdeed')}
                       </span>
                       <h2 className="text-xl sm:text-2xl font-heading font-extrabold mt-0.5 text-white">
                         Hello, {customerName}!
@@ -2112,7 +2112,7 @@ export default function CustomerDashboardPage() {
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
                   <div>
                     <span className="font-bold text-slate-800 block">Active Authenticated Session</span>
-                    <span className="text-[11px] text-slate-500">{customerPhone || customerEmail || 'Verified Rido Account'} · {customerCity || 'Pakistan'}</span>
+                    <span className="text-[11px] text-slate-500">{customerPhone || customerEmail || 'Verified GoRido Account'} · {customerCity || 'Pakistan'}</span>
                   </div>
                   <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                     Current Session

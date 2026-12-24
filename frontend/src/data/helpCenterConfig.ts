@@ -51,7 +51,7 @@ export const DEFAULT_HELP_CENTER_CONFIG: HelpCenterConfig = {
   legalLinkText: 'Terms, Privacy & Listing Policies ➔',
   legalLinkHref: '/legal',
   footerDescription:
-    'Rido is a direct marketplace connecting registered vehicle owners, independent drivers & captains, commuter van operators, and home movers with customers across Pakistan and worldwide.',
+    'GoRido is a direct marketplace connecting registered vehicle owners, independent drivers & captains, commuter van operators, and home movers with customers across Pakistan and worldwide.',
   footerModelTitle: 'Direct Connector Model:',
   footerModelText:
     'Direct transport marketplace. Renters and hosts connect directly and settle at vehicle handover.',
@@ -65,14 +65,14 @@ export const DEFAULT_HELP_CENTER_CONFIG: HelpCenterConfig = {
     {
       id: 'faq-1',
       topic: 'booking',
-      q: 'How does booking work on Rido?',
-      a: 'Rido connects you directly with the vehicle host or driver. When you find a car or service, submit your booking request with your contact details (and licence for self-drive). The request goes directly to the owner on WhatsApp and into your Rido inbox. You agree and pay the host directly at vehicle pick-up.',
+      q: 'How does booking work on GoRido?',
+      a: 'GoRido connects you directly with the vehicle host or driver. When you find a car or service, submit your booking request with your contact details (and licence for self-drive). The request goes directly to the owner on WhatsApp and into your GoRido inbox. You agree and pay the host directly at vehicle pick-up.',
     },
     {
       id: 'faq-2',
       topic: 'booking',
       q: 'Do I pay online or in cash?',
-      a: 'Rido is a direct marketplace — zero online rental payments are processed by us. You pay the vehicle owner or driver directly in cash or bank transfer at the time of vehicle handover.',
+      a: 'GoRido is a direct marketplace — zero online rental payments are processed by us. You pay the vehicle owner or driver directly in cash or bank transfer at the time of vehicle handover.',
     },
     {
       id: 'faq-3',
@@ -95,7 +95,7 @@ export const DEFAULT_HELP_CENTER_CONFIG: HelpCenterConfig = {
     {
       id: 'faq-6',
       topic: 'plans',
-      q: 'How do Promo Codes work on Rido?',
+      q: 'How do Promo Codes work on GoRido?',
       a: 'You can apply eligible promo codes at subscription checkout for instant discounts or bonus validity days. Your order summary shows the exact package price, add-ons, and promo discount before you submit payment.',
     },
     {

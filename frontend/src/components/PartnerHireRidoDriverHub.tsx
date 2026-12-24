@@ -125,17 +125,17 @@ export function PartnerHireRidoDriverHub({
     }
   }, [fleetOptions, selectedFleetLabel]);
 
-  // Strict privacy & business rule: hide Rido driver details & hiring if this partner's service does NOT include a driver option!
+  // Strict privacy & business rule: hide GoRido driver details & hiring if this partner's service does NOT include a driver option!
   if (!serviceIncludesDriverOption) {
     return (
       <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-start gap-3">
         <ShieldCheck className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
         <div>
           <strong className="text-slate-800 block font-bold">
-            Rido Driver Directory Hidden (Self-Drive Only Fleet)
+            GoRido Driver Directory Hidden (Self-Drive Only Fleet)
           </strong>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            Rido-listed Independent Captain details and direct hiring are available exclusively when your fleet includes at least one vehicle offering &ldquo;With Driver&rdquo; or &ldquo;Both (With &amp; Without Driver)&rdquo; service.
+            GoRido-listed Independent Captain details and direct hiring are available exclusively when your fleet includes at least one vehicle offering &ldquo;With Driver&rdquo; or &ldquo;Both (With &amp; Without Driver)&rdquo; service.
           </p>
         </div>
       </div>
@@ -203,7 +203,7 @@ export function PartnerHireRidoDriverHub({
     e.preventDefault();
     if (!selectedDriver) return;
     if (!hireReason.trim()) {
-      alert('Please specify why / for which duty you are hiring this Rido driver.');
+      alert('Please specify why / for which duty you are hiring this GoRido driver.');
       return;
     }
     setSubmitting(true);
@@ -244,7 +244,7 @@ export function PartnerHireRidoDriverHub({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
-        alert(data?.error || 'Could not send hire request to Rido driver.');
+        alert(data?.error || 'Could not send hire request to GoRido driver.');
         setSubmitting(false);
         return;
       }
@@ -271,7 +271,7 @@ export function PartnerHireRidoDriverHub({
       partnerPhone: drvPhone || '',
       about: `Partner Driver Hire (${partnerBusinessName})${ref ? ` · ${ref}` : ''}`,
       bookingRef: ref,
-      initialGreeting: `Assalam-o-Alaikum ${drvName}! This is ${partnerBusinessName} (${partnerServiceLabel}) on Rido regarding hiring you for a driving duty.`,
+      initialGreeting: `Assalam-o-Alaikum ${drvName}! This is ${partnerBusinessName} (${partnerServiceLabel}) on GoRido regarding hiring you for a driving duty.`,
     });
     router.push(`/inbox?conv=${convId}`);
   };
@@ -281,13 +281,13 @@ export function PartnerHireRidoDriverHub({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-extrabold uppercase mb-1">
-            <UserCheck className="w-3 h-3" /> Rido Verified Independent Captains Marketplace
+            <UserCheck className="w-3 h-3" /> GoRido Verified Independent Captains Marketplace
           </div>
           <h3 className="font-extrabold text-base text-slate-900">
-            Hire Rido-Listed Drivers for Your {partnerServiceLabel} Fleet
+            Hire GoRido-Listed Drivers for Your {partnerServiceLabel} Fleet
           </h3>
           <p className="text-slate-500 mt-0.5">
-            Send a formal duty request to any live Rido Independent Driver. The driver sees <strong>who</strong> requested ({partnerBusinessName}) and <strong>why</strong>, and can accept, decline, or message you back.
+            Send a formal duty request to any live GoRido Independent Driver. The driver sees <strong>who</strong> requested ({partnerBusinessName}) and <strong>why</strong>, and can accept, decline, or message you back.
           </p>
         </div>
         <button
@@ -335,7 +335,7 @@ export function PartnerHireRidoDriverHub({
                         {req.booking_reference}
                       </span>
                       <strong className="text-slate-900 text-xs">
-                        {req.driver_user_name || req.listing_title || 'Rido Captain'}
+                        {req.driver_user_name || req.listing_title || 'GoRido Captain'}
                       </strong>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
@@ -408,7 +408,7 @@ export function PartnerHireRidoDriverHub({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search Rido drivers by name, city, licence (LTV/HTV/PSV), or vehicle expertise..."
+            placeholder="Search GoRido drivers by name, city, licence (LTV/HTV/PSV), or vehicle expertise..."
             className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
           />
         </div>
@@ -549,7 +549,7 @@ export function PartnerHireRidoDriverHub({
         </form>
       )}
 
-      {/* Live Rido Drivers Grid */}
+      {/* Live GoRido Drivers Grid */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {[1, 2].map((i) => (
@@ -561,7 +561,7 @@ export function PartnerHireRidoDriverHub({
         </div>
       ) : filteredDrivers.length === 0 ? (
         <div className="p-8 text-center rounded-2xl bg-slate-50 border border-slate-200 text-slate-500">
-          No active Rido-listed independent drivers match your filter right now.
+          No active GoRido-listed independent drivers match your filter right now.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

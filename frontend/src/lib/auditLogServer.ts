@@ -1,5 +1,5 @@
 /**
- * Rido Tamper-Evident Chained Cryptographic Audit Logging Engine
+ * GoRido Tamper-Evident Chained Cryptographic Audit Logging Engine
  * OWASP ASVS Level 2+ / NIST SP 800-63B Compliant
  *
  * Chains every audit log entry to the previous block via SHA-256 Merkle link:

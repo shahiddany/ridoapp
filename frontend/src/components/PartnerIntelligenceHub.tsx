@@ -260,7 +260,7 @@ export function PartnerIntelligenceHub({ darkTheme = false }: { darkTheme?: bool
       .join('\n');
     const msg =
       `Hello ${p.name} (${p.businessName})!\n\n` +
-      `This is the Rido Partner Success Desk checking in on your ${p.city} profile.\n` +
+      `This is the GoRido Partner Success Desk checking in on your ${p.city} profile.\n` +
       `Your encrypted public showroom link: ${origin}${p.showroomPath}\n\n` +
       (topTips
         ? `Quick tips to boost your bookings & leads this week:\n${topTips}\n\n`

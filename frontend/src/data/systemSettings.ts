@@ -1,5 +1,5 @@
 /**
- * Rido System Settings Data Store
+ * GoRido System Settings Data Store
  * Persists dynamic configuration including WhatsApp OTP verification state.
  * Synchronizes between client localStorage and Neon PostgreSQL system_settings table.
  */

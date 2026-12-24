@@ -817,23 +817,23 @@ export function SubscriptionPricingSection({
               {country.code === 'PK' ? (
                 <div className="space-y-1 text-emerald-950 font-medium">
                   <div>Bank: <strong>{liveReceivingMethods?.bankName || 'Meezan Bank Limited'}</strong></div>
-                  <div>Account Title: <strong>{liveReceivingMethods?.bankTitle || 'Rido Mobility Technologies (Pvt) Ltd'}</strong></div>
+                  <div>Account Title: <strong>{liveReceivingMethods?.bankTitle || 'GoRido Mobility Technologies (Pvt) Ltd'}</strong></div>
                   <div>Account / IBAN: <strong className="font-mono">{liveReceivingMethods?.iban || liveReceivingMethods?.accountNumber || 'Contact Support'}</strong></div>
                   <div>Alternative: <strong>JazzCash / EasyPaisa ({[liveReceivingMethods?.easypaisaNumber, liveReceivingMethods?.jazzcashNumber].filter(Boolean).join(' / ') || 'See /subscription'})</strong></div>
                 </div>
               ) : country.code === 'DE' ? (
                 <div className="space-y-1 text-emerald-950 font-medium">
                   <div>Bank: <strong>Deutsche Bank AG</strong></div>
-                  <div>Account Title: <strong>Rido Mobility International GmbH</strong></div>
+                  <div>Account Title: <strong>GoRido Mobility International GmbH</strong></div>
                   <div>IBAN: <strong className="font-mono">DE89 1007 0000 0123 4567 89</strong></div>
                   <div>BIC / SWIFT: <strong className="font-mono">DEUTDEDBBER</strong></div>
                 </div>
               ) : (
                 <div className="space-y-1 text-emerald-950 font-medium">
                   <div>Payment Method: <strong>International Wire / Wise / Bank Transfer</strong></div>
-                  <div>Beneficiary: <strong>Rido Global Mobility Inc.</strong></div>
+                  <div>Beneficiary: <strong>GoRido Global Mobility Inc.</strong></div>
                   <div>Account Number: <strong className="font-mono">0982-1490-2819</strong></div>
-                  <div>Routing / Swift: <strong className="font-mono">SAFARUS33XXX</strong></div>
+                  <div>Routing / Swift: <strong className="font-mono">GORIDOUS33XXX</strong></div>
                 </div>
               )}
             </div>

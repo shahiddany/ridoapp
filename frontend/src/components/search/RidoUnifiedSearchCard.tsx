@@ -250,9 +250,10 @@ export function RidoUnifiedSearchCard({
     return t('Search', 'Talash karein');
   }, [liveCount, loadingCount, state.service, t]);
 
+  const activeCountryName = country?.name || 'Pakistan';
   const displayCity =
     !state.city || state.city === 'ALL'
-      ? t('All of Pakistan', 'Poora Pakistan')
+      ? `${t('All of', 'Poora')} ${activeCountryName}`
       : state.city;
 
   return (
@@ -860,7 +861,7 @@ export function RidoUnifiedSearchCard({
         }
         allowAllLabel={
           activePlaceField === 'city'
-            ? t('All of Pakistan', 'Poora Pakistan')
+            ? `${t('All of', 'Poora')} ${activeCountryName}`
             : activePlaceField === 'pickupArea' || activePlaceField === 'dropArea'
             ? t('Any area', 'Koi bhi ilaqa')
             : t('Any city', 'Koi bhi sheher')
@@ -889,7 +890,7 @@ export function RidoUnifiedSearchCard({
         title={
           state.service === 'RENT_CAR' || state.service === 'HIRE_DRIVER'
             ? t('Choose pick-up & return dates', 'Tareekh chunein')
-            : t('Choose travel day', 'Safar ka din chunein')
+            : t('Choose travel day', 'Jane ka din chunein')
         }
         startDate={state.pickupDate}
         endDate={state.returnDate}

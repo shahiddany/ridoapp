@@ -354,9 +354,9 @@ export async function POST(req: NextRequest) {
       const bookingRef = sanitizePlainText(conv.booking_ref || body.bookingRef || '', 60) || convId;
       const itemLabel =
         sanitizePlainText(
-          conv.booking_metadata?.itemName || conv.about || conv.item_details || 'Rido Booking',
+          conv.booking_metadata?.itemName || conv.about || conv.item_details || 'GoRido Booking',
           180
-        ) || 'Rido Booking';
+        ) || 'GoRido Booking';
       const ts = Date.now();
       const confirmText = `✅ Booking Confirmed by ${session.name} (Ref: ${bookingRef}).`;
       const msgId =
@@ -613,7 +613,7 @@ export async function POST(req: NextRequest) {
         resourceId: String(msg.conversationId).slice(0, 120),
       });
       return jsonError(
-        `Your message was blocked because it contains code or scripts, which Rido does not allow. Messaging is suspended for ${CHAT_SUSPENSION_HOURS} hours.`,
+        `Your message was blocked because it contains code or scripts, which GoRido does not allow. Messaging is suspended for ${CHAT_SUSPENSION_HOURS} hours.`,
         403,
         { code: 'CHAT_SUSPENDED' }
       );

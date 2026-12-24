@@ -27,6 +27,7 @@ import {
 import { RidoBrandLogo } from '@/components/RidoBrandLogo';
 import { CitySkylineSilhouette } from '@/components/ui/VehicleShowcaseVisual';
 import { useUiPreferences } from '@/app/context/UiPreferencesContext';
+import { useCountry } from '@/app/context/CountryContext';
 import { Moon, Sun } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { WhatsAppOtpModal } from '@/components/WhatsAppOtpModal';
@@ -61,6 +62,7 @@ function RegisterForm() {
   const returnUrl = searchParams.get('returnUrl') || searchParams.get('redirect') || searchParams.get('from');
 
   const { isDark, toggleTheme } = useUiPreferences();
+  const { detectedCity } = useCountry();
   const [lang, setLang] = useState<SupportedLang>('en');
   const [accountType, setAccountType] = useState<'customer' | 'partner'>('customer');
   const [partnerRole, setPartnerRole] = useState<OperationalRole>('LISTER');
@@ -142,6 +144,13 @@ function RegisterForm() {
   const customerCities = getCountryCitiesList(cityPolicy.activeCountry || 'PK');
   const partnerAllowedCities = resolveAllowedPartnerCities(cityPolicy);
   const availableCitiesForRole = accountType === 'customer' ? customerCities : partnerAllowedCities;
+
+  // Auto-select IP-detected city when recognized in availableCitiesForRole (and city is still empty)
+  useEffect(() => {
+    if (city || !detectedCity) return;
+    const match = availableCitiesForRole.find((c) => c.toLowerCase() === detectedCity.toLowerCase());
+    if (match) setCity(match);
+  }, [detectedCity, availableCitiesForRole, city]);
 
   // Do not silently substitute a different city when the role or policy changes.
   useEffect(() => {
@@ -255,7 +264,7 @@ function RegisterForm() {
       ar: 'استئجار سيارات وسائقين ونقل',
       de: 'Mietwagen, Chauffeure und Umzüge buchen',
     },
-    earnHead: { en: 'Earn on Rido', ur: 'سفر پی کے پر کمائیں', ar: 'اكسب مع سفر', de: 'Verdienen auf Rido' },
+    earnHead: { en: 'Earn on GoRido', ur: 'GoRido پر کمائیں', ar: 'اكسب مع سفر', de: 'Verdienen auf GoRido' },
     earnSub: {
       en: 'List vehicles, offer driver rides, commuter vans or cargo transport',
       ur: 'گاڑیاں لسٹ کریں، ڈرائیونگ، شٹل یا کارگو سروس دیں',
@@ -370,7 +379,7 @@ function RegisterForm() {
     }
 
     if (!agreeTerms) {
-      setError('Please agree to the Rido Terms of Service & Privacy Policy.');
+      setError('Please agree to the GoRido Terms of Service & Privacy Policy.');
       return;
     }
 
@@ -567,7 +576,7 @@ function RegisterForm() {
           <div className="space-y-1.5">
             <RidoBrandLogo variant="mobile" href="/" onDarkSurface />
             <h1 className="font-heading font-extrabold text-2xl sm:text-3xl tracking-tight text-white">
-              {accountType === 'customer' ? 'Create your account' : 'Earn with Rido'}
+              {accountType === 'customer' ? 'Create your account' : 'Earn with GoRido'}
             </h1>
             <p className="text-xs sm:text-sm text-white/80">
               {accountType === 'customer'
@@ -1258,7 +1267,7 @@ function RegisterForm() {
               : 'Receive direct house & office shifting bookings with live distance pricing.'}
           </h2>
           <p className="text-white/80 text-sm leading-relaxed">
-            100% direct communication via Rido Inbox, WhatsApp, and phone call — no middleman cuts.
+            100% direct communication via GoRido Inbox, WhatsApp, and phone call — no middleman cuts.
           </p>
         </div>
 

@@ -39,7 +39,8 @@ function MoversPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useUiPreferences();
-  const { formatPrice } = useCountry();
+  const { formatPrice, detectedCity, country } = useCountry();
+  const explicitCityParam = searchParams?.get('city');
 
   const [searchState, setSearchState] = useState<UnifiedSearchState>({
     service: 'MOVERS',
@@ -60,6 +61,17 @@ function MoversPageContent() {
     distanceKm: 15,
     helpers: 2,
   });
+
+  useEffect(() => {
+    if (explicitCityParam || !detectedCity) return;
+    const pkCities = country?.cities || [];
+    const matched = pkCities.find(
+      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
+    );
+    if (matched) {
+      setSearchState((prev) => (prev.city === 'ALL' ? { ...prev, city: matched } : prev));
+    }
+  }, [detectedCity, explicitCityParam, country?.cities]);
 
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [revealedPhones, setRevealedPhones] = useState<Record<string, boolean>>({});
@@ -227,7 +239,7 @@ function MoversPageContent() {
     const mTotal = (mover.baseNum || 4500) + estimatedKm * mKm + helpersCount * mHp;
 
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ridoapp.vercel.app';
-    const rawMsg = `Assalam-o-Alaikum ${mover.name}, I found your moving fleet on Rido (${origin}/movers/${mover.id}):\n• Truck: ${mover.trucks}\n• Distance: ~${estimatedKm} km\n• Helpers: ${helpersCount}\n• Estimated Total: ${formatPrice(mTotal)}`;
+    const rawMsg = `Assalam-o-Alaikum ${mover.name}, I found your moving fleet on GoRido (${origin}/movers/${mover.id}):\n• Truck: ${mover.trucks}\n• Distance: ~${estimatedKm} km\n• Helpers: ${helpersCount}\n• Estimated Total: ${formatPrice(mTotal)}`;
     window.open(getWhatsAppTargetUrl(mover.whatsapp || mover.phone, rawMsg), '_blank');
   };
 

@@ -12,6 +12,7 @@ import { getClientIp } from '@/lib/rateLimit';
 import { logAuditEvent } from '@/lib/auditLogServer';
 import {
   SEO_CAR_BRANDS,
+  SEO_MOBILITY_SOLUTIONS,
   SEO_PRIMARY_CITIES,
   normalizeSeoAnalyticsConfig,
   slugifySeoSegment,
@@ -58,6 +59,7 @@ export async function GET(req: NextRequest) {
       movers: Number(moverCountRows[0]?.cnt || 0),
       brandHubs: SEO_CAR_BRANDS.length,
       cityHubs: SEO_PRIMARY_CITIES.length,
+      solutionGuides: SEO_MOBILITY_SOLUTIONS.length,
     };
 
     return NextResponse.json(
@@ -67,6 +69,8 @@ export async function GET(req: NextRequest) {
         endpoints: {
           sitemapUrl: `${baseUrl}/sitemap.xml`,
           robotsUrl: `${baseUrl}/robots.txt`,
+          llmsTxtUrl: `${baseUrl}/llms.txt`,
+          llmsFullTxtUrl: `${baseUrl}/llms-full.txt`,
           indexNowKeyUrl: `${baseUrl}/${cfg.indexNowKey}.txt`,
           openGraphImageUrl: `${baseUrl}/opengraph-image`,
         },
@@ -123,7 +127,13 @@ export async function POST(req: NextRequest) {
         `${baseUrl}/city-to-city`,
         `${baseUrl}/shuttles`,
         `${baseUrl}/movers`,
+        `${baseUrl}/services`,
         `${baseUrl}/help`,
+        `${baseUrl}/subscription`,
+        `${baseUrl}/register`,
+        `${baseUrl}/llms.txt`,
+        `${baseUrl}/llms-full.txt`,
+        ...SEO_MOBILITY_SOLUTIONS.map((s) => `${baseUrl}/services/${s.slug}`),
         ...SEO_CAR_BRANDS.map((b) => `${baseUrl}/cars/brand/${b.slug}`),
         ...SEO_PRIMARY_CITIES.map((c) => `${baseUrl}/cars/city/${slugifySeoSegment(c)}`),
         ...liveListings.map((r: any) => `${baseUrl}/listing/${r.id}`),

@@ -31,3 +31,4 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function DriversDirectoryLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
+

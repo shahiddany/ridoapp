@@ -30,3 +30,4 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function CityToCityDirectoryLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
+

@@ -185,9 +185,18 @@ y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
           </Script>
         )}
 
-        <div id="rido-app-root" suppressHydrationWarning>
-          <Providers>{children}</Providers>
-        </div>
+            {/* Static SSR Brand & Core Services Crawlable Summary for Googlebot & AI Search Grounding */}
+            <noscript>
+              <section aria-label="GoRido Direct Mobility Marketplace Overview">
+                <h1>GoRido (Rido) — Rent a Car, Drivers, City-to-City Rides, Pick &amp; Drop Shuttles &amp; Home/Office Movers</h1>
+                <p>
+                  GoRido (gorido.co) connects customers directly with verified car owners, wedding and luxury car showrooms, airport pick and drop chauffeurs, licensed daily and monthly private drivers, intercity ride operators, office and school pick-and-drop vans, and home or office shifting companies across Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, and worldwide with zero commission.
+                </p>
+              </section>
+            </noscript>
+            <div id="rido-app-root" suppressHydrationWarning>
+              <Providers>{children}</Providers>
+            </div>
       </body>
     </html>
   );

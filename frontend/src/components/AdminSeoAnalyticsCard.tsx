@@ -20,6 +20,7 @@ import {
 import {
   DEFAULT_SEO_ANALYTICS_CONFIG,
   SEO_CAR_BRANDS,
+  SEO_MOBILITY_SOLUTIONS,
   SEO_PRIMARY_CITIES,
   SeoAnalyticsConfig,
   slugifySeoSegment,
@@ -36,7 +37,9 @@ export function AdminSeoAnalyticsCard({
   const [endpoints, setEndpoints] = useState({
     sitemapUrl: 'https://gorido.co/sitemap.xml',
     robotsUrl: 'https://gorido.co/robots.txt',
-    indexNowKeyUrl: 'https://gorido.co/api/indexnow-key',
+    llmsTxtUrl: 'https://gorido.co/llms.txt',
+    llmsFullTxtUrl: 'https://gorido.co/llms-full.txt',
+    indexNowKeyUrl: 'https://gorido.co/8f4c2e91a7b34d60c5e81920f3a6b7d4.txt',
     openGraphImageUrl: 'https://gorido.co/opengraph-image',
   });
   const [liveCounts, setLiveCounts] = useState({
@@ -47,6 +50,7 @@ export function AdminSeoAnalyticsCard({
     movers: 0,
     brandHubs: SEO_CAR_BRANDS.length,
     cityHubs: SEO_PRIMARY_CITIES.length,
+    solutionGuides: SEO_MOBILITY_SOLUTIONS.length,
   });
   const [keywordsText, setKeywordsText] = useState(
     DEFAULT_SEO_ANALYTICS_CONFIG.defaultKeywords.join(', ')
@@ -151,7 +155,8 @@ export function AdminSeoAnalyticsCard({
   };
 
   const totalIndexedPages =
-    10 +
+    11 +
+    liveCounts.solutionGuides +
     liveCounts.brandHubs +
     liveCounts.cityHubs +
     liveCounts.vehicles +
@@ -203,8 +208,8 @@ export function AdminSeoAnalyticsCard({
           </div>
         </div>
 
-        {/* Live Sitemap & Crawler Endpoints */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        {/* Live Sitemap, AI/Gemini GEO Feed & Crawler Endpoints */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div className="p-3.5 rounded-2xl bg-[var(--bg)] border border-[var(--line)] space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-extrabold text-[var(--ink)] flex items-center gap-1.5">
@@ -240,11 +245,31 @@ export function AdminSeoAnalyticsCard({
           <div className="p-3.5 rounded-2xl bg-[var(--bg)] border border-[var(--line)] space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-extrabold text-[var(--ink)] flex items-center gap-1.5">
-                <Car className="w-4 h-4 text-[var(--a)]" />
-                Auto Brand &amp; Vehicle SEO
+                <Zap className="w-4 h-4 text-[var(--a)]" />
+                Gemini &amp; AI Feed (llms.txt)
               </span>
               <a
-                href="/cars/brand/toyota"
+                href="/llms-full.txt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] font-bold text-[var(--a)] hover:underline"
+              >
+                Live Feed →
+              </a>
+            </div>
+            <p className="text-[11px] text-[var(--mut)]">
+              Powers Gemini, ChatGPT, Perplexity &amp; Copilot recommendations
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-[var(--bg)] border border-[var(--line)] space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-extrabold text-[var(--ink)] flex items-center gap-1.5">
+                <Car className="w-4 h-4 text-[var(--a)]" />
+                Brands &amp; Use-Case Guides
+              </span>
+              <a
+                href="/services"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[11px] font-bold text-[var(--a)] hover:underline"
@@ -253,7 +278,7 @@ export function AdminSeoAnalyticsCard({
               </a>
             </div>
             <p className="text-[11px] text-[var(--mut)]">
-              {liveCounts.brandHubs} Brand Hubs + {liveCounts.vehicles} Cars + {liveCounts.drivers} Drivers
+              {liveCounts.solutionGuides} Guides + {liveCounts.brandHubs} Brands + {liveCounts.vehicles} Cars
             </p>
           </div>
 
@@ -537,3 +562,4 @@ export function AdminSeoAnalyticsCard({
     </div>
   );
 }
+

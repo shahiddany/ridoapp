@@ -321,3 +321,4 @@ export default async function BrandRentalSeoHubPage({
     </div>
   );
 }
+

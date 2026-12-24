@@ -14,7 +14,12 @@ import {
   PaymentBadgeCode,
   SocialPlatformCode,
 } from '@/data/websiteCmsConfig';
-import { SEO_CAR_BRANDS, SEO_PRIMARY_CITIES, slugifySeoSegment } from '@/data/seoConfig';
+import {
+  SEO_CAR_BRANDS,
+  SEO_MOBILITY_SOLUTIONS,
+  SEO_PRIMARY_CITIES,
+  slugifySeoSegment,
+} from '@/data/seoConfig';
 
 function SocialPlatformIcon({ platform }: { platform: SocialPlatformCode }) {
   const cls = 'w-4 h-4 shrink-0';
@@ -387,11 +392,23 @@ export function AppFooter() {
           </div>
         )}
 
-        {/* Popular Brands & Cities Crawl Strip (Desktop Internal Link Equity for Google Rankings) */}
+        {/* Popular Services, Car Brands & Cities Crawl Strip (Internal Link Equity for Google & AI Search) */}
         <div className="hidden md:flex flex-col gap-2 py-4 border-t border-white/10 text-[11px] text-[#CFE9DF]/70">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-bold text-white/85">Popular Services:</span>
+            {SEO_MOBILITY_SOLUTIONS.map((sol) => (
+              <Link
+                key={sol.slug}
+                href={`/services/${sol.slug}`}
+                className="hover:text-white transition"
+              >
+                {sol.shortLabel}
+              </Link>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-bold text-white/85">Popular Car Brands:</span>
-            {SEO_CAR_BRANDS.slice(0, 10).map((b) => (
+            {SEO_CAR_BRANDS.slice(0, 12).map((b) => (
               <Link
                 key={b.slug}
                 href={`/cars/brand/${b.slug}`}
@@ -403,7 +420,7 @@ export function AppFooter() {
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-bold text-white/85">Top Cities:</span>
-            {SEO_PRIMARY_CITIES.slice(0, 12).map((city) => (
+            {SEO_PRIMARY_CITIES.slice(0, 15).map((city) => (
               <Link
                 key={city}
                 href={`/cars/city/${slugifySeoSegment(city)}`}

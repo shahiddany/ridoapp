@@ -25,6 +25,7 @@ import {
   UnifiedSearchState,
 } from '@/components/search/NaturalSearchParser';
 import { RidoCarCard } from '@/components/cards/RidoMarketplaceCards';
+import { primeInstantEntities } from '@/lib/instantTransitCache';
 
 const CARS_DIR_CACHE_KEY = 'rido_cars_dir_snapshot_v4';
 
@@ -68,6 +69,7 @@ function CarsDirectoryContent() {
   const [savedCarIds, setSavedCarIds] = useState<string[]>([]);
   const [revealedPhones, setRevealedPhones] = useState<Record<string, boolean>>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState<number>(24);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -114,6 +116,8 @@ function CarsDirectoryContent() {
             isTopTrusted: Boolean(l.is_top_trusted),
           };
         });
+        primeInstantEntities('car', data.listings);
+        primeInstantEntities('car', mapped);
         setDbCars(mapped);
         try {
           localStorage.setItem(CARS_DIR_CACHE_KEY, JSON.stringify(mapped));
@@ -124,15 +128,18 @@ function CarsDirectoryContent() {
   };
 
   useEffect(() => {
-    if (explicitCityParam || !detectedCity) return;
+    if (explicitCityParam || !detectedCity || dbCars.length === 0) return;
     const pkCities = country?.cities || [];
     const matched = pkCities.find(
       (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
     );
-    if (matched) {
+    if (
+      matched &&
+      dbCars.some((c) => !isListingPaused(c.id, c.owner) && c.city?.toLowerCase() === matched.toLowerCase())
+    ) {
       setSearchState((prev) => (prev.city === 'ALL' ? { ...prev, city: matched } : prev));
     }
-  }, [detectedCity, explicitCityParam, country?.cities]);
+  }, [detectedCity, explicitCityParam, country?.cities, dbCars]);
 
   useEffect(() => {
     try {
@@ -140,6 +147,7 @@ function CarsDirectoryContent() {
       if (cachedRaw) {
         const parsed = JSON.parse(cachedRaw);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          primeInstantEntities('car', parsed);
           setDbCars(parsed);
           setLoadingDbCars(false);
         }
@@ -516,20 +524,34 @@ function CarsDirectoryContent() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {filteredCars.map((car) => (
-              <RidoCarCard
-                key={car.id}
-                car={car}
-                href={`/listing/${car.id}${dateSuffix}`}
-                isSaved={savedCarIds.includes(car.id)}
-                phoneRevealed={Boolean(revealedPhones[car.id])}
-                onToggleSave={() => toggleSaveCar(car)}
-                onCall={() => handleCall(car)}
-                onWhatsApp={() => handleWhatsApp(car)}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {filteredCars.slice(0, visibleCount).map((car, idx) => (
+                <RidoCarCard
+                  key={car.id}
+                  car={car}
+                  href={`/listing/${car.id}${dateSuffix}`}
+                  priority={idx < 4}
+                  isSaved={savedCarIds.includes(car.id)}
+                  phoneRevealed={Boolean(revealedPhones[car.id])}
+                  onToggleSave={() => toggleSaveCar(car)}
+                  onCall={() => handleCall(car)}
+                  onWhatsApp={() => handleWhatsApp(car)}
+                />
+              ))}
+            </div>
+            {filteredCars.length > visibleCount && (
+              <div className="pt-4 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + 24)}
+                  className="min-h-[46px] px-6 rounded-2xl bg-[var(--card)] border border-[var(--line)] hover:border-[var(--a)] text-[var(--ink)] font-heading font-bold text-sm cursor-pointer transition"
+                >
+                  {t('Show more cars', 'Mazeed gaariyan dekhein')} ({filteredCars.length - visibleCount})
+                </button>
+              </div>
+            )}
+          </>
         )}
       </main>
 

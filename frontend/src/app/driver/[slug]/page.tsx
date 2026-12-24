@@ -30,6 +30,11 @@ import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { UnifiedMobileStickyBar, UnifiedPhotoGalleryViewer } from '@/components/UnifiedDetailKit';
 import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
+  DetailPageSkeleton,
+  primeInstantEntity,
+  readInstantEntity,
+} from '@/lib/instantTransitCache';
+import {
   ShieldCheck,
   Phone,
   MessageSquare,
@@ -51,6 +56,80 @@ import {
   Send,
 } from 'lucide-react';
 
+function hydrateInstantDriverSnapshot(slug: string): (Partial<DriverProfileData> & { userId?: string; isVerifiedPartner?: boolean; isFeaturedDb?: boolean; isTopTrusted?: boolean; images?: string[] }) | null {
+  if (!slug) return null;
+  const snap = readInstantEntity<any>('driver', slug) || readInstantEntity<any>('driver', slugify(slug));
+  if (!snap) return null;
+
+  const nm = String(snap.name || snap.full_name || 'Chauffeur');
+  const initials =
+    snap.initials ||
+    nm
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w: string) => w[0]?.toUpperCase() || '')
+      .join('') ||
+    'DR';
+  const images =
+    Array.isArray(snap.image_gallery) && snap.image_gallery.length > 0
+      ? snap.image_gallery.map(String).filter(Boolean).slice(0, 5)
+      : Array.isArray(snap.images) && snap.images.length > 0
+      ? snap.images.map(String).filter(Boolean).slice(0, 5)
+      : snap.image
+      ? [String(snap.image)]
+      : [];
+  const langs = Array.isArray(snap.languages)
+    ? snap.languages
+    : Array.isArray(snap.langs)
+    ? snap.langs
+    : typeof snap.langs === 'string'
+    ? snap.langs.split(',').map((s: string) => s.trim()).filter(Boolean)
+    : ['Urdu', 'English'];
+  const daily12 = Number(snap.daily_12h_rate_pkr || snap.dailyRate12h || snap.city12Num || 3000);
+  const outRate = Number(snap.outstation_daily_rate_pkr || snap.outstationDailyRate || snap.outNum || 4000);
+  const monthRate = Number(snap.monthly_rate_pkr || snap.monthlySalaryEstimate || snap.monthlyNum || daily12 * 18);
+  const expNum = Number(snap.experience_years || snap.yearsExpNum || parseInt(String(snap.exp || '5'), 10) || 5);
+
+  return {
+    id: String(snap.id || slug),
+    userId: snap.user_id || snap.userId ? String(snap.user_id || snap.userId) : undefined,
+    slug: slugify(nm) || slug,
+    name: nm,
+    initials,
+    tint: '#E9F3EE',
+    phone: String(snap.driver_phone || snap.phone || ''),
+    whatsapp: String(snap.whatsapp || snap.driver_phone || snap.phone || '').replace(/\D/g, ''),
+    city: String(snap.city || 'Karachi'),
+    avail:
+      snap.duty_status === 'OFFLINE' || snap.avail === 'Offline'
+        ? 'Offline'
+        : snap.duty_status === 'BUSY' || snap.avail === 'Busy'
+        ? 'Busy'
+        : 'Available',
+    exp: `${expNum} years experience`,
+    yearsExpNum: expNum,
+    langs,
+    bio:
+      snap.bio ||
+      `${nm} is available for direct city and outstation chauffeur bookings in ${snap.city || 'Pakistan'}.`,
+    dailyRate12h: daily12,
+    outstationDailyRate: outRate,
+    monthlySalaryEstimate: monthRate,
+    tags: Array.isArray(snap.vehicle_expertise)
+      ? snap.vehicle_expertise
+      : Array.isArray(snap.tags)
+      ? snap.tags
+      : ['Sedan', 'SUV'],
+    isSubscriptionActive: snap.isSubscriptionActive !== undefined ? Boolean(snap.isSubscriptionActive) : !snap.is_paused,
+    subscriptionStatus: snap.is_paused ? 'EXPIRED' : 'ACTIVE',
+    isVerifiedPartner: Boolean(snap.is_verified_partner ?? snap.isVerifiedPartner ?? snap.isVerified),
+    isFeaturedDb: Boolean(snap.is_featured ?? snap.isFeaturedDb ?? snap.isFeatured),
+    isTopTrusted: Boolean(snap.is_top_trusted ?? snap.isTopTrusted),
+    images,
+  };
+}
+
 export default function PublicDriverProfilePage() {
   const params = useParams();
   const router = useRouter();
@@ -64,12 +143,18 @@ export default function PublicDriverProfilePage() {
     return getDriverProfileBySlug(slug);
   }, [slug]);
 
-  const [driverLoading, setDriverLoading] = useState(true);
-  const [liveDriverOverride, setLiveDriverOverride] = useState<Partial<DriverProfileData> & { userId?: string; isVerifiedPartner?: boolean; isFeaturedDb?: boolean; isTopTrusted?: boolean; images?: string[] } | null>(null);
+  const [liveDriverOverride, setLiveDriverOverride] = useState<Partial<DriverProfileData> & { userId?: string; isVerifiedPartner?: boolean; isFeaturedDb?: boolean; isTopTrusted?: boolean; images?: string[] } | null>(() => hydrateInstantDriverSnapshot(slug));
+  const [driverLoading, setDriverLoading] = useState<boolean>(() => !getDriverProfileBySlug(slug) && !hydrateInstantDriverSnapshot(slug));
 
   useEffect(() => {
     let cancelled = false;
-    setDriverLoading(true);
+    const snap = hydrateInstantDriverSnapshot(slug);
+    if (snap) {
+      setLiveDriverOverride(snap);
+      setDriverLoading(false);
+    } else if (!baseDriver) {
+      setDriverLoading(true);
+    }
 
     Promise.all([
       fetch(`/api/showroom?token=${encodeURIComponent(slug)}`, { cache: 'no-store' })
@@ -92,7 +177,7 @@ export default function PublicDriverProfilePage() {
               .map((w: string) => w[0]?.toUpperCase() || '')
               .join('') || 'DR';
           const dp = sr.driverProfile;
-          setLiveDriverOverride({
+          const hydratedFromShowroom = {
             id: String(dp?.id || sr.id),
             userId: sr.id ? String(sr.id) : undefined,
             slug: String(sr.token || slug),
@@ -129,7 +214,10 @@ export default function PublicDriverProfilePage() {
             isFeaturedDb: Boolean(dp?.isFeatured),
             isTopTrusted: Boolean(dp?.isTopTrusted),
             images: Array.isArray(dp?.imageGallery) ? dp.imageGallery.map(String).filter(Boolean).slice(0, 5) : [],
-          });
+          };
+          setLiveDriverOverride(hydratedFromShowroom as any);
+          primeInstantEntity('driver', slug, hydratedFromShowroom);
+          primeInstantEntity('driver', slugify(nm), hydratedFromShowroom);
           return;
         }
 
@@ -150,7 +238,7 @@ export default function PublicDriverProfilePage() {
               .slice(0, 2)
               .map((w: string) => w[0]?.toUpperCase() || '')
               .join('') || 'DR';
-          setLiveDriverOverride({
+          const hydratedFromList = {
             id: String(found.id),
             userId: found.user_id ? String(found.user_id) : undefined,
             slug: slugify(nm),
@@ -175,7 +263,10 @@ export default function PublicDriverProfilePage() {
             isFeaturedDb: Boolean(found.is_featured),
             isTopTrusted: Boolean(found.is_top_trusted),
             images: Array.isArray(found.image_gallery) ? found.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
-          });
+          };
+          setLiveDriverOverride(hydratedFromList as any);
+          primeInstantEntity('driver', String(found.id), hydratedFromList);
+          primeInstantEntity('driver', slugify(nm), hydratedFromList);
         }
       })
       .finally(() => {
@@ -303,21 +394,7 @@ export default function PublicDriverProfilePage() {
   };
 
   if (driverLoading && !driver) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-        <AppHeader />
-        <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-5 animate-pulse">
-          <div className="h-44 rounded-3xl bg-slate-200" />
-          <div className="grid grid-cols-3 gap-3">
-            <div className="h-24 rounded-2xl bg-slate-200" />
-            <div className="h-24 rounded-2xl bg-slate-200" />
-            <div className="h-24 rounded-2xl bg-slate-200" />
-          </div>
-          <div className="h-56 rounded-3xl bg-slate-200" />
-        </main>
-        <MobileNavBar />
-      </div>
-    );
+    return <DetailPageSkeleton withHeader={true} />;
   }
 
   if (!driver) {

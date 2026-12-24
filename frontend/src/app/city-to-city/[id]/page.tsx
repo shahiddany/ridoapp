@@ -26,6 +26,11 @@ import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { UnifiedMobileStickyBar, UnifiedPhotoGalleryViewer } from '@/components/UnifiedDetailKit';
 import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
+  DetailPageSkeleton,
+  primeInstantEntity,
+  readInstantEntity,
+} from '@/lib/instantTransitCache';
+import {
   MapPin,
   Calendar,
   Clock,
@@ -46,6 +51,65 @@ import {
   Sparkles,
 } from 'lucide-react';
 
+function hydrateInstantIntercitySnapshot(id: string): CityRideItem | null {
+  if (!id) return null;
+  const snap = readInstantEntity<any>('intercity', id);
+  if (!snap) return null;
+
+  const seatFare = Number(snap.per_seat_fare_pkr || snap.pricePerSeat || 1500);
+  const totalSeats = Number(snap.total_seats || snap.totalSeats || 4);
+  const fullFare =
+    Number(snap.full_car_fare_pkr || snap.one) > 0
+      ? Number(snap.full_car_fare_pkr || snap.one)
+      : seatFare * totalSeats;
+  const images =
+    Array.isArray(snap.image_gallery) && snap.image_gallery.length > 0
+      ? snap.image_gallery.map(String).filter(Boolean).slice(0, 5)
+      : Array.isArray(snap.images) && snap.images.length > 0
+      ? snap.images.map(String).filter(Boolean).slice(0, 5)
+      : snap.image
+      ? [String(snap.image)]
+      : [];
+  const rawMode = String(snap.ride_type || snap.booking_mode || snap.rideType || 'SEAT_SHARING').toUpperCase();
+  const normalizedRideType = rawMode === 'SEATS' ? 'SEAT_SHARING' : rawMode;
+
+  return {
+    id: String(snap.id || id),
+    providerId: snap.provider_id || snap.providerId ? String(snap.provider_id || snap.providerId) : undefined,
+    op: String(snap.op || snap.provider_name || snap.operator_name || 'Intercity Operator'),
+    car: String(snap.car || snap.vehicle_type || 'AC Motorway Vehicle'),
+    fromCity: String(snap.fromCity || snap.origin_city || 'Origin'),
+    toCity: String(snap.toCity || snap.destination_city || 'Destination'),
+    bag: String(snap.bag || snap.baggage_allowance || '1 medium bag / passenger'),
+    time: String(snap.time || snap.schedule_label || snap.departure_time || 'Scheduled Departure'),
+    duration: String(snap.duration || snap.via || snap.route_via || 'Direct Highway / Motorway'),
+    one: fullFare,
+    ret: Number(snap.ret) > 0 ? Number(snap.ret) : Math.round(fullFare * 1.8),
+    ver: Boolean(snap.is_verified_partner ?? snap.isVerified ?? snap.ver),
+    isFeaturedDb: Boolean(snap.is_featured ?? snap.isFeaturedDb),
+    isTopTrusted: Boolean(snap.is_top_trusted ?? snap.isTopTrusted),
+    tags: Array.isArray(snap.tags) && snap.tags.length > 0 ? snap.tags : ['Scheduled Route', snap.via || snap.route_via || 'Motorway'].filter(Boolean),
+    category: normalizedRideType === 'FULL_CAR' ? 'Full Private Car' : 'Seat Sharing (Carpool)',
+    phone: String(snap.phone || snap.provider_phone || '+92 300 1234567'),
+    whatsapp: String(snap.whatsapp || snap.provider_phone || snap.phone || '923001234567').replace(/\D/g, ''),
+    rideType: normalizedRideType as any,
+    pricePerSeat: seatFare,
+    availableSeats: Number(snap.available_seats ?? snap.availableSeats ?? 1) || 1,
+    totalSeats,
+    departureTime: String(snap.departureTime || snap.time || snap.schedule_label || snap.departure_time || 'Daily Schedule'),
+    departureDate: snap.departureDate
+      ? String(snap.departureDate)
+      : snap.departure_time
+      ? String(snap.departure_time).slice(0, 10)
+      : 'Scheduled',
+    pickupPoint: String(snap.pickupPoint || snap.pickup_point || `${snap.fromCity || snap.origin_city || 'Origin'} Main Interchange`),
+    dropPoint: String(snap.dropPoint || snap.drop_point || `${snap.toCity || snap.destination_city || 'Destination'} Main Terminal`),
+    image: images[0] || '',
+    images,
+    rating: Number(snap.rating || 4.8),
+  } as any;
+}
+
 export default function CityRideDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -63,8 +127,8 @@ export default function CityRideDetailPage() {
   }, [id]);
 
   const [customRides, setCustomRides] = useState<CityRideItem[]>([]);
-  const [remoteRide, setRemoteRide] = useState<CityRideItem | null>(null);
-  const [dynamicChecked, setDynamicChecked] = useState<boolean>(false);
+  const [remoteRide, setRemoteRide] = useState<CityRideItem | null>(() => hydrateInstantIntercitySnapshot(id));
+  const [dynamicChecked, setDynamicChecked] = useState<boolean>(() => Boolean(hydrateInstantIntercitySnapshot(id)));
 
   useEffect(() => {
     const syncCustom = () => {
@@ -80,7 +144,13 @@ export default function CityRideDetailPage() {
     if (staticRide || localCustom || !id) {
       setDynamicChecked(true);
     } else {
-      fetch('/api/intercity', { cache: 'no-store' })
+      const snap = hydrateInstantIntercitySnapshot(id);
+      if (snap) {
+        setRemoteRide(snap);
+      } else {
+        setDynamicChecked(false);
+      }
+      fetch(`/api/intercity?id=${encodeURIComponent(id)}`, { cache: 'no-store' })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data?.success && Array.isArray(data.trips)) {
@@ -91,7 +161,7 @@ export default function CityRideDetailPage() {
               const seatFare = Number(trip.per_seat_fare_pkr) || 1500;
               const totalSeats = Number(trip.total_seats) || 4;
               const fullFare = seatFare * totalSeats;
-              setRemoteRide({
+              const hydrated = {
                 id: String(trip.id),
                 providerId: trip.provider_id ? String(trip.provider_id) : undefined,
                 op: trip.provider_name || trip.operator_name || 'Intercity Operator',
@@ -121,7 +191,9 @@ export default function CityRideDetailPage() {
                 image: Array.isArray(trip.image_gallery) && trip.image_gallery[0] ? String(trip.image_gallery[0]) : '',
                 images: Array.isArray(trip.image_gallery) ? trip.image_gallery.map(String).filter(Boolean).slice(0, 5) : [],
                 rating: 4.8,
-              } as any);
+              } as any;
+              setRemoteRide(hydrated);
+              primeInstantEntity('intercity', String(trip.id), hydrated);
             }
           }
         })
@@ -475,24 +547,7 @@ export default function CityRideDetailPage() {
   };
 
   if (!ride && !dynamicChecked) {
-    return (
-      <div className="min-h-screen bg-[#F7F8FA] flex flex-col justify-between font-sans">
-        <AppHeader />
-        <main className="max-w-xl mx-auto px-4 py-24 text-center space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center mx-auto animate-pulse">
-            <Navigation className="w-7 h-7" />
-          </div>
-          <h1 className="font-heading font-bold text-lg text-slate-900">
-            Loading Intercity Route...
-          </h1>
-          <p className="text-xs text-slate-500">
-            Fetching route timings, pickup points, and seat availability.
-          </p>
-        </main>
-        <AppFooter />
-        <MobileNavBar />
-      </div>
-    );
+    return <DetailPageSkeleton withHeader={true} />;
   }
 
   if (!ride) {

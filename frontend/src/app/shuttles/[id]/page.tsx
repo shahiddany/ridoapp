@@ -23,6 +23,11 @@ import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { UnifiedMobileStickyBar, UnifiedPhotoGalleryViewer } from '@/components/UnifiedDetailKit';
 import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
+  DetailPageSkeleton,
+  primeInstantEntity,
+  readInstantEntity,
+} from '@/lib/instantTransitCache';
+import {
   MapPin,
   Calendar,
   Clock,
@@ -39,6 +44,80 @@ import {
   Heart,
 } from 'lucide-react';
 
+function hydrateInstantShuttleSnapshot(id: string): ShuttleItem | undefined {
+  if (!id) return undefined;
+  const staticMatch =
+    SHUTTLES_DATA.find((s) => s.id === id) ||
+    SHUTTLES_DATA.find((s) => s.id.toLowerCase() === id.toLowerCase());
+  if (staticMatch) return staticMatch;
+
+  const snap = readInstantEntity<any>('shuttle', id);
+  if (!snap) return undefined;
+
+  const fare = Number(snap.monthly_fare_pkr || snap.fareNum || snap.mon || 14000);
+  const parts = String(snap.route_name || snap.routeName || '')
+    .split(/➔|→|⇄|->|\bto\b/i)
+    .map((p: string) => p.trim())
+    .filter(Boolean);
+  const pickups = Array.isArray(snap.pickup_stops)
+    ? snap.pickup_stops
+    : Array.isArray(snap.pickupStops)
+    ? snap.pickupStops
+    : [];
+  const drops = Array.isArray(snap.dropoff_stops)
+    ? snap.dropoff_stops
+    : Array.isArray(snap.dropoffStops)
+    ? snap.dropoffStops
+    : [];
+  const stops =
+    Array.isArray(snap.stops) && snap.stops.length > 0
+      ? snap.stops
+      : [...pickups, ...drops].filter(Boolean);
+  const images =
+    Array.isArray(snap.image_gallery) && snap.image_gallery.length > 0
+      ? snap.image_gallery.map(String).filter(Boolean).slice(0, 5)
+      : Array.isArray(snap.images) && snap.images.length > 0
+      ? snap.images.map(String).filter(Boolean).slice(0, 5)
+      : snap.image
+      ? [String(snap.image)]
+      : [];
+
+  return {
+    id: String(snap.id || id),
+    providerId: snap.provider_id || snap.providerId ? String(snap.provider_id || snap.providerId) : undefined,
+    op: String(snap.op || snap.operator || snap.operator_name || 'GoRido Shuttle'),
+    city: String(snap.city || 'Karachi'),
+    from: String(snap.from || parts[0] || pickups[0] || snap.city || 'Main Hub'),
+    to: String(snap.to || parts[1] || drops[0] || 'City Center'),
+    stops,
+    pick: String(snap.pick || snap.morning_time_label || snap.morning_departure_time || '07:45 AM'),
+    back: String(snap.back || snap.evening_time_label || snap.evening_return_time || '05:30 PM'),
+    van: String(snap.van || snap.veh || snap.vehicle_model || 'Toyota Hiace AC'),
+    days: String(snap.days || snap.operating_days || 'Monday - Saturday'),
+    fare: `Rs. ${fare.toLocaleString()}`,
+    fareNum: fare,
+    seats: Number(snap.available_seats ?? snap.seats ?? 6) || 6,
+    total: Number(snap.total_seats || snap.total || snap.available_seats || 14) || 14,
+    timing: String(
+      snap.timing ||
+        `${snap.pick || snap.morning_time_label || snap.morning_departure_time || '07:45'} - ${
+          snap.back || snap.evening_time_label || snap.evening_return_time || '17:30'
+        }`
+    ),
+    tags: Array.isArray(snap.tags) && snap.tags.length > 0 ? snap.tags : [snap.category || 'Office & Corporate', 'AC Van'],
+    phone: String(snap.phone || snap.operator_phone || '+92 300 1234567'),
+    whatsapp: String(snap.whatsapp || snap.operator_phone || snap.phone || '923001234567').replace(/\D/g, ''),
+    category: String(snap.category || 'Office & Corporate'),
+    rating: Number(snap.rating || 4.7),
+    tint: '#DCEBE3',
+    image: images[0] || '',
+    images,
+    isVerified: Boolean(snap.is_verified_partner ?? snap.isVerified),
+    isFeaturedDb: Boolean(snap.is_featured ?? snap.isFeaturedDb),
+    isTopTrusted: Boolean(snap.is_top_trusted ?? snap.isTopTrusted),
+  } as any;
+}
+
 export default function ShuttleDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -46,7 +125,8 @@ export default function ShuttleDetailPage() {
   const { country, formatPrice } = useCountry();
   const isPakistan = !country || country.code === 'PK';
 
-  const [dbShuttle, setDbShuttle] = useState<ShuttleItem | undefined>(undefined);
+  const [dbShuttle, setDbShuttle] = useState<ShuttleItem | undefined>(() => hydrateInstantShuttleSnapshot(id));
+  const [isResolving, setIsResolving] = useState<boolean>(() => !hydrateInstantShuttleSnapshot(id));
   const shuttle: ShuttleItem | undefined = useMemo(() => {
     return (
       SHUTTLES_DATA.find((s) => s.id === id) ||
@@ -56,18 +136,31 @@ export default function ShuttleDetailPage() {
   }, [id, dbShuttle]);
 
   useEffect(() => {
-    if (SHUTTLES_DATA.some((s) => s.id.toLowerCase() === id.toLowerCase())) return;
-    fetch('/api/shuttles', { cache: 'no-store' })
+    if (!id) {
+      setIsResolving(false);
+      return;
+    }
+    if (SHUTTLES_DATA.some((s) => s.id.toLowerCase() === id.toLowerCase())) {
+      setIsResolving(false);
+      return;
+    }
+    const snap = hydrateInstantShuttleSnapshot(id);
+    if (snap) {
+      setDbShuttle(snap);
+    } else {
+      setIsResolving(true);
+    }
+    fetch(`/api/shuttles?id=${encodeURIComponent(id)}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.success && Array.isArray(data.shuttles)) {
-          const s = data.shuttles.find((x: any) => x.id === id);
+          const s = data.shuttles.find((x: any) => String(x.id).toLowerCase() === id.toLowerCase());
           if (s) {
             const fare = Number(s.monthly_fare_pkr || 14000);
-            const parts = String(s.route_name || '').split(/➔|->|to/i).map((p: string) => p.trim());
+            const parts = String(s.route_name || '').split(/➔|→|⇄|->|\bto\b/i).map((p: string) => p.trim());
             const pickups = Array.isArray(s.pickup_stops) ? s.pickup_stops : [];
             const drops = Array.isArray(s.dropoff_stops) ? s.dropoff_stops : [];
-            setDbShuttle({
+            const hydrated = {
               id: s.id,
               providerId: s.provider_id ? String(s.provider_id) : undefined,
               op: s.operator || s.operator_name || 'GoRido Shuttle',
@@ -95,11 +188,14 @@ export default function ShuttleDetailPage() {
               isVerified: Boolean(s.is_verified_partner),
               isFeaturedDb: Boolean(s.is_featured),
               isTopTrusted: Boolean(s.is_top_trusted),
-            } as any);
+            } as any;
+            setDbShuttle(hydrated);
+            primeInstantEntity('shuttle', String(s.id), hydrated);
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsResolving(false));
   }, [id]);
 
   const isGirlsOnly = useMemo(() => {
@@ -376,6 +472,10 @@ export default function ShuttleDetailPage() {
     });
     setInquirySuccess(true);
   };
+
+  if (!shuttle && isResolving) {
+    return <DetailPageSkeleton withHeader={true} />;
+  }
 
   if (!shuttle) {
     return (

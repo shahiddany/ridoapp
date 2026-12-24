@@ -48,6 +48,7 @@ import {
   RidoMoverCard,
   RidoShuttleCard,
 } from '@/components/cards/RidoMarketplaceCards';
+import { primeInstantEntities, primeInstantEntity } from '@/lib/instantTransitCache';
 
 const HOME_FEED_CACHE: {
   cars: any[] | null;
@@ -161,23 +162,6 @@ export default function HomePage() {
     setSearchState((prev) => ({ ...prev, ...patch }));
   };
 
-  // Auto-select visitor's IP-detected city (e.g. Lahore, Karachi, Islamabad) if recognized & not yet overridden by user
-  useEffect(() => {
-    if (!detectedCity || userTouchedCityRef.current) return;
-    if (!isPakistan) return;
-    const pkCities = country?.cities || POPULAR_CITIES;
-    const matched = pkCities.find(
-      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
-    );
-    if (matched) {
-      setSearchState((prev) => ({
-        ...prev,
-        city: prev.city === 'ALL' ? matched : prev.city,
-        fromCity: !prev.fromCity ? matched : prev.fromCity,
-      }));
-    }
-  }, [detectedCity, isPakistan, country?.cities]);
-
   // Live Neon DB Feeds (100% real DB — zero dummy fallback)
   const [dbCars, setDbCars] = useState<any[]>(() => HOME_FEED_CACHE.cars || []);
   const [dbDrivers, setDbDrivers] = useState<any[]>(() => HOME_FEED_CACHE.drivers || []);
@@ -186,6 +170,28 @@ export default function HomePage() {
   const [dbMovers, setDbMovers] = useState<any[]>(() => HOME_FEED_CACHE.movers || []);
   const [loadingCars, setLoadingCars] = useState<boolean>(() => HOME_FEED_CACHE.cars === null);
   const [loadingServices, setLoadingServices] = useState<boolean>(() => HOME_FEED_CACHE.drivers === null);
+
+  // Auto-select visitor's IP-detected city ONLY when that city actually has live listings (prevents sudden empty-state flash / CLS jerk after Geo resolves!)
+  useEffect(() => {
+    if (!detectedCity || userTouchedCityRef.current) return;
+    if (!isPakistan) return;
+    const pkCities = country?.cities || POPULAR_CITIES;
+    const matched = pkCities.find(
+      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
+    );
+    if (!matched) return;
+    const hasCarsInDetectedCity =
+      dbCars.length > 0 &&
+      dbCars.some((c) => !isListingPaused(c.id, c.owner) && c.city?.toLowerCase() === matched.toLowerCase());
+    setSearchState((prev) => ({
+      ...prev,
+      city: prev.city === 'ALL' && hasCarsInDetectedCity ? matched : prev.city,
+      fromCity:
+        !prev.fromCity && dbRides.some((r) => r.fromCity?.toLowerCase() === matched.toLowerCase())
+          ? matched
+          : prev.fromCity,
+    }));
+  }, [detectedCity, isPakistan, country?.cities, dbCars, dbRides]);
   const [feedError, setFeedError] = useState<Record<RidoSearchService, boolean>>({
     RENT_CAR: false,
     HIRE_DRIVER: false,
@@ -263,6 +269,8 @@ export default function HomePage() {
           };
         });
         HOME_FEED_CACHE.cars = mapped;
+        primeInstantEntities('car', data.listings);
+        primeInstantEntities('car', mapped);
         persistCachedHomeFeed();
         setDbCars(mapped);
         setFeedError((p) => ({ ...p, RENT_CAR: false }));
@@ -331,6 +339,11 @@ export default function HomePage() {
             };
           });
           HOME_FEED_CACHE.drivers = mappedDrivers;
+          primeInstantEntities('driver', dRes.drivers);
+          for (const drv of mappedDrivers) {
+            primeInstantEntity('driver', drv.id, drv);
+            primeInstantEntity('driver', slugify(drv.name), drv);
+          }
           setDbDrivers(mappedDrivers);
         }
 
@@ -370,6 +383,8 @@ export default function HomePage() {
             };
           });
           HOME_FEED_CACHE.rides = mappedRides;
+          primeInstantEntities('intercity', iRes.trips);
+          primeInstantEntities('intercity', mappedRides);
           setDbRides(mappedRides);
         }
 
@@ -406,6 +421,8 @@ export default function HomePage() {
             };
           });
           HOME_FEED_CACHE.shuttles = mappedShuttles;
+          primeInstantEntities('shuttle', sRes.shuttles);
+          primeInstantEntities('shuttle', mappedShuttles);
           setDbShuttles(mappedShuttles);
         }
 
@@ -437,6 +454,8 @@ export default function HomePage() {
             };
           });
           HOME_FEED_CACHE.movers = mappedMovers;
+          primeInstantEntities('mover', mRes.movers);
+          primeInstantEntities('mover', mappedMovers);
           setDbMovers(mappedMovers);
         }
         persistCachedHomeFeed();
@@ -447,16 +466,30 @@ export default function HomePage() {
   useEffect(() => {
     const cached = readCachedHomeFeed();
     if (cached.cars && cached.cars.length > 0) {
+      primeInstantEntities('car', cached.cars);
       setDbCars(cached.cars);
       setLoadingCars(false);
     }
     if (cached.drivers) {
+      for (const drv of cached.drivers) {
+        primeInstantEntity('driver', drv.id, drv);
+        primeInstantEntity('driver', slugify(drv.name), drv);
+      }
       setDbDrivers(cached.drivers);
       setLoadingServices(false);
     }
-    if (cached.rides) setDbRides(cached.rides);
-    if (cached.shuttles) setDbShuttles(cached.shuttles);
-    if (cached.movers) setDbMovers(cached.movers);
+    if (cached.rides) {
+      primeInstantEntities('intercity', cached.rides);
+      setDbRides(cached.rides);
+    }
+    if (cached.shuttles) {
+      primeInstantEntities('shuttle', cached.shuttles);
+      setDbShuttles(cached.shuttles);
+    }
+    if (cached.movers) {
+      primeInstantEntities('mover', cached.movers);
+      setDbMovers(cached.movers);
+    }
 
     loadFeeds(false);
     const interval = setInterval(() => loadFeeds(false), 180000);
@@ -1043,7 +1076,12 @@ export default function HomePage() {
             <img
               src={resolveHeroServiceVehicleWebp(searchState.service)}
               alt=""
-              className="w-full max-w-[160px] sm:max-w-[230px] md:max-w-[450px] h-[98px] sm:h-[135px] md:h-[224px] object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,0.35)] transition-all duration-300"
+              width={450}
+              height={224}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="w-full max-w-[160px] sm:max-w-[230px] md:max-w-[450px] h-[98px] sm:h-[135px] md:h-[224px] object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,0.35)] transition-opacity duration-200"
             />
           </div>
         </div>
@@ -1311,11 +1349,12 @@ export default function HomePage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {filteredCars.slice(0, 8).map((car) => (
+                {filteredCars.slice(0, 8).map((car, idx) => (
                   <RidoCarCard
                     key={car.id}
                     car={car}
                     href={`/listing/${car.id}${dateQuerySuffix}`}
+                    priority={idx < 4}
                     isSaved={savedIds.includes(car.id)}
                     phoneRevealed={Boolean(revealedPhones[car.id])}
                     onToggleSave={() => handleToggleSaveCar(car)}

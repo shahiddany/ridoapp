@@ -37,6 +37,7 @@ import {
 import { getActiveUser, isListingPaused } from '@/data/userAuth';
 import { startOrOpenConversation, getWhatsAppTargetUrl } from '@/data/chatEngine';
 import { slugify } from '@/data/storefrontEngine';
+import { primeInstantEntities, primeInstantEntity } from '@/lib/instantTransitCache';
 
 interface DriverItem {
   id: string;
@@ -112,15 +113,18 @@ function DriversDirectoryContent() {
   const [modalCalendarOpen, setModalCalendarOpen] = useState(false);
 
   useEffect(() => {
-    if (explicitCityParam || !detectedCity) return;
+    if (explicitCityParam || !detectedCity || drivers.length === 0) return;
     const pkCities = country?.cities || [];
     const matched = pkCities.find(
       (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
     );
-    if (matched) {
+    if (
+      matched &&
+      drivers.some((d) => !isListingPaused(d.id, d.phone) && d.city?.toLowerCase() === matched.toLowerCase())
+    ) {
       setSearchState((prev) => ({ ...prev, city: matched }));
     }
-  }, [detectedCity, explicitCityParam, country?.cities]);
+  }, [detectedCity, explicitCityParam, country?.cities, drivers]);
 
   useEffect(() => {
     const todayIso = new Date().toISOString().slice(0, 10);
@@ -194,6 +198,11 @@ function DriversDirectoryContent() {
             whatsapp: String(d.driver_phone || d.phone || '923001234567').replace(/\D/g, ''),
           };
         });
+        primeInstantEntities('driver', data.drivers);
+        for (const drv of mapped) {
+          primeInstantEntity('driver', drv.id, drv);
+          primeInstantEntity('driver', slugify(drv.name), drv);
+        }
         setDrivers(mapped);
       })
       .catch(() => setLoadError(true))

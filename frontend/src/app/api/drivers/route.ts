@@ -13,6 +13,11 @@ import {
 } from '@/lib/featuredHelper';
 import { externalizeInlineBase64Images } from '@/lib/localMediaStorage';
 import {
+  readPublicFeedCache,
+  writePublicFeedCache,
+  invalidatePublicFeedCache,
+} from '@/lib/publicFeedMicroCache';
+import {
   jsonError,
   safeApiError,
   requireRoles,
@@ -35,6 +40,7 @@ const NO_STORE_HEADERS = {
 };
 
 const VALID_DUTY_STATUSES = ['AVAILABLE', 'BUSY', 'ON_TRIP', 'OFFLINE'] as const;
+let ensuredChauffeurMetaCol = false;
 
 /**
  * GET /api/drivers - Fetch chauffeur / driver profiles from Neon DB (masks CNIC & license publicly)
@@ -57,8 +63,22 @@ export async function GET(req: NextRequest) {
     const canSeePaused = isStaff || isOwnerQuery;
     const includePaused = requestedIncludePaused && canSeePaused;
 
+    const publicCacheKey =
+      !session && !userId && !includePaused && !modFilter
+        ? `drivers:${(city || 'ALL').toLowerCase()}`
+        : null;
+    if (publicCacheKey) {
+      const cached = readPublicFeedCache<any>(publicCacheKey);
+      if (cached) {
+        return NextResponse.json(cached, { headers: NO_STORE_HEADERS });
+      }
+    }
+
     const sql = getNeonSqlClient();
-    await sql`ALTER TABLE chauffeur_profiles ADD COLUMN IF NOT EXISTS service_metadata JSONB DEFAULT '{}'::jsonb;`.catch(() => {});
+    if (!ensuredChauffeurMetaCol) {
+      await sql`ALTER TABLE chauffeur_profiles ADD COLUMN IF NOT EXISTS service_metadata JSONB DEFAULT '{}'::jsonb;`.catch(() => {});
+      ensuredChauffeurMetaCol = true;
+    }
     await syncFeaturedColumnsAndExpiry(sql, 'chauffeur_profiles');
 
     let rows;
@@ -344,10 +364,12 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return NextResponse.json(
-      { success: true, drivers: sanitizedDrivers, count: sanitizedDrivers.length },
-      { headers: NO_STORE_HEADERS }
-    );
+    const payload = { success: true, drivers: sanitizedDrivers, count: sanitizedDrivers.length };
+    if (publicCacheKey) {
+      writePublicFeedCache(publicCacheKey, payload);
+    }
+
+    return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to fetch drivers.');
   }
@@ -617,6 +639,7 @@ export async function POST(req: NextRequest) {
       RETURNING *;
     `;
 
+    invalidatePublicFeedCache('drivers:');
     const insRow = inserted[0];
     return NextResponse.json(
       {
@@ -957,6 +980,7 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
+    invalidatePublicFeedCache('drivers:');
     const updRow = updated[0];
     return NextResponse.json(
       {
@@ -1000,6 +1024,7 @@ export async function DELETE(req: NextRequest) {
       return jsonError('Driver profile not found or unauthorized.', 404);
     }
 
+    invalidatePublicFeedCache('drivers:');
     return NextResponse.json({ success: true, deletedId: id }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to delete driver profile.');

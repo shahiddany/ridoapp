@@ -23,6 +23,11 @@ import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { UnifiedMobileStickyBar, UnifiedPhotoGalleryViewer } from '@/components/UnifiedDetailKit';
 import { BlueVerifiedBadge } from '@/components/BlueVerifiedBadge';
 import {
+  DetailPageSkeleton,
+  primeInstantEntity,
+  readInstantEntity,
+} from '@/lib/instantTransitCache';
+import {
   MapPin,
   Truck,
   Users,
@@ -40,13 +45,64 @@ import {
   Calendar,
 } from 'lucide-react';
 
+function hydrateInstantMoverSnapshot(id: string): MoverItem | undefined {
+  if (!id) return undefined;
+  const staticMatch =
+    MOVERS_DATA.find((m) => m.id === id) ||
+    MOVERS_DATA.find((m) => m.id.toLowerCase() === id.toLowerCase());
+  if (staticMatch) return staticMatch;
+
+  const snap = readInstantEntity<any>('mover', id);
+  if (!snap) return undefined;
+
+  const base = Number(snap.base_rate_pkr || snap.baseFareNum || snap.baseNum || 4500);
+  const km = Number(snap.per_km_rate_pkr || snap.perKmNum || (typeof snap.km === 'string' ? snap.km.replace(/\D/g, '') : 0) || 120);
+  const helper = Number(snap.per_helper_rate_pkr || snap.helperNum || (typeof snap.helper === 'string' ? snap.helper.replace(/\D/g, '') : 0) || 1000);
+  const images =
+    Array.isArray(snap.image_gallery) && snap.image_gallery.length > 0
+      ? snap.image_gallery.map(String).filter(Boolean).slice(0, 5)
+      : Array.isArray(snap.images) && snap.images.length > 0
+      ? snap.images.map(String).filter(Boolean).slice(0, 5)
+      : snap.image
+      ? [String(snap.image)]
+      : [];
+
+  return {
+    id: String(snap.id || id),
+    providerId: snap.provider_id || snap.providerId ? String(snap.provider_id || snap.providerId) : undefined,
+    name: String(snap.name || snap.company_name || 'Moving Fleet'),
+    category: String(snap.category || 'Home Shifting'),
+    city: String(snap.city || 'Karachi'),
+    trucks: String(snap.trucks || snap.truck_type || 'Hyundai Shehzore'),
+    base: `Rs. ${base.toLocaleString()}`,
+    baseNum: base,
+    km: `Rs. ${km}/km`,
+    helper: `Rs. ${helper.toLocaleString()}/helper`,
+    tags: Array.isArray(snap.features) && snap.features.length > 0
+      ? snap.features
+      : Array.isArray(snap.tags) && snap.tags.length > 0
+      ? snap.tags
+      : ['Trained loaders'],
+    phone: String(snap.phone || snap.owner_phone || '+92 300 4412987'),
+    whatsapp: String(snap.whatsapp || snap.phone || snap.owner_phone || '923004412987').replace(/\D/g, ''),
+    rating: Number(snap.rating || 4.8),
+    tint: '#F3E6D3',
+    image: images[0] || '',
+    images,
+    isVerified: Boolean(snap.is_verified_partner ?? snap.isVerified),
+    isFeaturedDb: Boolean(snap.is_featured ?? snap.isFeaturedDb),
+    isTopTrusted: Boolean(snap.is_top_trusted ?? snap.isTopTrusted),
+  } as any;
+}
+
 export default function MoverDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = (params?.id as string) || '';
   const { formatPrice } = useCountry();
 
-  const [dbMover, setDbMover] = useState<MoverItem | undefined>(undefined);
+  const [dbMover, setDbMover] = useState<MoverItem | undefined>(() => hydrateInstantMoverSnapshot(id));
+  const [isResolving, setIsResolving] = useState<boolean>(() => !hydrateInstantMoverSnapshot(id));
   const mover: MoverItem | undefined = useMemo(() => {
     return (
       MOVERS_DATA.find((m) => m.id === id) ||
@@ -56,17 +112,30 @@ export default function MoverDetailPage() {
   }, [id, dbMover]);
 
   useEffect(() => {
-    if (MOVERS_DATA.some((m) => m.id.toLowerCase() === id.toLowerCase())) return;
-    fetch('/api/movers', { cache: 'no-store' })
+    if (!id) {
+      setIsResolving(false);
+      return;
+    }
+    if (MOVERS_DATA.some((m) => m.id.toLowerCase() === id.toLowerCase())) {
+      setIsResolving(false);
+      return;
+    }
+    const snap = hydrateInstantMoverSnapshot(id);
+    if (snap) {
+      setDbMover(snap);
+    } else {
+      setIsResolving(true);
+    }
+    fetch(`/api/movers?id=${encodeURIComponent(id)}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.success && Array.isArray(data.movers)) {
-          const found = data.movers.find((m: any) => m.id === id);
+          const found = data.movers.find((m: any) => String(m.id).toLowerCase() === id.toLowerCase());
           if (found) {
             const base = Number(found.base_rate_pkr || 4500);
             const km = Number(found.per_km_rate_pkr || 120);
             const helper = Number(found.per_helper_rate_pkr || 1000);
-            setDbMover({
+            const hydrated = {
               id: found.id,
               providerId: found.provider_id ? String(found.provider_id) : undefined,
               name: found.company_name,
@@ -87,11 +156,14 @@ export default function MoverDetailPage() {
               isVerified: Boolean(found.is_verified_partner),
               isFeaturedDb: Boolean(found.is_featured),
               isTopTrusted: Boolean(found.is_top_trusted),
-            } as any);
+            } as any;
+            setDbMover(hydrated);
+            primeInstantEntity('mover', String(found.id), hydrated);
           }
         }
       })
-      .catch(() => { });
+      .catch(() => { })
+      .finally(() => setIsResolving(false));
   }, [id]);
 
   const [copiedLink, setCopiedLink] = useState(false);
@@ -372,6 +444,10 @@ export default function MoverDetailPage() {
     });
     setQuoteSuccess(true);
   };
+
+  if (!mover && isResolving) {
+    return <DetailPageSkeleton withHeader={true} />;
+  }
 
   if (!mover) {
     return (

@@ -34,6 +34,7 @@ import { useCountry } from '@/app/context/CountryContext';
 import { RidoUnifiedSearchCard } from '@/components/search/RidoUnifiedSearchCard';
 import { UnifiedSearchState } from '@/components/search/NaturalSearchParser';
 import { resolveFallbackVehicleWebp } from '@/components/ui/VehicleShowcaseVisual';
+import { primeInstantEntities, primeInstantEntity } from '@/lib/instantTransitCache';
 
 function MoversPageContent() {
   const router = useRouter();
@@ -62,23 +63,26 @@ function MoversPageContent() {
     helpers: 2,
   });
 
-  useEffect(() => {
-    if (explicitCityParam || !detectedCity) return;
-    const pkCities = country?.cities || [];
-    const matched = pkCities.find(
-      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
-    );
-    if (matched) {
-      setSearchState((prev) => (prev.city === 'ALL' ? { ...prev, city: matched } : prev));
-    }
-  }, [detectedCity, explicitCityParam, country?.cities]);
-
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [revealedPhones, setRevealedPhones] = useState<Record<string, boolean>>({});
   const [selectedMoverId, setSelectedMoverId] = useState<string>('');
   const [movers, setMovers] = useState<MoverItem[]>([]);
   const [loadingMovers, setLoadingMovers] = useState<boolean>(true);
   const [savedMoverIds, setSavedMoverIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (explicitCityParam || !detectedCity || movers.length === 0) return;
+    const pkCities = country?.cities || [];
+    const matched = pkCities.find(
+      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
+    );
+    if (
+      matched &&
+      movers.some((m) => !isListingPaused(m.id, m.phone) && m.city?.toLowerCase() === matched.toLowerCase())
+    ) {
+      setSearchState((prev) => (prev.city === 'ALL' ? { ...prev, city: matched } : prev));
+    }
+  }, [detectedCity, explicitCityParam, country?.cities, movers]);
 
   useEffect(() => {
     const syncSaved = () => {
@@ -131,6 +135,8 @@ function MoversPageContent() {
               isVerified: Boolean(m.is_verified_partner),
             } as any;
           });
+          primeInstantEntities('mover', data.movers);
+          primeInstantEntities('mover', mapped);
           setMovers(mapped);
           if (mapped[0]?.id) setSelectedMoverId(mapped[0].id);
         }
@@ -485,7 +491,11 @@ function MoversPageContent() {
                           )}
                           <Link
                             href={`/movers/${m.id}`}
-                            onClick={(e) => e.stopPropagation()}
+                            prefetch={true}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              primeInstantEntity('mover', m.id, m);
+                            }}
                             className="font-heading font-bold text-lg text-[var(--ink)] hover:text-[var(--a)] truncate"
                           >
                             {m.name}
@@ -540,6 +550,8 @@ function MoversPageContent() {
                         </button>
                         <Link
                           href={`/movers/${m.id}`}
+                          prefetch={true}
+                          onClick={() => primeInstantEntity('mover', m.id, m)}
                           className="min-h-[42px] px-3 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] font-bold text-xs flex items-center justify-center gap-1"
                         >
                           <Eye className="w-3.5 h-3.5 text-[var(--mut)]" />

@@ -116,8 +116,8 @@ export function RidoUnifiedSearchCard({
       availableCities && availableCities.length > 0
         ? availableCities
         : country?.cities && country.cities.length > 0
-        ? country.cities
-        : DEFAULT_PK_CITIES;
+          ? country.cities
+          : DEFAULT_PK_CITIES;
     const unique = Array.from(new Set([...base, ...DEFAULT_PK_CITIES]));
     return unique.map((c) => ({ value: c, label: c }));
   }, [availableCities, country?.cities]);
@@ -136,12 +136,12 @@ export function RidoUnifiedSearchCard({
     icon: React.ComponentType<{ className?: string }>;
     enabled: boolean;
   }> = [
-    { id: 'RENT_CAR', label: t('Rent car', 'Rent car'), icon: Car, enabled: isCategoryActive('carRental') },
-    { id: 'HIRE_DRIVER', label: t('Driver', 'Driver'), icon: UserCheck, enabled: isCategoryActive('hireDriver') },
-    { id: 'CITY_TO_CITY', label: t('City to city', 'Sheher se sheher'), icon: Navigation, enabled: isCategoryActive('cityToCity') },
-    { id: 'PICK_DROP', label: t('Pick & drop', 'Pick & drop'), icon: Bus, enabled: isCategoryActive('pickAndDrop') },
-    { id: 'MOVERS', label: t('Movers', 'Shifting'), icon: Truck, enabled: isCategoryActive('homeShifting') },
-  ];
+      { id: 'RENT_CAR', label: t('Rent car', 'Rent car'), icon: Car, enabled: isCategoryActive('carRental') },
+      { id: 'HIRE_DRIVER', label: t('Driver', 'Driver'), icon: UserCheck, enabled: isCategoryActive('hireDriver') },
+      { id: 'CITY_TO_CITY', label: t('City to city', 'Sheher se sheher'), icon: Navigation, enabled: isCategoryActive('cityToCity') },
+      { id: 'PICK_DROP', label: t('Pick & drop', 'Pick & drop'), icon: Bus, enabled: isCategoryActive('pickAndDrop') },
+      { id: 'MOVERS', label: t('Movers', 'Shifting'), icon: Truck, enabled: isCategoryActive('homeShifting') },
+    ];
   const serviceTabs = allServiceTabs.filter((tab) => tab.enabled);
 
   const flashFields = (fields: string[], msg?: string) => {
@@ -195,7 +195,7 @@ export function RidoUnifiedSearchCard({
         setParsingAi(false);
         return;
       }
-    } catch {}
+    } catch { }
     setParsingAi(false);
 
     // Fallback: treat raw query as keyword filter
@@ -281,11 +281,10 @@ export function RidoUnifiedSearchCard({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onChange({ service: tab.id })}
-                className={`flex flex-col md:flex-row items-center justify-center gap-1.5 md:gap-2.5 min-h-[60px] md:min-h-[56px] px-1.5 md:px-4 rounded-2xl md:rounded-none font-heading font-bold text-[12.5px] sm:text-[13px] md:text-[15px] leading-tight text-center transition cursor-pointer md:border-b-[3px] ${
-                  active
-                    ? 'bg-[var(--mint)] text-[var(--gd)] md:bg-transparent md:text-[var(--a)] md:border-[var(--a)]'
-                    : 'text-[var(--mut)] hover:text-[var(--ink)] md:border-transparent'
-                }`}
+                className={`flex flex-col md:flex-row items-center justify-center gap-1.5 md:gap-2.5 min-h-[60px] md:min-h-[56px] px-1.5 md:px-4 rounded-2xl md:rounded-none font-heading font-bold text-[12.5px] sm:text-[13px] md:text-[15px] leading-tight text-center transition cursor-pointer md:border-b-[3px] ${active
+                  ? 'bg-[var(--mint)] text-[var(--gd)] md:bg-transparent md:text-[var(--a)] md:border-[var(--a)]'
+                  : 'text-[var(--mut)] hover:text-[var(--ink)] md:border-transparent'
+                  }`}
               >
                 <Icon className="w-5 h-5 shrink-0" />
                 <span className="truncate max-w-full">{tab.label}</span>
@@ -327,9 +326,8 @@ export function RidoUnifiedSearchCard({
                   {state.service === 'HIRE_DRIVER' ? t('Start', 'Shuru') : t('Pick-up', 'Kab lena hai')}
                 </small>
                 <b
-                  className={`block font-heading text-[15px] md:text-base truncate ${
-                    state.pickupDate ? 'font-bold text-[var(--ink)]' : 'font-medium text-[var(--mut)]'
-                  }`}
+                  className={`block font-heading text-[15px] md:text-base truncate ${state.pickupDate ? 'font-bold text-[var(--ink)]' : 'font-medium text-[var(--mut)]'
+                    }`}
                 >
                   {state.pickupDate
                     ? formatShortHumanDate(state.pickupDate, lang)
@@ -349,9 +347,8 @@ export function RidoUnifiedSearchCard({
                   {state.service === 'HIRE_DRIVER' ? t('End', 'Khatam') : t('Return', 'Wapsi')}
                 </small>
                 <b
-                  className={`block font-heading text-[15px] md:text-base truncate ${
-                    state.returnDate ? 'font-bold text-[var(--ink)]' : 'font-medium text-[var(--mut)]'
-                  }`}
+                  className={`block font-heading text-[15px] md:text-base truncate ${state.returnDate ? 'font-bold text-[var(--ink)]' : 'font-medium text-[var(--mut)]'
+                    }`}
                 >
                   {state.returnDate
                     ? formatShortHumanDate(state.returnDate, lang)
@@ -834,37 +831,37 @@ export function RidoUnifiedSearchCard({
           activePlaceField === 'fromCity'
             ? t('Leaving from', 'Kahan se nikalna hai?')
             : activePlaceField === 'toCity'
-            ? t('Going to', 'Kahan jana hai?')
-            : activePlaceField === 'pickupArea'
-            ? t('Pick up near', 'Kahan se baithna hai?')
-            : activePlaceField === 'dropArea'
-            ? t('Drop near', 'Kahan utarna hai?')
-            : t('Which city?', 'Kaunsa sheher?')
+              ? t('Going to', 'Kahan jana hai?')
+              : activePlaceField === 'pickupArea'
+                ? t('Pick up near', 'Kahan se baithna hai?')
+                : activePlaceField === 'dropArea'
+                  ? t('Drop near', 'Kahan utarna hai?')
+                  : t('Which city?', 'Kaunsa sheher?')
         }
         selectedValue={
           activePlaceField === 'fromCity'
             ? state.fromCity
             : activePlaceField === 'toCity'
-            ? state.toCity
-            : activePlaceField === 'pickupArea'
-            ? state.pickupArea
-            : activePlaceField === 'dropArea'
-            ? state.dropArea
-            : state.city
+              ? state.toCity
+              : activePlaceField === 'pickupArea'
+                ? state.pickupArea
+                : activePlaceField === 'dropArea'
+                  ? state.dropArea
+                  : state.city
         }
         places={
           activePlaceField === 'pickupArea' || activePlaceField === 'dropArea'
             ? areaOptions
             : activePlaceField === 'toCity'
-            ? cityOptions.filter((c) => c.value.toLowerCase() !== (state.fromCity || '').toLowerCase())
-            : cityOptions
+              ? cityOptions.filter((c) => c.value.toLowerCase() !== (state.fromCity || '').toLowerCase())
+              : cityOptions
         }
         allowAllLabel={
           activePlaceField === 'city'
             ? `${t('All of', 'Poora')} ${activeCountryName}`
             : activePlaceField === 'pickupArea' || activePlaceField === 'dropArea'
-            ? t('Any area', 'Koi bhi ilaqa')
-            : t('Any city', 'Koi bhi sheher')
+              ? t('Any area', 'Koi bhi ilaqa')
+              : t('Any city', 'Koi bhi sheher')
         }
         allowAllValue={activePlaceField === 'city' ? 'ALL' : ''}
         onSelect={(val) => {
@@ -919,11 +916,10 @@ export function RidoUnifiedSearchCard({
                   onChange({ truckSize: trk.value });
                   setTruckModalOpen(false);
                 }}
-                className={`w-full p-3.5 rounded-2xl border-2 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
-                  active
-                    ? 'border-[var(--a)] bg-[var(--mint)]'
-                    : 'border-[var(--line)] bg-[var(--card)] hover:bg-[var(--bg)]'
-                }`}
+                className={`w-full p-3.5 rounded-2xl border-2 flex items-center justify-between gap-3 text-left transition cursor-pointer ${active
+                  ? 'border-[var(--a)] bg-[var(--mint)]'
+                  : 'border-[var(--line)] bg-[var(--card)] hover:bg-[var(--bg)]'
+                  }`}
               >
                 <div>
                   <b className="block font-heading font-bold text-[15px] text-[var(--ink)]">

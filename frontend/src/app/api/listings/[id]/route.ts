@@ -4,6 +4,11 @@ import { getSessionFromRequest } from '@/lib/session';
 import { isValidYouTubeUrl } from '@/lib/youtubeHelper';
 import { checkListingContentSafety } from '@/lib/listingModeration';
 import {
+  readPublicFeedCache,
+  writePublicFeedCache,
+  invalidatePublicFeedCache,
+} from '@/lib/publicFeedMicroCache';
+import {
   syncFeaturedColumnsAndExpiry,
   checkPartnerFeaturedQuota,
   boostPartnerFeaturedListing,
@@ -41,6 +46,15 @@ export async function GET(
 
     const session = await getSessionFromRequest(req);
     const isStaff = session?.role === 'SUPER_ADMIN' || session?.role === 'AGENT';
+
+    const publicItemKey = !session ? `listings:item:${listingId.toLowerCase()}` : null;
+    if (publicItemKey) {
+      const cached = readPublicFeedCache<any>(publicItemKey);
+      if (cached) {
+        return NextResponse.json(cached, { headers: NO_STORE_HEADERS });
+      }
+    }
+
     const sql = getNeonSqlClient();
 
     const rows = await sql`
@@ -92,13 +106,15 @@ export async function GET(
       return jsonError('Listing not found.', 404);
     }
 
-    return NextResponse.json(
-      {
-        success: true,
-        listing: row,
-      },
-      { headers: NO_STORE_HEADERS }
-    );
+    const payload = {
+      success: true,
+      listing: row,
+    };
+    if (publicItemKey) {
+      writePublicFeedCache(publicItemKey, payload);
+    }
+
+    return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to fetch listing.');
   }
@@ -607,6 +623,7 @@ export async function PATCH(
       });
     }
 
+    invalidatePublicFeedCache('listings:');
     return NextResponse.json({ success: true, listing: updated[0] }, { headers: NO_STORE_HEADERS });
   } catch (error: any) {
     if (session.role === 'SUPER_ADMIN' || session.role === 'AGENT') {
@@ -657,6 +674,7 @@ export async function DELETE(
       return jsonError('Listing not found or unauthorized.', 404);
     }
 
+    invalidatePublicFeedCache('listings:');
     return NextResponse.json({ success: true, deletedId: params.id }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to delete listing.');

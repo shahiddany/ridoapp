@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import { resolveFallbackVehicleWebp } from '@/components/ui/VehicleShowcaseVisual';
 import { getActiveUser } from '@/data/userAuth';
+import { primeInstantEntities } from '@/lib/instantTransitCache';
 
 export default function StorefrontPage() {
   const params = useParams();
@@ -71,7 +72,7 @@ export default function StorefrontPage() {
                 ? 'CITY_TO_CITY'
                 : 'PICK_AND_DROP'
               : 'RENT_A_CAR';
-          setLiveShowroom({
+          const hydratedStore: StoreData = {
             id: sr.id,
             slug: sr.token || slug,
             name: sr.name,
@@ -112,7 +113,12 @@ export default function StorefrontPage() {
             subscriptionStatus: sr.subscriptionStatus || 'UNSUBSCRIBED',
             secureToken: sr.token || slug,
             secureStoreUrl: `/store/${sr.token || slug}`,
-          });
+          };
+          setLiveShowroom(hydratedStore);
+          if (Array.isArray(sr.cars)) primeInstantEntities('car', sr.cars);
+          if (Array.isArray(sr.rides)) primeInstantEntities('intercity', sr.rides);
+          if (Array.isArray(sr.shuttles)) primeInstantEntities('shuttle', sr.shuttles);
+          if (Array.isArray(sr.movers)) primeInstantEntities('mover', sr.movers);
         }
       })
       .catch(() => {})
@@ -183,21 +189,32 @@ export default function StorefrontPage() {
 
   if (showroomLoading && !store) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+      <div className="min-h-screen bg-[var(--bg)] flex flex-col font-sans text-[var(--ink)]">
         <AppHeader />
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8 space-y-6 animate-pulse">
-          <div className="h-44 rounded-3xl bg-slate-200" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                <div className="h-40 rounded-xl bg-slate-200" />
-                <div className="h-4 w-3/4 rounded bg-slate-200" />
-                <div className="h-3 w-1/2 rounded bg-slate-100" />
-                <div className="h-9 w-full rounded-xl bg-slate-200" />
+        <main className="flex-1 w-full pb-24 lg:pb-20">
+          <div className="h-32 sm:h-64 rido-skeleton rounded-none" />
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 -mt-10 sm:-mt-20 relative z-10 space-y-6">
+            <div className="rido-card p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl rido-skeleton shrink-0" />
+                <div className="space-y-2.5">
+                  <div className="h-7 w-52 rounded-xl rido-skeleton" />
+                  <div className="h-4 w-36 rounded-lg rido-skeleton" />
+                </div>
               </div>
-            ))}
+              <div className="flex items-center gap-2.5">
+                <div className="h-10 w-32 rounded-xl rido-skeleton" />
+                <div className="h-10 w-32 rounded-xl rido-skeleton" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div key={i} className="rido-skeleton h-[272px]" />
+              ))}
+            </div>
           </div>
         </main>
+        <AppFooter />
         <MobileNavBar />
       </div>
     );

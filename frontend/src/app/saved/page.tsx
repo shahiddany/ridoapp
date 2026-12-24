@@ -26,6 +26,7 @@ import {
   removeWishlistItem,
   saveWishlistItem,
 } from '@/data/wishlist';
+import { primeInstantEntities, primeInstantEntity } from '@/lib/instantTransitCache';
 
 interface SavedItem {
   id: string;
@@ -109,6 +110,7 @@ export default function SavedItemsPage() {
             }
           }
           if (listingsData?.success && Array.isArray(listingsData.listings)) {
+            primeInstantEntities('car', listingsData.listings);
             for (const l of listingsData.listings) {
               if (l.id && l.daily_rate_pkr) {
                 livePriceMap.set(String(l.id), `Rs ${Number(l.daily_rate_pkr).toLocaleString()} / day`);
@@ -379,7 +381,22 @@ export default function SavedItemsPage() {
                     <Heart className="w-5 h-5 fill-[#C62F3B] text-[#C62F3B]" />
                   </button>
 
-                  <Link href={item.href} className="block flex-1">
+                  <Link
+                    href={item.href}
+                    prefetch={true}
+                    onClick={() => {
+                      const kind = item.category === 'ride' ? 'intercity' : item.category;
+                      primeInstantEntity(kind as any, item.id, {
+                        id: item.id,
+                        name: item.name,
+                        title: item.name,
+                        specs: item.sub,
+                        image: item.image,
+                        priceNum: Number(String(item.price || '').replace(/\D/g, '')) || undefined,
+                      });
+                    }}
+                    className="block flex-1"
+                  >
                     <div className="relative h-[168px] rido-vehicle-stage flex items-center justify-center overflow-hidden">
                       {item.image ? (
                         <img

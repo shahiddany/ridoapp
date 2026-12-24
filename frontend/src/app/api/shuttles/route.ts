@@ -12,6 +12,11 @@ import {
 } from '@/lib/featuredHelper';
 import { externalizeInlineBase64Images } from '@/lib/localMediaStorage';
 import {
+  readPublicFeedCache,
+  writePublicFeedCache,
+  invalidatePublicFeedCache,
+} from '@/lib/publicFeedMicroCache';
+import {
   jsonError,
   safeApiError,
   requireRoles,
@@ -62,11 +67,15 @@ function parseTimeToPg24h(raw: unknown, fallback = '07:45'): string {
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
+    const singleId = searchParams.get('id');
     const city = searchParams.get('city') ? sanitizePlainText(searchParams.get('city'), 50) : null;
     const providerId = searchParams.get('providerId');
     const modFilter = searchParams.get('status') ? sanitizePlainText(searchParams.get('status'), 30).toUpperCase() : null;
     const requestedIncludeInactive = searchParams.get('includeInactive') === 'true' || searchParams.get('includePaused') === 'true';
 
+    if (singleId && !isValidUuid(singleId)) {
+      return jsonError('Invalid shuttle route ID format.', 400);
+    }
     if (providerId && !isValidUuid(providerId)) {
       return jsonError('Invalid providerId UUID format.', 400);
     }
@@ -76,6 +85,17 @@ export async function GET(req: NextRequest) {
     const isOwnerQuery = Boolean(providerId && session?.id === providerId);
     const canSeeInactive = isStaff || isOwnerQuery;
     const includeInactive = requestedIncludeInactive && canSeeInactive;
+
+    const publicCacheKey =
+      !session && !providerId && !includeInactive && !modFilter
+        ? `shuttles:${singleId || 'ALL'}:${(city || 'ALL').toLowerCase()}`
+        : null;
+    if (publicCacheKey) {
+      const cached = readPublicFeedCache<any>(publicCacheKey);
+      if (cached) {
+        return NextResponse.json(cached, { headers: NO_STORE_HEADERS });
+      }
+    }
 
     const sql = getNeonSqlClient();
     await syncFeaturedColumnsAndExpiry(sql, 'shuttle_routes');
@@ -251,12 +271,18 @@ export async function GET(req: NextRequest) {
         ) sub ON true
         WHERE (${includeInactive} OR (s.is_active = true AND COALESCE(s.moderation_status, 'APPROVED') = 'APPROVED' AND COALESCE(u.is_blocked, false) = false))
           AND (${!modFilter} OR COALESCE(s.moderation_status, 'APPROVED') = ${modFilter || ''})
+          AND (${!singleId} OR s.id = ${singleId || '00000000-0000-0000-0000-000000000000'}::uuid)
         ORDER BY COALESCE(s.is_top_trusted, false) DESC, COALESCE(s.is_featured, false) DESC, COALESCE(s.last_boosted_at, s.featured_activated_at) DESC NULLS LAST, s.created_at DESC
-        LIMIT 100;
+        LIMIT ${singleId ? 1 : 100};
       `;
     }
 
-    return NextResponse.json({ success: true, shuttles: rows, count: rows.length }, { headers: NO_STORE_HEADERS });
+    const payload = { success: true, shuttles: rows, count: rows.length };
+    if (publicCacheKey) {
+      writePublicFeedCache(publicCacheKey, payload);
+    }
+
+    return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to fetch shuttle routes.');
   }
@@ -701,6 +727,7 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
+    invalidatePublicFeedCache('shuttles:');
     return NextResponse.json({ success: true, shuttle: updated[0] }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to update shuttle route.');
@@ -736,6 +763,7 @@ export async function DELETE(req: NextRequest) {
       return jsonError('Shuttle route not found or unauthorized.', 404);
     }
 
+    invalidatePublicFeedCache('shuttles:');
     return NextResponse.json({ success: true, deletedId: id }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to delete shuttle route.');

@@ -2,6 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { primeInstantEntity } from '@/lib/instantTransitCache';
 import {
   Heart,
   Phone,
@@ -43,6 +45,7 @@ export function RidoCarCard({
   href,
   isSaved,
   phoneRevealed,
+  priority = false,
   onToggleSave,
   onCall,
   onWhatsApp,
@@ -51,17 +54,28 @@ export function RidoCarCard({
   href: string;
   isSaved: boolean;
   phoneRevealed?: boolean;
+  priority?: boolean;
   onToggleSave: () => void;
   onCall: () => void;
   onWhatsApp: () => void;
 }) {
+  const router = useRouter();
   const { t } = useUiPreferences();
   const { formatPrice } = useCountry();
   const fallbackWebp = resolveFallbackVehicleWebp(`${car.category} ${car.name}`);
   const hasRealPhoto = Boolean(car.image && !car.image.includes('images.unsplash.com'));
 
+  const warmCarHandoff = () => {
+    primeInstantEntity('car', car.id, car);
+    try {
+      router.prefetch(href);
+    } catch {}
+  };
+
   return (
     <article
+      onMouseEnter={warmCarHandoff}
+      onTouchStart={warmCarHandoff}
       className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
         car.isTopTrusted
           ? 'ring-2 ring-[#FFC93C]'
@@ -73,12 +87,16 @@ export function RidoCarCard({
       <div>
         {/* Media Stage */}
         <div className="relative h-[156px] md:h-[172px] rido-vehicle-stage overflow-hidden">
-          <Link href={href} className="block w-full h-full">
+          <Link href={href} prefetch={true} onClick={() => primeInstantEntity('car', car.id, car)} className="block w-full h-full">
             {hasRealPhoto ? (
               <img
                 src={car.image}
                 alt={car.name}
-                loading="lazy"
+                width={400}
+                height={240}
+                loading={priority ? 'eager' : 'lazy'}
+                fetchPriority={priority ? 'high' : 'auto'}
+                decoding="async"
                 className={`w-full h-full object-cover transition-transform duration-300 hover:scale-[1.03] ${
                   car.isBookedOnDates ? 'grayscale-[35%]' : ''
                 }`}
@@ -87,7 +105,11 @@ export function RidoCarCard({
               <img
                 src={fallbackWebp}
                 alt={car.name}
-                loading="lazy"
+                width={360}
+                height={200}
+                loading={priority ? 'eager' : 'lazy'}
+                fetchPriority={priority ? 'high' : 'auto'}
+                decoding="async"
                 className="w-[88%] h-[84%] mx-auto mt-3 object-contain"
               />
             )}
@@ -143,7 +165,7 @@ export function RidoCarCard({
         </div>
 
         {/* Info Body */}
-        <Link href={href} className="block px-4 pt-3.5 pb-3 space-y-1.5">
+        <Link href={href} prefetch={true} onClick={() => primeInstantEntity('car', car.id, car)} className="block px-4 pt-3.5 pb-3 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-heading font-bold text-[16px] text-[var(--ink)] truncate">
               {car.name}
@@ -197,31 +219,48 @@ export function RidoDriverCard({
   driver,
   href,
   phoneRevealed,
+  priority = false,
   onCall,
   onWhatsApp,
 }: {
   driver: any;
   href: string;
   phoneRevealed?: boolean;
+  priority?: boolean;
   onCall: () => void;
   onWhatsApp: () => void;
 }) {
+  const router = useRouter();
   const { t } = useUiPreferences();
   const { formatPrice } = useCountry();
   const isOnline = driver.avail === 'Available';
+  const slugKey = String(href.split('?')[0].split('/').pop() || driver.id);
+
+  const warmDriverHandoff = () => {
+    primeInstantEntity('driver', driver.id, driver);
+    primeInstantEntity('driver', slugKey, driver);
+    try {
+      router.prefetch(href);
+    } catch {}
+  };
 
   return (
     <article
+      onMouseEnter={warmDriverHandoff}
+      onTouchStart={warmDriverHandoff}
       className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
         driver.isTopTrusted ? 'ring-2 ring-[#FFC93C]' : driver.isFeaturedDb ? 'border-[var(--a)]' : ''
       }`}
     >
-      <Link href={href} className="p-4 flex items-center gap-3.5">
+      <Link href={href} prefetch={true} onClick={warmDriverHandoff} className="p-4 flex items-center gap-3.5">
         {driver.image ? (
           <img
             src={driver.image}
             alt={driver.name}
-            loading="lazy"
+            width={64}
+            height={64}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
             className="w-16 h-16 rounded-[20px] object-cover border border-[var(--line)] shrink-0"
           />
         ) : (
@@ -299,6 +338,7 @@ export function RidoIntercityCard({
   href,
   isSaved,
   phoneRevealed,
+  priority = false,
   onToggleSave,
   onCall,
   onWhatsApp,
@@ -307,10 +347,12 @@ export function RidoIntercityCard({
   href: string;
   isSaved?: boolean;
   phoneRevealed?: boolean;
+  priority?: boolean;
   onToggleSave?: (e: React.MouseEvent) => void;
   onCall: () => void;
   onWhatsApp: () => void;
 }) {
+  const router = useRouter();
   const { t } = useUiPreferences();
   const { formatPrice } = useCountry();
   const totalSeats = Math.min(8, Math.max(4, Number(ride.totalSeats || 4)));
@@ -318,19 +360,44 @@ export function RidoIntercityCard({
   const fallbackWebp = resolveFallbackVehicleWebp(ride.car);
   const hasPhoto = Boolean(ride.image && !ride.image.includes('images.unsplash.com'));
 
+  const warmRideHandoff = () => {
+    primeInstantEntity('intercity', ride.id, ride);
+    try {
+      router.prefetch(href);
+    } catch {}
+  };
+
   return (
     <article
+      onMouseEnter={warmRideHandoff}
+      onTouchStart={warmRideHandoff}
       className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
         ride.isTopTrusted ? 'ring-2 ring-[#FFC93C]' : ride.isFeaturedDb ? 'border-[var(--a)]' : ''
       }`}
     >
       <div>
         <div className="relative h-[142px] rido-vehicle-stage overflow-hidden">
-          <Link href={href} className="block w-full h-full">
+          <Link href={href} prefetch={true} onClick={warmRideHandoff} className="block w-full h-full">
             {hasPhoto ? (
-              <img src={ride.image} alt={ride.car} loading="lazy" className="w-full h-full object-cover" />
+              <img
+                src={ride.image}
+                alt={ride.car}
+                width={400}
+                height={220}
+                loading={priority ? 'eager' : 'lazy'}
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
             ) : (
-              <img src={fallbackWebp} alt={ride.car} loading="lazy" className="w-[84%] h-[82%] mx-auto mt-3 object-contain" />
+              <img
+                src={fallbackWebp}
+                alt={ride.car}
+                width={360}
+                height={200}
+                loading={priority ? 'eager' : 'lazy'}
+                decoding="async"
+                className="w-[84%] h-[82%] mx-auto mt-3 object-contain"
+              />
             )}
           </Link>
 
@@ -352,7 +419,7 @@ export function RidoIntercityCard({
           )}
         </div>
 
-        <Link href={href} className="block p-4 space-y-2">
+        <Link href={href} prefetch={true} onClick={warmRideHandoff} className="block p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-heading font-bold text-[16px] text-[var(--ink)] truncate">
               {ride.fromCity} → {ride.toCity}
@@ -434,6 +501,7 @@ export function RidoShuttleCard({
   onCall: () => void;
   onWhatsApp: () => void;
 }) {
+  const router = useRouter();
   const { t } = useUiPreferences();
   const { formatPrice } = useCountry();
   const stops: string[] =
@@ -441,13 +509,22 @@ export function RidoShuttleCard({
       ? shuttle.stops.slice(0, 4)
       : [shuttle.from, shuttle.to].filter(Boolean);
 
+  const warmShuttleHandoff = () => {
+    primeInstantEntity('shuttle', shuttle.id, shuttle);
+    try {
+      router.prefetch(href);
+    } catch {}
+  };
+
   return (
     <article
+      onMouseEnter={warmShuttleHandoff}
+      onTouchStart={warmShuttleHandoff}
       className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
         shuttle.isTopTrusted ? 'ring-2 ring-[#FFC93C]' : shuttle.isFeaturedDb ? 'border-[var(--a)]' : ''
       }`}
     >
-      <Link href={href} className="block p-4 space-y-2.5">
+      <Link href={href} prefetch={true} onClick={warmShuttleHandoff} className="block p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             {shuttle.isTopTrusted && (
@@ -525,6 +602,7 @@ export function RidoMoverCard({
   distanceKm = 15,
   helpers = 2,
   phoneRevealed,
+  priority = false,
   onCall,
   onWhatsApp,
 }: {
@@ -533,9 +611,11 @@ export function RidoMoverCard({
   distanceKm?: number;
   helpers?: number;
   phoneRevealed?: boolean;
+  priority?: boolean;
   onCall: () => void;
   onWhatsApp: () => void;
 }) {
+  const router = useRouter();
   const { t } = useUiPreferences();
   const { formatPrice } = useCountry();
   const base = Number(mover.baseFareNum || mover.baseNum || 4500);
@@ -544,22 +624,42 @@ export function RidoMoverCard({
   const liveEst = base + distanceKm * perKm + helpers * perHelper;
   const hasPhoto = Boolean(mover.image && !mover.image.includes('images.unsplash.com'));
 
+  const warmMoverHandoff = () => {
+    primeInstantEntity('mover', mover.id, mover);
+    try {
+      router.prefetch(href);
+    } catch {}
+  };
+
   return (
     <article
+      onMouseEnter={warmMoverHandoff}
+      onTouchStart={warmMoverHandoff}
       className={`rido-card overflow-hidden flex flex-col justify-between transition hover:border-[var(--a)] ${
         mover.isTopTrusted ? 'ring-2 ring-[#FFC93C]' : mover.isFeaturedDb ? 'border-[var(--a)]' : ''
       }`}
     >
       <div>
         <div className="relative h-[142px] rido-vehicle-stage overflow-hidden">
-          <Link href={href} className="block w-full h-full">
+          <Link href={href} prefetch={true} onClick={warmMoverHandoff} className="block w-full h-full">
             {hasPhoto ? (
-              <img src={mover.image} alt={mover.name} loading="lazy" className="w-full h-full object-cover" />
+              <img
+                src={mover.image}
+                alt={mover.name}
+                width={400}
+                height={220}
+                loading={priority ? 'eager' : 'lazy'}
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
             ) : (
               <img
                 src={resolveFallbackVehicleWebp(mover.trucks || 'truck', 'yellow')}
                 alt={mover.trucks}
-                loading="lazy"
+                width={360}
+                height={200}
+                loading={priority ? 'eager' : 'lazy'}
+                decoding="async"
                 className="w-[86%] h-[84%] mx-auto mt-3 object-contain"
               />
             )}
@@ -571,7 +671,7 @@ export function RidoMoverCard({
           )}
         </div>
 
-        <Link href={href} className="block p-4 space-y-1.5">
+        <Link href={href} prefetch={true} onClick={warmMoverHandoff} className="block p-4 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-heading font-bold text-[16px] text-[var(--ink)] truncate">
               {mover.name}

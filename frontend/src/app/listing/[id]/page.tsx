@@ -5,6 +5,11 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { RangeCalendarModal } from '@/components/search/RangeCalendarModal';
 import { resolveFallbackVehicleWebp } from '@/components/ui/VehicleShowcaseVisual';
+import {
+  DetailPageSkeleton,
+  primeInstantEntity,
+  readInstantEntity,
+} from '@/lib/instantTransitCache';
 import { useUiPreferences } from '@/app/context/UiPreferencesContext';
 import { formatShortHumanDate } from '@/data/uiCopy';
 import { AppHeader } from '@/components/AppHeader';
@@ -477,6 +482,73 @@ function resolveCatalogItem(id: string): VehicleDetail | null {
   return null;
 }
 
+function hydrateInstantCarSnapshot(listingId: string): VehicleDetail | null {
+  const staticMatch = resolveCatalogItem(listingId);
+  if (staticMatch) return staticMatch;
+
+  const snap = readInstantEntity<any>('car', listingId);
+  if (!snap) return null;
+
+  const daily = Number(snap.daily_rate_pkr || snap.dailyRate || snap.priceNum || 5000);
+  const rawScope = String(snap.service_scope || snap.serviceScope || '').toUpperCase();
+  const scope: 'BOTH' | 'WITH_DRIVER' | 'WITHOUT_DRIVER' =
+    rawScope === 'WITH_DRIVER' || rawScope === 'WITH_DRIVER_ONLY'
+      ? 'WITH_DRIVER'
+      : rawScope === 'WITHOUT_DRIVER' || rawScope === 'SELF_DRIVE'
+      ? 'WITHOUT_DRIVER'
+      : snap.with_driver || snap.withDriver
+      ? 'BOTH'
+      : 'WITHOUT_DRIVER';
+
+  const gallery: string[] = Array.isArray(snap.image_gallery) && snap.image_gallery.length > 0
+    ? snap.image_gallery
+    : Array.isArray(snap.images) && snap.images.length > 0
+    ? snap.images
+    : snap.image
+    ? [String(snap.image)]
+    : [resolveFallbackVehicleWebp(`${snap.category || 'Sedan'} ${snap.title || snap.name || ''}`)];
+
+  const specParts = String(snap.specs || '').split('·').map((s) => s.trim());
+  return {
+    id: String(snap.id || listingId),
+    ref: String(snap.registration_number || snap.registrationNumber || `LST-${String(listingId).slice(0, 8).toUpperCase()}`),
+    title: String(snap.title || snap.name || 'Vehicle'),
+    category: String(snap.category || 'Sedan'),
+    bodyType: String(snap.category || 'Standard'),
+    year: Number(snap.model_year || specParts[0]) || 2024,
+    city: String(snap.city || 'Karachi'),
+    area: String(snap.pickup_address || `${snap.city || 'Karachi'} Fleet Hub`),
+    dailyRate: daily,
+    dailyRateWithDriver: Number(snap.with_driver_rate_pkr) > 0 ? Number(snap.with_driver_rate_pkr) : daily + 2500,
+    weeklyRate: Number(snap.weekly_rate_pkr) > 0 ? Number(snap.weekly_rate_pkr) : undefined,
+    monthlyRate: Number(snap.monthly_rate_pkr) > 0 ? Number(snap.monthly_rate_pkr) : undefined,
+    serviceScope: scope,
+    fuelIncluded: false,
+    insuranceIncluded: true,
+    insuranceType: 'Comprehensive Insurance Included',
+    deposit: 25000,
+    transmission: String(snap.transmission || specParts[1] || 'Automatic'),
+    fuelType: String(snap.fuel_type || specParts[2] || 'Petrol'),
+    seats: Number(snap.seats) > 0 ? Number(snap.seats) : 5,
+    doors: 4,
+    bags: '2 large bags',
+    features: ['Chilled Air Conditioning', 'Comprehensive Insurance Included', 'Direct Host Fleet Support'],
+    description: String(
+      snap.description || `Fleet listing on GoRido: ${snap.title || snap.name || 'Vehicle'} in ${snap.city || 'Karachi'}.`
+    ),
+    images: gallery,
+    youtubeUrl: snap.youtube_url ? String(snap.youtube_url) : undefined,
+    hostName: String(snap.business_name || snap.owner_name || snap.owner || 'Fleet Partner'),
+    hostPhone: String(snap.owner_phone || snap.phone || '+92 300 1234567'),
+    hostWhatsapp: String(snap.owner_phone || snap.whatsapp || snap.phone || '923001234567').replace(/\D/g, ''),
+    hostResponseTime: 'Replies in ~5 minutes',
+    ownerId: snap.owner_id ? String(snap.owner_id) : undefined,
+    isVerified: Boolean(snap.is_verified_partner ?? snap.isVerified),
+    isFeatured: Boolean(snap.is_featured || snap.ad_tier === 'FEATURED' || snap.isFeaturedDb),
+    isTopTrusted: Boolean(snap.is_top_trusted ?? snap.isTopTrusted),
+  };
+}
+
 export default function ListingDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -484,8 +556,8 @@ export default function ListingDetailPage() {
   const { t, lang } = useUiPreferences();
   const listingId = (params?.id as string) || '';
 
-  const [car, setCar] = useState<VehicleDetail | null>(() => resolveCatalogItem(listingId));
-  const [isResolving, setIsResolving] = useState<boolean>(() => !resolveCatalogItem(listingId));
+  const [car, setCar] = useState<VehicleDetail | null>(() => hydrateInstantCarSnapshot(listingId));
+  const [isResolving, setIsResolving] = useState<boolean>(() => !hydrateInstantCarSnapshot(listingId));
   const [showVideo, setShowVideo] = useState(false);
   const [showAllPhotos, setShowAllPhotos] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
@@ -502,7 +574,10 @@ export default function ListingDetailPage() {
       return;
     }
 
-    setIsResolving(true);
+    const instantSnap = readInstantEntity<any>('car', listingId);
+    if (!instantSnap) {
+      setIsResolving(true);
+    }
 
     // 2. Scan localStorage for custom lister vehicles
     try {
@@ -582,6 +657,7 @@ export default function ListingDetailPage() {
               hostWhatsapp: (found.phone || '923001234567').replace(/\D/g, ''),
               hostResponseTime: 'Replies in ~8 minutes',
             });
+            setIsResolving(false);
             return;
           }
         }
@@ -705,6 +781,7 @@ export default function ListingDetailPage() {
             isFeatured: Boolean(l.is_featured || l.ad_tier === 'FEATURED'),
             isTopTrusted: Boolean(l.is_top_trusted),
           });
+          primeInstantEntity('car', String(l.id), l);
         }
       })
       .catch(() => {})
@@ -1328,6 +1405,10 @@ export default function ListingDetailPage() {
     }
   };
 
+  if (!car && isResolving) {
+    return <DetailPageSkeleton withHeader={true} />;
+  }
+
   if (!car) {
     return (
       <div className="min-h-screen bg-[#F7F8FA] flex flex-col justify-between font-sans">
@@ -1552,6 +1633,8 @@ export default function ListingDetailPage() {
                         <img
                           src={activePhotoUrl}
                           alt={`${car.title} — photo ${safePhotoIdx + 1}`}
+                          fetchPriority="high"
+                          decoding="async"
                           onClick={() => !isFallbackStudio && setShowAllPhotos(true)}
                           className={`relative z-10 object-contain drop-shadow-[0_20px_38px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-[1.01] ${
                             isFallbackStudio

@@ -11,6 +11,11 @@ import {
 } from '@/lib/featuredHelper';
 import { externalizeInlineBase64Images } from '@/lib/localMediaStorage';
 import {
+  readPublicFeedCache,
+  writePublicFeedCache,
+  invalidatePublicFeedCache,
+} from '@/lib/publicFeedMicroCache';
+import {
   checkListingContentSafety,
   DEFAULT_LISTING_MODERATION_POLICY,
 } from '@/lib/listingModeration';
@@ -56,6 +61,17 @@ export async function GET(req: NextRequest) {
     const isOwnerQuery = Boolean(ownerId && session?.id === ownerId);
     const canSeePaused = isStaff || isOwnerQuery;
     const includePaused = requestedIncludePaused && canSeePaused;
+
+    const publicCacheKey =
+      !session && !ownerId && !includePaused && !statusFilter
+        ? `listings:${(city || 'ALL').toLowerCase()}:${(category || 'ALL').toLowerCase()}`
+        : null;
+    if (publicCacheKey) {
+      const cached = readPublicFeedCache<any>(publicCacheKey);
+      if (cached) {
+        return NextResponse.json(cached, { headers: NO_STORE_HEADERS });
+      }
+    }
 
     const sql = getNeonSqlClient();
     await syncFeaturedColumnsAndExpiry(sql, 'vehicle_listings');
@@ -276,10 +292,12 @@ export async function GET(req: NextRequest) {
       ? filtered
       : filtered.map(({ approved_by_name, approved_by_role, approved_at, ...rest }: any) => rest);
 
-    return NextResponse.json(
-      { success: true, listings: sanitizedRows, count: sanitizedRows.length },
-      { headers: NO_STORE_HEADERS }
-    );
+    const payload = { success: true, listings: sanitizedRows, count: sanitizedRows.length };
+    if (publicCacheKey) {
+      writePublicFeedCache(publicCacheKey, payload);
+    }
+
+    return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to fetch listings.');
   }
@@ -660,6 +678,7 @@ export async function POST(req: NextRequest) {
       RETURNING *;
     `;
 
+    invalidatePublicFeedCache('listings:');
     return NextResponse.json(
       { success: true, listing: inserted[0], message: 'Vehicle listing published to Neon DB.' },
       { status: 201, headers: NO_STORE_HEADERS }
@@ -857,6 +876,7 @@ export async function PATCH(req: NextRequest) {
       return jsonError('Listing not found or unauthorized.', 404);
     }
 
+    invalidatePublicFeedCache('listings:');
     return NextResponse.json({ success: true, listing: updated[0] }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to update listing.');
@@ -895,6 +915,7 @@ export async function DELETE(req: NextRequest) {
       return jsonError('Listing not found or unauthorized.', 404);
     }
 
+    invalidatePublicFeedCache('listings:');
     return NextResponse.json(
       { success: true, deletedId: id },
       { headers: NO_STORE_HEADERS }

@@ -12,6 +12,11 @@ import {
 } from '@/lib/featuredHelper';
 import { externalizeInlineBase64Images } from '@/lib/localMediaStorage';
 import {
+  readPublicFeedCache,
+  writePublicFeedCache,
+  invalidatePublicFeedCache,
+} from '@/lib/publicFeedMicroCache';
+import {
   NO_STORE_HEADERS,
   jsonError,
   safeApiError,
@@ -45,12 +50,16 @@ function normalizeIntercityBookingMode(raw: unknown): 'SEATS' | 'FULL_CAR' | 'BO
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
+    const singleId = searchParams.get('id');
     const origin = searchParams.get('originCity') || searchParams.get('from');
     const destination = searchParams.get('destinationCity') || searchParams.get('to');
     const providerId = searchParams.get('providerId');
     const modFilter = searchParams.get('status') ? sanitizePlainText(searchParams.get('status'), 30).toUpperCase() : null;
     const requestedIncludePaused = searchParams.get('includePaused') === 'true';
 
+    if (singleId && !isValidUuid(singleId)) {
+      return jsonError('Invalid intercity trip ID format.', 400);
+    }
     if (providerId && !isValidUuid(providerId)) {
       return jsonError('Invalid providerId UUID format.', 400);
     }
@@ -63,6 +72,17 @@ export async function GET(req: NextRequest) {
 
     const cleanOrigin = origin ? sanitizePlainText(origin, 50) : null;
     const cleanDest = destination ? sanitizePlainText(destination, 50) : null;
+
+    const publicCacheKey =
+      !session && !providerId && !includePaused && !modFilter
+        ? `intercity:${singleId || 'ALL'}:${(cleanOrigin || 'ALL').toLowerCase()}:${(cleanDest || 'ALL').toLowerCase()}`
+        : null;
+    if (publicCacheKey) {
+      const cached = readPublicFeedCache<any>(publicCacheKey);
+      if (cached) {
+        return NextResponse.json(cached, { headers: NO_STORE_HEADERS });
+      }
+    }
 
     const sql = getNeonSqlClient();
     await syncFeaturedColumnsAndExpiry(sql, 'intercity_trips');
@@ -330,23 +350,25 @@ export async function GET(req: NextRequest) {
           ORDER BY (s.status = 'ACTIVE' AND (s.expires_at IS NULL OR s.expires_at > NOW())) DESC, (s.status = 'ACTIVE') DESC, s.expires_at DESC NULLS LAST, s.created_at DESC
           LIMIT 1
         ) sub ON true
-        WHERE t.status = 'SCHEDULED'
-          AND t.available_seats > 0
+        WHERE (${Boolean(singleId)} OR (t.status = 'SCHEDULED' AND t.available_seats > 0))
           AND (${includePaused} OR (COALESCE(t.is_paused, false) = false AND COALESCE(t.moderation_status, 'APPROVED') = 'APPROVED' AND COALESCE(u.is_blocked, false) = false))
           AND (${!modFilter} OR COALESCE(t.moderation_status, 'APPROVED') = ${modFilter || ''})
+          AND (${!singleId} OR t.id = ${singleId || '00000000-0000-0000-0000-000000000000'}::uuid)
         ORDER BY COALESCE(t.is_top_trusted, false) DESC, COALESCE(t.is_featured, false) DESC, COALESCE(t.last_boosted_at, t.featured_activated_at) DESC NULLS LAST, t.created_at DESC
-        LIMIT 100;
+        LIMIT ${singleId ? 1 : 100};
       `;
     }
 
-    return NextResponse.json(
-      {
-        success: true,
-        trips,
-        count: trips.length,
-      },
-      { headers: NO_STORE_HEADERS }
-    );
+    const payload = {
+      success: true,
+      trips,
+      count: trips.length,
+    };
+    if (publicCacheKey) {
+      writePublicFeedCache(publicCacheKey, payload);
+    }
+
+    return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to fetch intercity trips.');
   }
@@ -492,6 +514,7 @@ export async function POST(req: NextRequest) {
       RETURNING *;
     `;
 
+    invalidatePublicFeedCache('intercity:');
     return NextResponse.json(
       {
         success: true,
@@ -748,6 +771,7 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
+    invalidatePublicFeedCache('intercity:');
     return NextResponse.json({ success: true, trip: updated[0] }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to update intercity trip.');
@@ -783,6 +807,7 @@ export async function DELETE(req: NextRequest) {
       return jsonError('Intercity trip not found or unauthorized.', 404);
     }
 
+    invalidatePublicFeedCache('intercity:');
     return NextResponse.json({ success: true, deletedId: id }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to delete intercity trip.');

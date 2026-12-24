@@ -1,7 +1,6 @@
 import React from 'react';
-import { DashboardPageSkeleton } from '@/components/DashboardPageSkeleton';
+import { PublicDirectorySkeleton } from '@/lib/instantTransitCache';
 
 export default function RootLoading() {
-  return <DashboardPageSkeleton />;
+  return <PublicDirectorySkeleton />;
 }
-

@@ -11,6 +11,11 @@ import {
   validateAndSanitizeImageGallery,
 } from '@/lib/featuredHelper';
 import { externalizeInlineBase64Images } from '@/lib/localMediaStorage';
+import {
+  readPublicFeedCache,
+  writePublicFeedCache,
+  invalidatePublicFeedCache,
+} from '@/lib/publicFeedMicroCache';
 import { checkRateLimit, getClientIp, rateLimitExceededResponse } from '@/lib/rateLimit';
 import {
   jsonError,
@@ -41,6 +46,7 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const mode = searchParams.get('mode');
+    const singleId = searchParams.get('id');
     const city = searchParams.get('city') ? sanitizePlainText(searchParams.get('city'), 50) : null;
     const providerId = searchParams.get('providerId');
     const modFilter = searchParams.get('status') ? sanitizePlainText(searchParams.get('status'), 30).toUpperCase() : null;
@@ -67,6 +73,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, quotes, count: quotes.length }, { headers: NO_STORE_HEADERS });
     }
 
+    if (singleId && !isValidUuid(singleId)) {
+      return jsonError('Invalid mover listing ID format.', 400);
+    }
     if (providerId && !isValidUuid(providerId)) {
       return jsonError('Invalid providerId UUID format.', 400);
     }
@@ -77,7 +86,17 @@ export async function GET(req: NextRequest) {
     const canSeePaused = isStaff || isOwnerQuery;
     const includePaused = requestedIncludePaused && canSeePaused;
 
-    await sql`ALTER TABLE mover_listings ADD COLUMN IF NOT EXISTS vehicle_specs JSONB DEFAULT '{}'::jsonb;`.catch(() => {});
+    const publicCacheKey =
+      !session && !providerId && !includePaused && !modFilter
+        ? `movers:${singleId || 'ALL'}:${(city || 'ALL').toLowerCase()}`
+        : null;
+    if (publicCacheKey) {
+      const cached = readPublicFeedCache<any>(publicCacheKey);
+      if (cached) {
+        return NextResponse.json(cached, { headers: NO_STORE_HEADERS });
+      }
+    }
+
     await syncFeaturedColumnsAndExpiry(sql, 'mover_listings');
 
     let rows;
@@ -250,8 +269,9 @@ export async function GET(req: NextRequest) {
         WHERE (${includePaused} OR (m.is_paused = false AND COALESCE(m.moderation_status, 'APPROVED') = 'APPROVED' AND COALESCE(u.is_blocked, false) = false))
           AND (${!modFilter} OR COALESCE(m.moderation_status, 'APPROVED') = ${modFilter || ''})
           AND (${includePaused} OR (COALESCE((m.vehicle_specs->>'isShuttleFleet')::boolean, false) = false AND COALESCE(m.vehicle_specs->>'truckCategory', '') <> 'PASSENGER_SHUTTLE'))
+          AND (${!singleId} OR m.id = ${singleId || '00000000-0000-0000-0000-000000000000'}::uuid)
         ORDER BY COALESCE(m.is_top_trusted, false) DESC, COALESCE(m.is_featured, false) DESC, COALESCE(m.last_boosted_at, m.featured_activated_at) DESC NULLS LAST, m.created_at DESC
-        LIMIT 100;
+        LIMIT ${singleId ? 1 : 100};
       `;
     }
 
@@ -271,7 +291,12 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({ success: true, movers: enrichedRows, count: enrichedRows.length }, { headers: NO_STORE_HEADERS });
+    const payload = { success: true, movers: enrichedRows, count: enrichedRows.length };
+    if (publicCacheKey) {
+      writePublicFeedCache(publicCacheKey, payload);
+    }
+
+    return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to fetch movers.');
   }
@@ -521,6 +546,7 @@ export async function POST(req: NextRequest) {
       RETURNING *;
     `;
 
+    invalidatePublicFeedCache('movers:');
     return NextResponse.json({ success: true, mover: inserted[0] }, { status: 201, headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to process mover request.');
@@ -813,6 +839,7 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
+    invalidatePublicFeedCache('movers:');
     return NextResponse.json({ success: true, mover: updated[0] }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to update mover listing.');
@@ -848,6 +875,7 @@ export async function DELETE(req: NextRequest) {
       return jsonError('Mover listing not found or unauthorized.', 404);
     }
 
+    invalidatePublicFeedCache('movers:');
     return NextResponse.json({ success: true, deletedId: id }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to delete mover listing.');

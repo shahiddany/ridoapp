@@ -624,144 +624,144 @@ export async function syncFeaturedColumnsAndExpiry(
 
   const now = Date.now();
 
-  // Global sweep of expired base subscriptions AND expired Featured entitlements:
-  // 1) If a partner's base subscription expires_at has passed, mark it EXPIRED and auto-pause all their listings across all 5 tables!
-  // 2) If a partner's Featured entitlement expires_at has passed, remove Verified badge + Featured placement while leaving active base subscription intact.
+  // Run expiry sweeps asynchronously in the background so public GET requests never block on 7 UPDATE transactions!
   if (now - lastGlobalEntitlementSweep >= EXPIRY_SWEEP_INTERVAL_MS) {
     lastGlobalEntitlementSweep = now;
-    try {
-      // 0. Mark base ACTIVE subscriptions whose expires_at has passed as EXPIRED
-      await sql`
-        UPDATE user_subscriptions
-        SET status = 'EXPIRED'::subscription_status_enum,
-            includes_verified_badge = false,
-            featured_quota = 0,
-            weekly_boost_quota = 0,
-            updated_at = NOW()
-        WHERE COALESCE(purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
-          AND status = 'ACTIVE'::subscription_status_enum
-          AND expires_at IS NOT NULL
-          AND expires_at <= NOW();
-      `.catch(() => { });
-
-      // 0b. Auto-pause any currently unpaused listings across all 5 tables whose owner has NO active non-expired base subscription!
-      await Promise.all([
-        sql`
-          UPDATE vehicle_listings v
-          SET is_paused = true,
-              is_featured = false,
-              ad_tier = 'NORMAL',
-              pause_reason = COALESCE(v.pause_reason, 'Subscription expired — auto-paused until renewal'),
+    void (async () => {
+      try {
+        // 0. Mark base ACTIVE subscriptions whose expires_at has passed as EXPIRED
+        await sql`
+          UPDATE user_subscriptions
+          SET status = 'EXPIRED'::subscription_status_enum,
+              includes_verified_badge = false,
+              featured_quota = 0,
+              weekly_boost_quota = 0,
               updated_at = NOW()
-          WHERE COALESCE(v.is_paused, false) = false
-            AND NOT EXISTS (
-              SELECT 1 FROM user_subscriptions s
-              WHERE s.user_id = v.owner_id
-                AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
-                AND s.status = 'ACTIVE'::subscription_status_enum
-                AND (s.expires_at IS NULL OR s.expires_at > NOW())
-            );
-        `.catch(() => { }),
-        sql`
-          UPDATE chauffeur_profiles c
-          SET is_paused = true,
-              is_featured = false,
-              updated_at = NOW()
-          WHERE COALESCE(c.is_paused, false) = false
-            AND NOT EXISTS (
-              SELECT 1 FROM user_subscriptions s
-              WHERE s.user_id = c.user_id
-                AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
-                AND s.status = 'ACTIVE'::subscription_status_enum
-                AND (s.expires_at IS NULL OR s.expires_at > NOW())
-            );
-        `.catch(() => { }),
-        sql`
-          UPDATE intercity_trips t
-          SET is_paused = true,
-              is_featured = false
-          WHERE COALESCE(t.is_paused, false) = false
-            AND NOT EXISTS (
-              SELECT 1 FROM user_subscriptions s
-              WHERE s.user_id = t.provider_id
-                AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
-                AND s.status = 'ACTIVE'::subscription_status_enum
-                AND (s.expires_at IS NULL OR s.expires_at > NOW())
-            );
-        `.catch(() => { }),
-        sql`
-          UPDATE shuttle_routes sr
-          SET is_active = false,
-              is_featured = false,
-              updated_at = NOW()
-          WHERE COALESCE(sr.is_active, true) = true
-            AND NOT EXISTS (
-              SELECT 1 FROM user_subscriptions s
-              WHERE s.user_id = sr.provider_id
-                AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
-                AND s.status = 'ACTIVE'::subscription_status_enum
-                AND (s.expires_at IS NULL OR s.expires_at > NOW())
-            );
-        `.catch(() => { }),
-        sql`
-          UPDATE mover_listings ml
-          SET is_paused = true,
-              is_featured = false,
-              updated_at = NOW()
-          WHERE COALESCE(ml.is_paused, false) = false
-            AND NOT EXISTS (
-              SELECT 1 FROM user_subscriptions s
-              WHERE s.user_id = ml.provider_id
-                AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
-                AND s.status = 'ACTIVE'::subscription_status_enum
-                AND (s.expires_at IS NULL OR s.expires_at > NOW())
-            );
-        `.catch(() => { }),
-      ]);
+          WHERE COALESCE(purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+            AND status = 'ACTIVE'::subscription_status_enum
+            AND expires_at IS NOT NULL
+            AND expires_at <= NOW();
+        `.catch(() => { });
 
-      // 1. Mark standalone FEATURED_ADDON rows whose expires_at has passed as EXPIRED
-      await sql`
-        UPDATE user_subscriptions
-        SET status = 'EXPIRED'::subscription_status_enum,
-            includes_verified_badge = false,
-            featured_quota = 0,
-            weekly_boost_quota = 0,
-            updated_at = NOW()
-        WHERE COALESCE(purchase_type, 'SUBSCRIPTION') = 'FEATURED_ADDON'
-          AND status = 'ACTIVE'::subscription_status_enum
-          AND (
-            (featured_entitlement_expires_at IS NOT NULL AND featured_entitlement_expires_at <= NOW())
-            OR (expires_at IS NOT NULL AND expires_at <= NOW())
-          );
-      `.catch(() => { });
-
-      // 2. Clear featured_quota + includes_verified_badge on base ACTIVE subscriptions whose featured_entitlement_expires_at has passed
-      const expiredFeatUsers = await sql`
-        UPDATE user_subscriptions
-        SET includes_verified_badge = false,
-            featured_quota = 0,
-            weekly_boost_quota = 0,
-            updated_at = NOW()
-        WHERE COALESCE(purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
-          AND (COALESCE(includes_verified_badge, false) = true OR COALESCE(featured_quota, 0) > 0)
-          AND (
-            (featured_entitlement_expires_at IS NOT NULL AND featured_entitlement_expires_at <= NOW())
-            OR (expires_at IS NOT NULL AND expires_at <= NOW())
-          )
-        RETURNING user_id;
-      `.catch(() => []);
-
-      for (const ef of expiredFeatUsers) {
-        if (!ef?.user_id) continue;
+        // 0b. Auto-pause any currently unpaused listings across all 5 tables whose owner has NO active non-expired base subscription!
         await Promise.all([
-          sql`UPDATE vehicle_listings SET is_featured = false, ad_tier = 'NORMAL', updated_at = NOW() WHERE owner_id = ${ef.user_id}::uuid AND (is_featured = true OR ad_tier = 'FEATURED');`.catch(() => { }),
-          sql`UPDATE chauffeur_profiles SET is_featured = false, updated_at = NOW() WHERE user_id = ${ef.user_id}::uuid AND is_featured = true;`.catch(() => { }),
-          sql`UPDATE intercity_trips SET is_featured = false WHERE provider_id = ${ef.user_id}::uuid AND is_featured = true;`.catch(() => { }),
-          sql`UPDATE shuttle_routes SET is_featured = false, updated_at = NOW() WHERE provider_id = ${ef.user_id}::uuid AND is_featured = true;`.catch(() => { }),
-          sql`UPDATE mover_listings SET is_featured = false, updated_at = NOW() WHERE provider_id = ${ef.user_id}::uuid AND is_featured = true;`.catch(() => { }),
+          sql`
+            UPDATE vehicle_listings v
+            SET is_paused = true,
+                is_featured = false,
+                ad_tier = 'NORMAL',
+                pause_reason = COALESCE(v.pause_reason, 'Subscription expired — auto-paused until renewal'),
+                updated_at = NOW()
+            WHERE COALESCE(v.is_paused, false) = false
+              AND NOT EXISTS (
+                SELECT 1 FROM user_subscriptions s
+                WHERE s.user_id = v.owner_id
+                  AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+                  AND s.status = 'ACTIVE'::subscription_status_enum
+                  AND (s.expires_at IS NULL OR s.expires_at > NOW())
+              );
+          `.catch(() => { }),
+          sql`
+            UPDATE chauffeur_profiles c
+            SET is_paused = true,
+                is_featured = false,
+                updated_at = NOW()
+            WHERE COALESCE(c.is_paused, false) = false
+              AND NOT EXISTS (
+                SELECT 1 FROM user_subscriptions s
+                WHERE s.user_id = c.user_id
+                  AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+                  AND s.status = 'ACTIVE'::subscription_status_enum
+                  AND (s.expires_at IS NULL OR s.expires_at > NOW())
+              );
+          `.catch(() => { }),
+          sql`
+            UPDATE intercity_trips t
+            SET is_paused = true,
+                is_featured = false
+            WHERE COALESCE(t.is_paused, false) = false
+              AND NOT EXISTS (
+                SELECT 1 FROM user_subscriptions s
+                WHERE s.user_id = t.provider_id
+                  AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+                  AND s.status = 'ACTIVE'::subscription_status_enum
+                  AND (s.expires_at IS NULL OR s.expires_at > NOW())
+              );
+          `.catch(() => { }),
+          sql`
+            UPDATE shuttle_routes sr
+            SET is_active = false,
+                is_featured = false,
+                updated_at = NOW()
+            WHERE COALESCE(sr.is_active, true) = true
+              AND NOT EXISTS (
+                SELECT 1 FROM user_subscriptions s
+                WHERE s.user_id = sr.provider_id
+                  AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+                  AND s.status = 'ACTIVE'::subscription_status_enum
+                  AND (s.expires_at IS NULL OR s.expires_at > NOW())
+              );
+          `.catch(() => { }),
+          sql`
+            UPDATE mover_listings ml
+            SET is_paused = true,
+                is_featured = false,
+                updated_at = NOW()
+            WHERE COALESCE(ml.is_paused, false) = false
+              AND NOT EXISTS (
+                SELECT 1 FROM user_subscriptions s
+                WHERE s.user_id = ml.provider_id
+                  AND COALESCE(s.purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+                  AND s.status = 'ACTIVE'::subscription_status_enum
+                  AND (s.expires_at IS NULL OR s.expires_at > NOW())
+              );
+          `.catch(() => { }),
         ]);
-      }
-    } catch { }
+
+        // 1. Mark standalone FEATURED_ADDON rows whose expires_at has passed as EXPIRED
+        await sql`
+          UPDATE user_subscriptions
+          SET status = 'EXPIRED'::subscription_status_enum,
+              includes_verified_badge = false,
+              featured_quota = 0,
+              weekly_boost_quota = 0,
+              updated_at = NOW()
+          WHERE COALESCE(purchase_type, 'SUBSCRIPTION') = 'FEATURED_ADDON'
+            AND status = 'ACTIVE'::subscription_status_enum
+            AND (
+              (featured_entitlement_expires_at IS NOT NULL AND featured_entitlement_expires_at <= NOW())
+              OR (expires_at IS NOT NULL AND expires_at <= NOW())
+            );
+        `.catch(() => { });
+
+        // 2. Clear featured_quota + includes_verified_badge on base ACTIVE subscriptions whose featured_entitlement_expires_at has passed
+        const expiredFeatUsers = await sql`
+          UPDATE user_subscriptions
+          SET includes_verified_badge = false,
+              featured_quota = 0,
+              weekly_boost_quota = 0,
+              updated_at = NOW()
+          WHERE COALESCE(purchase_type, 'SUBSCRIPTION') <> 'FEATURED_ADDON'
+            AND (COALESCE(includes_verified_badge, false) = true OR COALESCE(featured_quota, 0) > 0)
+            AND (
+              (featured_entitlement_expires_at IS NOT NULL AND featured_entitlement_expires_at <= NOW())
+              OR (expires_at IS NOT NULL AND expires_at <= NOW())
+            )
+          RETURNING user_id;
+        `.catch(() => []);
+
+        for (const ef of expiredFeatUsers) {
+          if (!ef?.user_id) continue;
+          await Promise.all([
+            sql`UPDATE vehicle_listings SET is_featured = false, ad_tier = 'NORMAL', updated_at = NOW() WHERE owner_id = ${ef.user_id}::uuid AND (is_featured = true OR ad_tier = 'FEATURED');`.catch(() => { }),
+            sql`UPDATE chauffeur_profiles SET is_featured = false, updated_at = NOW() WHERE user_id = ${ef.user_id}::uuid AND is_featured = true;`.catch(() => { }),
+            sql`UPDATE intercity_trips SET is_featured = false WHERE provider_id = ${ef.user_id}::uuid AND is_featured = true;`.catch(() => { }),
+            sql`UPDATE shuttle_routes SET is_featured = false, updated_at = NOW() WHERE provider_id = ${ef.user_id}::uuid AND is_featured = true;`.catch(() => { }),
+            sql`UPDATE mover_listings SET is_featured = false, updated_at = NOW() WHERE provider_id = ${ef.user_id}::uuid AND is_featured = true;`.catch(() => { }),
+          ]);
+        }
+      } catch { }
+    })();
   }
 
   const prevSweep = lastExpirySweep.get(table) || 0;
@@ -770,49 +770,51 @@ export async function syncFeaturedColumnsAndExpiry(
   }
   lastExpirySweep.set(table, now);
 
-  if (table === 'vehicle_listings') {
-    await sql`
-      UPDATE vehicle_listings
-      SET is_featured = false,
-          ad_tier = 'NORMAL',
-          updated_at = NOW()
-      WHERE (is_featured = true OR ad_tier = 'FEATURED')
-        AND featured_expires_at IS NOT NULL
-        AND featured_expires_at <= NOW();
-    `.catch(() => { });
-    await sql`
-      UPDATE vehicle_listings
-      SET moderation_status = 'APPROVED',
-          approval_status = 'APPROVED',
-          is_paused = false,
-          pause_reason = NULL,
-          updated_at = NOW()
-      WHERE is_suspicious = false
-        AND moderation_status = 'PENDING_APPROVAL'
-        AND auto_approve_at IS NOT NULL
-        AND auto_approve_at <= NOW();
-    `.catch(() => { });
-  } else if (table === 'chauffeur_profiles') {
-    await sql`
-      UPDATE chauffeur_profiles SET is_featured = false, updated_at = NOW()
-      WHERE is_featured = true AND featured_expires_at IS NOT NULL AND featured_expires_at <= NOW();
-    `.catch(() => { });
-  } else if (table === 'intercity_trips') {
-    await sql`
-      UPDATE intercity_trips SET is_featured = false
-      WHERE is_featured = true AND featured_expires_at IS NOT NULL AND featured_expires_at <= NOW();
-    `.catch(() => { });
-  } else if (table === 'shuttle_routes') {
-    await sql`
-      UPDATE shuttle_routes SET is_featured = false, updated_at = NOW()
-      WHERE is_featured = true AND featured_expires_at IS NOT NULL AND featured_expires_at <= NOW();
-    `.catch(() => { });
-  } else if (table === 'mover_listings') {
-    await sql`
-      UPDATE mover_listings SET is_featured = false, updated_at = NOW()
-      WHERE is_featured = true AND featured_expires_at IS NOT NULL AND featured_expires_at <= NOW();
-    `.catch(() => { });
-  }
+  void (async () => {
+    if (table === 'vehicle_listings') {
+      await sql`
+        UPDATE vehicle_listings
+        SET is_featured = false,
+            ad_tier = 'NORMAL',
+            updated_at = NOW()
+        WHERE (is_featured = true OR ad_tier = 'FEATURED')
+          AND featured_expires_at IS NOT NULL
+          AND featured_expires_at <= NOW();
+      `.catch(() => { });
+      await sql`
+        UPDATE vehicle_listings
+        SET moderation_status = 'APPROVED',
+            approval_status = 'APPROVED',
+            is_paused = false,
+            pause_reason = NULL,
+            updated_at = NOW()
+        WHERE is_suspicious = false
+          AND moderation_status = 'PENDING_APPROVAL'
+          AND auto_approve_at IS NOT NULL
+          AND auto_approve_at <= NOW();
+      `.catch(() => { });
+    } else if (table === 'chauffeur_profiles') {
+      await sql`
+        UPDATE chauffeur_profiles SET is_featured = false, updated_at = NOW()
+        WHERE is_featured = true AND featured_expires_at IS NOT NULL AND featured_expires_at <= NOW();
+      `.catch(() => { });
+    } else if (table === 'intercity_trips') {
+      await sql`
+        UPDATE intercity_trips SET is_featured = false
+        WHERE is_featured = true AND featured_expires_at IS NOT NULL AND featured_expires_at <= NOW();
+      `.catch(() => { });
+    } else if (table === 'shuttle_routes') {
+      await sql`
+        UPDATE shuttle_routes SET is_featured = false, updated_at = NOW()
+        WHERE is_featured = true AND featured_expires_at IS NOT NULL AND featured_expires_at <= NOW();
+      `.catch(() => { });
+    } else if (table === 'mover_listings') {
+      await sql`
+        UPDATE mover_listings SET is_featured = false, updated_at = NOW()
+        WHERE is_featured = true AND featured_expires_at IS NOT NULL AND featured_expires_at <= NOW();
+      `.catch(() => { });
+    }
+  })();
 }
 
 export interface PartnerFeaturedEntitlement {

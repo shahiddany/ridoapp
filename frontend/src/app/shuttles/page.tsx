@@ -32,6 +32,7 @@ import {
   areaQueryMatchesStopText,
 } from '@/data/marketplaceData';
 import { isListingPaused, getActiveUser } from '@/data/userAuth';
+import { primeInstantEntities, primeInstantEntity } from '@/lib/instantTransitCache';
 import {
   saveWishlistItem,
   removeWishlistItem,
@@ -76,7 +77,7 @@ function ShuttlesDirectoryContent() {
 
   const [searchState, setSearchState] = useState<UnifiedSearchState>({
     service: 'PICK_DROP',
-    city: searchParams?.get('city') || 'Karachi',
+    city: searchParams?.get('city') || 'ALL',
     pickupDate: '',
     returnDate: '',
     driverMode: 'ALL',
@@ -100,17 +101,6 @@ function ShuttlesDirectoryContent() {
     helpers: 2,
   });
 
-  useEffect(() => {
-    if (explicitCityParam || !detectedCity) return;
-    const pkCities = country?.cities || [];
-    const matched = pkCities.find(
-      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
-    );
-    if (matched) {
-      setSearchState((prev) => ({ ...prev, city: matched }));
-    }
-  }, [detectedCity, explicitCityParam, country?.cities]);
-
   const [audienceFilter, setAudienceFilter] = useState<'Any' | 'Girls' | 'Boys'>('Any');
   const [mobileSearchExpanded, setMobileSearchExpanded] = useState<boolean>(false);
   const [revealedPhones, setRevealedPhones] = useState<Record<string, boolean>>({});
@@ -121,6 +111,20 @@ function ShuttlesDirectoryContent() {
   const [enableSplitProviderMode, setEnableSplitProviderMode] = useState<boolean>(false);
   const [selectedLeg1Id, setSelectedLeg1Id] = useState<string>('');
   const [selectedLeg2Id, setSelectedLeg2Id] = useState<string>('');
+
+  useEffect(() => {
+    if (explicitCityParam || !detectedCity || dbShuttles.length === 0) return;
+    const pkCities = country?.cities || [];
+    const matched = pkCities.find(
+      (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
+    );
+    if (
+      matched &&
+      dbShuttles.some((s) => s.city?.toLowerCase() === matched.toLowerCase())
+    ) {
+      setSearchState((prev) => (prev.city === 'ALL' ? { ...prev, city: matched } : prev));
+    }
+  }, [detectedCity, explicitCityParam, country?.cities, dbShuttles]);
 
   const selectedCity =
     !searchState.city || searchState.city === 'ALL' ? 'Karachi' : searchState.city;
@@ -204,6 +208,8 @@ function ShuttlesDirectoryContent() {
               isVerified: Boolean(s.is_verified_partner),
             } as any;
           });
+          primeInstantEntities('shuttle', data.shuttles);
+          primeInstantEntities('shuttle', mapped);
           setDbShuttles(mapped);
         }
       })

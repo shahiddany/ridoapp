@@ -31,6 +31,7 @@ import { useCountry } from '@/app/context/CountryContext';
 import { RidoUnifiedSearchCard } from '@/components/search/RidoUnifiedSearchCard';
 import { UnifiedSearchState } from '@/components/search/NaturalSearchParser';
 import { RidoIntercityCard } from '@/components/cards/RidoMarketplaceCards';
+import { primeInstantEntities } from '@/lib/instantTransitCache';
 
 function CityToCityContent() {
   const router = useRouter();
@@ -72,15 +73,18 @@ function CityToCityContent() {
   const [isCustomerRole, setIsCustomerRole] = useState(false);
 
   useEffect(() => {
-    if (explicitFromParam || !detectedCity) return;
+    if (explicitFromParam || !detectedCity || remoteRides.length === 0) return;
     const pkCities = country?.cities || [];
     const matched = pkCities.find(
       (c) => !c.toLowerCase().startsWith('all ') && c.toLowerCase() === detectedCity.toLowerCase()
     );
-    if (matched) {
+    if (
+      matched &&
+      remoteRides.some((r) => r.fromCity?.toLowerCase() === matched.toLowerCase())
+    ) {
       setSearchState((prev) => (!prev.fromCity ? { ...prev, fromCity: matched } : prev));
     }
-  }, [detectedCity, explicitFromParam, country?.cities]);
+  }, [detectedCity, explicitFromParam, country?.cities, remoteRides]);
 
   useEffect(() => {
     const syncRole = () => {
@@ -159,6 +163,8 @@ function CityToCityContent() {
               rating: Number(trip.rating || 4.8),
             } as any;
           });
+          primeInstantEntities('intercity', data.trips);
+          primeInstantEntities('intercity', mapped);
           setRemoteRides(mapped);
         }
       })

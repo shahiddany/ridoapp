@@ -13,9 +13,14 @@ export function MobileSplashScreen() {
 
     if (typeof window !== 'undefined') {
       const isMobile = window.innerWidth < 768;
+      // Only show splash screen when launched as an installed standalone PWA — never block mobile web browser LCP!
+      const isStandalonePwa =
+        (typeof window.matchMedia === 'function' &&
+          window.matchMedia('(display-mode: standalone)').matches) ||
+        (navigator as any).standalone === true;
       const alreadyShown = sessionStorage.getItem('safarpk_splash_shown');
 
-      if (isMobile && !alreadyShown) {
+      if (isMobile && isStandalonePwa && !alreadyShown) {
         setShowSplash(true);
         sessionStorage.setItem('safarpk_splash_shown', 'true');
 

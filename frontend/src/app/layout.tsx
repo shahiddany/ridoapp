@@ -5,6 +5,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { getServerSeoConfig } from "@/lib/seoServer";
 import { buildGlobalGoRidoJsonLd } from "@/data/seoConfig";
+import { ClarityAnalyticsBoot } from "@/components/ClarityAnalyticsBoot";
 
 const fontInter = Inter({
   subsets: ["latin"],
@@ -142,6 +143,14 @@ export default async function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(globalJsonLd) }}
         />
+        {clarityId && (
+          <script
+            id="clarity-head-bootstrap"
+            dangerouslySetInnerHTML={{
+              __html: `(function(c,l,a,r,i,t,y){if(l.getElementById("clarity-script"))return;c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.id="clarity-script";t.src="https://www.clarity.ms/tag/"+i+"?ref=npm";y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${clarityId}");`,
+            }}
+          />
+        )}
       </head>
       <body
         suppressHydrationWarning
@@ -174,15 +183,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           </Script>
         )}
 
-        {/* Microsoft Clarity Free Heatmaps & Session Analytics */}
-        {clarityId && (
-          <Script id="gorido-clarity-init" strategy="afterInteractive">
-            {`(function(c,l,a,r,i,t,y){
-c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-})(window, document, "clarity", "script", "${clarityId}");`}
-          </Script>
+        {/* Official @microsoft/clarity SDK + SPA Route Tracker */}
+        {(clarityId || ga4Id) && (
+          <ClarityAnalyticsBoot clarityId={clarityId} ga4Id={ga4Id} />
         )}
 
             {/* Static SSR Brand & Core Services Crawlable Summary for Googlebot & AI Search Grounding */}

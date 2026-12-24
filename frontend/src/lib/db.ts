@@ -61,6 +61,14 @@ export function createStandardPgSqlClient(connectionString: string): NeonQueryFu
   const pool = getStandardPgPool(connectionString);
 
   const runQuery = async (text: string, values: unknown[] = []) => {
+    for (let i = 0; i < values.length; i++) {
+      const v = values[i];
+      if (v && typeof (v as { then?: unknown }).then === 'function') {
+        throw new Error(
+          `[PgPool] Nested SQL fragment/Promise passed at parameter $${i + 1}. Pass scalar/array/JSON values directly.`
+        );
+      }
+    }
     const res = await pool.query(text, values);
     return res.rows;
   };

@@ -108,11 +108,13 @@ export async function GET(req: NextRequest) {
     let agents: any[] = [];
 
     if (session.role === 'SUPER_ADMIN') {
+      const applyType = Boolean(typeFilter && typeFilter !== 'ALL');
+      const applyStatus = Boolean(statusFilter && statusFilter !== 'ALL');
       rows = await sql`
         SELECT *
         FROM concierge_requests
-        WHERE (${!typeFilter || typeFilter === 'ALL'} OR request_type = ${typeFilter})
-          AND (${!statusFilter || statusFilter === 'ALL'} OR status = ${statusFilter})
+        WHERE (${!applyType}::boolean OR request_type = ${typeFilter})
+          AND (${!applyStatus}::boolean OR status = ${statusFilter})
         ORDER BY
           CASE status
             WHEN 'NEW' THEN 0
@@ -136,13 +138,15 @@ export async function GET(req: NextRequest) {
       `.catch(() => []);
     } else if (session.role === 'AGENT') {
       const safeAgentId = isValidUuid(session.id) ? session.id : null;
+      const applyType = Boolean(typeFilter && typeFilter !== 'ALL');
+      const applyStatus = Boolean(statusFilter && statusFilter !== 'ALL');
       rows = safeAgentId
         ? await sql`
             SELECT *
             FROM concierge_requests
             WHERE assigned_agent_id = ${safeAgentId}::uuid
-              AND (${!typeFilter || typeFilter === 'ALL'} OR request_type = ${typeFilter})
-              AND (${!statusFilter || statusFilter === 'ALL'} OR status = ${statusFilter})
+              AND (${!applyType}::boolean OR request_type = ${typeFilter})
+              AND (${!applyStatus}::boolean OR status = ${statusFilter})
             ORDER BY
               CASE status
                 WHEN 'ASSIGNED' THEN 0
@@ -258,7 +262,7 @@ export async function POST(req: NextRequest) {
       ) VALUES (
         ${requestType},
         ${serviceCategory},
-        ${customerUserId ? sql`${customerUserId}::uuid` : sql`NULL`},
+        ${customerUserId}::uuid,
         ${customerName},
         ${normalizedPhone},
         ${city},
@@ -401,7 +405,7 @@ export async function PATCH(req: NextRequest) {
       UPDATE concierge_requests
       SET
         status = ${nextStatus},
-        assigned_agent_id = ${nextAgentId ? sql`${nextAgentId}::uuid` : sql`NULL`},
+        assigned_agent_id = ${nextAgentId}::uuid,
         assigned_agent_name = ${nextAgentName},
         admin_notes = ${nextAdminNotes},
         agent_notes = ${nextAgentNotes},

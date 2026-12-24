@@ -108,7 +108,7 @@ export async function pingIndexNowUrls(pathsOrUrls: string[]): Promise<{
       return { submitted: false, urlCount: 0 };
     }
 
-    const keyLocation = `${baseUrl}/api/indexnow-key`;
+    const keyLocation = `${baseUrl}/${encodeURIComponent(cfg.indexNowKey)}.txt`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
 
@@ -138,3 +138,4 @@ export async function pingIndexNowUrls(pathsOrUrls: string[]): Promise<{
     };
   }
 }
+

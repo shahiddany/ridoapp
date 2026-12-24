@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
         endpoints: {
           sitemapUrl: `${baseUrl}/sitemap.xml`,
           robotsUrl: `${baseUrl}/robots.txt`,
-          indexNowKeyUrl: `${baseUrl}/api/indexnow-key`,
+          indexNowKeyUrl: `${baseUrl}/${cfg.indexNowKey}.txt`,
           openGraphImageUrl: `${baseUrl}/opengraph-image`,
         },
         liveCounts,
@@ -185,3 +185,4 @@ export async function POST(req: NextRequest) {
     return safeApiError(err, 'Failed to update SEO & Analytics configuration.');
   }
 }
+

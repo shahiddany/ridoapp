@@ -12,6 +12,7 @@
  */
 
 import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
+import { isLocalVpsMediaEnabled, saveBufferToLocalVpsMedia } from './localMediaStorage';
 
 // -----------------------------------------------------------------------------
 // Constants & Whitelists
@@ -472,6 +473,30 @@ export async function uploadToCloudinary(options: UploadOptions): Promise<Upload
       height: 800,
       folder,
     };
+  }
+
+  // Self-Hosted Hostinger VPS Primary Storage: write WebP directly to local NVMe disk (`/var/www/rido-media`)
+  if (isLocalVpsMediaEnabled()) {
+    try {
+      return await saveBufferToLocalVpsMedia({
+        buffer,
+        folder,
+        cleanFilename,
+        magic: magicValidation,
+      });
+    } catch (localErr: any) {
+      console.error('[LocalMediaStorage] Failed to save locally on VPS:', localErr);
+      return {
+        success: false,
+        url: '',
+        secureUrl: '',
+        publicId: '',
+        format: '',
+        bytes: buffer.length,
+        folder,
+        error: localErr?.message || 'Failed to save uploaded image on server.',
+      };
+    }
   }
 
   if (!apiKey || apiKey === '123456789012345' || !apiSecret || apiSecret === 'your_cloudinary_api_secret_key') {

@@ -10,6 +10,7 @@ import {
   notifyPartnerListingModerationDecision,
   validateAndSanitizeImageGallery,
 } from '@/lib/featuredHelper';
+import { externalizeInlineBase64Images } from '@/lib/localMediaStorage';
 import { checkRateLimit, getClientIp, rateLimitExceededResponse } from '@/lib/rateLimit';
 import {
   jsonError,
@@ -433,7 +434,7 @@ export async function POST(req: NextRequest) {
     if (!galleryCheck.ok) {
       return jsonError(galleryCheck.error, 400);
     }
-    const cleanImages = galleryCheck.images;
+    const cleanImages = await externalizeInlineBase64Images(galleryCheck.images, 'safarpk/vehicles');
 
     const parsedBase = baseRatePkr !== undefined ? parsePositiveNumber(baseRatePkr, 1_000_000) : 4500;
     const parsedPerKm = perKmRatePkr !== undefined ? parseNonNegativeNumber(perKmRatePkr, 50_000) : 120;

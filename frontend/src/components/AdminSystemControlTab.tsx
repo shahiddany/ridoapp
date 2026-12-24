@@ -15,6 +15,8 @@ import {
   X,
   Lock,
   Sparkles,
+  Download,
+  HardDrive,
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { fetchSystemSettings, updateSystemSettings } from '@/data/systemSettings';
@@ -51,14 +53,19 @@ export function AdminSystemControlTab() {
   const [isSavingOcrKeys, setIsSavingOcrKeys] = useState(false);
   const [isTogglingOcrMaster, setIsTogglingOcrMaster] = useState(false);
   const [verifyingSubModal, setVerifyingSubModal] = useState<any | null>(null);
+  const [backupInfo, setBackupInfo] = useState<any>(null);
+  const [isRunningBackup, setIsRunningBackup] = useState(false);
 
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [settingsRes, healthRes, ovRes] = await Promise.all([
+      const [settingsRes, healthRes, ovRes, bkRes] = await Promise.all([
         fetch('/api/settings', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch('/api/neon-health', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch('/api/admin/overview', { cache: 'no-store', credentials: 'include' })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+        fetch('/api/admin/backups', { cache: 'no-store', credentials: 'include' })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
       ]);
@@ -79,6 +86,7 @@ export function AdminSystemControlTab() {
       }
       if (healthRes) setDbHealth(healthRes);
       if (ovRes?.success) setOverview(ovRes);
+      if (bkRes?.success) setBackupInfo(bkRes);
     } finally {
       setLoading(false);
     }
@@ -895,6 +903,74 @@ export function AdminSystemControlTab() {
                 <span className="text-2xl font-black text-white mt-1 block">{m.val}</span>
               </div>
             ))}
+          </div>
+
+          {/* Disaster Recovery: Off-Site Database + Media Files Backup Hub */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <HardDrive className="w-4 h-4 text-emerald-400" />
+                  <span className="text-sm font-bold text-white">
+                    Disaster Recovery Backup (Full PostgreSQL DB + All Uploaded Images/Files)
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">
+                    AUTO EVERY 6H + OFF-SITE SYNC
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400">
+                  Every 6 hours (and on manual trigger), full PostgreSQL 18.7 dump + <code className="text-emerald-300">/var/www/rido-media</code> files are bundled and pushed off-site to your private GitHub backup repo &amp; cloud storage so you can restore anywhere in minutes.
+                </p>
+              </div>
+              <button suppressHydrationWarning
+                type="button"
+                disabled={isRunningBackup}
+                onClick={async () => {
+                  setIsRunningBackup(true);
+                  try {
+                    const res = await fetch('/api/admin/backups', {
+                      method: 'POST',
+                      credentials: 'include',
+                    });
+                    const data = await res.json().catch(() => null);
+                    if (res.ok && data?.success) {
+                      setBackupInfo((prev: any) => ({ ...(prev || {}), backups: data.backups || [] }));
+                      flashNotice(data.message || 'Full DB + Media backup completed and synced off-site!');
+                    } else {
+                      flashNotice(data?.error || 'Backup trigger failed.');
+                    }
+                  } finally {
+                    setIsRunningBackup(false);
+                  }
+                }}
+                className="px-4 py-2.5 rounded-xl bg-[#0B6B4F] hover:bg-[#095740] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isRunningBackup ? 'animate-spin' : ''}`} />
+                <span>{isRunningBackup ? 'Creating & Syncing Backup...' : 'Run Full Backup Now'}</span>
+              </button>
+            </div>
+
+            {Array.isArray(backupInfo?.backups) && backupInfo.backups.length > 0 && (
+              <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden">
+                {backupInfo.backups.slice(0, 6).map((b: any) => (
+                  <div key={b.name} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-950/50">
+                    <div>
+                      <span className="text-xs font-mono font-bold text-white block">{b.name}</span>
+                      <span className="text-[11px] text-slate-400">
+                        {(Number(b.sizeBytes || 0) / (1024 * 1024)).toFixed(2)} MB · {new Date(b.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <a
+                      href={`/api/admin/backups?download=${encodeURIComponent(b.name)}`}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold inline-flex items-center gap-1.5 transition"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download Bundle (.tar.gz)</span>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

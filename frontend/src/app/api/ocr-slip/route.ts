@@ -503,6 +503,26 @@ async function fetchRemoteOrDataUriBuffer(
     return { buffer: buf, mimeType: match[1] };
   }
 
+  if (rawUrl.startsWith('/media/')) {
+    const mediaRoot = (process.env.LOCAL_MEDIA_ROOT || '/var/www/rido-media').trim();
+    const fsPromises = await import('node:fs/promises');
+    const pathMod = await import('node:path');
+    const rel = rawUrl.replace(/^\/media\//, '').split('?')[0];
+    const resolved = pathMod.resolve(mediaRoot, rel);
+    if (!resolved.startsWith(pathMod.resolve(mediaRoot))) {
+      return { error: 'Invalid local receipt path.', status: 400 };
+    }
+    try {
+      const buf = await fsPromises.readFile(resolved);
+      if (buf.byteLength <= 0 || buf.byteLength > MAX_SLIP_BYTES) {
+        return { error: 'Receipt image size exceeds 6 MB.', status: 400 };
+      }
+      return { buffer: buf, mimeType: 'image/webp' };
+    } catch {
+      return { error: 'Could not read local receipt image for OCR.', status: 400 };
+    }
+  }
+
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
@@ -512,9 +532,11 @@ async function fetchRemoteOrDataUriBuffer(
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
     return { error: 'Unsupported URL protocol.', status: 400 };
   }
-  // Restrict SSRF: only allow trusted image storage hosts
+  // Restrict SSRF: only allow trusted image storage hosts (including self-hosted gorido.co)
   const host = parsed.hostname.toLowerCase();
   const isAllowedHost =
+    host === 'gorido.co' ||
+    host === 'www.gorido.co' ||
     host === 'res.cloudinary.com' ||
     host.endsWith('.cloudinary.com') ||
     host.endsWith('.amazonaws.com') ||

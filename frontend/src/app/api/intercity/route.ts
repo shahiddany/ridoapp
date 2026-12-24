@@ -10,6 +10,7 @@ import {
   notifyPartnerListingModerationDecision,
   validateAndSanitizeImageGallery,
 } from '@/lib/featuredHelper';
+import { externalizeInlineBase64Images } from '@/lib/localMediaStorage';
 import {
   NO_STORE_HEADERS,
   jsonError,
@@ -395,7 +396,7 @@ export async function POST(req: NextRequest) {
     if (!galleryCheck.ok) {
       return jsonError(galleryCheck.error, 400);
     }
-    const cleanImages = galleryCheck.images;
+    const cleanImages = await externalizeInlineBase64Images(galleryCheck.images, 'safarpk/vehicles');
 
     const cleanOrigin = sanitizePlainText(originCity, 50);
     const cleanDest = sanitizePlainText(destinationCity, 50);

@@ -10,6 +10,7 @@ import {
   notifyPartnerListingModerationDecision,
   validateAndSanitizeImageGallery,
 } from '@/lib/featuredHelper';
+import { externalizeInlineBase64Images } from '@/lib/localMediaStorage';
 import {
   jsonError,
   safeApiError,
@@ -308,7 +309,7 @@ export async function POST(req: NextRequest) {
     if (!galleryCheck.ok) {
       return jsonError(galleryCheck.error, 400);
     }
-    const cleanImages = galleryCheck.images;
+    const cleanImages = await externalizeInlineBase64Images(galleryCheck.images, 'safarpk/vehicles');
 
     const cleanRouteName = sanitizePlainText(routeName, 150);
     if (!cleanRouteName) {

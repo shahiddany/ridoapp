@@ -8,7 +8,7 @@ const nextConfig = {
   turbopack: {
     root: __dirname,
   },
-  serverExternalPackages: ['tesseract.js', 'tesseract.js-core', 'cloudinary'],
+  serverExternalPackages: ['tesseract.js', 'tesseract.js-core', 'cloudinary', 'sharp'],
   experimental: {
     cpus: 1,
     workerThreads: false,
@@ -72,7 +72,7 @@ const nextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://*.amazonaws.com https://*.neon.tech; font-src 'self' data:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' blob: data: https://api.cloudinary.com https://res.cloudinary.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://gorido.co https://www.gorido.co https://res.cloudinary.com https://images.unsplash.com https://*.amazonaws.com https://*.neon.tech; font-src 'self' data:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' blob: data: https://gorido.co https://www.gorido.co https://api.cloudinary.com https://res.cloudinary.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
           },
         ],
       },

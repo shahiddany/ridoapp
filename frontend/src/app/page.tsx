@@ -63,6 +63,33 @@ const HOME_FEED_CACHE: {
   movers: null,
 };
 
+const HOME_FEED_STORAGE_KEY = 'rido_home_feed_snapshot_v4';
+
+function readCachedHomeFeed() {
+  if (HOME_FEED_CACHE.cars) return HOME_FEED_CACHE;
+  if (typeof window === 'undefined') return HOME_FEED_CACHE;
+  try {
+    const raw = localStorage.getItem(HOME_FEED_STORAGE_KEY);
+    if (!raw) return HOME_FEED_CACHE;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && Array.isArray(parsed.cars)) {
+      HOME_FEED_CACHE.cars = parsed.cars;
+      if (Array.isArray(parsed.drivers)) HOME_FEED_CACHE.drivers = parsed.drivers;
+      if (Array.isArray(parsed.rides)) HOME_FEED_CACHE.rides = parsed.rides;
+      if (Array.isArray(parsed.shuttles)) HOME_FEED_CACHE.shuttles = parsed.shuttles;
+      if (Array.isArray(parsed.movers)) HOME_FEED_CACHE.movers = parsed.movers;
+    }
+  } catch {}
+  return HOME_FEED_CACHE;
+}
+
+function persistCachedHomeFeed() {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(HOME_FEED_STORAGE_KEY, JSON.stringify(HOME_FEED_CACHE));
+  } catch {}
+}
+
 const POPULAR_CITIES = ['Karachi', 'Lahore', 'Islamabad', 'Rawalpindi', 'Hyderabad', 'Faisalabad', 'Peshawar'];
 
 const POPULAR_C2C_CORRIDORS: Array<{ from: string; to: string }> = [
@@ -213,6 +240,7 @@ export default function HomePage() {
           };
         });
         HOME_FEED_CACHE.cars = mapped;
+        persistCachedHomeFeed();
         setDbCars(mapped);
         setFeedError((p) => ({ ...p, RENT_CAR: false }));
       })
@@ -388,11 +416,25 @@ export default function HomePage() {
           HOME_FEED_CACHE.movers = mappedMovers;
           setDbMovers(mappedMovers);
         }
+        persistCachedHomeFeed();
       })
       .finally(() => setLoadingServices(false));
   };
 
   useEffect(() => {
+    const cached = readCachedHomeFeed();
+    if (cached.cars && cached.cars.length > 0) {
+      setDbCars(cached.cars);
+      setLoadingCars(false);
+    }
+    if (cached.drivers) {
+      setDbDrivers(cached.drivers);
+      setLoadingServices(false);
+    }
+    if (cached.rides) setDbRides(cached.rides);
+    if (cached.shuttles) setDbShuttles(cached.shuttles);
+    if (cached.movers) setDbMovers(cached.movers);
+
     loadFeeds(false);
     const interval = setInterval(() => loadFeeds(false), 180000);
     const onFocus = () => loadFeeds(false);

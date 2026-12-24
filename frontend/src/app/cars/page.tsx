@@ -25,6 +25,8 @@ import {
 } from '@/components/search/NaturalSearchParser';
 import { RidoCarCard } from '@/components/cards/RidoMarketplaceCards';
 
+const CARS_DIR_CACHE_KEY = 'rido_cars_dir_snapshot_v4';
+
 function CarsDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -110,12 +112,25 @@ function CarsDirectoryContent() {
           };
         });
         setDbCars(mapped);
+        try {
+          localStorage.setItem(CARS_DIR_CACHE_KEY, JSON.stringify(mapped));
+        } catch {}
       })
       .catch(() => setCarsLoadError(true))
       .finally(() => setLoadingDbCars(false));
   };
 
   useEffect(() => {
+    try {
+      const cachedRaw = localStorage.getItem(CARS_DIR_CACHE_KEY);
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setDbCars(parsed);
+          setLoadingDbCars(false);
+        }
+      }
+    } catch {}
     loadCars();
     const syncSaved = () => {
       try {

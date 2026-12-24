@@ -11,6 +11,7 @@ import {
   notifyPartnerListingModerationDecision,
   validateAndSanitizeImageGallery,
 } from '@/lib/featuredHelper';
+import { externalizeInlineBase64Images } from '@/lib/localMediaStorage';
 import {
   jsonError,
   safeApiError,
@@ -493,7 +494,7 @@ export async function POST(req: NextRequest) {
         if (!gCheck.ok) {
           return jsonError(gCheck.error, 400);
         }
-        nextGallery = gCheck.images;
+        nextGallery = await externalizeInlineBase64Images(gCheck.images, 'safarpk/vehicles');
       } else if (existingPhotos.length === 0 && hirePolicy === undefined && shiftStartTime === undefined && shiftEndTime === undefined && workingDays === undefined && cnicNumber === undefined && licenseNumber === undefined && licenseCategory === undefined && licenseExpiry === undefined) {
         return jsonError('Please upload at least 1 driver / duty vehicle picture (up to 5 pictures allowed, max 3MB each).', 400);
       }
@@ -555,7 +556,7 @@ export async function POST(req: NextRequest) {
       if (!createGalleryCheck.ok) {
         return jsonError(createGalleryCheck.error, 400);
       }
-      cleanCreateImages = createGalleryCheck.images;
+      cleanCreateImages = await externalizeInlineBase64Images(createGalleryCheck.images, 'safarpk/vehicles');
     } else if (hirePolicy === undefined && shiftStartTime === undefined && shiftEndTime === undefined && workingDays === undefined && cnicNumber === undefined && licenseNumber === undefined && licenseCategory === undefined && licenseExpiry === undefined) {
       return jsonError('Please upload at least 1 driver / duty vehicle picture (up to 5 pictures allowed, max 3MB each).', 400);
     }

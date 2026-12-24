@@ -9,6 +9,7 @@ import {
   boostPartnerFeaturedListing,
   validateAndSanitizeImageGallery,
 } from '@/lib/featuredHelper';
+import { externalizeInlineBase64Images } from '@/lib/localMediaStorage';
 import {
   checkListingContentSafety,
   DEFAULT_LISTING_MODERATION_POLICY,
@@ -391,7 +392,7 @@ export async function POST(req: NextRequest) {
     if (!galleryCheck.ok) {
       return jsonError(galleryCheck.error, 400);
     }
-    const images = galleryCheck.images;
+    const images = await externalizeInlineBase64Images(galleryCheck.images, 'safarpk/vehicles');
     let cleanSmartCardUrl: string | null = null;
     if (smartCardDocUrl !== undefined && smartCardDocUrl !== null && String(smartCardDocUrl).trim() !== '') {
       cleanSmartCardUrl = sanitizeSafeUrl(smartCardDocUrl, 500);
@@ -792,6 +793,7 @@ export async function PATCH(req: NextRequest) {
           cleanImages.push(safeImg);
         }
       }
+      cleanImages = await externalizeInlineBase64Images(cleanImages, 'safarpk/vehicles');
     }
     const cleanFeatures = Array.isArray(features)
       ? features.map((f) => sanitizePlainText(f, 80)).filter(Boolean).slice(0, 30)

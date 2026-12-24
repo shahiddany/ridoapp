@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getNeonSqlClient } from '@/lib/db';
+import { pingIndexNowUrls } from '@/lib/seoServer';
 import { getSessionFromRequest } from '@/lib/session';
 import { isValidYouTubeUrl } from '@/lib/youtubeHelper';
 import { checkListingContentSafety } from '@/lib/listingModeration';
@@ -624,6 +625,9 @@ export async function PATCH(
     }
 
     invalidatePublicFeedCache('listings:');
+    if (cleanModStatus === 'APPROVED' && !updated[0].is_paused) {
+      void pingIndexNowUrls(['/', '/cars', `/listing/${updated[0].id}`]);
+    }
     return NextResponse.json({ success: true, listing: updated[0] }, { headers: NO_STORE_HEADERS });
   } catch (error: any) {
     if (session.role === 'SUPER_ADMIN' || session.role === 'AGENT') {

@@ -15,7 +15,8 @@ export type WebsiteSectionId =
   | 'pages'
   | 'help'
   | 'promos'
-  | 'regions';
+  | 'regions'
+  | 'seo';
 
 export interface GranularSubModuleSpec {
   id: string;
@@ -114,6 +115,15 @@ export const GRANULAR_ACCESS_GROUPS: GranularDomainGroup[] = [
         description: 'Enable/pause 5 transport service categories and regional verification rules.',
         viewPermissions: ['website.regions.view'],
         editPermissions: ['website.regions.view', 'website.regions.edit'],
+      },
+      {
+        id: 'wm-seo',
+        domain: 'WEBSITE',
+        sectionKey: 'seo',
+        title: 'Google SEO, Sitemaps & Analytics (GA4 / Search Console)',
+        description: 'Manage Google Analytics 4, Search Console verification, Bing/IndexNow pinging, and global SEO meta tags.',
+        viewPermissions: ['website.seo.view'],
+        editPermissions: ['website.seo.view', 'website.seo.edit'],
       },
     ],
   },

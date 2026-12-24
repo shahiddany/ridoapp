@@ -14,6 +14,7 @@ import {
   PaymentBadgeCode,
   SocialPlatformCode,
 } from '@/data/websiteCmsConfig';
+import { SEO_CAR_BRANDS, SEO_PRIMARY_CITIES, slugifySeoSegment } from '@/data/seoConfig';
 
 function SocialPlatformIcon({ platform }: { platform: SocialPlatformCode }) {
   const cls = 'w-4 h-4 shrink-0';
@@ -385,6 +386,34 @@ export function AppFooter() {
             </div>
           </div>
         )}
+
+        {/* Popular Brands & Cities Crawl Strip (Desktop Internal Link Equity for Google Rankings) */}
+        <div className="hidden md:flex flex-col gap-2 py-4 border-t border-white/10 text-[11px] text-[#CFE9DF]/70">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-bold text-white/85">Popular Car Brands:</span>
+            {SEO_CAR_BRANDS.slice(0, 10).map((b) => (
+              <Link
+                key={b.slug}
+                href={`/cars/brand/${b.slug}`}
+                className="hover:text-white transition"
+              >
+                Rent {b.brand}
+              </Link>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-bold text-white/85">Top Cities:</span>
+            {SEO_PRIMARY_CITIES.slice(0, 12).map((city) => (
+              <Link
+                key={city}
+                href={`/cars/city/${slugifySeoSegment(city)}`}
+                className="hover:text-white transition"
+              >
+                Rent a Car in {city}
+              </Link>
+            ))}
+          </div>
+        </div>
 
         {/* Clean Bottom Copyright & Optional Editable Note (Zero "Direct Connector Model:") */}
         <div className="pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#CFE9DF]/75">

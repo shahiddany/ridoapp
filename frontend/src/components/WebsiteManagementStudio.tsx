@@ -49,6 +49,7 @@ import { AdminBrandingTab } from '@/components/AdminBrandingTab';
 import { AdminHelpCenterTab } from '@/components/AdminHelpCenterTab';
 import { StaffUserAccessManager } from '@/components/StaffUserAccessManager';
 import { AdminEmailDeliverabilityCard } from '@/components/AdminEmailDeliverabilityCard';
+import { AdminSeoAnalyticsCard } from '@/components/AdminSeoAnalyticsCard';
 import { RegisteredUser } from '@/data/userAuth';
 
 type StudioTabId = WebsiteSectionId | 'team' | 'email_recovery';
@@ -186,6 +187,14 @@ export function WebsiteManagementStudio({
       icon: SlidersHorizontal,
       canView: access.canViewWebsiteSection('regions'),
       canEdit: access.canEditWebsiteSection('regions'),
+    },
+    {
+      id: 'seo',
+      label: 'Google SEO & Analytics',
+      shortLabel: 'SEO & GA4',
+      icon: Globe,
+      canView: access.canViewWebsiteSection('seo'),
+      canEdit: access.canEditWebsiteSection('seo'),
     },
     ...(access.isSuperAdmin
       ? [
@@ -2670,6 +2679,13 @@ export function WebsiteManagementStudio({
             })}
           </div>
         </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* 8.5 GOOGLE SEO, SITEMAP & ANALYTICS STUDIO                            */}
+      {/* ===================================================================== */}
+      {subTab === 'seo' && (
+        <AdminSeoAnalyticsCard isReadOnly={isReadOnlyCurrent} onNotice={onNotice} />
       )}
 
       {/* ===================================================================== */}

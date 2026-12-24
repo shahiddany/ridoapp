@@ -376,6 +376,7 @@ const STAFF_PERMISSION_SYNONYMS: Record<string, string[]> = {
   'website.pages.view': ['website.pages.edit'],
   'website.help.view': ['website.help.edit'],
   'website.regions.view': ['website.regions.edit'],
+  'website.seo.view': ['website.seo.edit'],
   'platform.featured': ['listing.approve', 'edit'],
   'customer.verify_kyc': ['driver.verify_docs', 'driver.approve', 'verify'],
   'driver.verify_docs': ['customer.verify_kyc', 'driver.approve', 'verify'],

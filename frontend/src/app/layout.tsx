@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Inter, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+import { getServerSeoConfig } from "@/lib/seoServer";
+import { buildGlobalGoRidoJsonLd } from "@/data/seoConfig";
 
 const fontInter = Inter({
   subsets: ["latin"],
@@ -33,33 +36,155 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
 };
 
-export const metadata: Metadata = {
-  title: "GoRido — Cars, Drivers & Rides Worldwide",
-  description:
-    "Direct connections with car owners, private drivers, city-to-city rides, school & office vans, and home movers worldwide.",
-  manifest: "/manifest.json",
-  icons: {
-    icon: "/icon.svg",
-    apple: "/icon.svg",
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "GoRido",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cfg = await getServerSeoConfig();
+  const baseUrl = cfg.siteUrl.replace(/\/+$/, "");
 
-export default function RootLayout({
+  const otherVerification: Record<string, string> = {};
+  if (cfg.bingSiteVerification) {
+    otherVerification["msvalidate.01"] = cfg.bingSiteVerification;
+  }
+
+  return {
+    metadataBase: new URL(baseUrl),
+    applicationName: cfg.brandName,
+    title: {
+      default: cfg.defaultTitle,
+      template: cfg.titleTemplate,
+    },
+    description: cfg.defaultDescription,
+    keywords: cfg.defaultKeywords,
+    authors: [{ name: cfg.brandName, url: baseUrl }],
+    creator: cfg.brandName,
+    publisher: cfg.brandName,
+    category: "transportation",
+    manifest: "/manifest.json",
+    alternates: {
+      canonical: baseUrl,
+      languages: {
+        "en": baseUrl,
+        "en-PK": baseUrl,
+        "x-default": baseUrl,
+      },
+    },
+    robots: cfg.allowSearchIndexing
+      ? {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            "max-image-preview": "large",
+            "max-snippet": -1,
+            "max-video-preview": -1,
+          },
+        }
+      : {
+          index: false,
+          follow: false,
+        },
+    verification: {
+      ...(cfg.googleSiteVerification ? { google: cfg.googleSiteVerification } : {}),
+      ...(cfg.yandexVerification ? { yandex: cfg.yandexVerification } : {}),
+      ...(Object.keys(otherVerification).length > 0 ? { other: otherVerification } : {}),
+    },
+    openGraph: {
+      type: "website",
+      url: baseUrl,
+      siteName: cfg.brandName,
+      title: cfg.defaultTitle,
+      description: cfg.defaultDescription,
+      locale: "en_US",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: cfg.defaultTitle,
+      description: cfg.defaultDescription,
+    },
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+    },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: cfg.brandName,
+    },
+  };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const seoCfg = await getServerSeoConfig();
+  const globalJsonLd = buildGlobalGoRidoJsonLd(seoCfg);
+
+  const ga4Id = /^G-[A-Z0-9]+$/i.test(seoCfg.ga4MeasurementId)
+    ? seoCfg.ga4MeasurementId
+    : "";
+  const gtmId = /^GTM-[A-Z0-9]+$/i.test(seoCfg.gtmContainerId)
+    ? seoCfg.gtmContainerId
+    : "";
+  const clarityId = /^[a-z0-9]{6,24}$/i.test(seoCfg.clarityProjectId)
+    ? seoCfg.clarityProjectId
+    : "";
+
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(globalJsonLd) }}
+        />
+      </head>
       <body
         suppressHydrationWarning
         className={`${fontInter.variable} ${fontHeading.variable} ${fontMono.variable} antialiased`}
       >
+        {/* Google Analytics 4 (GA4) */}
+        {ga4Id && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Id)}`}
+              strategy="afterInteractive"
+            />
+            <Script id="gorido-ga4-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${ga4Id}', { send_page_view: true });`}
+            </Script>
+          </>
+        )}
+
+        {/* Google Tag Manager (GTM) */}
+        {gtmId && (
+          <Script id="gorido-gtm-init" strategy="afterInteractive">
+            {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','${gtmId}');`}
+          </Script>
+        )}
+
+        {/* Microsoft Clarity Free Heatmaps & Session Analytics */}
+        {clarityId && (
+          <Script id="gorido-clarity-init" strategy="afterInteractive">
+            {`(function(c,l,a,r,i,t,y){
+c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+})(window, document, "clarity", "script", "${clarityId}");`}
+          </Script>
+        )}
+
         <div id="rido-app-root" suppressHydrationWarning>
           <Providers>{children}</Providers>
         </div>

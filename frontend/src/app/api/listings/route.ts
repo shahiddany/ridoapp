@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ensureLegacyUserRow } from '@/lib/legacyUserMirror';
 import { getNeonSqlClient } from '@/lib/db';
+import { pingIndexNowUrls } from '@/lib/seoServer';
 import { getSessionFromRequest } from '@/lib/session';
 import { isValidYouTubeUrl } from '@/lib/youtubeHelper';
 import {
@@ -679,6 +680,9 @@ export async function POST(req: NextRequest) {
     `;
 
     invalidatePublicFeedCache('listings:');
+    if (!isPaused && moderationStatus === 'APPROVED' && inserted[0]?.id) {
+      void pingIndexNowUrls(['/', '/cars', `/listing/${inserted[0].id}`]);
+    }
     return NextResponse.json(
       { success: true, listing: inserted[0], message: 'Vehicle listing published to Neon DB.' },
       { status: 201, headers: NO_STORE_HEADERS }
@@ -877,6 +881,9 @@ export async function PATCH(req: NextRequest) {
     }
 
     invalidatePublicFeedCache('listings:');
+    if (updated[0] && !updated[0].is_paused) {
+      void pingIndexNowUrls(['/', '/cars', `/listing/${updated[0].id}`]);
+    }
     return NextResponse.json({ success: true, listing: updated[0] }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return safeApiError(error, 'Failed to update listing.');

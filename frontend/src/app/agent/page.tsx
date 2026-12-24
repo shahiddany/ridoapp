@@ -1475,9 +1475,21 @@ export default function AgentDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
-                  Access Key / Password
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold text-slate-300">
+                    Access Key / Password
+                  </label>
+                  <Link
+                    href={
+                      authEmail.trim()
+                        ? `/forgot-password?id=${encodeURIComponent(authEmail.trim())}`
+                        : '/forgot-password'
+                    }
+                    className="text-[11px] font-bold text-emerald-400 hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
                 <input suppressHydrationWarning
                   type="password"
                   required

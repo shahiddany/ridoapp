@@ -48,9 +48,10 @@ import { resolveStaffAccess, WebsiteSectionId } from '@/data/staffPermissionsMat
 import { AdminBrandingTab } from '@/components/AdminBrandingTab';
 import { AdminHelpCenterTab } from '@/components/AdminHelpCenterTab';
 import { StaffUserAccessManager } from '@/components/StaffUserAccessManager';
+import { AdminEmailDeliverabilityCard } from '@/components/AdminEmailDeliverabilityCard';
 import { RegisteredUser } from '@/data/userAuth';
 
-type StudioTabId = WebsiteSectionId | 'team';
+type StudioTabId = WebsiteSectionId | 'team' | 'email_recovery';
 
 interface WebsiteManagementStudioProps {
   currentUser: RegisteredUser | null;
@@ -188,6 +189,14 @@ export function WebsiteManagementStudio({
     },
     ...(access.isSuperAdmin
       ? [
+          {
+            id: 'email_recovery' as StudioTabId,
+            label: 'Email & Password Recovery',
+            shortLabel: 'Email Setup',
+            icon: Globe,
+            canView: true,
+            canEdit: true,
+          },
           {
             id: 'team' as StudioTabId,
             label: 'Create User & Access Control',
@@ -2664,7 +2673,14 @@ export function WebsiteManagementStudio({
       )}
 
       {/* ===================================================================== */}
-      {/* 9. CREATE USER & GRANULAR ACCESS CONTROL (SUPER ADMIN)                */}
+      {/* 9. EMAIL & PASSWORD RECOVERY DELIVERABILITY (SUPER ADMIN)             */}
+      {/* ===================================================================== */}
+      {subTab === 'email_recovery' && access.isSuperAdmin && (
+        <AdminEmailDeliverabilityCard onNotice={onNotice} />
+      )}
+
+      {/* ===================================================================== */}
+      {/* 10. CREATE USER & GRANULAR ACCESS CONTROL (SUPER ADMIN)               */}
       {/* ===================================================================== */}
       {subTab === 'team' && access.isSuperAdmin && (
         <StaffUserAccessManager onNotice={onNotice} onStaffChanged={onStaffChanged} />

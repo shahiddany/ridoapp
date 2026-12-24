@@ -35,6 +35,7 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const returnUrl =
     searchParams.get('returnUrl') || searchParams.get('redirect') || searchParams.get('from');
+  const resetSuccess = searchParams.get('reset') === 'success';
 
   const { isDark, toggleTheme, lang: uiLang, toggleLang } = useUiPreferences();
   const { country, ipCountry, detectedCity } = useCountry();
@@ -246,6 +247,12 @@ function LoginContent() {
               </Link>
             </div>
 
+            {resetSuccess && (
+              <div className="p-3 rounded-2xl bg-[var(--mint)] border border-[var(--a)]/30 text-[var(--ink)] text-xs font-bold">
+                ✓ Your password has been updated! Sign in with your new password below.
+              </div>
+            )}
+
             {/* Identifier */}
             <label className="flex flex-col gap-1.5">
               <div className="flex justify-between items-baseline text-xs font-bold text-[var(--ink)]">
@@ -302,7 +309,11 @@ function LoginContent() {
                 Demo portals
               </Link>
               <Link
-                href="/report?issue=password_recovery"
+                href={
+                  identifier.trim()
+                    ? `/forgot-password?id=${encodeURIComponent(identifier.trim())}`
+                    : '/forgot-password'
+                }
                 className="text-xs font-bold text-[var(--a)] hover:underline"
               >
                 {T.forgot.en}
